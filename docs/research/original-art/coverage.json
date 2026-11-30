@@ -592,7 +592,7 @@
       "exerciseId": "db-axle-deadlift",
       "name": "Axle Deadlift",
       "equipment": "Specialty equipment",
-      "guideSha256": "d00fe432510298861eda36b03f823bf32e5c4f91074d4e765a64e80e1307efce",
+      "guideSha256": "e333e3c2241609b54d22808545cedf3862543995e6e7bbe5a5aa515a806732b5",
       "status": "accepted",
       "assetId": "forma-original-movements-004-3-1",
       "reviewNote": "Visually inspected against complete guide: specified free weights, bench/support, assistance counterweight and representative exercise phase; anatomy intact. Overhead press/around-world image depicts end range, not rotation/arc animation."
@@ -1096,7 +1096,7 @@
       "exerciseId": "wger-fbeb1fd5-d259-4a85-a993-03569d8146dc",
       "name": "Bench Dips On Floor HD",
       "equipment": "Bodyweight",
-      "guideSha256": "c7c047db912405875ba778eb9a2130f5c702c9d3442af41de011c9d9e2c2413f",
+      "guideSha256": "a566233cb8f0d380e3c845dc34833315376b714c2fb44f5f486b8e476b5187f8",
       "status": "accepted",
       "assetId": "forma-original-movements-009-3-0",
       "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
@@ -1303,7 +1303,7 @@
       "exerciseId": "db-bicycling",
       "name": "Bicycling",
       "equipment": "Specialty equipment",
-      "guideSha256": "cf6c23b54c03c548901c1c087bb5f6c3c4818d7fc1d5ee926965127f36496d89",
+      "guideSha256": "e9b528a8f6d67b9e273a07fd1ba23496bdcc1da828eb5c598946460e8a139371",
       "status": "accepted",
       "assetId": "forma-original-corrections-003-1-0",
       "reviewNote": "Correction reviewed: shoulder-only perpendicular bench pullover with unsupported hips, outdoor conventional bicycle, strapped stable chest boards for bar press, inverted bell body above grip and two feet landing on box."
@@ -1375,7 +1375,7 @@
       "exerciseId": "wger-c4b2ed05-38d5-47fc-9ad1-c23f09fddd61",
       "name": "Bobbing Exhale Drill",
       "equipment": "Bodyweight",
-      "guideSha256": "343741d039e1035bed8d184b098201a49db2f246fc64c706ee18f6e67ff83e6f",
+      "guideSha256": "0141fc72d49378bb89a6bfbf02e1041f996f8bd246e3d0ae20ba46d94cf56e21",
       "status": "accepted",
       "assetId": "forma-original-movements-011-0-2",
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
@@ -1510,7 +1510,7 @@
       "exerciseId": "db-box-squat",
       "name": "Box Squat",
       "equipment": "Barbell",
-      "guideSha256": "b14526853a3a1045f930f828ff51e998afb06d19e71084d1bd69a4f1c11da2f6",
+      "guideSha256": "7f607fc7f65e88d0bd77ea2131ddc3d410c87354ce840663e040388a67b8cb21",
       "status": "accepted",
       "assetId": "forma-original-movements-012-2-2",
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
@@ -1519,7 +1519,7 @@
       "exerciseId": "db-box-squat-with-bands",
       "name": "Box Squat with Bands",
       "equipment": "Barbell + Band",
-      "guideSha256": "027bd06864afcc4c6eb801758f01c4a72aaa9d4cf32b7ee4ef9d51ed44cda973",
+      "guideSha256": "8576ad2dd306721a0419ebc054d667ff8182484277d641dd4ef796231f1451a4",
       "status": "accepted",
       "assetId": "forma-original-movements-012-3-2",
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
@@ -1528,7 +1528,7 @@
       "exerciseId": "db-box-squat-with-chains",
       "name": "Box Squat with Chains",
       "equipment": "Barbell",
-      "guideSha256": "0aef33888e858bbbee4965d891c4024d0f288dd28474740a8246f416365d8ec5",
+      "guideSha256": "59d9a2177738a7b3a3ac1a91e2f4e1e6af882e0b5c399ae5d8e74909ff6c0008",
       "status": "accepted",
       "assetId": "forma-original-movements-013-0-0",
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
@@ -1546,7 +1546,7 @@
       "exerciseId": "wger-8c6428f3-d41d-4ffc-8444-bb9b823bc42b",
       "name": "Braced Squat",
       "equipment": "Bodyweight",
-      "guideSha256": "8d294e418c503533a155787030b9cea874ca4eed33b71ffee5d8d171e701becc",
+      "guideSha256": "9bced13513005e9f86821eace1d19440419bc70e45a9a07bd0d73ffb1aec819b",
       "status": "accepted",
       "assetId": "forma-original-movements-013-2-0",
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
@@ -2122,7 +2122,7 @@
       "exerciseId": "db-car-deadlift",
       "name": "Car Deadlift",
       "equipment": "Specialty equipment",
-      "guideSha256": "ddbdd11df3ac18cbfcd8922fd4a3d3b4fb57994d99b4b60dc45c7b8732d59686",
+      "guideSha256": "c527d769a5b9450f3de119585fe0e69ccc195f9037d38ed116c9322f0fb5c852",
       "status": "accepted",
       "assetId": "forma-original-movements-014-3-2",
       "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
@@ -2590,7 +2590,7 @@
       "exerciseId": "wger-1544c78d-fe6d-423d-876e-0ba1998063c6",
       "name": "Cool-Down Swim",
       "equipment": "Bodyweight",
-      "guideSha256": "89b5b779599e1795a7e4aa92438e4b426569a041ede5be715ded075259e4cec3",
+      "guideSha256": "409d4ade175963916cc29ce979951b48362731917b0cbf7db4c105ebe45f4d07",
       "status": "accepted",
       "assetId": "forma-original-movements-019-1-0",
       "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
@@ -2860,7 +2860,7 @@
       "exerciseId": "db-deadlift-with-bands",
       "name": "Deadlift with Bands",
       "equipment": "Barbell + Band",
-      "guideSha256": "637ae3c53a66684689c0cd343f704db2cb45ab311eb4b04ecb8612ab85bba902",
+      "guideSha256": "b1c31fb4f45c03986e05531fb360261ab81a130f86a07402917535709874409d",
       "status": "accepted",
       "assetId": "forma-original-movements-021-0-2",
       "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
@@ -2869,7 +2869,7 @@
       "exerciseId": "db-deadlift-with-chains",
       "name": "Deadlift with Chains",
       "equipment": "Barbell",
-      "guideSha256": "2e2f61ddff15d044a777c10f635b371419fbd317e2cf144b95a4112020b9a8eb",
+      "guideSha256": "e344953bca225aa26d3d95182866d2b21969b849dc85a3f2a2a0b1744cd1417d",
       "status": "accepted",
       "assetId": "forma-original-movements-021-1-2",
       "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
@@ -2986,7 +2986,7 @@
       "exerciseId": "db-deficit-deadlift",
       "name": "Deficit Deadlift",
       "equipment": "Barbell",
-      "guideSha256": "94caf1405a5135508ef6d0d25f51d6f4e20833a28b8e7f8c1b35444ba021111c",
+      "guideSha256": "c5d72aeb635aac530d5995117e7d79e08092d3c1cb617a0b0cfdbb8f019207af",
       "status": "accepted",
       "assetId": "forma-original-movements-022-2-2",
       "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
@@ -3148,7 +3148,7 @@
       "exerciseId": "wger-58ca3e51-ea64-4771-a74a-a74d29f5c40c",
       "name": "Double Leg Calf Raise",
       "equipment": "Bodyweight",
-      "guideSha256": "eab2ea0e8ba147272d9d18d86fe6b62d88f9ee35f8f081733270c06920494c56",
+      "guideSha256": "2d2c2166efe5078fb98f7adcec5341432ffd32b674bda2aed603a7093741f31b",
       "status": "accepted",
       "assetId": "forma-original-movements-024-3-0",
       "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
@@ -3733,7 +3733,7 @@
       "exerciseId": "wger-ddf4111d-907d-4d6c-b583-58323b96ca03",
       "name": "Easy Continuous Swim (Freestyle)",
       "equipment": "Bodyweight",
-      "guideSha256": "ac504df1820cec252e294dc93ad6daa86ba94686e58dd2ea033fea46896f8e98",
+      "guideSha256": "a0d3b27945df9fd118d6af7e4afe4136e5646fa52580a9bf2073408d5b1f9cde",
       "status": "accepted",
       "assetId": "forma-original-movements-029-3-2",
       "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative position; intact anatomy. Broad stretch/drill entries show a clearly representative example."
@@ -3787,7 +3787,7 @@
       "exerciseId": "db-elevated-back-lunge",
       "name": "Elevated Back Lunge",
       "equipment": "Barbell",
-      "guideSha256": "bc23473a8dd9e0112b92206953d411a4ed904100cdaf59bd8fb6a22fd00b081c",
+      "guideSha256": "1a5d649dcd67165084da255120bf1b32c44f778b0e13564844be8a62f3fe3c28",
       "status": "accepted",
       "assetId": "forma-original-corrections-010-1-0",
       "reviewNote": "Reviewed figure-four opposite-elbow crunch, front-foot-elevated rear lunge, forward-resisted seated dorsiflexion and midline-crossing one-arm kettlebell floor press."
@@ -4075,7 +4075,7 @@
       "exerciseId": "wger-32aae5db-c992-4c18-96a1-35ed03aab9a3",
       "name": "FlexBar Tyler Twist",
       "equipment": "Bodyweight",
-      "guideSha256": "1da9c7faf4c3a03a6cafbaf1ea4c482734a26a2c26bb23a56d8d09d122bd22fd",
+      "guideSha256": "6b567279303953caa8ea5e8c35f2096a56e2d6ba81111181776fbc0b7abc2842",
       "status": "accepted",
       "assetId": "forma-original-movements-032-1-2",
       "reviewNote": "Reviewed all cells: flat-bench overhead EZ extensions (forehead vs behind-head variants), face-height band pull, farmer implements, skip stance, bar finger-curl grip, fingertip push-up, bent-leg quadruped hydrant, vertical bench leg raise and correctly oriented flexible-bar wrist poses."
@@ -4084,7 +4084,7 @@
       "exerciseId": "wger-365e9101-f972-4040-9f37-26f72109fac5",
       "name": "FlexBar Wrist Extension",
       "equipment": "Bodyweight",
-      "guideSha256": "cf6ac719a1d6bc8531cf18ba54beaabad7125734f9c929a7986b1e5c9db82c90",
+      "guideSha256": "d432e9c73b9dddc0b32345358cc6dd15e566ed2e1b372df169ada86fd8b5894e",
       "status": "accepted",
       "assetId": "forma-original-movements-032-2-2",
       "reviewNote": "Reviewed all cells: flat-bench overhead EZ extensions (forehead vs behind-head variants), face-height band pull, farmer implements, skip stance, bar finger-curl grip, fingertip push-up, bent-leg quadruped hydrant, vertical bench leg raise and correctly oriented flexible-bar wrist poses."
@@ -4471,7 +4471,7 @@
       "exerciseId": "db-glute-ham-raise",
       "name": "Glute Ham Raise",
       "equipment": "Machine",
-      "guideSha256": "657d9436fb312127b4d87e3103be3316c879267d0a1c46e60dccb0aadb1a01f0",
+      "guideSha256": "17d21f667b0106abb7ff2bc2c07e41d3fb195dfbee3dd349e388772a76fc2b81",
       "status": "accepted",
       "assetId": "forma-original-machines-04-0-0",
       "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
@@ -4498,7 +4498,7 @@
       "exerciseId": "db-good-morning",
       "name": "Good Morning",
       "equipment": "Barbell",
-      "guideSha256": "c5b513ed0ec8678f8a8ae09dab1460c42a3d0b52a257fd7c74008a0f56fad7d9",
+      "guideSha256": "36b4848352c0e63afcfafbbc8d37643798d86640686cdc1ad0dc82a9c821f355",
       "status": "accepted",
       "assetId": "forma-original-corrections-038-0-0",
       "reviewNote": "Reviewed grounded-foot rear-bar good-morning lowering phase with neutral spine and soft knees. Depicts the mid-hinge phase, not its full-depth endpoint."
@@ -4507,7 +4507,7 @@
       "exerciseId": "db-good-morning-off-pins",
       "name": "Good Morning off Pins",
       "equipment": "Barbell",
-      "guideSha256": "4e9c537dc09101e282f9b3fa3a41375e4a494683b43c87f97dd99546989b047d",
+      "guideSha256": "3a7cb2aa18efec95faee54fb04c086c3d09dccf7f3511a5fd9550b31fde8cd69",
       "status": "accepted",
       "assetId": "forma-original-corrections-012-0-0",
       "reviewNote": "Reviewed rear-shoulder bar good morning on safety pins, unloaded single-leg hip-airplane posture and unloaded hip hinge."
@@ -4651,7 +4651,7 @@
       "exerciseId": "db-hanging-bar-good-morning",
       "name": "Hanging Bar Good Morning",
       "equipment": "Barbell",
-      "guideSha256": "933615b0c63c987326a6775ca387759b4bc3c058fdcb27e401e0cbea4616a4c2",
+      "guideSha256": "d20292e088afa5ade7b846c2fdedb7193648d45d32bd9cc1ce72c34848066f25",
       "status": "accepted",
       "assetId": "forma-original-movements-037-3-2",
       "reviewNote": "Reviewed seated straight-leg hamstring choke, standing hamstring kick, supine single-leg strap stretch, posterior-thigh roller, freestanding handstand, wall-supported bent-arm handstand press and freestanding press, front-rack hang-clean receiving positions, wide-grip overhead snatch receiving squats and chain-suspended rear-shoulder good morning. Olympic-lift captions describe receiving phase; guide supplies distinct starting height."
@@ -4750,7 +4750,7 @@
       "exerciseId": "wger-32942c8c-0572-4d8b-9aec-48cb026fda1f",
       "name": "High Knee Skips HD",
       "equipment": "Bodyweight",
-      "guideSha256": "4a7177a30a7a2ad715e0017da2d395b246e9bacdb7f8d5f2a6d97816ea3e3f14",
+      "guideSha256": "4fcdb2d95f1112eaad7b67ed3bc0f122325e0e9526370af7926f68141cf0bc5b",
       "status": "accepted",
       "assetId": "forma-original-movements-038-2-2",
       "reviewNote": "Reviewed straight-leg hanging raises, toes-to-bar pike, head tilt/turn, overhead snatch balance squat, staggered heavy-bag palm thrust, bilateral cable-pillar hold, airborne tuck jump, high-knee skip and running-in-place phase."
@@ -5452,7 +5452,7 @@
       "exerciseId": "db-jogging-treadmill",
       "name": "Jogging, Treadmill",
       "equipment": "Machine",
-      "guideSha256": "7d0716c81a5f52eb31967198e6c3d250efdb5c6cf48646d5c54259d2097a711d",
+      "guideSha256": "0d4936c4c7bcb02d35f7b2972e453156677b927f85f9cd9a2f931bc5f00bc43c",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-0-0",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -5461,7 +5461,7 @@
       "exerciseId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
       "name": "Rope jumping",
       "equipment": "Specialty equipment",
-      "guideSha256": "77597aead38e55eb0a221e8dc7230ee93b7814604d1bbca1c51a502bb5b1d9f7",
+      "guideSha256": "94c02e5c91d581fdc2078053ca4246381084008480b312aa26fd18c5c1eac2e6",
       "status": "accepted",
       "assetId": "forma-original-movements-045-0-1",
       "reviewNote": "Reviewed split overhead jerk balance, flat close-grip JM press starting lockout, jogging stride, rope jump and star jump, chest-supported straight-elbow Kelso shrug, one-bell clean receiving phase and two-hand kettlebell deadlift hinge."
@@ -5695,7 +5695,7 @@
       "exerciseId": "wger-57d1a6fc-fc28-43a7-9beb-0e851a47a976",
       "name": "Kick with Board",
       "equipment": "Bodyweight",
-      "guideSha256": "b0c15fb7ee84be6644a99d4315322b55d1cdcf1d524d7a36c90de012a20904ce",
+      "guideSha256": "fa68b706c5610f6344476956cf456514057fcbaea2b803f0c957e78469078054",
       "status": "accepted",
       "assetId": "forma-original-movements-047-2-1",
       "reviewNote": "Reviewed wide kettlebell high pull, standing bilateral swing endpoint, overhead lunge and squat phases of get-up, side hinge with overhead bell, water kickboard flutter kick, ring muscle-up top support, opposite-hand knee crossover stretch, standing knee-circle setup and knee-supported push-up."
@@ -6622,7 +6622,7 @@
       "exerciseId": "wger-d0ebbc8f-530f-4886-b0ee-f46d09b5780e",
       "name": "Lying Leg Raise",
       "equipment": "Bodyweight",
-      "guideSha256": "93642aed591292210f57932dfa56c9226e141235286453662eb12b67f6198fa2",
+      "guideSha256": "5984d0bd48cccba332889e561a3a280156ba614c1d02e9e164283ee9b9f97702",
       "status": "accepted",
       "assetId": "forma-original-movements-054-1-1",
       "reviewNote": "Reviewed manually secured rear/forehead plate neck resistance, partner-supported supine figure-four glute stretch and straight-leg hamstring stretch, supine leg raise, partner knee-and-ankle prone quadriceps stretch, side-lying elbow-at-waist dumbbell rotation toward abdomen and behind-head bench triceps extension."
@@ -7774,7 +7774,7 @@
       "exerciseId": "db-plank",
       "name": "Plank",
       "equipment": "Bodyweight",
-      "guideSha256": "55c8e3ade5b658bed38c14d61b0efb964c58619d2f37e58c29b17da4e09584a9",
+      "guideSha256": "383a932c1349dbca06285f17bd4ed58498ada6b598b93795b2c16410e3a49a97",
       "status": "accepted",
       "assetId": "forma-original-movements-063-1-1",
       "reviewNote": "Reviewed rear-rack squat inside safety-pin cage, crossed-ankle piriformis roller, free-leg-extended pistol squat, forearm side-plank hip-lift phase, forearm plank, single-arm forearm-supported reach, opposite shoulder tap, one-forearm/one-palm transition, seated elevated-feet plate twist and unilateral floor heel slide."
@@ -7891,7 +7891,7 @@
       "exerciseId": "db-power-clean",
       "name": "Power Clean",
       "equipment": "Barbell",
-      "guideSha256": "bd5796ae6447dc90e1c1adb49d784dd58786c55b7159c5adb3e3d334779b50e5",
+      "guideSha256": "3ec83e98ce67048ebf688961395a1113ca3c204d446c88eb4b03be25629bcde0",
       "status": "accepted",
       "assetId": "forma-original-movements-064-1-1",
       "reviewNote": "Reviewed two-hand dumbbell plie squat, one palm/one kettlebell supported plyometric push-up starting pose, supine posterior pelvic tilt setup, pronated floor power-clean starting pull, bilateral lateral-raise power partial and two-hand tire loading onto stairs."
@@ -8188,7 +8188,7 @@
       "exerciseId": "wger-2867cd51-f911-47db-9ea5-ca09aa44ca8f",
       "name": "Quad Sets",
       "equipment": "Bodyweight",
-      "guideSha256": "7a18315e8650215c84a70bfcb8f73a896beb2a75fd93b96ff8abcb4a4ffb264a",
+      "guideSha256": "ccb19fc6795e5fa4d27abc594fb221b0c96172c13c924331cd6bfa3b63df7f18",
       "status": "accepted",
       "assetId": "forma-original-movements-067-1-0",
       "reviewNote": "Reviewed hip-high physioball pyramid with palms/toes grounded, straight-leg quad-set starting posture, prone anterior-thigh roller with working foot lifted, hand-behind-head quadruped thoracic rotation, box-top quick-leap takeoff, below-knee rack pull, front-rack delivery finish, base-anchored band rack pull, rack-pull upright lockout and Radio Taiso overhead breathing example."
@@ -8260,7 +8260,7 @@
       "exerciseId": "db-rack-pull-with-bands",
       "name": "Rack Pull with Bands",
       "equipment": "Barbell + Band",
-      "guideSha256": "1c936d80ef6a4d2df20e957febde603ec99c826fe97dc1424e2c0d4cbac73868",
+      "guideSha256": "687e7d7893a7c42bd6b9bf0179038f52be3d9ac1a242027bc3bf85f3471db0c8",
       "status": "accepted",
       "assetId": "forma-original-movements-067-1-2",
       "reviewNote": "Reviewed hip-high physioball pyramid with palms/toes grounded, straight-leg quad-set starting posture, prone anterior-thigh roller with working foot lifted, hand-behind-head quadruped thoracic rotation, box-top quick-leap takeoff, below-knee rack pull, front-rack delivery finish, base-anchored band rack pull, rack-pull upright lockout and Radio Taiso overhead breathing example."
@@ -8269,7 +8269,7 @@
       "exerciseId": "db-rack-pulls",
       "name": "Rack Pulls",
       "equipment": "Barbell",
-      "guideSha256": "38f544f9722abbc19232f64730fa0dab3391ed5158fd16026f6a45c7f7d89ab1",
+      "guideSha256": "d989b5a805dff18e449d3699d8cd3917e18e77fb7ef7c965860035ababa43029",
       "status": "accepted",
       "assetId": "forma-original-movements-067-2-2",
       "reviewNote": "Reviewed hip-high physioball pyramid with palms/toes grounded, straight-leg quad-set starting posture, prone anterior-thigh roller with working foot lifted, hand-behind-head quadruped thoracic rotation, box-top quick-leap takeoff, below-knee rack pull, front-rack delivery finish, base-anchored band rack pull, rack-pull upright lockout and Radio Taiso overhead breathing example."
@@ -8305,7 +8305,7 @@
       "exerciseId": "wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98",
       "name": "Recovery Bobbing",
       "equipment": "Bodyweight",
-      "guideSha256": "f3e55132e6cfafde756524c5e30334b3472fcbd5047d58c640c26692fa41cdff",
+      "guideSha256": "fa5465f0f325cdfc24a35182720ebfe56ea313f91afe9e2db9fff6c89129a51e",
       "status": "accepted",
       "assetId": "forma-original-movements-068-2-0",
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat."
@@ -8314,7 +8314,7 @@
       "exerciseId": "db-recumbent-bike",
       "name": "Recumbent Bike",
       "equipment": "Machine",
-      "guideSha256": "84994a77cfda6bbe9d806972ec3d2be7fe3bcbf327fa5925c8f86c74077c29f5",
+      "guideSha256": "6b25a3f89ca6ffe8bee718813bc31d1cc98f78241819c2191ed54354cc2837e3",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-0-1",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -8386,7 +8386,7 @@
       "exerciseId": "db-reverse-band-box-squat",
       "name": "Reverse Band Box Squat",
       "equipment": "Barbell + Band",
-      "guideSha256": "4b2fc4b687023b4eac88930ab01fa9da4df7c28123c6eb8944f90a50b36cc60c",
+      "guideSha256": "cfecdf7a95f62583d58e40ddc938dc5f094430c4d2f68dc7d308a7dc7b0d01ef",
       "status": "accepted",
       "assetId": "forma-original-movements-068-3-2",
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat."
@@ -8395,7 +8395,7 @@
       "exerciseId": "db-reverse-band-deadlift",
       "name": "Reverse Band Deadlift",
       "equipment": "Barbell + Band",
-      "guideSha256": "93361ed3a2b24fa33a2f4fc7c1d04ee4fcc0defb5503fcc6580c2863ec0c0666",
+      "guideSha256": "fc3788136c506ddf1ac71f744f81094c3b3ec23eaec651b1d3438e45ad3c829b",
       "status": "accepted",
       "assetId": "forma-original-movements-069-0-0",
       "reviewNote": "Reviewed top-anchored reverse-band standard and sumo deadlifts, wide rear-rack power squat, pelvis-lift reverse crunch and prone incline neutral dumbbell reverse fly."
@@ -8404,7 +8404,7 @@
       "exerciseId": "db-reverse-band-power-squat",
       "name": "Reverse Band Power Squat",
       "equipment": "Barbell + Band",
-      "guideSha256": "390f186e2cd1fc19fe930e066cd7701ce6889b7d0e65c2f15f825bd53be912e7",
+      "guideSha256": "074aeefb4164a935a9e7e13af9c4c2378bd97f69c44323f6bf75bb869b20dd4c",
       "status": "accepted",
       "assetId": "forma-original-movements-069-1-0",
       "reviewNote": "Reviewed top-anchored reverse-band standard and sumo deadlifts, wide rear-rack power squat, pelvis-lift reverse crunch and prone incline neutral dumbbell reverse fly."
@@ -8484,7 +8484,7 @@
     {
       "exerciseId": "wger-440cf10c-effb-4b63-a6e0-182fe47376f6",
       "name": "Reverse Fly Standing",
-      "equipment": "Resistance band",
+      "equipment": "Cable",
       "guideSha256": "bff00767e1c5adc15c9c0c7dbe7e4a874eaab574ca1a41c6396965cb95497024",
       "status": "accepted",
       "assetId": "forma-original-corrections-027-2-0",
@@ -8629,7 +8629,7 @@
       "exerciseId": "db-rickshaw-deadlift",
       "name": "Rickshaw Deadlift",
       "equipment": "Specialty equipment",
-      "guideSha256": "f6a22f48a90bd27d07e3c66190c08967f905a17fbce9c12f9825be2dda1ea316",
+      "guideSha256": "8d2fe22c16e66282f79f773adc49b0ceca98014b3964925d77659160fdfc2bce",
       "status": "accepted",
       "assetId": "forma-original-movements-070-1-2",
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold."
@@ -8827,7 +8827,7 @@
       "exerciseId": "db-running-treadmill",
       "name": "Running, Treadmill",
       "equipment": "Machine",
-      "guideSha256": "f8a2c9e7e4e0a3711822f7821ee4dd25f73ce854ea442e729b09a5fd03d4f5ab",
+      "guideSha256": "42fdf6c28156c9f38aea5af359833394dcbb8648857a7aa725217ce8170b9d02",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-0-0",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -9151,7 +9151,7 @@
       "exerciseId": "db-seated-good-mornings",
       "name": "Seated Good Mornings",
       "equipment": "Barbell",
-      "guideSha256": "26cdc9a26ba7422708fd4e661b4ab4f5840e2858902dd596fa1d412173a54b11",
+      "guideSha256": "bcb3e015027320fec937b6db8ebc1d332ad9192d90f82ef7aa4f1bdae895bd36",
       "status": "accepted",
       "assetId": "forma-original-movements-075-0-0",
       "reviewNote": "Reviewed seated box rear-rack hip hinge with pins, partner shoulder-supported straight-leg seated hamstring stretch, both-legs-extended foot-band hamstring/calf stretch, hands-above-kneecap seated knee overpressure, floor hand-supported knee tuck, pronated one-arm thigh wrist curl, pronated seated bar wrist curl and hands-on-neck wide-straddle pancake hinge."
@@ -9610,7 +9610,7 @@
       "exerciseId": "wger-6ec2d684-8091-4da9-8814-8a3052d0a302",
       "name": "Side-Kick Breathing (Kickboard)",
       "equipment": "Bodyweight",
-      "guideSha256": "2048d902706cac92f0c75cae38f9bbee4c5f8681f36fec5e642644f1527d2a54",
+      "guideSha256": "fc9936506a7be3c5e0d4b582b4ab515cda92194762919d789ec05e2138ad47d8",
       "status": "accepted",
       "assetId": "forma-original-movements-078-1-2",
       "reviewNote": "Reviewed bent-knee forearm side-plank regression, defensive low side-slide stance, one-knee lateral split squat, airborne sideways long jump, one-foot-on-box lateral shuffle, side-shifted wide chin, lateral-weight-shift push-up, wrist-grasp cross-body pull and side-kicking board-assisted swimming breathing phase."
@@ -9853,7 +9853,7 @@
       "exerciseId": "wger-eb8d3fa8-8cfc-4961-8e3d-5bf0a5081797",
       "name": "Single-Leg Soft-Landing Holds",
       "equipment": "Bodyweight",
-      "guideSha256": "278017cc50923baf0bbcda4262c8890b2a8f82ad830458730de99cecf5186f6d",
+      "guideSha256": "858c3028e748fb2a6c19818bbbebbe66d9e61cd817c1ac4b5a66aa8f5a6cc683",
       "status": "accepted",
       "assetId": "forma-original-movements-080-1-2",
       "reviewNote": "Reviewed eyes-closed single-leg balance, bell circle handoff on one leg, dome-up BOSU balance, one-dumbbell single-leg hinge, overhead-band-assisted high-box step, cone-line single-leg hop and lateral cone hop, goblet kettlebell lunge, bent-knee one-leg soft landing, box-assisted stride-jump flight phase and two-leg seated reach."
@@ -9916,7 +9916,7 @@
       "exerciseId": "wger-9f9bfa54-4702-4eb1-a72a-0fc12c846c72",
       "name": "Sitting Calf Stretch (Dorsiflexion)",
       "equipment": "Bodyweight",
-      "guideSha256": "100eef23a615ac79de547ec78f07e3fcb7a73ebfe36583ba98593c6752b48e08",
+      "guideSha256": "bbbdc94ba783ff0334ddffba90cd84a2bd40f3637f65c26384e63337f6707dcb",
       "status": "accepted",
       "assetId": "forma-original-movements-081-0-1",
       "reviewNote": "Reviewed partial above-parallel sit squat, seated dorsiflexion calf reach, protective-kit roller skating, angled-upper-arm flat-bench dumbbell skullcrusher, airborne-limb prone T skydiver, waist-harness sled drag, away-facing bent-elbow overhead sled triceps extension and upright-handle sled push."
@@ -9925,7 +9925,7 @@
       "exerciseId": "db-skating",
       "name": "Skating",
       "equipment": "Specialty equipment",
-      "guideSha256": "c6b4af39428fb907d85d838909d30cc1e2d25deab5345ce65b80d43ddd1fbe7e",
+      "guideSha256": "bcb2a6ffe473e021dde99a49df985280502dadfb891313ce629ed952ee754cd8",
       "status": "accepted",
       "assetId": "forma-original-movements-081-1-1",
       "reviewNote": "Reviewed partial above-parallel sit squat, seated dorsiflexion calf reach, protective-kit roller skating, angled-upper-arm flat-bench dumbbell skullcrusher, airborne-limb prone T skydiver, waist-harness sled drag, away-facing bent-elbow overhead sled triceps extension and upright-handle sled push."
@@ -10330,7 +10330,7 @@
       "exerciseId": "db-speed-box-squat",
       "name": "Speed Box Squat",
       "equipment": "Barbell",
-      "guideSha256": "77dde3ab71ea5a4cbae93e62cba2b1838c461eceecb1ba421616b6a96566a24d",
+      "guideSha256": "1def7b1811e00b81a9b36786b8fbe788023fa6e16e51ec73fe998057e87cbc31",
       "status": "accepted",
       "assetId": "forma-original-movements-083-2-1",
       "reviewNote": "Reviewed wide-grip snatch first pull, overhead block-snatch catch, extended snatch pull/shrug, ground-anchored overhead band extension, banded box squat, deep back squat, straight-arm paired-dumbbell rotation, floor-supported sphinx and low spider crawl."
@@ -10483,7 +10483,7 @@
       "exerciseId": "db-squat-with-bands",
       "name": "Squat with Bands",
       "equipment": "Barbell + Band",
-      "guideSha256": "65dd0b69de2f06162002cca76773c399be826ebdcb50163c94d921c5f42106ea",
+      "guideSha256": "a795b04aeb48ddc33e11d044af79638c57bc83ea014802675f135252c2667c25",
       "status": "accepted",
       "assetId": "forma-original-movements-085-0-0",
       "reviewNote": "Reviewed ground-anchored band squat, floor-reaching free chains, one-foot plate squat stance, underfoot handled band squat, alternating static dumbbell press, elevated-heel back-bar calf raise, overhead behind-neck bar press, hinged one/two-arm kickback, behind-back clasped biceps stretch and left-arm wall biceps stretch."
@@ -10492,7 +10492,7 @@
       "exerciseId": "db-squat-with-chains",
       "name": "Squat with Chains",
       "equipment": "Barbell",
-      "guideSha256": "07b53982b609fc99784931ebae0840566a68d42410ea049b353379d31a505976",
+      "guideSha256": "200c663b45ebed532fb936a4a66bcf41cad248ce8cf06709732b54d5021f3b73",
       "status": "accepted",
       "assetId": "forma-original-movements-085-1-0",
       "reviewNote": "Reviewed ground-anchored band squat, floor-reaching free chains, one-foot plate squat stance, underfoot handled band squat, alternating static dumbbell press, elevated-heel back-bar calf raise, overhead behind-neck bar press, hinged one/two-arm kickback, behind-back clasped biceps stretch and left-arm wall biceps stretch."
@@ -10519,7 +10519,7 @@
       "exerciseId": "db-stairmaster",
       "name": "Stairmaster",
       "equipment": "Machine",
-      "guideSha256": "c4ac366b5757e2fa483da7c9e1246fbcfc3473e5a665b4dc9bfa73605d25230a",
+      "guideSha256": "d072a4f264fdbcaa87bc7a8bc6d16df734adc39f856cecde88ca8c2ac4f16304",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-2-1",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -11014,7 +11014,7 @@
       "exerciseId": "db-step-mill",
       "name": "Step Mill",
       "equipment": "Machine",
-      "guideSha256": "aed58cdd8112191e964aa4fdd2ac993a27695cfcf62ded80b52799a0d9e0bf3c",
+      "guideSha256": "ee413ead9a0d07d15c3c610785c655efd5f0fc6231e106af61216c08d822b017",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-3-1",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -11122,7 +11122,7 @@
       "exerciseId": "wger-1c17c370-dd74-46c4-b4f2-039c510af058",
       "name": "Stroke-and-Roll Drill",
       "equipment": "Bodyweight",
-      "guideSha256": "758eff0b5414dc96124707b7d5ec038696ac47f2e129fc42ca9f1fac54827523",
+      "guideSha256": "613d84de85da7996bcb0d1aa7d5952ae9286324c88a63f91323a89599c1366fd",
       "status": "accepted",
       "assetId": "forma-original-movements-090-0-0",
       "reviewNote": "Reviewed freestyle-to-back-roll swim phases, upright one-sided dumbbell carry, wide-stance sumo pull, underfoot band sumo pull, free-chain sumo pull, wide back-bar squat, prone extended superman, supine chest toss, one/two-arm sit-up throw positions and close-grip supine bar press."
@@ -11437,7 +11437,7 @@
       "exerciseId": "db-trail-running-walking",
       "name": "Trail Running/Walking",
       "equipment": "Bodyweight",
-      "guideSha256": "1392529dd82c81863be3cae86e8afc3498d6cc92b5c81dadc6baa9b562abef34",
+      "guideSha256": "0084ec675f54ee32c0ac1879b03cc53068c1a9061345b9256e65cc593f588130",
       "status": "accepted",
       "assetId": "forma-original-movements-092-1-2",
       "reviewNote": "Reviewed tire push-over phase, alternating supine tabletop toe tap, legs-up toe reach, toes-to-bar hang, arms-extended ball torso rotation, stable unweighted torso twists, prone tensioned towel reach, trail running and centered hex-bar deadlift/squat setups."
@@ -11482,7 +11482,7 @@
       "exerciseId": "wger-3f8e5871-4895-48c9-928d-dc1bc134f57b",
       "name": "Treadmill Cardio",
       "equipment": "Bodyweight",
-      "guideSha256": "b208d45555b42bc31bdf68158292eb8b808bbba5a647244ec4d518f981346035",
+      "guideSha256": "d5226373a13d4978d5e3076eb0499ba3682e1bedd62dfed1813c4c4d22b00943",
       "status": "accepted",
       "assetId": "forma-original-movements-093-2-0",
       "reviewNote": "Reviewed supine straight-arm shoulder press, supported hinged trap-3 raise, treadmill running, across-body triceps stretch, kneeling assistance-platform machine dip, tucked-elbow triceps push-up, overhead elbow stretch, neutral suspension hammer curl and suspended oblique knee draw."
@@ -11869,7 +11869,7 @@
       "exerciseId": "db-walking-treadmill",
       "name": "Walking, Treadmill",
       "equipment": "Machine",
-      "guideSha256": "3eee0cf43d4fe5a854e7fe08ca1d8654934e5259edd9b8901dd0a03fb73ae801",
+      "guideSha256": "3c842f7933ef71721ba217ac94b94c3c2eefab78d5cbd8a79287163334acbade",
       "status": "accepted",
       "assetId": "forma-original-cardio-01-0-0",
       "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
@@ -11905,7 +11905,7 @@
       "exerciseId": "wger-9a5d36b8-7fa5-4705-8e9b-fafa211a13d6",
       "name": "Wall-Hold Rotation",
       "equipment": "Bodyweight",
-      "guideSha256": "18ce8585b836c3f7f05be542e59f8b58bec8345586db225e3044d71a360e3982",
+      "guideSha256": "36858095c2aec1c6a4ffec5b7f65001c2015c81c973dacac5aa1f273dc8de5a6",
       "status": "accepted",
       "assetId": "forma-original-movements-096-3-0",
       "reviewNote": "Reviewed wall-contact angel posture, medicine-ball wall throw, face-side pool-wall rotation, plate-loaded prone ball hyperextension, two-bench dumbbell-loaded dip, weighted floor crunch, airborne back-bar squat jump, belt-loaded pull-up and stable upper-back plate push-up."
@@ -12184,7 +12184,7 @@
       "exerciseId": "db-yoke-walk",
       "name": "Yoke Walk",
       "equipment": "Specialty equipment",
-      "guideSha256": "b78763848f0e84bfc13d008ee2bbe8e3cb52f0da1080eb93323a23eb10041fef",
+      "guideSha256": "e5d980e5d71d3d1790d0046a982370486226c9e1fe0de97f0c218bd73572a0cc",
       "status": "accepted",
       "assetId": "forma-original-movements-098-3-1",
       "reviewNote": "Reviewed supine cross-body straight-leg windmill, hanging straight-leg side wiper, low lunge stage of multi-part stretch, shoulder-height T-arm wrist circles, grounded quadruped wrist rocks, extended-arm rope roller, pronated bar wrist rotation, yoke walk, representative prone Y/T/W shoulder positions and elbow-cradled Zercher squat."
@@ -12202,7 +12202,7 @@
       "exerciseId": "wger-5986cd29-11ff-43f4-af65-fc48dec62156",
       "name": "YTWL Exercise",
       "equipment": "Dumbbell + Incline bench",
-      "guideSha256": "2a07a8b275d1ba758b69e54977b26f5b57cb0969068d18099de71987c5241923",
+      "guideSha256": "6efed9c2fe2ae1debec55eb37e72c7df0e40973b7cd5fe305419a98cda71e774",
       "status": "accepted",
       "assetId": "forma-original-movements-098-1-2",
       "reviewNote": "Reviewed supine cross-body straight-leg windmill, hanging straight-leg side wiper, low lunge stage of multi-part stretch, shoulder-height T-arm wrist circles, grounded quadruped wrist rocks, extended-arm rope roller, pronated bar wrist rotation, yoke walk, representative prone Y/T/W shoulder positions and elbow-cradled Zercher squat."
@@ -12418,7 +12418,7 @@
       "exerciseId": "forma-db-plate-pinch",
       "name": "Plate Pinch",
       "equipment": "Specialty equipment",
-      "guideSha256": "f9a42342ed7099de5e076c8cfdc2913db258c9d88cf8d2e47555c67e82144e1c",
+      "guideSha256": "f5a4cebe710b576cb9c8f18c77d1dbb17f8416a2d67b4864d4e8ce6762a4385e",
       "status": "accepted",
       "assetId": "forma-original-finish-d-001-1-1",
       "reviewNote": "Two distinct weight plates held together by pinch across outside faces at upper rim, with center holes clear of grip."
@@ -12571,7 +12571,7 @@
       "exerciseId": "forma-db-crucifix",
       "name": "Crucifix",
       "equipment": "Specialty equipment",
-      "guideSha256": "574e8dfe3f8c5bf50c64c79bbef965ffe31dddb907514540c7d6862ecf769662",
+      "guideSha256": "0b924c429baad56d1b48194e2789c4aa2dad5d0a397ff306470c6a1231c107dc",
       "status": "accepted",
       "assetId": "forma-original-movements-020-2-0",
       "reviewNote": "Carried over on 2026-10-21 from db-crucifix, accepted for the same movement and guide; the timed identity changes only how sets are measured."
@@ -12580,7 +12580,7 @@
       "exerciseId": "forma-wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
       "name": "Axe Hold",
       "equipment": "Dumbbell",
-      "guideSha256": "f242cb6303cac36aeca04f8ee214f0150b05c0e9a74a60fe887da62cc7068938",
+      "guideSha256": "11b66c39d1fd1f1c40b12900874bf759fea1bcc199a3e28643a53bb5f5316473",
       "status": "accepted",
       "assetId": "forma-original-movements-004-2-1",
       "reviewNote": "Carried over on 2026-10-21 from wger-f2733700-aa5d-4df7-bc52-1876ab4fb479, accepted for the same movement and guide; the timed identity changes only how sets are measured."
@@ -12643,7 +12643,7 @@
       "exerciseId": "forma-wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2",
       "name": "Single-Leg Balance with Eyes Closed",
       "equipment": "Bodyweight",
-      "guideSha256": "769d78f72118945f5e9d2cf3b7813b1c06bca58f2a8b52bf657fab223b2fda24",
+      "guideSha256": "8e350dec915a3e794b4bb1369019588543fd5ae54e0689069784f6db34211cd6",
       "status": "accepted",
       "assetId": "forma-original-movements-080-0-0",
       "reviewNote": "Carried over on 2026-10-21 from wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2, accepted for the same movement and guide; the timed identity changes only how sets are measured."
@@ -12661,7 +12661,7 @@
       "exerciseId": "forma-wger-541941e0-0fa5-4474-a382-9baf04948f8d",
       "name": "Hip Raise, Lying",
       "equipment": "Bodyweight",
-      "guideSha256": "cf6be61624960b8d4b366b2fdbce50e9b07c9a9270348481d37d03ff7e597c9b",
+      "guideSha256": "e426f85881c4b5fddd35521ac283172cb38f5b506040acb4179d2319a6a00604",
       "status": "accepted",
       "assetId": "forma-original-movements-040-0-0",
       "reviewNote": "Carried over on 2026-10-21 from wger-541941e0-0fa5-4474-a382-9baf04948f8d, accepted for the same movement and guide; the timed identity changes only how sets are measured."

@@ -1127,6 +1127,10 @@
       "equipment": "Band",
       "equipmentTags": ["Band"]
     },
+    "wger-440cf10c-effb-4b63-a6e0-182fe47376f6": {
+      "equipment": "Cable",
+      "equipmentTags": ["Machine", "Cable"]
+    },
     "wger-45251627-5f89-4858-bf0c-8884a21cbb1f": {
       "equipment": "Cable",
       "equipmentTags": ["Machine", "Cable"]

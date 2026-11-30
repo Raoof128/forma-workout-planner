@@ -1452,20 +1452,22 @@
     "canonicalId": "db-axle-deadlift",
     "guideId": "db-axle-deadlift",
     "guideUnavailable": false,
-    "guide": "Approach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an over/under grip.\n\nWith your feet and your grip set, take a big breath and then lower your hips and flex the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward.\n\nAfter the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
+    "guide": "Approach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an over/under grip.\n\nWith your feet and your grip set, take a big breath and then lower your hips and flex the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward.\n\nAfter the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Axle_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Axle_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -3998,7 +4000,7 @@
     "name": "Bicycling",
     "muscle": "Legs",
     "equipment": "Specialty equipment",
-    "description": "To begin, seat yourself on the bike and adjust the seat to your height.",
+    "description": "To begin, seat yourself on the bike and adjust the seat to your height, so your knee stays slightly bent at the bottom of each pedal stroke. Check the brakes and tyres before you ride, wear a helmet outdoors and follow the local road rules.",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -4008,20 +4010,22 @@
     "canonicalId": "db-bicycling",
     "guideId": "db-bicycling",
     "guideUnavailable": false,
-    "guide": "To begin, seat yourself on the bike and adjust the seat to your height.",
+    "guide": "To begin, seat yourself on the bike and adjust the seat to your height, so your knee stays slightly bent at the bottom of each pedal stroke. Check the brakes and tyres before you ride, wear a helmet outdoors and follow the local road rules.\n\nStart at an easy pace for a few minutes, then ride at the intensity you planned with a relaxed grip and a steady cadence. Finish with a few minutes of easy pedalling.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bicycling.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bicycling.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -4649,20 +4653,22 @@
     "canonicalId": "db-box-squat",
     "guideId": "db-box-squat",
     "guideUnavailable": false,
-    "guide": "The box squat allows you to squat to desired depth and develop explosive strength in the squat movement. Begin in a power rack with a box at the appropriate height behind you. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe.",
+    "guide": "The box squat allows you to squat to desired depth and develop explosive strength in the squat movement. Begin in a power rack with a box at the appropriate height behind you. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -4694,20 +4700,22 @@
     "canonicalId": "db-box-squat-with-bands",
     "guideId": "db-box-squat-with-bands",
     "guideUnavailable": false,
-    "guide": "Begin in a power rack with a box at the appropriate height behind you. Set up the bands on the sleeves, secured to either band pegs, the rack, or dumbbells so that there is appropriate tension. If dumbbells are used, secure them so that they don't move. Also, ensure that the dumbbells you are using are heavy enough for the bands that you are using. Additional plates can be used to hold the dumbbells down. If more tension is needed, you can either widen the base on the floor or choke the bands. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe. Use care to return the barbell to the rack.",
+    "guide": "Begin in a power rack with a box at the appropriate height behind you. Set up the bands on the sleeves, secured to either band pegs, the rack, or dumbbells so that there is appropriate tension. If dumbbells are used, secure them so that they don't move. Also, ensure that the dumbbells you are using are heavy enough for the bands that you are using. Additional plates can be used to hold the dumbbells down. If more tension is needed, you can either widen the base on the floor or choke the bands. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe. Use care to return the barbell to the rack.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -4739,20 +4747,22 @@
     "canonicalId": "db-box-squat-with-chains",
     "guideId": "db-box-squat-with-chains",
     "guideUnavailable": false,
-    "guide": "Begin in a power rack with a box at the appropriate height behind you. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nTo set up the chains, begin by looping the leader chain over the sleeves of the bar. The heavy chain should be attached using a snap hook. Adjust the length of the lead chain so that a few links are still on the floor at the top of the movement.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe.",
+    "guide": "Begin in a power rack with a box at the appropriate height behind you. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\n\nTo set up the chains, begin by looping the leader chain over the sleeves of the bar. The heavy chain should be attached using a snap hook. Adjust the length of the lead chain so that a few links are still on the floor at the top of the movement.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -6480,20 +6490,22 @@
     "canonicalId": "db-car-deadlift",
     "guideId": "db-car-deadlift",
     "guideUnavailable": false,
-    "guide": "This event apparatus typically has neutral grip handles, however some have a straight bar that you can approach like a normal deadlift. The apparatus can be loaded with a vehicle or other heavy objects such as tractor tires or kegs.\n\nCenter yourself between the handles if you are a strong squatter, or back a couple inches if you are a strong deadlifter. You feet should be about hip width apart. Bend at the hip to grip the handles. With your feet and your grip set, take a big breath and then lower your hips and flex the knees.\n\nLook forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward. As the weight comes up, pull your shoulder blades together as you drive your hips forward.\n\nLower the weight by bending at the hips and guiding it to the floor.",
+    "guide": "This event apparatus typically has neutral grip handles, however some have a straight bar that you can approach like a normal deadlift. The apparatus can be loaded with a vehicle or other heavy objects such as tractor tires or kegs.\n\nCenter yourself between the handles if you are a strong squatter, or back a couple inches if you are a strong deadlifter. You feet should be about hip width apart. Bend at the hip to grip the handles. With your feet and your grip set, take a big breath and then lower your hips and flex the knees.\n\nLook forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward. As the weight comes up, pull your shoulder blades together as you drive your hips forward.\n\nLower the weight by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Car_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Car_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -8484,20 +8496,22 @@
     "canonicalId": "forma-db-crucifix",
     "guideId": "forma-db-crucifix",
     "guideUnavailable": false,
-    "guide": "In the crucifix, you statically hold weights out to the side for time. While the event can be practiced using dumbbells, it is best to practice with one of the various implements used, such as axes and hammers, as it feels different.\n\nBegin standing, and raise your arms out to the side holding the implements. Your arms should be parallel to the ground. In competition, judges or sensors are used to let you know when you break parallel. Hold for as long as you can. Typically, the weights should be heavy enough that you fail in 30-60 seconds.",
+    "guide": "In the crucifix, you statically hold weights out to the side for time. While the event can be practiced using dumbbells, it is best to practice with one of the various implements used, such as axes and hammers, as it feels different.\n\nBegin standing, and raise your arms out to the side holding the implements. Your arms should be parallel to the ground. In competition, judges or sensors are used to let you know when you break parallel. Hold for a set time you can keep good form, and lower the weights before your arms drop. Typically, the weights should be heavy enough that you fail in 30-60 seconds.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -8758,20 +8772,22 @@
     "canonicalId": "db-deadlift-with-bands",
     "guideId": "db-deadlift-with-bands",
     "guideUnavailable": false,
-    "guide": "To deadlift with short bands, simply loop them over the bar before you start, and step into them to set up. For long bands, they will need to be anchored to a secure base, such as heavy dumbbells or a rack.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
+    "guide": "To deadlift with short bands, simply loop them over the bar before you start, and step into them to set up. For long bands, they will need to be anchored to a secure base, such as heavy dumbbells or a rack.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -8803,20 +8819,22 @@
     "canonicalId": "db-deadlift-with-chains",
     "guideId": "db-deadlift-with-chains",
     "guideUnavailable": false,
-    "guide": "You can attach the chains to the sleeves of the bar, or just drape the middle over the bar so there is a greater weight increase as you lift.\n\nApproach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets. With your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar.\n\nLook forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
+    "guide": "You can attach the chains to the sleeves of the bar, or just drape the middle over the bar so there is a greater weight increase as you lift.\n\nApproach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets. With your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar.\n\nLook forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -9355,20 +9373,22 @@
     "canonicalId": "db-deficit-deadlift",
     "guideId": "db-deficit-deadlift",
     "guideUnavailable": false,
-    "guide": "Begin by having a platform or weight plates that you can stand on, usually 1-3 inches in height. Approach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
+    "guide": "Begin by having a platform or weight plates that you can stand on, usually 1-3 inches in height. Approach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward. After the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deficit_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deficit_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -11542,20 +11562,22 @@
     "canonicalId": "db-elevated-back-lunge",
     "guideId": "db-elevated-back-lunge",
     "guideUnavailable": false,
-    "guide": "Position a bar onto a rack at shoulder height loaded to an appropriate weight. Place a short, raised platform behind you.\n\nRack the bar onto your upper back, keeping your back arched and tight. Step onto your raised platform with both feet. This will be your starting position.\n\nBegin by stepping backwards with one leg. Descend by flexing your hips and knees until your knee touches the floor.\n\nPause, and extend through the hips and knees to rise up, returning all the way to the starting position before alternating.",
+    "guide": "Position a bar onto a rack at shoulder height loaded to an appropriate weight. Place a short, raised platform behind you.\n\nRack the bar onto your upper back, keeping your back neutral and braced. Step onto your raised platform with both feet. This will be your starting position.\n\nBegin by stepping backwards with one leg. Descend by flexing your hips and knees until your knee touches the floor.\n\nPause, and extend through the hips and knees to rise up, returning all the way to the starting position before alternating.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Elevated_Back_Lunge.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Elevated_Back_Lunge.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -13557,20 +13579,22 @@
     "canonicalId": "db-glute-ham-raise",
     "guideId": "db-glute-ham-raise",
     "guideUnavailable": false,
-    "guide": "Begin by adjusting the equipment to fit your body. Place your feet against the footplate in between the rollers as you lie facedown. Your knees should be just behind the pad.\n\nStart from the bottom of the movement. Keep your back arched as you begin the movement by flexing the knees. Drive your toes into the foot plate as you do so. Keep your upper body straight, and continue until your body is upright.\n\nReturn to the starting position, keeping your descent under control.",
+    "guide": "Begin by adjusting the equipment to fit your body. Place your feet against the footplate in between the rollers as you lie facedown. Your knees should be just behind the pad.\n\nStart from the bottom of the movement. Keep your back neutral and braced as you begin the movement by flexing the knees. Drive your toes into the foot plate as you do so. Keep your upper body straight, and continue until your body is upright.\n\nReturn to the starting position, keeping your descent under control.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Glute_Ham_Raise.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Glute_Ham_Raise.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -13688,20 +13712,22 @@
     "canonicalId": "db-good-morning",
     "guideId": "db-good-morning",
     "guideUnavailable": false,
-    "guide": "Begin with a bar on a rack at shoulder height. Rack the bar across the rear of your shoulders as you would a power squat, not on top of your shoulders. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Step back from the rack.\n\nBegin by bending at the hips, moving them back as you bend over to near parallel. Keep your back arched and your cervical spine in proper alignment.\n\nReverse the motion by extending through the hips with your glutes and hamstrings. Continue until you have returned to the starting position.",
+    "guide": "Begin with a bar on a rack at shoulder height. Rack the bar across the rear of your shoulders as you would a power squat, not on top of your shoulders. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Step back from the rack.\n\nBegin by bending at the hips, moving them back as you bend over to near parallel. Keep your back neutral and braced, with your neck in line with your spine.\n\nReverse the motion by extending through the hips with your glutes and hamstrings. Continue until you have returned to the starting position.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -13733,20 +13759,22 @@
     "canonicalId": "db-good-morning-off-pins",
     "guideId": "db-good-morning-off-pins",
     "guideUnavailable": false,
-    "guide": "Begin with a bar on a rack at about the same height as your stomach. Bend over underneath the bar and rack the bar across the rear of your shoulders as you would a power squat, not on top of your shoulders. At the proper height, you should be near parallel to the floor when bent over. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Keep your back arched and your cervical spine in proper alignment.\n\nBegin the motion by extending through the hips with your glutes and hamstrings, and you are standing with the weight. Slowly lower the weight back to the pins returning to the starting position.",
+    "guide": "Begin with a bar on a rack at about the same height as your stomach. Bend over underneath the bar and rack the bar across the rear of your shoulders as you would a power squat, not on top of your shoulders. At the proper height, you should be near parallel to the floor when bent over. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Keep your back neutral and braced, with your neck in line with your spine.\n\nBegin the motion by extending through the hips with your glutes and hamstrings, and you are standing with the weight. Slowly lower the weight back to the pins returning to the starting position.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning_off_Pins.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning_off_Pins.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -14373,20 +14401,22 @@
     "canonicalId": "db-hanging-bar-good-morning",
     "guideId": "db-hanging-bar-good-morning",
     "guideUnavailable": false,
-    "guide": "Begin with a bar on a rack at about the same height as your stomach. Suspend the bar using chains or suspension straps.\n\nBend over underneath the bar and rack the bar across the rear of your shoulders as you would a power squat, not on top of your traps. At the proper height, you should be near parallel to the floor when bent over. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Keep your back arched and your cervical spine in proper alignment.\n\nBegin the motion by extending through the hips with your glutes and hamstrings, and you are standing with the weight.\n\nSlowly lower the weight back to the starting position, where it is supported by the chains.",
+    "guide": "Begin with a bar on a rack at about the same height as your stomach. Suspend the bar using chains or suspension straps.\n\nBend over underneath the bar and rack the bar across the rear of your shoulders as you would a power squat, not on top of your traps. At the proper height, you should be near parallel to the floor when bent over. Keep your back tight, shoulder blades pinched together, and your knees slightly bent. Keep your back neutral and braced, with your neck in line with your spine.\n\nBegin the motion by extending through the hips with your glutes and hamstrings, and you are standing with the weight.\n\nSlowly lower the weight back to the starting position, where it is supported by the chains.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Bar_Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Bar_Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -16709,20 +16739,22 @@
     "canonicalId": "db-jogging-treadmill",
     "guideId": "db-jogging-treadmill",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than jogging outside. A 150 lb person will burn almost 250 calories jogging for 30 minutes, compared to more than 450 calories running. Maintain proper posture as you jog, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
+    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than jogging outside. Maintain proper posture as you jog, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Jogging_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Jogging_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -24400,20 +24432,22 @@
     "canonicalId": "db-plank",
     "guideId": "db-plank",
     "guideUnavailable": false,
-    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position as long as possible. To increase difficulty, an arm or leg can be raised.",
+    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position for a set time, stopping before your hips sag or your form breaks. To increase difficulty, an arm or leg can be raised.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plank.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plank.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -24449,20 +24483,22 @@
     "canonicalId": "forma-db-plate-pinch",
     "guideId": "forma-db-plate-pinch",
     "guideUnavailable": false,
-    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for as long as you can.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
+    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for a set time, and put the plates down before your grip gives way.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -24769,20 +24805,22 @@
     "canonicalId": "db-power-clean",
     "guideId": "db-power-clean",
     "guideUnavailable": false,
-    "guide": "Stand with your feet slightly wider than shoulder width apart and toes pointing out slightly.\n\nSquat down and grasp bar with a closed, pronated grip. Your hands should be slightly wider than shoulder width apart outside knees with elbows fully extended.\n\nPlace the bar about 1 inch in front of your shins and over the balls of your feet.\n\nYour back should be flat or slightly arched, your chest held up and out and your shoulder blades should be retracted.\n\nKeep your head in a neutral position (in line with vertebral column and not tilted or rotated) with your eyes focused straight ahead. Inhale during this phase.\n\nLift the bar from the floor by forcefully extending the hips and the knees as you exhale. Tip: The upper torso should maintain the same angle. Do not bend at the waist yet and do not let the hips rise before the shoulders (this would have the effect of pushing the glutes in the air and stretching the hamstrings.\n\nKeep elbows fully extended with the head in a neutral position and the shoulders over the bar.\n\nAs the bar raises keep it as close to the shins as possible.\n\nAs the bar passes the knees, thrust your hips forward and slightly bend the knees to avoid locking them. Tip: At this point your thighs should be against the bar.\n\nKeep the back flat or slightly arched, elbows fully extended and your head neutral. Tip: You will hold your breath until the next phase.\n\nInhale and then forcefully and quickly extend your hips and knees and stand on your toes.\n\nKeep the bar as close to your body as possible. Tip: Your back should be flat with the elbows pointed out to the sides and your head in a neutral position. Also, keep your shoulders over the bar and arms straight as long as possible.\n\nWhen your lower body joints are fully extended, shrug the shoulders upward rapidly without letting the elbows flex yet. Exhale during this portion of the movement.\n\nAs the shoulders reach their highest elevation flex your elbows to begin pulling your body under the bar.\n\nContinue to pull the arms as high and as long as possible. Tip: Due to the explosive nature of this phase, your torso will be erect or with an arched back, your head will be tilted back slightly and your feet may lose contact with the floor.\n\nAfter the lower body has fully extended and the bar reaches near maximal height, pull your body under the bar and rotate the arms around and under the bar.\n\nSimultaneously, flex the hips and knees into a quarter squat position.\n\nOnce the arms are under the bar, inhale and then lift your elbows to position the upper arms parallel to the floor. Rack the bar across the front of your collar bones and front shoulder muscles.\n\nCatch the bar with an erect and tight torso, a neutral head position and flat feet. Exhale during this movement.\n\nStand up by extending the hips and knees to a fully erect position.\n\nLower the bar by gradually reducing the muscular tension of the arms to allow a controlled descent of the bar to the thighs. Inhale during this movement.\n\nSimultaneously flex the hips and knees to cushion the impact of the bar on the thighs.\n\nSquat down with the elbows fully extended until the bar touches the floor.\n\nStart over at Phase 1 and repeat for the recommended amount of repetitions.",
+    "guide": "Stand with your feet slightly wider than shoulder width apart and toes pointing out slightly.\n\nSquat down and grasp bar with a closed, pronated grip. Your hands should be slightly wider than shoulder width apart outside knees with elbows fully extended.\n\nPlace the bar about 1 inch in front of your shins and over the balls of your feet.\n\nYour back should be flat or slightly arched, your chest held up and out and your shoulder blades should be retracted.\n\nKeep your head in a neutral position (in line with vertebral column and not tilted or rotated) with your eyes focused straight ahead. Inhale during this phase.\n\nLift the bar from the floor by forcefully extending the hips and the knees as you exhale. Tip: The upper torso should maintain the same angle. Do not bend at the waist yet and do not let the hips rise before the shoulders (this would have the effect of pushing the glutes in the air and stretching the hamstrings.\n\nKeep elbows fully extended with the head in a neutral position and the shoulders over the bar.\n\nAs the bar raises keep it as close to the shins as possible.\n\nAs the bar passes the knees, thrust your hips forward and slightly bend the knees to avoid locking them. Tip: At this point your thighs should be against the bar.\n\nKeep the back flat or slightly arched, elbows fully extended and your head neutral. Tip: You will hold your breath until the next phase.\n\nInhale and then forcefully and quickly extend your hips and knees and stand on your toes.\n\nKeep the bar as close to your body as possible. Tip: Your back should be flat with the elbows pointed out to the sides and your head in a neutral position. Also, keep your shoulders over the bar and arms straight as long as possible.\n\nWhen your lower body joints are fully extended, shrug the shoulders upward rapidly without letting the elbows flex yet. Exhale during this portion of the movement.\n\nAs the shoulders reach their highest elevation flex your elbows to begin pulling your body under the bar.\n\nContinue to pull the arms as high and as long as possible. Tip: Due to the explosive nature of this phase, your torso will be upright, your head will be tilted back slightly and your feet may lose contact with the floor.\n\nAfter the lower body has fully extended and the bar reaches near maximal height, pull your body under the bar and rotate the arms around and under the bar.\n\nSimultaneously, flex the hips and knees into a quarter squat position.\n\nOnce the arms are under the bar, inhale and then lift your elbows to position the upper arms parallel to the floor. Rack the bar across the front of your collar bones and front shoulder muscles.\n\nCatch the bar with an erect and tight torso, a neutral head position and flat feet. Exhale during this movement.\n\nStand up by extending the hips and knees to a fully erect position.\n\nLower the bar by gradually reducing the muscular tension of the arms to allow a controlled descent of the bar to the thighs. Inhale during this movement.\n\nSimultaneously flex the hips and knees to cushion the impact of the bar on the thighs.\n\nSquat down with the elbows fully extended until the bar touches the floor.\n\nStart over at Phase 1 and repeat for the recommended amount of repetitions.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Power_Clean.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Power_Clean.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -25959,20 +25997,22 @@
     "canonicalId": "db-rack-pull-with-bands",
     "guideId": "db-rack-pull-with-bands",
     "guideUnavailable": false,
-    "guide": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Attach bands to the base of the rack, or secure them with dumbbells. Attach the other end to the bar. You may need to choke the bands to provide tension.\n\nPosition yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back arched, and hips back to engage the hamstrings. Since the weight is typically heavy, you may use a mixed grip, a hook grip, or use straps to aid in holding the weight.\n\nWith your head looking forward, extend through the hips and knees, pulling the weight up and back until lockout. Be sure to pull your shoulders back as you complete the movement. Return the weight to the pins and repeat.",
+    "guide": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Attach bands to the base of the rack, or secure them with dumbbells. Attach the other end to the bar. You may need to choke the bands to provide tension.\n\nPosition yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back neutral and braced, and hips back to engage the hamstrings. Since the weight is typically heavy, you may use a mixed grip, a hook grip, or use straps to aid in holding the weight.\n\nWith your head looking forward, extend through the hips and knees, pulling the weight up and back until lockout. Be sure to pull your shoulders back as you complete the movement. Return the weight to the pins and repeat.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pull_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pull_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -25994,7 +26034,7 @@
     "name": "Rack Pulls",
     "muscle": "Back",
     "equipment": "Barbell",
-    "description": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back arched, and hips back to engage the hamstrings. Since the weight is ",
+    "description": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back neutral and braced, and hips back to engage the hamstrings. Since th",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -26004,20 +26044,22 @@
     "canonicalId": "db-rack-pulls",
     "guideId": "db-rack-pulls",
     "guideUnavailable": false,
-    "guide": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back arched, and hips back to engage the hamstrings. Since the weight is typically heavy, you may use a mixed grip, a hook grip, or use straps to aid in holding the weight.\n\nWith your head looking forward, extend through the hips and knees, pulling the weight up and back until lockout. Be sure to pull your shoulders back as you complete the movement.\n\nReturn the weight to the pins and repeat.",
+    "guide": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back neutral and braced, and hips back to engage the hamstrings. Since the weight is typically heavy, you may use a mixed grip, a hook grip, or use straps to aid in holding the weight.\n\nWith your head looking forward, extend through the hips and knees, pulling the weight up and back until lockout. Be sure to pull your shoulders back as you complete the movement.\n\nReturn the weight to the pins and repeat.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pulls.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pulls.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -26099,20 +26141,22 @@
     "canonicalId": "db-recumbent-bike",
     "guideId": "db-recumbent-bike",
     "guideUnavailable": false,
-    "guide": "To begin, seat yourself on the bike and adjust the seat to your height.\n\nSelect the desired option from the menu. You may have to start pedaling to turn it on. You can use the manual setting, or you can select a program to use. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. The level of resistance can be changed throughout the workout. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.\n\nRecumbent bikes offer convenience, cardiovascular benefits, and have less impact than other activities. A 150 lb person will burn about 230 calories cycling at a moderate rate for 30 minutes, compared to 450 calories or more running.",
+    "guide": "To begin, seat yourself on the bike and adjust the seat to your height.\n\nSelect the desired option from the menu. You may have to start pedaling to turn it on. You can use the manual setting, or you can select a program to use. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. The level of resistance can be changed throughout the workout. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.\n\nRecumbent bikes offer convenience, cardiovascular benefits, and have less impact than other activities.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Recumbent_Bike.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Recumbent_Bike.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -26236,20 +26280,22 @@
     "canonicalId": "db-reverse-band-box-squat",
     "guideId": "db-reverse-band-box-squat",
     "guideUnavailable": false,
-    "guide": "Begin in a power rack with a box at the appropriate height behind you. Set up the bands either on band pegs or attached to the top of the rack, ensuring they will be directly above the bar during the squat. Attach the other end to the bar.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe. Use care to return the barbell to the rack.",
+    "guide": "Begin in a power rack with a box at the appropriate height behind you. Set up the bands either on band pegs or attached to the top of the rack, ensuring they will be directly above the bar during the squat. Attach the other end to the bar.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe. Use care to return the barbell to the rack.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -26281,20 +26327,22 @@
     "canonicalId": "db-reverse-band-deadlift",
     "guideId": "db-reverse-band-deadlift",
     "guideUnavailable": false,
-    "guide": "Set the bar up in a power rack. Attach bands to the top of the rack, using either bands pegs or the frame itself. Attach the other end of the bands to the bar.\n\nApproach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward.\n\nAfter the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
+    "guide": "Set the bar up in a power rack. Attach bands to the top of the rack, using either bands pegs or the frame itself. Attach the other end of the bands to the bar.\n\nApproach the bar so that it is centered over your feet. You feet should be about hip width apart. Bend at the hip to grip the bar at shoulder width, allowing your shoulder blades to protract. Typically, you would use an overhand grip or an over/under grip on heavier sets.\n\nWith your feet, and your grip set, take a big breath and then lower your hips and bend the knees until your shins contact the bar. Look forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward.\n\nAfter the bar passes the knees, aggressively pull the bar back, pulling your shoulder blades together as you drive your hips forward into the bar.\n\nLower the bar by bending at the hips and guiding it to the floor.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -26326,20 +26374,22 @@
     "canonicalId": "db-reverse-band-power-squat",
     "guideId": "db-reverse-band-power-squat",
     "guideUnavailable": false,
-    "guide": "Begin in a power rack with the pins and bar set at the appropriate height. After loading the bar, attach bands to the top of the rack, using either pegs or the frame itself. Attach the other end of the bands to the bar.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings.\n\nKeep your head facing forward. With your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
+    "guide": "Begin in a power rack with the pins and bar set at the appropriate height. After loading the bar, attach bands to the top of the rack, using either pegs or the frame itself. Attach the other end of the bands to the bar.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings.\n\nKeep your head facing forward. With your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Power_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Power_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -27055,20 +27105,22 @@
     "canonicalId": "db-rickshaw-deadlift",
     "guideId": "db-rickshaw-deadlift",
     "guideUnavailable": false,
-    "guide": "Load the frame with the desired weight. Center yourself between the handles. You feet should be about hip width apart. Bend at the hips to grip the handles, allowing your shoulder blades to protract.\n\nWith your feet and your grip set, take a big breath and then lower your hips and flex the knees. Look forward with your head, keep your chest up and your back arched, and begin driving through the heels to move the weight upward. As the weight comes up, pull your shoulder blades together as you drive your hips forward.\n\nLower the weight by bending at the hips and guiding it to the ground.",
+    "guide": "Load the frame with the desired weight. Center yourself between the handles. You feet should be about hip width apart. Bend at the hips to grip the handles, allowing your shoulder blades to protract.\n\nWith your feet and your grip set, take a big breath and then lower your hips and flex the knees. Look forward with your head, keep your chest up and your back neutral and braced, and begin driving through the heels to move the weight upward. As the weight comes up, pull your shoulder blades together as you drive your hips forward.\n\nLower the weight by bending at the hips and guiding it to the ground.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rickshaw_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rickshaw_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -27418,7 +27470,7 @@
     "canonicalId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideUnavailable": false,
-    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy. A 150 lb person will burn about 350 calories jumping rope for 30 minutes, compared to over 450 calories running.",
+    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rope_Jumping.json",
@@ -27431,7 +27483,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rope_Jumping.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -27655,20 +27708,22 @@
     "canonicalId": "db-running-treadmill",
     "guideId": "db-running-treadmill",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than running outside. A 150 lb person will burn over 450 calories running 8 miles per hour for 30 minutes. Maintain proper posture as you run, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
+    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than running outside. Maintain proper posture as you run, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Running_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Running_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -28900,20 +28955,22 @@
     "canonicalId": "db-seated-good-mornings",
     "guideId": "db-seated-good-mornings",
     "guideUnavailable": false,
-    "guide": "Set up a box in a power rack. The pins should be set at an appropriate height. Begin by stepping under the bar and placing it across the back of the shoulders, not on top of your traps. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders.\n\nRemove the bar from the rack, creating a tight arch in your lower back. Keep your head facing forward. With your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. This will be your starting position.\n\nKeeping the bar tight, bend forward at the hips as much as possible. If you set the pins to what would be parallel, you not only have a safety if you fail, but know when to stop.\n\nPause just above the pins and reverse the motion until your torso it upright.",
+    "guide": "Set up a box in a power rack. The pins should be set at an appropriate height. Begin by stepping under the bar and placing it across the back of the shoulders, not on top of your traps. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders.\n\nRemove the bar from the rack, bracing your trunk with your lower back in a neutral position. Keep your head facing forward. With your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. This will be your starting position.\n\nKeeping the bar tight, bend forward at the hips as much as possible. If you set the pins to what would be parallel, you not only have a safety if you fail, but know when to stop.\n\nPause just above the pins and reverse the motion until your torso it upright.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Good_Mornings.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Good_Mornings.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -30948,20 +31005,22 @@
     "canonicalId": "db-skating",
     "guideId": "db-skating",
     "guideUnavailable": false,
-    "guide": "Roller skating is a fun activity which can be effective in improving cardiorespiratory fitness and muscular endurance. It requires relatively good balance and coordination. It is necessary to learn the basics of skating including turning and stopping and to wear protective gear to avoid possible injury.\n\nYou can skate at a comfortable pace for 30 minutes straight. If you want a cardio challenge, do interval skating — speed skate two minutes of every five minutes, using the remaining three minutes to recover. A 150 lb person will typically burn about 175 calories in 30 minutes skating at a comfortable pace, similar to brisk walking.",
+    "guide": "Roller skating is a fun activity which can be effective in improving cardiorespiratory fitness and muscular endurance. It requires relatively good balance and coordination. It is necessary to learn the basics of skating including turning and stopping and to wear protective gear to avoid possible injury.\n\nYou can skate at a comfortable pace for 30 minutes straight. If you want a cardio challenge, do interval skating — speed skate two minutes of every five minutes, using the remaining three minutes to recover.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Skating.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Skating.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -32496,20 +32555,22 @@
     "canonicalId": "db-speed-box-squat",
     "guideId": "db-speed-box-squat",
     "guideUnavailable": false,
-    "guide": "Attach bands to the bar that are securely anchored near the ground. You may need to choke the bands to get adequate tension.\n\nUse a box of an appropriate height for this exercise. Load the bar to a weight that still requires effort, but isn't so heavy that speed is compromised. Typically, that will be between 50-70% of your one rep max.\n\nPosition the bar on your upper back, shoulder blades retracted, back arched and everything tight head to toe. This will be the starting position.\n\nUnrack the bar and position yourself in front of the box. Sit back with your hips until you are seated on the box, ensuring that you descend under control and don't crash onto the surface.\n\nPause briefly, and explode off of the box, extending through the hips and knees.",
+    "guide": "Attach bands to the bar that are securely anchored near the ground. You may need to choke the bands to get adequate tension.\n\nUse a box of an appropriate height for this exercise. Load the bar to a weight that still requires effort, but isn't so heavy that speed is compromised. Typically, that will be between 50-70% of your one rep max.\n\nPosition the bar on your upper back, shoulder blades retracted, back neutral and braced, and everything tight head to toe. This will be the starting position.\n\nUnrack the bar and position yourself in front of the box. Sit back with your hips until you are seated on the box, ensuring that you descend under control and don't crash onto the surface.\n\nPause briefly, and explode off of the box, extending through the hips and knees.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Speed_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Speed_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -33085,20 +33146,22 @@
     "canonicalId": "db-squat-with-bands",
     "guideId": "db-squat-with-bands",
     "guideUnavailable": false,
-    "guide": "Set up the bands on the sleeves, secured to either band pegs, the rack, or dumbbells so that there is appropriate tension.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
+    "guide": "Set up the bands on the sleeves, secured to either band pegs, the rack, or dumbbells so that there is appropriate tension.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -33130,20 +33193,22 @@
     "canonicalId": "db-squat-with-chains",
     "guideId": "db-squat-with-chains",
     "guideUnavailable": false,
-    "guide": "To set up the chains, begin by looping the leader chain over the sleeves of the bar. The heavy chain should be attached using a snap hook. Adjust the length of the lead chain so that a few links are still on the floor at the top of the movement.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
+    "guide": "To set up the chains, begin by looping the leader chain over the sleeves of the bar. The heavy chain should be attached using a snap hook. Adjust the length of the lead chain so that a few links are still on the floor at the top of the movement.\n\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, bracing your trunk with your lower back in a neutral position, and step back into position. Place your feet wide for more emphasis on the back, glutes, adductors, and hamstrings. Keep your head facing forward.\n\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips as much as possible. Ideally, your shins should be perpendicular to the ground. Lower bar position necessitates a greater torso lean to keep the bar over the heels. Continue until you break parallel, which is defined as the crease of the hip being in line with the top of the knee.\n\nKeeping the weight on your heels and pushing your feet and knees out, drive upward as you lead the movement with your head. Continue upward, maintaining tightness head to toe, until you have returned to the starting position.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -33265,20 +33330,22 @@
     "canonicalId": "db-stairmaster",
     "guideId": "db-stairmaster",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the stairmaster and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise.\n\nPump your legs up and down in an established rhythm, driving the pedals down but not all the way to the floor. It is recommended that you maintain your grip on the handles so that you don't fall. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.\n\nStairmasters offer convenience, cardiovascular benefits, and usually have less impact than running outside. They are typically much harder than other cardio equipment. A 150 lb person will typically burn over 300 calories in 30 minutes, compared to about 175 calories walking.",
+    "guide": "To begin, step onto the stairmaster and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise.\n\nPump your legs up and down in an established rhythm, driving the pedals down but not all the way to the floor. It is recommended that you maintain your grip on the handles so that you don't fall. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.\n\nStairmasters offer convenience, cardiovascular benefits, and usually have less impact than running outside. They are typically much harder than other cardio equipment.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Stairmaster.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Stairmaster.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -35412,20 +35479,22 @@
     "canonicalId": "db-step-mill",
     "guideId": "db-step-mill",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the stepmill and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Use caution so that you don't trip as you climb the stairs. It is recommended that you maintain your grip on the handles so that you don't fall.\n\nStepmills offer convenience, cardiovascular benefits, and usually have less impact than running outside while offering a similar rate of calories burned. They are typically much harder than other cardio equipment. A 150 lb person will typically burn over 300 calories in 30 minutes, compared to about 175 calories walking.",
+    "guide": "To begin, step onto the stepmill and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Use caution so that you don't trip as you climb the stairs. It is recommended that you maintain your grip on the handles so that you don't fall.\n\nStepmills offer convenience, cardiovascular benefits, and usually have less impact than running outside. They are typically much harder than other cardio equipment.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Step_Mill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Step_Mill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -36876,20 +36945,22 @@
     "canonicalId": "db-trail-running-walking",
     "guideId": "db-trail-running-walking",
     "guideUnavailable": false,
-    "guide": "Running or hiking on trails will get the blood pumping and heart beating almost immediately. Make sure you have good shoes. While you use the muscles in your calves and buttocks to pull yourself up a hill, the knees, joints and ankles absorb the bulk of the pounding coming back down. Take smaller steps as you walk downhill, keep your knees bent to reduce the impact and slow down to avoid falling.\n\nA 150 lb person can burn over 200 calories for 30 minutes walking uphill, compared to 175 on a flat surface. If running the trail, a 150 lb person can burn well over 500 calories in 30 minutes.",
+    "guide": "Running or hiking on trails will get the blood pumping and heart beating almost immediately. Make sure you have good shoes. While you use the muscles in your calves and buttocks to pull yourself up a hill, the knees, joints and ankles absorb the bulk of the pounding coming back down. Take smaller steps as you walk downhill, keep your knees bent to reduce the impact and slow down to avoid falling.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Trail_Running_Walking.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Trail_Running_Walking.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -37976,20 +38047,22 @@
     "canonicalId": "db-walking-treadmill",
     "guideId": "db-walking-treadmill",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than walking outside. When walking, you should move at a moderate to fast pace, not a leisurely one. Being an activity of lower intensity, walking doesn't burn as many calories as some other activities, but still provides great benefit. A 150 lb person will burn about 175 calories walking 4 miles per hour for 30 minutes, compared to 450 calories running twice as fast. Maintain proper posture as you walk, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
+    "guide": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\n\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than walking outside. When walking, you should move at a moderate to fast pace, not a leisurely one. Maintain proper posture as you walk, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Walking_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Walking_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -39111,20 +39184,22 @@
     "canonicalId": "db-yoke-walk",
     "guideId": "db-yoke-walk",
     "guideUnavailable": false,
-    "guide": "The yoke is usually done with a yoke apparatus, but is sometimes seen with refrigerators or other heavy objects.\n\nBegin by racking the apparatus across the back of the shoulders. With your head looking forward and back arched, lift the yoke by driving through the heels.\n\nBegin walking as quickly as possible using short, quick steps. You may hold the side posts of the yoke to help steady it and hold it in position. Continue for the given distance as fast as possible, usually 75-100 feet.",
+    "guide": "The yoke is usually done with a yoke apparatus, but is sometimes seen with refrigerators or other heavy objects.\n\nBegin by racking the apparatus across the back of the shoulders. With your head looking forward and your back neutral and braced, lift the yoke by driving through the heels.\n\nBegin walking as quickly as possible using short, quick steps. You may hold the side posts of the yoke to help steady it and hold it in position. Continue for the given distance as fast as possible, usually 75-100 feet.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Yoke_Walk.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Yoke_Walk.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -39412,20 +39487,22 @@
     "canonicalId": "forma-db-crucifix",
     "guideId": "forma-db-crucifix",
     "guideUnavailable": false,
-    "guide": "In the crucifix, you statically hold weights out to the side for time. While the event can be practiced using dumbbells, it is best to practice with one of the various implements used, such as axes and hammers, as it feels different.\n\nBegin standing, and raise your arms out to the side holding the implements. Your arms should be parallel to the ground. In competition, judges or sensors are used to let you know when you break parallel. Hold for as long as you can. Typically, the weights should be heavy enough that you fail in 30-60 seconds.",
+    "guide": "In the crucifix, you statically hold weights out to the side for time. While the event can be practiced using dumbbells, it is best to practice with one of the various implements used, such as axes and hammers, as it feels different.\n\nBegin standing, and raise your arms out to the side holding the implements. Your arms should be parallel to the ground. In competition, judges or sensors are used to let you know when you break parallel. Hold for a set time you can keep good form, and lower the weights before your arms drop. Typically, the weights should be heavy enough that you fail in 30-60 seconds.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -39494,7 +39571,7 @@
     "name": "Plate Pinch",
     "muscle": "Arms",
     "equipment": "Specialty equipment",
-    "description": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for as long as you can.\n\nRepeat for the recommende",
+    "description": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for a set time, and put the plates down before you",
     "metric": "duration",
     "weight": 0,
     "perSide": false,
@@ -39504,20 +39581,22 @@
     "canonicalId": "forma-db-plate-pinch",
     "guideId": "forma-db-plate-pinch",
     "guideUnavailable": false,
-    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for as long as you can.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
+    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for a set time, and put the plates down before your grip gives way.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -40607,7 +40686,7 @@
     "name": "Hip Raise, Lying",
     "muscle": "Back",
     "equipment": "Bodyweight",
-    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "metric": "duration",
     "weight": 0,
     "perSide": false,
@@ -40617,14 +40696,14 @@
     "canonicalId": "forma-wger-541941e0-0fa5-4474-a382-9baf04948f8d",
     "guideId": "forma-wger-541941e0-0fa5-4474-a382-9baf04948f8d",
     "guideUnavailable": false,
-    "guide": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "guide": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/292/view/",
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -40632,7 +40711,7 @@
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -41474,7 +41553,7 @@
     "name": "Axe Hold",
     "muscle": "Arms",
     "equipment": "Dumbbell",
-    "description": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "description": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "metric": "duration",
     "weight": 0,
     "perSide": false,
@@ -41484,14 +41563,14 @@
     "canonicalId": "forma-wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
     "guideId": "forma-wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
     "guideUnavailable": false,
-    "guide": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "guide": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/31/view/",
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -41499,7 +41578,7 @@
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -41580,14 +41659,14 @@
     "canonicalId": "forma-wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2",
     "guideId": "forma-wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2",
     "guideUnavailable": false,
-    "guide": "A balance and proprioception drill. Stand on one leg with the knee slightly bent and the other foot lifted clear of the floor, then close your eyes and hold the position. Without visual feedback the ankle and hip stabilisers have to do the work, so expect noticeable wobble. Stand within reach of a wall, counter or chair so you can steady yourself if needed. Hold for the prescribed time, then switch legs. Commonly prescribed in rehabilitation after ankle or knee injury.",
+    "guide": "A balance and proprioception drill. Stand on one leg with the knee slightly bent and the other foot lifted clear of the floor, then close your eyes and hold the position. Without visual feedback the ankle and hip stabilisers have to do the work, so expect noticeable wobble. Stand within reach of a wall, counter or chair so you can steady yourself if needed. Hold for the prescribed time, then switch legs.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2667/view/",
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -41595,7 +41674,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -41769,13 +41848,14 @@
     "canonicalId": "db-plank",
     "guideId": "db-plank",
     "guideUnavailable": false,
-    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position as long as possible. To increase difficulty, an arm or leg can be raised.",
+    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position for a set time, stopping before your hips sag or your form breaks. To increase difficulty, an arm or leg can be raised.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plank.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": null,
     "references": [],
@@ -44911,7 +44991,7 @@
     "name": "Cool-Down Swim",
     "muscle": "Chest",
     "equipment": "Bodyweight",
-    "description": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool.",
+    "description": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and ",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -44921,14 +45001,14 @@
     "canonicalId": "wger-1544c78d-fe6d-423d-876e-0ba1998063c6",
     "guideId": "wger-1544c78d-fe6d-423d-876e-0ba1998063c6",
     "guideUnavailable": false,
-    "guide": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool.",
+    "guide": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2487/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -44936,7 +45016,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -46277,7 +46357,7 @@
     "name": "Stroke-and-Roll Drill",
     "muscle": "Shoulders",
     "equipment": "Bodyweight",
-    "description": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water.",
+    "description": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water. Water safety: practise in a supervised pool, stay in water you are comfortable in and within",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -46287,14 +46367,14 @@
     "canonicalId": "wger-1c17c370-dd74-46c4-b4f2-039c510af058",
     "guideId": "wger-1c17c370-dd74-46c4-b4f2-039c510af058",
     "guideUnavailable": false,
-    "guide": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water.",
+    "guide": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2485/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -46302,7 +46382,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -47147,13 +47227,14 @@
     "canonicalId": "db-step-mill",
     "guideId": "db-step-mill",
     "guideUnavailable": false,
-    "guide": "To begin, step onto the stepmill and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Use caution so that you don't trip as you climb the stairs. It is recommended that you maintain your grip on the handles so that you don't fall.\n\nStepmills offer convenience, cardiovascular benefits, and usually have less impact than running outside while offering a similar rate of calories burned. They are typically much harder than other cardio equipment. A 150 lb person will typically burn over 300 calories in 30 minutes, compared to about 175 calories walking.",
+    "guide": "To begin, step onto the stepmill and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Use caution so that you don't trip as you climb the stairs. It is recommended that you maintain your grip on the handles so that you don't fall.\n\nStepmills offer convenience, cardiovascular benefits, and usually have less impact than running outside. They are typically much harder than other cardio equipment.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Step_Mill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -47573,7 +47654,7 @@
     "name": "Quad Sets",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "# What Are Quad Sets?",
+    "description": "Quad sets train you to tighten the quadriceps, the muscles at the front of the thigh, without moving the knee.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -47583,14 +47664,14 @@
     "canonicalId": "wger-2867cd51-f911-47db-9ea5-ca09aa44ca8f",
     "guideId": "wger-2867cd51-f911-47db-9ea5-ca09aa44ca8f",
     "guideUnavailable": false,
-    "guide": "# What Are Quad Sets?\n\nQuad sets are a fundamental exercise used in knee rehabilitation. They focus on strengthening the quadriceps muscles located at the front of the thigh. This exercise is particularly beneficial for individuals recovering from knee injuries or surgeries.\n\n## How to Perform Quad Sets\n\n### Steps to Execute Quad Sets\n\n1. **Positioning:** Sit or lie down with your legs straight.\n2. **Tightening:** Tighten the quadriceps muscles while keeping the leg straight. You should see the kneecap move upward.\n3. **Holding:** Maintain the contraction for about 5 seconds.\n4. **Releasing:** Relax the muscle after the hold.\n5. **Repetitions:** Aim for 10 to 15 repetitions, gradually increasing as strength improves.\n\n### Tips for Effective Quad Sets\n\n- Ensure no other muscles are contracting to assist the quadriceps.\n- Perform the exercise on a flat surface, like a bed or couch, with a towel or pillow under your heel for comfort.\n- It is recommended to do these exercises multiple times a day, especially during the early stages of recovery.\n\n## Benefits of Quad Sets\n\n- **Restores Muscle Function:** Helps rebuild strength in the quadriceps.\n- **Improves Stability:** Enhances stability in the knee joint.\n- **Increases Range of Motion:** Aids in regaining mobility after injury or surgery.\n\nIncorporating quad sets into your rehabilitation routine can significantly aid in recovery and improve overall knee function.",
+    "guide": "Quad sets train you to tighten the quadriceps, the muscles at the front of the thigh, without moving the knee.\n\n1. Sit or lie on a flat surface, such as a mat, with your legs straight. A rolled towel under the heel can make it more comfortable.\n2. Tighten the muscles at the front of the thigh while keeping the leg straight. You should see the kneecap move upward.\n3. Hold the contraction for about 5 seconds.\n4. Relax the muscle.\n5. Repeat for 10 to 15 repetitions, then switch legs.\n\nTry not to tense other muscles to help. If you are recovering from a knee injury or surgery, follow the plan your health professional gives you.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2617/view/",
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -47598,7 +47679,7 @@
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -49501,7 +49582,7 @@
     "name": "High Knee Skips HD",
     "muscle": "Full body",
     "equipment": "Bodyweight",
-    "description": "You can use this exercise both as a dynamic warm-up before training and add it to your cardio training routine to burn fat. High knee skips are a plyometric exercise. Plyometrics are explosive aerobic moves that increase speed, quickness, and power and they work your whole body. High knee skips target the oblique, leg muscles, hip muscles and hip flexors and",
+    "description": "You can use this exercise as a dynamic warm-up before training or as part of your cardio training. High knee skips are a plyometric exercise: explosive moves that build speed, quickness and power and work your whole body. Skip forward, driving one knee up toward hip height while the opposite arm swings forward, land softly on the ball of the foot, and switch",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -49511,14 +49592,14 @@
     "canonicalId": "wger-32942c8c-0572-4d8b-9aec-48cb026fda1f",
     "guideId": "wger-32942c8c-0572-4d8b-9aec-48cb026fda1f",
     "guideUnavailable": false,
-    "guide": "You can use this exercise both as a dynamic warm-up before training and add it to your cardio training routine to burn fat. High knee skips are a plyometric exercise. Plyometrics are explosive aerobic moves that increase speed, quickness, and power and they work your whole body. High knee skips target the oblique, leg muscles, hip muscles and hip flexors and also work on the thighs, knee tendons, quadriceps and shoulders. Jumps are beneficial to your health because they combine cardiovascular conditioning with strength work. Since jumps elevate your heart rate, they can also improve your cardiovascular fitness.",
+    "guide": "You can use this exercise as a dynamic warm-up before training or as part of your cardio training. High knee skips are a plyometric exercise: explosive moves that build speed, quickness and power and work your whole body. Skip forward, driving one knee up toward hip height while the opposite arm swings forward, land softly on the ball of the foot, and switch sides with each skip. They mainly work the legs, hips and hip flexors, with the core and shoulders helping. Because they raise your heart rate, they also train your cardiovascular fitness.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1318/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -49526,7 +49607,7 @@
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -49597,7 +49678,7 @@
     "name": "FlexBar Tyler Twist",
     "muscle": "Arms",
     "equipment": "Bodyweight",
-    "description": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar, and widely used in rehabilitation for lateral epicondylitis (tennis elbow). Hold the bar vertically in the affected hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the ",
+    "description": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar. Hold the bar vertically in the working hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the bar. Bring both arms out in front of you with the bar horizontal, then slowly",
     "metric": "load_reps",
     "weight": 0,
     "perSide": true,
@@ -49607,14 +49688,14 @@
     "canonicalId": "wger-32aae5db-c992-4c18-96a1-35ed03aab9a3",
     "guideId": "wger-32aae5db-c992-4c18-96a1-35ed03aab9a3",
     "guideUnavailable": false,
-    "guide": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar, and widely used in rehabilitation for lateral epicondylitis (tennis elbow). Hold the bar vertically in the affected hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the bar. Bring both arms out in front of you with the bar horizontal, then slowly let the affected wrist untwist the bar over about four seconds while the other hand holds steady. Reset and repeat. The reverse version, twisting in the opposite direction for the wrist flexors, is used for medial epicondylitis (golfer's elbow). Move slowly and stop if the exercise causes sharp pain rather than the expected mild discomfort.",
+    "guide": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar. Hold the bar vertically in the working hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the bar. Bring both arms out in front of you with the bar horizontal, then slowly let the working wrist untwist the bar over about four seconds while the other hand holds steady. Reset and repeat. The reverse version, twisting in the opposite direction, works the wrist flexors. Move slowly and stop if the exercise causes sharp pain rather than the expected mild discomfort. If you are managing an elbow injury, follow your health professional's advice.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2638/view/",
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -49622,7 +49703,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -50130,14 +50211,14 @@
     "canonicalId": "wger-365e9101-f972-4040-9f37-26f72109fac5",
     "guideId": "wger-365e9101-f972-4040-9f37-26f72109fac5",
     "guideUnavailable": false,
-    "guide": "Performed with a flexible resistance bar such as a Theraband FlexBar. Rest your forearm on your thigh or a table with the palm facing down and the wrist just past the edge. Hold the bar in that hand, let the wrist drop, then extend the wrist to raise the bar, keeping the forearm still. Lower slowly, taking about three seconds. The resistance comes from twisting or bending the flexible bar, so a thicker or stiffer bar increases the load. Commonly used for wrist and forearm strengthening and for elbow tendon rehabilitation.",
+    "guide": "Performed with a flexible resistance bar such as a Theraband FlexBar. Rest your forearm on your thigh or a table with the palm facing down and the wrist just past the edge. Hold the bar in that hand, let the wrist drop, then extend the wrist to raise the bar, keeping the forearm still. Lower slowly, taking about three seconds. The resistance comes from twisting or bending the flexible bar, so a thicker or stiffer bar increases the load. Commonly used for wrist and forearm strengthening.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2636/view/",
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -50145,7 +50226,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -51072,7 +51153,7 @@
     "name": "Treadmill Cardio",
     "muscle": "Full body",
     "equipment": "Bodyweight",
-    "description": "It's a cardiovascular workout performed on a treadmill to improve endurance, burn calories, and promote heart health. It offers multiple benefits, such as the ability to easily adjust speed and incline, allowing for a variety of workouts, from hill walking to high-intensity interval training (HIIT) and tempo runs. To optimize results, it's important to vary ",
+    "description": "A cardiovascular workout on a treadmill. You can adjust the speed and incline, so it suits anything from hill walking to interval training and tempo runs. Step on while the belt is stopped or moving slowly, clip on the safety key if your treadmill has one, and build up speed gradually. Types of treadmill training: - Hill walking: raise the incline and walk a",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -51082,14 +51163,14 @@
     "canonicalId": "wger-3f8e5871-4895-48c9-928d-dc1bc134f57b",
     "guideId": "wger-3f8e5871-4895-48c9-928d-dc1bc134f57b",
     "guideUnavailable": false,
-    "guide": "It's a cardiovascular workout performed on a treadmill to improve endurance, burn calories, and promote heart health. It offers multiple benefits, such as the ability to easily adjust speed and incline, allowing for a variety of workouts, from hill walking to high-intensity interval training (HIIT) and tempo runs. To optimize results, it's important to vary your workouts. Benefits of Treadmill Cardio: - Improved Cardiovascular Health: Regular aerobic exercise on a treadmill strengthens the heart and lungs, which can help prevent heart disease. - Weight Loss: By burning calories, treadmill training can be an effective tool for weight loss and maintaining a healthy weight. - Muscle Strengthening: It strengthens the muscles in the legs and glutes, helping to prevent muscle loss, which is especially important with age. - Training Flexibility: Allows you to vary speed, incline, and intervals, making your workout more dynamic and adaptable to different fitness levels. Types of Treadmill Training: - Hill Walking: Increasing the incline of the treadmill and walking at a brisk pace can improve endurance and work your leg muscles. - Endurance Jog: A run at a comfortable, steady pace that keeps your heart rate in a target zone (such as Zone 2) to build endurance. - Interval Training: Alternating periods of high intensity (fast running) with periods of low intensity (easy walking or jogging) to maximize calorie burn and cardiovascular improvement. - Tempo Run: A run at a steady, sustained pace that is slightly faster than a normal jog, which challenges your ability to sustain a more intense effort for an extended period.",
+    "guide": "A cardiovascular workout on a treadmill. You can adjust the speed and incline, so it suits anything from hill walking to interval training and tempo runs. Step on while the belt is stopped or moving slowly, clip on the safety key if your treadmill has one, and build up speed gradually. Types of treadmill training: - Hill walking: raise the incline and walk at a brisk pace to work your legs. - Endurance jog: run at a comfortable, steady pace you could hold a conversation at. - Interval training: alternate periods of fast running with periods of easy walking or jogging. - Tempo run: hold a steady, sustained pace slightly faster than a normal jog. Hold the handrails only when you need to, and slow the belt before stepping off.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1615/view/",
       "author": "Tierrasverdes",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -51097,7 +51178,7 @@
       "author": "Tierrasverdes",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -51829,7 +51910,7 @@
     "id": "wger-440cf10c-effb-4b63-a6e0-182fe47376f6",
     "name": "Reverse Fly Standing",
     "muscle": "Shoulders",
-    "equipment": "Resistance band",
+    "equipment": "Cable",
     "description": "1. Stand with a good posture holding a cable in each hand opposite the machine 2. Starting with the hands in front of your chest pull the arms out to your side into the shape of a T with the elbows nearly straight 3. Slowly release the arms forward to the start 4. Repeat with the arms moving into the shape of a Y 5. Repeat with the arms in the shape of a W 6",
     "metric": "load_reps",
     "weight": 0,
@@ -52794,13 +52875,14 @@
     "canonicalId": "forma-db-plate-pinch",
     "guideId": "forma-db-plate-pinch",
     "guideUnavailable": false,
-    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for as long as you can.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
+    "guide": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for a set time, and put the plates down before your grip gives way.\n\nRepeat for the recommended amount of sets prescribed in your program.\n\nSwitch arms and repeat the movements.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -54218,7 +54300,7 @@
     "name": "Hip Raise, Lying",
     "muscle": "Back",
     "equipment": "Bodyweight",
-    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -54228,14 +54310,14 @@
     "canonicalId": "forma-wger-541941e0-0fa5-4474-a382-9baf04948f8d",
     "guideId": "forma-wger-541941e0-0fa5-4474-a382-9baf04948f8d",
     "guideUnavailable": false,
-    "guide": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "guide": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/292/view/",
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -54243,7 +54325,7 @@
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -54976,7 +55058,7 @@
     "name": "Kick with Board",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms.",
+    "description": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms. Water sa",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -54986,14 +55068,14 @@
     "canonicalId": "wger-57d1a6fc-fc28-43a7-9beb-0e851a47a976",
     "guideId": "wger-57d1a6fc-fc28-43a7-9beb-0e851a47a976",
     "guideUnavailable": false,
-    "guide": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms.",
+    "guide": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2481/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -55001,7 +55083,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -55266,7 +55348,7 @@
     "name": "Double Leg Calf Raise",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "The double leg heel raise is important to strengthen and create control and stability around the ankle and knee, and provide balance and control for the hip and pelvis.",
+    "description": "The double leg heel raise strengthens the calves and builds control and balance around the ankles.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -55276,14 +55358,14 @@
     "canonicalId": "wger-58ca3e51-ea64-4771-a74a-a74d29f5c40c",
     "guideId": "wger-58ca3e51-ea64-4771-a74a-a74d29f5c40c",
     "guideUnavailable": false,
-    "guide": "The double leg heel raise is important to strengthen and create control and stability around the ankle and knee, and provide balance and control for the hip and pelvis.",
+    "guide": "The double leg heel raise strengthens the calves and builds control and balance around the ankles.\n\n1. Stand tall with your feet hip-width apart, lightly holding a wall or chair for balance if you need to.\n2. Rise onto the balls of both feet, lifting your heels as high as you comfortably can.\n3. Pause briefly at the top.\n4. Lower your heels slowly back to the floor.\n\nKeep your weight even across both feet and your knees straight but not locked.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1243/view/",
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -55291,7 +55373,7 @@
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -55360,7 +55442,7 @@
     "name": "YTWL Exercise",
     "muscle": "Shoulders",
     "equipment": "Dumbbell + Incline bench",
-    "description": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used in physical therapy and warm-ups. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms u",
+    "description": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used as a warm-up. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms up):** Extend both ar",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -55370,14 +55452,14 @@
     "canonicalId": "wger-5986cd29-11ff-43f4-af65-fc48dec62156",
     "guideId": "wger-5986cd29-11ff-43f4-af65-fc48dec62156",
     "guideUnavailable": false,
-    "guide": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used in physical therapy and warm-ups. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms up):** Extend both arms straight forward and upward at a 135-degree angle from your body, forming a \"Y\". Squeeze your shoulder blades together at the top. * **T (Arms out):** Open your arms straight out to the sides, perpendicular to your body, forming a \"T\". Focus on pinching your shoulder blades. * **W (Arms bent):** Pull your elbows back, bending them to 90 degrees, and squeeze your shoulder blades to form a \"W\". Keep your wrists firm. * **L (Arms rotated):** Start with elbows bent at 90 degrees and close to your body. Rotate your forearms outward (external rotation) like a goalpost, forming an \"L\" or a gate. * **Key Focus:** Movements should be slow and controlled. Always lead with the thumbs and think about moving the shoulder blades, not just the arms.",
+    "guide": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used as a warm-up. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms up):** Extend both arms straight forward and upward at a 135-degree angle from your body, forming a \"Y\". Squeeze your shoulder blades together at the top. * **T (Arms out):** Open your arms straight out to the sides, perpendicular to your body, forming a \"T\". Focus on pinching your shoulder blades. * **W (Arms bent):** Pull your elbows back, bending them to 90 degrees, and squeeze your shoulder blades to form a \"W\". Keep your wrists firm. * **L (Arms rotated):** Start with elbows bent at 90 degrees and close to your body. Rotate your forearms outward (external rotation) like a goalpost, forming an \"L\" or a gate. * **Key Focus:** Movements should be slow and controlled. Always lead with the thumbs and think about moving the shoulder blades, not just the arms.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1885/view/",
       "author": "teus_ergaster",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -55385,7 +55467,7 @@
       "author": "teus_ergaster",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -57308,7 +57390,7 @@
     "name": "Recovery Bobbing",
     "muscle": "Core",
     "equipment": "Bodyweight",
-    "description": "Same motion as the Bobbing Exhale Drill, but done in slightly deeper water (so you're not touching the bottom) and at a slower, more relaxed pace — think of it as a recovery/reset exercise rather than a hard drill. Use it between harder drills to reset your breathing rhythm and calm down if you're feeling rushed or out of sync.",
+    "description": "A slow, relaxed breathing drill to use between harder drills to reset your breathing rhythm. In water slightly too deep to stand in, take a breath, submerge your face and exhale slowly and steadily through your nose and/or mouth until your lungs are empty. Then lift your head, take a fresh breath and go back under. Keep the pace slow and calm rather than tre",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -57318,14 +57400,14 @@
     "canonicalId": "wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98",
     "guideId": "wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98",
     "guideUnavailable": false,
-    "guide": "Same motion as the Bobbing Exhale Drill, but done in slightly deeper water (so you're not touching the bottom) and at a slower, more relaxed pace — think of it as a recovery/reset exercise rather than a hard drill. Use it between harder drills to reset your breathing rhythm and calm down if you're feeling rushed or out of sync.",
+    "guide": "A slow, relaxed breathing drill to use between harder drills to reset your breathing rhythm. In water slightly too deep to stand in, take a breath, submerge your face and exhale slowly and steadily through your nose and/or mouth until your lungs are empty. Then lift your head, take a fresh breath and go back under. Keep the pace slow and calm rather than treating it as a hard drill. Only do this drill if you can swim confidently in deep water. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2486/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -57333,7 +57415,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -58558,14 +58640,14 @@
     "canonicalId": "wger-6ec2d684-8091-4da9-8814-8a3052d0a302",
     "guideId": "wger-6ec2d684-8091-4da9-8814-8a3052d0a302",
     "guideUnavailable": false,
-    "guide": "Push off the wall on your side (not flat on your stomach), one arm extended forward holding the board or just extended, kicking continuously. Keep your head in a neutral position looking at the bottom of the pool, and when you need air, rotate your head sideways (one ear stays in the water, other faces up) to breathe, then rotate back to neutral. Swim a length like this, then repeat on the other side. This teaches the exact head position and rotation you'll use once full stroke breathing comes in.",
+    "guide": "Push off the wall on your side (not flat on your stomach), one arm extended forward holding the board or just extended, kicking continuously. Keep your head in a neutral position looking at the bottom of the pool, and when you need air, rotate your head sideways (one ear stays in the water, other faces up) to breathe, then rotate back to neutral. Swim a length like this, then repeat on the other side. This teaches the exact head position and rotation you'll use once full stroke breathing comes in. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2484/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -58573,7 +58655,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -63460,7 +63542,7 @@
     "name": "Braced Squat",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand with a natural arch in your back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back u",
+    "description": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand tall with a neutral, braced back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back u",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -63470,14 +63552,14 @@
     "canonicalId": "wger-8c6428f3-d41d-4ffc-8444-bb9b823bc42b",
     "guideId": "wger-8c6428f3-d41d-4ffc-8444-bb9b823bc42b",
     "guideUnavailable": false,
-    "guide": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand with a natural arch in your back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back up to the starting position.",
+    "guide": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand tall with a neutral, braced back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back up to the starting position.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/124/view/",
       "author": "sevae",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -63485,7 +63567,7 @@
       "author": "sevae",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -65229,14 +65311,14 @@
     "canonicalId": "wger-9a5d36b8-7fa5-4705-8e9b-fafa211a13d6",
     "guideId": "wger-9a5d36b8-7fa5-4705-8e9b-fafa211a13d6",
     "guideUnavailable": false,
-    "guide": "Hold the pool wall or edge with one hand, body horizontal at the surface, legs kicking gently behind you. Keep your face in the water, exhaling continuously, then rotate your head to the side — not lifting it up — so one goggle stays in the water while the other clears the surface. Take a quick breath, then rotate your face back down to neutral. This isolates the head-rotation motion without any arm strokes to think about.",
+    "guide": "Hold the pool wall or edge with one hand, body horizontal at the surface, legs kicking gently behind you. Keep your face in the water, exhaling continuously, then rotate your head to the side — not lifting it up — so one goggle stays in the water while the other clears the surface. Take a quick breath, then rotate your face back down to neutral. This isolates the head-rotation motion without any arm strokes to think about. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2483/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -65244,7 +65326,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -66120,7 +66202,7 @@
     "name": "Sitting Calf Stretch (Dorsiflexion)",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "This is a light stretch for the calf that is great for rehab.",
+    "description": "A light stretch for the calf. Sit on the floor with one leg straight in front of you and the other bent comfortably. Reach toward the toes of the straight leg, or loop a towel around the ball of that foot, and gently draw your toes back toward you while keeping the knee straight, until you feel a light stretch in the calf. Hold for 20 to 30 seconds while bre",
     "metric": "duration",
     "weight": 0,
     "perSide": false,
@@ -66130,14 +66212,14 @@
     "canonicalId": "wger-9f9bfa54-4702-4eb1-a72a-0fc12c846c72",
     "guideId": "wger-9f9bfa54-4702-4eb1-a72a-0fc12c846c72",
     "guideUnavailable": false,
-    "guide": "This is a light stretch for the calf that is great for rehab.",
+    "guide": "A light stretch for the calf. Sit on the floor with one leg straight in front of you and the other bent comfortably. Reach toward the toes of the straight leg, or loop a towel around the ball of that foot, and gently draw your toes back toward you while keeping the knee straight, until you feel a light stretch in the calf. Hold for 20 to 30 seconds while breathing normally, then relax and switch legs. Stretch gently and stop if you feel pain.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1274/view/",
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -66145,7 +66227,7 @@
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -71089,14 +71171,14 @@
     "canonicalId": "wger-c4b2ed05-38d5-47fc-9ad1-c23f09fddd61",
     "guideId": "wger-c4b2ed05-38d5-47fc-9ad1-c23f09fddd61",
     "guideUnavailable": false,
-    "guide": "Stand in chest-deep water. Take a breath, submerge your face fully, and exhale slowly and completely through your nose and/or mouth the whole time you're underwater — a gentle humming sound can help keep the exhale steady and controlled. Once you're empty of air, lift your head, take a fresh breath, and go back under. Repeat continuously. The goal is training your body that all your exhaling happens underwater, so all you need to do at the surface is inhale.",
+    "guide": "Stand in chest-deep water. Take a breath, submerge your face fully, and exhale slowly and completely through your nose and/or mouth the whole time you're underwater — a gentle humming sound can help keep the exhale steady and controlled. Once you're empty of air, lift your head, take a fresh breath, and go back under. Repeat continuously. The goal is training your body that all your exhaling happens underwater, so all you need to do at the surface is inhale. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2482/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -71104,7 +71186,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -71806,7 +71888,7 @@
     "canonicalId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideUnavailable": false,
-    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy. A 150 lb person will burn about 350 calories jumping rope for 30 minutes, compared to over 450 calories running.",
+    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rope_Jumping.json",
@@ -72416,7 +72498,7 @@
     "name": "Lying Leg Raise",
     "muscle": "Full body",
     "equipment": "Bodyweight",
-    "description": "Leg raise is one of the most effective exercises for the lower abdominal muscles. Although this exercise targets the rectus abdominus and oblique muscles, it is particularly useful for burning and tightening the lower fat.",
+    "description": "Leg raises work the abdominal muscles, mainly the rectus abdominis, with the hip flexors helping.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -72426,14 +72508,14 @@
     "canonicalId": "wger-d0ebbc8f-530f-4886-b0ee-f46d09b5780e",
     "guideId": "wger-d0ebbc8f-530f-4886-b0ee-f46d09b5780e",
     "guideUnavailable": false,
-    "guide": "Leg raise is one of the most effective exercises for the lower abdominal muscles. Although this exercise targets the rectus abdominus and oblique muscles, it is particularly useful for burning and tightening the lower fat.",
+    "guide": "Leg raises work the abdominal muscles, mainly the rectus abdominis, with the hip flexors helping.\n\n1. Lie on your back on a mat with your legs straight and your arms by your sides, palms down.\n2. Brace your core and press your lower back gently into the floor.\n3. Keeping your legs straight or slightly bent, raise them until they point toward the ceiling.\n4. Lower them slowly, stopping just above the floor, without letting your lower back lift.\n\nBend your knees to make it easier.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1313/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -72441,7 +72523,7 @@
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -74533,13 +74615,14 @@
     "canonicalId": "db-plank",
     "guideId": "db-plank",
     "guideUnavailable": false,
-    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position as long as possible. To increase difficulty, an arm or leg can be raised.",
+    "guide": "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.\n\nKeep your body straight at all times, and hold this position for a set time, stopping before your hips sag or your form breaks. To increase difficulty, an arm or leg can be raised.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plank.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -74621,7 +74704,7 @@
     "name": "Easy Continuous Swim (Freestyle)",
     "muscle": "Chest",
     "equipment": "Bodyweight",
-    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up.",
+    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breat",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -74631,14 +74714,14 @@
     "canonicalId": "wger-ddf4111d-907d-4d6c-b583-58323b96ca03",
     "guideId": "wger-ddf4111d-907d-4d6c-b583-58323b96ca03",
     "guideUnavailable": false,
-    "guide": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up.",
+    "guide": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breath-holding drills alone.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2480/view/",
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -74646,7 +74729,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -75586,7 +75669,7 @@
     "canonicalId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideId": "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11",
     "guideUnavailable": false,
-    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy. A 150 lb person will burn about 350 calories jumping rope for 30 minutes, compared to over 450 calories running.",
+    "guide": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challenges your coordination, and requires a lot of energy.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rope_Jumping.json",
@@ -76476,7 +76559,7 @@
     "name": "Single-Leg Soft-Landing Holds",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "# Single-Leg Soft-Landing Holds",
+    "description": "Single-leg soft-landing holds train balance and control: you land softly on one leg and hold the position.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": true,
@@ -76486,14 +76569,14 @@
     "canonicalId": "wger-eb8d3fa8-8cfc-4961-8e3d-5bf0a5081797",
     "guideId": "wger-eb8d3fa8-8cfc-4961-8e3d-5bf0a5081797",
     "guideUnavailable": false,
-    "guide": "# Single-Leg Soft-Landing Holds\n\nSingle-leg soft-landing holds are exercises that focus on balance and stability by landing softly on one leg and holding the position. This exercise helps improve proprioception and can be beneficial for rehabilitation and athletic training.\n\n## Overview\n\nSingle-leg soft-landing holds are exercises designed to enhance balance, stability, and proprioception. They involve landing softly on one leg and maintaining that position for a brief period. This exercise is particularly useful in rehabilitation settings and for athletes looking to improve their performance.\n\n## Benefits\n\n- **Improves balance:** Enhances stability by training the body to control weight distribution on one leg.\n- **Enhances proprioception:** Increases awareness of body position, which is crucial for injury prevention.\n- **Supports rehabilitation:** Helps individuals recover from lower-limb injuries by strengthening muscles and improving joint stability.\n\n## How to Perform Single-Leg Soft-Landing Holds\n\n### Steps\n\n1. **Preparation:** Stand on a stable surface or a box.\n2. **Takeoff:** Step off the box or surface with one leg, ensuring that you do not jump.\n3. **Landing:** Land softly on the target leg, allowing the knee and hip to bend slightly.\n4. **Hold position:** Maintain balance in the landed position for up to 2 seconds.\n5. **Reset:** Return to the starting position and repeat.\n\n### Key Points to Remember\n\n- Keep your chest up and engage your core for better stability.\n- Ensure your knee aligns with the midline of your foot during landing.\n- Focus on a controlled descent to minimize impact.\n\n## Conclusion\n\nIncorporating single-leg soft-landing holds into your training routine can significantly enhance your balance and stability, making it a valuable exercise for both rehabilitation and athletic performance.",
+    "guide": "Single-leg soft-landing holds train balance and control: you land softly on one leg and hold the position.\n\n1. Stand on a low, stable box or step.\n2. Step off with one leg rather than jumping.\n3. Land softly on the target leg, letting the knee and hip bend slightly.\n4. Hold the landing position for up to 2 seconds while keeping your balance.\n5. Step back up and repeat, then switch legs.\n\nKeep your chest up and your core braced, keep the knee in line with the middle of the foot as you land, and focus on a controlled landing to reduce impact. Start with a low step.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2619/view/",
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -76501,7 +76584,7 @@
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -77512,7 +77595,7 @@
     "name": "Axe Hold",
     "muscle": "Arms",
     "equipment": "Dumbbell",
-    "description": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "description": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -77522,14 +77605,14 @@
     "canonicalId": "forma-wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
     "guideId": "forma-wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
     "guideUnavailable": false,
-    "guide": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "guide": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/31/view/",
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -77537,7 +77620,7 @@
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -78651,14 +78734,14 @@
     "canonicalId": "forma-wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2",
     "guideId": "forma-wger-f9880802-e5bd-4143-97f6-d0ee82ba9dd2",
     "guideUnavailable": false,
-    "guide": "A balance and proprioception drill. Stand on one leg with the knee slightly bent and the other foot lifted clear of the floor, then close your eyes and hold the position. Without visual feedback the ankle and hip stabilisers have to do the work, so expect noticeable wobble. Stand within reach of a wall, counter or chair so you can steady yourself if needed. Hold for the prescribed time, then switch legs. Commonly prescribed in rehabilitation after ankle or knee injury.",
+    "guide": "A balance and proprioception drill. Stand on one leg with the knee slightly bent and the other foot lifted clear of the floor, then close your eyes and hold the position. Without visual feedback the ankle and hip stabilisers have to do the work, so expect noticeable wobble. Stand within reach of a wall, counter or chair so you can steady yourself if needed. Hold for the prescribed time, then switch legs.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/2667/view/",
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -78666,7 +78749,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -78934,7 +79017,7 @@
     "name": "Bench Dips On Floor HD",
     "muscle": "Arms",
     "equipment": "Bodyweight",
-    "description": "Triceps dips on floor are a compound exercise as they worked multiple muscle groups simultaneously. Although this bodyweight exercise mainly targets the triceps, it also hits your chest and front of your shoulder. Triceps dips on floor are one of the most effective exercises to increase arm strength and also build lean muscle in your upper arms. Triceps dips",
+    "description": "Triceps dips on the floor mainly work the triceps, with the chest and the front of the shoulders helping.",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -78944,14 +79027,14 @@
     "canonicalId": "wger-fbeb1fd5-d259-4a85-a993-03569d8146dc",
     "guideId": "wger-fbeb1fd5-d259-4a85-a993-03569d8146dc",
     "guideUnavailable": false,
-    "guide": "Triceps dips on floor are a compound exercise as they worked multiple muscle groups simultaneously. Although this bodyweight exercise mainly targets the triceps, it also hits your chest and front of your shoulder. Triceps dips on floor are one of the most effective exercises to increase arm strength and also build lean muscle in your upper arms. Triceps dips on floor are a closed kinetic chain exercise and express that you do the movements around a fixed point. It increases compression force on your joints thereby improving stability.",
+    "guide": "Triceps dips on the floor mainly work the triceps, with the chest and the front of the shoulders helping.\n\n1. Sit on the floor with your legs out in front of you and your heels on the floor; bend your knees to make it easier. Place your hands on the floor just behind your hips, fingers pointing toward your feet.\n2. Press through your palms to lift your hips off the floor.\n3. Bend your elbows straight back to lower your hips toward the floor without touching it. Keep your shoulders down, away from your ears.\n4. Press back up until your arms are straight but not locked.\n\nKeep the movement controlled, and stop if you feel pain at the front of the shoulder.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1320/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "rawSource": {
       "title": "wger",
@@ -78959,7 +79042,7 @@
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
