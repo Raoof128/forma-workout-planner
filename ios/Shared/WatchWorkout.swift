@@ -2,8 +2,10 @@ import Foundation
 import HealthKit
 
 /// Compiled into both the iPhone and Apple Watch apps. Sets, weights and notes
-/// stay in the FORMA workspace on the iPhone; heart rate and energy are
-/// recorded by the Watch into Apple Health and never enter the workspace.
+/// stay in the FORMA workspace on the iPhone. The Watch records heart rate and
+/// energy samples into Apple Health; only a rounded summary of them (recorded
+/// time, average and highest heart rate, active energy) is stored with the
+/// finished workout in the workspace (`WorkoutWatchSummary`).
 enum WatchWorkout {
   /// FORMA logs resistance training; Health shows it as Traditional Strength Training.
   static func configuration() -> HKWorkoutConfiguration {
@@ -19,9 +21,11 @@ enum WatchWorkout {
     HKQuantityType(.heartRate),
   ]
 
-  /// Only what FORMA shows. Basal energy was requested once but never read.
+  /// Only what FORMA shows while recording: the live heart rate and energy.
+  /// FORMA never queries saved workouts, so it doesn't ask to read them, and
+  /// basal energy was requested once but never read. Writing workouts is
+  /// `shareTypes`, which recovery and mirroring rely on.
   static let readTypes: Set<HKObjectType> = [
-    HKObjectType.workoutType(),
     HKQuantityType(.heartRate),
     HKQuantityType(.activeEnergyBurned),
   ]
@@ -33,7 +37,8 @@ enum WatchWorkout {
 
 /// Messages over the mirrored workout session (iOS 17 / watchOS 10).
 enum WatchWorkoutMessage: Codable, Equatable, Sendable {
-  /// Watch to iPhone, about once a second while recording.
+  /// Watch to iPhone while recording: on a change, at most every 2 seconds,
+  /// and at least every 20 seconds as a heartbeat.
   case metrics(WatchMetrics)
   /// iPhone to Watch.
   case pause
@@ -67,4 +72,53 @@ struct WatchMetrics: Codable, Equatable, Sendable {
   /// after the iPhone app was suspended, so freshness is judged from this,
   /// not from arrival. Optional for snapshots from older Watch builds.
   var sentAt: Date?
+}
+
+/// The Watch's view of whether the iPhone is following its workout. After a
+/// dropped link HealthKit reconnects by itself and tells the Watch (the
+/// primary side) nothing, so a message delivered to the iPhone, or one
+/// received from it, counts as proof the link is back. Sends are attempted
+/// whatever this says; it only drives the "iPhone not connected" row.
+struct WatchMirrorLink: Equatable, Sendable {
+  private(set) var isMirrored = false
+
+  mutating func mirroringStarted() { isMirrored = true }
+  mutating func delivered() { isMirrored = true }
+  mutating func heardFromPhone() { isMirrored = true }
+  mutating func disconnected() { isMirrored = false }
+}
+
+/// What the Watch does with a session HealthKit hands back after FORMA was
+/// relaunched mid-workout.
+enum WatchRecovery: Equatable, Sendable {
+  /// Reattach and keep recording.
+  case running, paused
+  /// It stopped (FORMA quit while saving): finish the save, never show Running.
+  case finishStopped
+  /// It has already ended; there is nothing to reattach.
+  case nothingToRecover
+
+  static func action(for state: HKWorkoutSessionState) -> WatchRecovery {
+    switch state {
+    case .paused: .paused
+    case .stopped: .finishStopped
+    case .ended: .nothingToRecover
+    default: .running
+    }
+  }
+}
+
+/// The Watch's elapsed-time clock ("05:07", or "1:05:07" after the first
+/// hour) in the wearer's own digits and separators, as the iPhone's
+/// `WorkoutClock` does. In Shared so the iPhone tests can check it.
+enum WatchClock {
+  static func text(_ interval: TimeInterval, locale: Locale) -> String {
+    // Capped at two days, far past any workout, so the conversion is safe.
+    let seconds = interval.isFinite ? Int(min(max(0, interval), 86_400 * 2)) : 0
+    let duration = Duration.seconds(seconds)
+    if seconds >= 3_600 {
+      return duration.formatted(.time(pattern: .hourMinuteSecond).locale(locale))
+    }
+    return duration.formatted(.time(pattern: .minuteSecond(padMinuteToLength: 2)).locale(locale))
+  }
 }

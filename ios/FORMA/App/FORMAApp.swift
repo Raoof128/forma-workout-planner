@@ -43,7 +43,14 @@ struct FORMAApp: App {
         // Returning to the app fetches the account's copy and sends anything
         // waiting. Launch does the same from `load()`.
         .onChange(of: scenePhase) { _, phase in
-          if phase == .active { Task { await model.sceneBecameActive() } }
+          // Before anything else, so the app-switcher snapshot iOS takes on the
+          // way out shows the cover, not the screen.
+          PrivacyShield.shared.update(for: phase)
+          if phase == .active {
+            Task { await model.sceneBecameActive() }
+            // A launch or Watch reading the lock held up (also on unlock).
+            Task { await model.protectedDataBecameAvailable() }
+          }
           if phase == .background { model.widgets.requestReload() }
           // The workout screen arms the rest reminder while it is open; this
           // covers a rest left running after Save & close.
@@ -110,6 +117,13 @@ struct RootView: View {
           // The receipt exists only after the finished workout is saved, so
           // this hand-off follows the durable result.
           .animation(motion.animation(FormaMotion.navigation), value: model.receipt != nil)
+          // UIKit takes the presenting views out of the window under a
+          // full-screen cover, so the workout plays its haptics from here; the
+          // root's relay stands down while this is on screen (no double play).
+          .background { FormaHapticRelay() }
+          // The receipt's Watch card must not say the Watch is saving when it
+          // never got the end request.
+          .environment(\.watchEndUnconfirmed, model.watch.unsentEnd?.notice)
           .environment(model)
           .environment(\.formaMotion, motion)
           .onAppear { workoutCoverVisible = true }
@@ -120,20 +134,19 @@ struct RootView: View {
       } else if let gate = model.accountGate {
         AccountGateView(gate: gate)
       } else if let failure = model.loadFailure {
-        ContentUnavailableView {
-          Label(
-            "Your training couldn’t be opened", systemImage: "externaldrive.badge.exclamationmark")
-        } description: {
-          Text(failure)
-        } actions: {
-          Button("Try again") { Task { await model.load() } }
-            .buttonStyle(PrimaryButtonStyle())
-        }
+        LaunchFailureView(message: failure)
       } else {
         VStack(spacing: 24) {
           FormaLoadingMark().frame(width: 64, height: 64)
           ProgressView("Opening your training space…")
+          if model.waitingForProtectedData {
+            // The store is protected until the iPhone is unlocked.
+            Text("Unlock your iPhone to open your training.")
+              .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+              .multilineTextAlignment(.center)
+          }
         }
+        .padding(FormaSpacing.xl)
         .transition(.opacity)
       }
     }
@@ -144,7 +157,10 @@ struct RootView: View {
     // screen's colour instead of flashing the default white around it.
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(FormaTheme.canvas.ignoresSafeArea())
-    .background { FormaHapticRelay() }
+    .background {
+      // The workout cover plays its own; see the cover above.
+      if !workoutCoverVisible { FormaHapticRelay() }
+    }
     .environment(navigation)
     .onChange(of: model.storeIdentity) { _, _ in
       navigation.popAllToRoot()
@@ -386,7 +402,7 @@ private struct ResumeTrainingControl: View {
 
 /// The root's alerts, kept out of `RootView.body` so the compiler can type-check
 /// that chain in reasonable time.
-private struct RootAlerts: ViewModifier {
+struct RootAlerts: ViewModifier {
   @Environment(AppModel.self) private var model
   let navigation: TrainingNavigation
 
@@ -433,5 +449,192 @@ private struct RootAlerts: ViewModifier {
       } message: {
         Text($0.message)
       }
+      // Finish or Discard couldn't reach the Watch, and the workout screen
+      // that showed it has closed. Once read, the end is still sent if the
+      // Watch reconnects.
+      .alert(
+        "Your Apple Watch may still be recording",
+        isPresented: Binding(
+          get: {
+            Self.showsUnsentEnd(model.watch.unsentEnd, workoutPresented: model.workoutPresented)
+          },
+          set: { if !$0 { model.watch.acknowledgeUnsentEnd() } })
+      ) {
+        Button("Try again") { Task { await model.watch.retryUnsentEnd() } }
+        Button("OK", role: .cancel) { model.watch.acknowledgeUnsentEnd() }
+      } message: {
+        Text(model.watch.unsentEnd?.notice ?? "")
+      }
+  }
+
+  /// The unsent-end alert waits for the workout screen (and its receipt) to
+  /// close, where the same notice is already on screen.
+  static func showsUnsentEnd(
+    _ unsentEnd: WatchWorkoutCoordinator.UnsentEnd?, workoutPresented: Bool
+  ) -> Bool {
+    guard let unsentEnd else { return false }
+    return !unsentEnd.acknowledged && !workoutPresented
+  }
+}
+
+/// "Your training couldn’t be opened": what happened, Try again, and for a
+/// store that failed, a way out that keeps the data. A copy can be exported
+/// through the share sheet before anything is set aside.
+private struct LaunchFailureView: View {
+  @Environment(AppModel.self) private var model
+  let message: String
+  @State private var export: RecoveryExport?
+  @State private var preparing = false
+  @State private var startingFresh = false
+  @State private var confirmingFresh = false
+  @State private var exportNote: String?
+
+  var body: some View {
+    ContentUnavailableView {
+      Label(
+        "Your training couldn’t be opened", systemImage: "externaldrive.badge.exclamationmark")
+    } description: {
+      VStack(spacing: FormaSpacing.sm) {
+        Text(message)
+        if let exportNote { Text(exportNote).accessibilityIdentifier("recovery-export-note") }
+      }
+    } actions: {
+      Button("Try again") { Task { await model.load() } }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(preparing || startingFresh)
+      if let recovery = model.launchRecovery {
+        Button {
+          prepareExport()
+        } label: {
+          Label(
+            preparing ? "Preparing a copy…" : "Export a copy", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.bordered)
+        .disabled(preparing || startingFresh)
+        .accessibilityIdentifier("recovery-export")
+        Button(Self.freshTitle(recovery), role: .destructive) { confirmingFresh = true }
+          .disabled(preparing || startingFresh)
+          .accessibilityIdentifier("recovery-start-fresh")
+          .confirmationDialog(
+            Self.freshTitle(recovery), isPresented: $confirmingFresh, titleVisibility: .visible
+          ) {
+            Button("Export a copy first") { prepareExport() }
+            Button(Self.freshTitle(recovery), role: .destructive) {
+              startingFresh = true
+              Task {
+                await model.startFresh()
+                startingFresh = false
+              }
+            }
+            Button("Cancel", role: .cancel) {}
+          } message: {
+            Text(Self.freshMessage(recovery))
+          }
+      }
+    }
+    .sheet(
+      item: $export,
+      onDismiss: {
+        // The copies were for this share only; the originals stay put.
+        cleanUp()
+      }
+    ) { export in
+      ActivityShareSheet(items: export.files) { self.export = nil }
+        .presentationDetents([.medium, .large])
+    }
+    .onDisappear { cleanUp() }
+  }
+
+  @State private var shared: RecoveryExport?
+
+  private func prepareExport() {
+    guard !preparing else { return }
+    preparing = true
+    exportNote = nil
+    Task {
+      switch await model.prepareRecoveryExport() {
+      case .ready(let ready):
+        shared = ready
+        export = ready
+      case .nothingKept:
+        exportNote = "There is no readable copy on this iPhone to export."
+      case .failed:
+        exportNote = "FORMA couldn’t prepare a copy. Nothing was changed. Try again."
+      }
+      preparing = false
+    }
+  }
+
+  private func cleanUp() {
+    shared?.discard()
+    shared = nil
+  }
+
+  static func freshTitle(_ recovery: StoreRecovery) -> String {
+    recovery.isMemberCopy ? "Download my account’s copy again" : "Start with empty training"
+  }
+
+  static func freshMessage(_ recovery: StoreRecovery) -> String {
+    let kept =
+      "The copy that couldn’t be read stays on this iPhone, set aside and unchanged, but FORMA won’t show it. Export it first to keep it somewhere you can open."
+    return recovery.isMemberCopy
+      ? "FORMA downloads your training again from your account. Changes not yet sent from this iPhone may be lost. \(kept)"
+      : "FORMA starts again with the starter routines. \(kept)"
+  }
+}
+
+/// The system share sheet for files.
+private struct ActivityShareSheet: UIViewControllerRepresentable {
+  let items: [URL]
+  let finished: @MainActor () -> Void
+
+  func makeUIViewController(context: Context) -> UIActivityViewController {
+    let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    controller.completionWithItemsHandler = { _, _, _, _ in finished() }
+    return controller
+  }
+
+  func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// Covers the whole app while it isn't active, so the snapshot iOS keeps for
+/// the app switcher shows no training, setup keys, recovery codes, coach tokens
+/// or revealed passwords. A window of its own, above everything: sheets and
+/// full-screen covers sit above the root view, so an overlay there would miss
+/// them. Shown at once (no animation), so the snapshot never catches it halfway.
+@MainActor
+final class PrivacyShield {
+  static let shared = PrivacyShield()
+  private var windows: [UIWindow] = []
+
+  static func covers(_ phase: ScenePhase) -> Bool { phase != .active }
+
+  var isShowing: Bool { !windows.isEmpty }
+
+  func update(for phase: ScenePhase) {
+    if Self.covers(phase) { show() } else { hide() }
+  }
+
+  private func show() {
+    guard windows.isEmpty else { return }
+    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+      let window = UIWindow(windowScene: scene)
+      window.windowLevel = .alert + 1
+      window.rootViewController = UIHostingController(rootView: PrivacyCover())
+      window.isHidden = false
+      windows.append(window)
+    }
+  }
+
+  private func hide() {
+    for window in windows { window.isHidden = true }
+    windows = []
+  }
+}
+
+private struct PrivacyCover: View {
+  var body: some View {
+    FormaTheme.canvas.ignoresSafeArea()
+      .accessibilityHidden(true)
   }
 }

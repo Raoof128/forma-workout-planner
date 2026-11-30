@@ -31,12 +31,18 @@ public struct WorkoutWatchSummary: Codable, Equatable, Sendable {
     elapsed: TimeInterval, averageHeartRate: Double?, maxHeartRate: Double?,
     activeEnergy: Double?
   ) {
+    // Readings arrive from another device. The range is checked in `Double`
+    // before converting: `Int(_: Double)` traps on a finite value past Int.max.
     func whole(_ value: Double?, in range: ClosedRange<Int>) -> Int? {
       guard let value, value.isFinite else { return nil }
-      let rounded = Int(value.rounded())
-      return range.contains(rounded) ? rounded : nil
+      let rounded = value.rounded()
+      guard rounded >= Double(range.lowerBound), rounded <= Double(range.upperBound) else {
+        return nil
+      }
+      return Int(rounded)
     }
-    let seconds = elapsed.isFinite ? Int(max(0, elapsed.rounded(.down))) : 0
+    let limit = Double(Self.elapsedRange.upperBound)
+    let seconds = elapsed.isFinite ? Int(min(max(0, elapsed.rounded(.down)), limit)) : 0
     var average = whole(averageHeartRate, in: Self.heartRateRange)
     let maximum = whole(maxHeartRate, in: Self.heartRateRange)
     if let a = average, let m = maximum, m < a { average = m }
