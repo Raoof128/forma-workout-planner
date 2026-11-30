@@ -58,12 +58,13 @@ enum RestReminderPlan {
 final class RestReminder {
   static let identifier = "forma.rest-end"
   static let shared = RestReminder(
-    center: uiTesting ? SilentNotificationCenter() : UNUserNotificationCenter.current())
+    center: isolatedForTests ? SilentNotificationCenter() : UNUserNotificationCenter.current())
 
-  /// The UI-test hook exists in Debug builds only, like `AppModel.prepareLaunch`'s.
-  private static var uiTesting: Bool {
+  /// UI tests and hosted unit tests never schedule real notifications. The same detection as
+  /// the app's storage partition (`LaunchIsolation`), in Debug builds only.
+  private static var isolatedForTests: Bool {
     #if DEBUG
-      ProcessInfo.processInfo.arguments.contains("--ui-testing")
+      LaunchIsolation.current != .standard
     #else
       false
     #endif

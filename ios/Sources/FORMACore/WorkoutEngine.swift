@@ -65,8 +65,10 @@ public enum WorkoutEngine {
 
   /// Puts a set in the state the person asked for, not the opposite of whatever it is now. A
   /// set already in that state (completed a moment earlier from the Lock Screen, say) is left
-  /// alone, so a second surface can never undo the first. Matches the web, which refuses a
-  /// check whose set changed since it was drawn (`check` in `Workout.jsx`).
+  /// alone, so a second surface can never undo the first. The web protects the same race
+  /// differently: it refuses a check whose set changed since it was drawn ("This set changed in
+  /// another tab", `check` in `Workout.jsx`). Natively the Lock Screen is the usual other
+  /// surface, so the set simply stays in the state the person wanted.
   public static func setCompletion(
     in workspace: Workspace, entryIndex: Int, setIndex: Int, done: Bool, now: Double,
     catalog: [Exercise] = [], rest: RestTrigger = .always

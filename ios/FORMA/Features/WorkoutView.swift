@@ -2072,8 +2072,17 @@ private struct DismissAttemptObserver: UIViewControllerRepresentable {
 struct WorkoutReceipt: View {
   @Environment(AppModel.self) private var model
   @Environment(\.locale) private var locale
+  /// Set when the Apple Watch didn't get the end request, so it may still be recording.
+  @Environment(\.watchEndUnconfirmed) private var watchEndUnconfirmed
   @AccessibilityFocusState private var headlineFocused: Bool
   let session: WorkoutSession
+
+  /// The "may still be recording" notice for the receipt itself: only when there is no Watch
+  /// summary card, which shows it otherwise.
+  nonisolated static func standaloneWatchNotice(hasSummary: Bool, notice: String?) -> String? {
+    hasSummary ? nil : notice
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 28) {
@@ -2114,6 +2123,15 @@ struct WorkoutReceipt: View {
         ).formaReveal(order: 3)
         if let watch = session.watch {
           WatchSummaryCard(summary: watch).formaReveal(order: 4)
+        }
+        // No reading arrived, so there is no Watch card to carry the warning: say it here.
+        if let notice = Self.standaloneWatchNotice(
+          hasSummary: session.watch != nil, notice: watchEndUnconfirmed)
+        {
+          Label(notice, systemImage: "applewatch.slash")
+            .font(.footnote).foregroundStyle(FormaTheme.error)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("receipt-watch-end-unconfirmed")
         }
         Divider()
         Label("Session saved on this iPhone", systemImage: "checkmark.shield.fill")

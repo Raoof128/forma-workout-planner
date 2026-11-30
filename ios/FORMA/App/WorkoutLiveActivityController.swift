@@ -28,6 +28,13 @@ protocol WorkoutActivityHost {
   func end(id: String) async
   /// The phases the activity moves through, to notice the person swiping it away.
   func phases(of id: String) -> AsyncStream<RunningWorkoutActivity.Phase>
+  /// Each change to whether Live Activities are allowed for FORMA (Settings), even while the
+  /// app is in the background.
+  func enablementChanges() -> AsyncStream<Bool>
+}
+
+extension WorkoutActivityHost {
+  func enablementChanges() -> AsyncStream<Bool> { AsyncStream { $0.finish() } }
 }
 
 /// The real thing. Local only: `pushType` is nil, so there is no push token and no server.
@@ -77,6 +84,18 @@ struct SystemWorkoutActivityHost: WorkoutActivityHost {
       let task = Task {
         for await state in activity.activityStateUpdates {
           continuation.yield(Self.phase(state))
+        }
+        continuation.finish()
+      }
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
+
+  func enablementChanges() -> AsyncStream<Bool> {
+    AsyncStream { continuation in
+      let task = Task {
+        for await enabled in ActivityAuthorizationInfo().activityEnablementUpdates {
+          continuation.yield(enabled)
         }
         continuation.finish()
       }
@@ -172,19 +191,42 @@ final class WorkoutLiveActivityController {
   /// Whether the last pass saw activities turned off. Turning them back on in Settings is a
   /// fresh choice, so it also forgets earlier swipes.
   private var sawActivitiesDisabled = false
+  private var enablementWatcher: Task<Void, Never>?
 
   init(host: any WorkoutActivityHost, now: @escaping () -> Date = { .now }) {
     self.host = host
     self.now = now
+    // Turning Live Activities off and on in Settings happens while FORMA is in the background,
+    // when no pass runs; the system reports it here instead.
+    let changes = host.enablementChanges()
+    enablementWatcher = Task { [weak self] in
+      for await enabled in changes {
+        self?.activitiesEnablementChanged(enabled)
+      }
+    }
+  }
+
+  /// Live Activities were allowed again: a fresh choice, so earlier swipes are forgotten and the
+  /// card returns at once if a workout is running and the app is in front, or at the next pass.
+  func activitiesEnablementChanged(_ enabled: Bool) {
+    guard enabled else {
+      sawActivitiesDisabled = true
+      return
+    }
+    sawActivitiesDisabled = false
+    dismissed.removeAll()
+    // Only once the model has said what should show: before the first sync (the workspace is
+    // still opening) a pass with no target would end the running card.
+    guard !needsReconcile, let target else { return }
+    sync(target, force: true)
   }
 
   /// UI and unit test runs never touch the system's activities. The hooks exist in Debug builds
   /// only, like `AppModel.prepareLaunch`'s: a Release build always uses the system.
   static func makeDefault() -> WorkoutLiveActivityController {
     #if DEBUG
-      if ProcessInfo.processInfo.arguments.contains("--ui-testing")
-        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-      {
+      // UI tests and hosted unit tests, detected once for the whole app (`LaunchIsolation`).
+      if LaunchIsolation.current != .standard {
         return WorkoutLiveActivityController(host: InertWorkoutActivityHost())
       }
     #endif
