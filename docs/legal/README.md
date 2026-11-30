@@ -33,8 +33,9 @@ What changed on 30 November 2026:
   member-directed sharing as an exception.
 - **Terms of Use 1.1** carve third-party exercise guides, demonstration videos
   and fonts out of the "personal, non-commercial" clause: they come under their
-  own licences (CC BY-SA, CC BY or public domain, as credited), and the Terms do
-  not limit the rights those licences give.
+  own licences (CC BY-SA, CC BY, CC0, the Unlicense and, for fonts, the SIL Open
+  Font License) or are public domain US government works, as credited, and the
+  Terms do not limit the rights those licences give.
 - The in-app notice ("FORMA on iPhone and Apple Watch: your data") is version 1.1
   with the same coach-access and Live Activity text, and now quotes the policy
   versions from `src/legal/content.js` instead of hard-coding them.
