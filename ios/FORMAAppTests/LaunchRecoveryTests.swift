@@ -62,16 +62,11 @@ final class LaunchRecoveryTests: XCTestCase {
     return directory
   }
 
-  private func defaults() -> UserDefaults {
-    let name = "forma-tests-\(UUID().uuidString)"
-    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
-    return UserDefaults(suiteName: name)!
-  }
-
+  /// Memory only: these tests never touch the app's real defaults (RN-09).
   private func model(host: any WorkoutActivityHost = InertWorkoutActivityHost()) -> AppModel {
     AppModel(
       liveActivity: WorkoutLiveActivityController(host: host),
-      watchRecording: WatchRecordingMarker(defaults: defaults()))
+      watchRecording: WatchRecordingMarker(defaults: nil))
   }
 
   // MARK: - Failure wording (OPUS-04 F1, OPUS-10 O10-01)
@@ -175,17 +170,15 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: copies[0]), original)
     XCTAssertEqual(try Data(contentsOf: store), garbage, "Exporting changes nothing")
 
-    try StoreRecovery.setAside(store, stamp: 42)
+    try StoreSetAside.setAside(store, stamp: 42)
     XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
     XCTAssertEqual(
       try Data(contentsOf: directory.appendingPathComponent("workspace.sqlite.unreadable-42")),
       garbage)
-    XCTAssertFalse(
-      FileManager.default.fileExists(atPath: directory.appendingPathComponent(recoveryName).path),
-      "A new store must not count the old copy as its own (Delete would remove it)")
-    let kept = directory.appendingPathComponent(
-      "workspace.sqlite.unreadable-42" + recoveryName.dropFirst("workspace.sqlite".count))
-    XCTAssertEqual(try Data(contentsOf: kept), original)
+    // The preserved snapshot keeps its name, so Delete local data and member
+    // removal own it (RN-03); it is still exported if the new store fails too.
+    XCTAssertEqual(
+      try Data(contentsOf: directory.appendingPathComponent(recoveryName)), original)
   }
 
   func testWithNothingElseKeptTheDatabaseItselfIsExported() async throws {
@@ -226,17 +219,20 @@ final class LaunchRecoveryTests: XCTestCase {
     return try WorkoutEngine.finish(workspace, now: AppModel.now, catalog: catalog, watch: nil)
   }
 
+  private let recording = Date(timeIntervalSince1970: 1_800_000_000)
+
   func testAFinalWatchReadingIsKeptUntilItSavesAndRaisesNoAlert() async throws {
     let model = model()
     let finished = try finishedWorkspace()
     model.workspace = finished
-    model.watchSummaryTarget = ("done", model.storeIdentity)
+    model.watchSummaryTarget = WatchSummaryTarget(
+      sessionID: "done", owner: model.storeIdentity, recordingStart: recording)
     let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
 
     // No store to write to, as when the iPhone is locked: nothing is lost.
-    await model.storeFinalWatchSummary(summary)
+    await model.storeFinalWatchSummary(summary, recordingStart: recording)
     XCTAssertEqual(model.watchSummaryTarget?.sessionID, "done")
-    XCTAssertEqual(model.unsavedWatchSummary, summary)
+    XCTAssertEqual(model.unsavedWatchSummary?.summary, summary)
     XCTAssertNil(model.errorMessage, "A background write the person didn't ask for raises no alert")
 
     let directory = try temporaryDirectory()
@@ -248,6 +244,24 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.watchSummaryTarget)
     XCTAssertNil(model.unsavedWatchSummary)
     XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
+  }
+
+  /// RN-02: a different recording's final numbers never land on this workout.
+  func testAnotherRecordingsReadingNeverLandsOnAFinishedWorkout() async throws {
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("other.sqlite"), catalog: catalog)
+    let model = model()
+    model.store = store
+    model.workspace = try await store.load(seed: try finishedWorkspace())
+    model.watchSummaryTarget = WatchSummaryTarget(
+      sessionID: "done", owner: model.storeIdentity, recordingStart: recording)
+
+    let later = WorkoutWatchSummary(elapsedSeconds: 1_800, averageHeartRate: 150)
+    await model.storeFinalWatchSummary(later, recordingStart: recording.addingTimeInterval(7_200))
+    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
+    XCTAssertNil(model.watchSummaryTarget, "Its own reading is not coming any more")
+    XCTAssertNil(model.unsavedWatchSummary)
   }
 
   // MARK: - Finish after this app lost the Watch's session (OPUS-05 W-05)
@@ -267,25 +281,59 @@ final class LaunchRecoveryTests: XCTestCase {
     model.useCatalogForTesting(catalog)
     model.store = store
     model.workspace = try await store.load(seed: workspace)
-    model.watchRecording.remember("watched")
+    model.watchRecording.remember("watched", recordingStart: recording)
     XCTAssertEqual(model.watch.phase, .idle, "Relaunched: this iPhone isn't following the Watch")
 
     await model.finish()
     XCTAssertNil(model.workspace?.active)
     let unsent = try XCTUnwrap(model.watch.unsentEnd, "The person is told to end it on the Watch")
     XCTAssertTrue(unsent.save)
+    XCTAssertEqual(unsent.recordingStart, recording, "Owed to that recording only")
     XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
+    XCTAssertEqual(model.watchSummaryTarget?.recordingStart, recording)
     XCTAssertFalse(model.watchRecording.isRecording("watched"))
   }
 
-  func testTheRecordingMarkerHoldsOneSession() {
-    let marker = WatchRecordingMarker(defaults: defaults())
+  func testTheRecordingMarkerHoldsOneSessionAndItsRecording() {
+    let marker = WatchRecordingMarker(defaults: nil)
     XCTAssertFalse(marker.isRecording("a"))
-    marker.remember("a")
+    marker.remember("a", recordingStart: recording)
     XCTAssertTrue(marker.isRecording("a"))
+    XCTAssertEqual(marker.recordingStart(for: "a"), recording)
+    XCTAssertNil(marker.recordingStart(for: "b"))
     XCTAssertFalse(marker.isRecording("b"))
+    marker.remember("c", recordingStart: nil)
+    XCTAssertTrue(marker.isRecording("c"))
+    XCTAssertNil(marker.recordingStart(for: "c"))
     marker.forget()
-    XCTAssertFalse(marker.isRecording("a"))
+    XCTAssertFalse(marker.isRecording("c"))
+  }
+
+  /// The stored value is one key, readable by the format an earlier build wrote.
+  func testTheMarkerKeepsItsOneKey() {
+    let name = "forma-marker-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.set("old-session", forKey: "watchRecordingSessionID")
+    let marker = WatchRecordingMarker(defaults: defaults)
+    XCTAssertTrue(marker.isRecording("old-session"))
+    marker.remember("s", recordingStart: recording)
+    let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("watchRecording") }
+    XCTAssertEqual(keys, ["watchRecordingSessionID"])
+  }
+
+  // MARK: - Hosted test runs leave the real app state alone (RN-09)
+
+  func testHostedTestsUseNoRealDefaultsOrWidgetFile() throws {
+    XCTAssertNil(WatchRecordingMarker.defaultStore(isolation: .hostedTests))
+    XCTAssertTrue(WatchRecordingMarker.defaultStore(isolation: .standard) === UserDefaults.standard)
+    let group = URL(fileURLWithPath: "/private/var/group.example")
+    let real = try XCTUnwrap(WidgetSnapshotBridge.snapshotURL(group: group, isolation: .standard))
+    XCTAssertTrue(real.path.hasPrefix(group.path))
+    let test = try XCTUnwrap(
+      WidgetSnapshotBridge.snapshotURL(group: group, isolation: .hostedTests))
+    XCTAssertFalse(test.path.hasPrefix(group.path), "Never the file the real widget reads")
+    XCTAssertNil(WidgetSnapshotBridge.snapshotURL(group: nil, isolation: .standard))
   }
 
   // MARK: - App-switcher snapshot (OPUS-14 S14-01)
@@ -293,6 +341,11 @@ final class LaunchRecoveryTests: XCTestCase {
   func testThePrivacyCoverIsUpWheneverTheAppIsNotActive() {
     XCTAssertTrue(PrivacyShield.covers(.inactive))
     XCTAssertTrue(PrivacyShield.covers(.background))
+    // RN-10: the keyboard window sits above the cover, so it is put away on
+    // the way to the background (not for Control Center's `.inactive`).
+    XCTAssertTrue(PrivacyShield.dismissesKeyboard(.background))
+    XCTAssertFalse(PrivacyShield.dismissesKeyboard(.inactive))
+    XCTAssertFalse(PrivacyShield.dismissesKeyboard(.active))
     XCTAssertFalse(PrivacyShield.covers(.active))
   }
 

@@ -8,10 +8,16 @@ import XCTest
 /// Stands in for a mirrored `HKWorkoutSession`, which can't be made off a device.
 /// Unchecked: the tests touch it only from the main actor, one send at a time.
 private final class FakeMirroredSession: MirroredWorkoutSession, @unchecked Sendable {
+  var startDate: Date?
   var fails = false
+  /// Runs while the send is in flight, before it fails or lands.
+  var whileSending: (@Sendable () async -> Void)?
   private(set) var sent: [WatchWorkoutMessage] = []
 
+  init(startDate: Date? = nil) { self.startDate = startDate }
+
   func sendToRemoteWorkoutSession(data: Data) async throws {
+    await whileSending?()
     if fails { throw CocoaError(.featureUnsupported) }
     if let message = WatchWorkoutMessage.decode(data) { sent.append(message) }
   }
@@ -191,7 +197,7 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
   func testFinalReadingIsReportedOnceAndADiscardIsNot() {
     let coordinator = WatchWorkoutCoordinator()
     var reported: [WorkoutWatchSummary] = []
-    coordinator.onRecordingEnded = { reported.append($0) }
+    coordinator.onRecordingEnded = { summary, _ in reported.append(summary) }
     coordinator.apply(metrics: snapshot(), at: start)
     var final = snapshot()
     final.state = .ended
@@ -201,7 +207,7 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertEqual(reported.map(\.elapsedSeconds), [130], "Ended is reported once")
 
     let discarding = WatchWorkoutCoordinator()
-    discarding.onRecordingEnded = { reported.append($0) }
+    discarding.onRecordingEnded = { summary, _ in reported.append(summary) }
     final.discarded = true
     discarding.apply(metrics: final, at: start)
     XCTAssertEqual(reported.count, 1, "A discarded recording is never stored")
@@ -258,7 +264,8 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     // The next start lets the lost recording go, and offers Open on Watch again.
     coordinator.reset()
     XCTAssertEqual(coordinator.phase, .idle)
-    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNotNil(
+      coordinator.unsentEnd, "The Finish is still owed to that recording, not forgotten (RN-04)")
   }
 
   func testAReconnectAfterTheDisconnectIsFollowedAgain() {
@@ -277,7 +284,7 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
 
   func testAFailedEndIsKeptForTheRootAndSentAgainOnReconnect() async {
     let coordinator = WatchWorkoutCoordinator()
-    let away = FakeMirroredSession()
+    let away = FakeMirroredSession(startDate: start)
     away.fails = true
     coordinator.follow(away)
     await coordinator.end(save: false)
@@ -295,7 +302,8 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertFalse(RootAlerts.showsUnsentEnd(coordinator.unsentEnd, workoutPresented: false))
     XCTAssertNotNil(coordinator.unsentEnd, "Read, but still owed to the Watch")
 
-    let back = FakeMirroredSession()
+    // HealthKit reconnects with a new instance of the same recording.
+    let back = FakeMirroredSession(startDate: start.addingTimeInterval(0.3))
     coordinator.follow(back)
     await coordinator.resend?.value
     XCTAssertEqual(back.sent, [.end(save: false)], "The same Discard goes as soon as it can")
@@ -328,31 +336,146 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
 
   func testAnEndThisIPhoneCannotSendAfterARelaunchIsReported() async {
     let coordinator = WatchWorkoutCoordinator()
-    await coordinator.end(save: true, recordingExpected: true)
+    await coordinator.end(save: true, recordingExpected: true, expectedStart: start)
     XCTAssertEqual(coordinator.phase, .idle)
     XCTAssertEqual(coordinator.unsentEnd?.save, true)
     XCTAssertTrue(coordinator.notice?.contains("isn't connected") == true)
 
-    // If the Watch mirrors again, the Finish reaches it then.
-    let session = FakeMirroredSession()
+    // If that recording mirrors again, the Finish reaches it then.
+    let session = FakeMirroredSession(startDate: start)
     coordinator.follow(session)
     await coordinator.resend?.value
     XCTAssertEqual(session.sent, [.end(save: true)])
+  }
+
+  /// RN-01: an old request never ends, or throws away, a different recording.
+  func testAnOldDiscardNeverReachesANewRecording() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let old = FakeMirroredSession(startDate: start)
+    old.fails = true
+    coordinator.follow(old)
+    await coordinator.end(save: false)
+    coordinator.didDisconnect(from: old)
+    XCTAssertNotNil(coordinator.unsentEnd)
+
+    // The old one ended on the Watch out of range; later a new one starts there.
+    let new = FakeMirroredSession(startDate: start.addingTimeInterval(1_800))
+    coordinator.follow(new)
+    await coordinator.resend?.value
+    XCTAssertTrue(new.sent.isEmpty, "Nothing is sent to the new recording")
+    XCTAssertNil(coordinator.unsentEnd, "The recording it named has ended")
+    XCTAssertEqual(coordinator.phase, .recording)
+
+    // A recording whose start isn't known isn't sent to either.
+    let unknown = WatchWorkoutCoordinator()
+    await unknown.end(save: false, recordingExpected: true, expectedStart: nil)
+    let anyRecording = FakeMirroredSession(startDate: start)
+    unknown.follow(anyRecording)
+    await unknown.resend?.value
+    await unknown.retryUnsentEnd()
+    XCTAssertTrue(anyRecording.sent.isEmpty, "Never sent blind")
+  }
+
+  /// RN-04: a new routine tap keeps an unsent Discard, and that recording
+  /// still gets it when it reconnects.
+  func testAnUnsentDiscardSurvivesANewStartAndStillReachesItsRecording() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let away = FakeMirroredSession(startDate: start)
+    away.fails = true
+    coordinator.follow(away)
+    await coordinator.end(save: false)
+    coordinator.didDisconnect(from: away)
+    coordinator.reset()
+    XCTAssertEqual(coordinator.unsentEnd?.save, false)
+
+    let back = FakeMirroredSession(startDate: start)
+    coordinator.follow(back)
+    await coordinator.resend?.value
+    XCTAssertEqual(back.sent, [.end(save: false)])
+  }
+
+  /// RN-04: a later Finish never saves a recording whose last request was Discard.
+  func testAFinishNeverSavesARecordingThatWasDiscarded() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let session = FakeMirroredSession(startDate: start)
+    session.fails = true
+    coordinator.follow(session)
+    await coordinator.end(save: false)
+    session.fails = false
+    await coordinator.end(save: true)
+    XCTAssertEqual(session.sent, [.end(save: false)])
+  }
+
+  /// RN-05: an end that fails after the Watch already reported its end leaves
+  /// nothing owed and raises no alert.
+  func testAnEndThatFailsAfterTheWatchEndedIsNotReported() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let session = FakeMirroredSession(startDate: start)
+    session.fails = true
+    session.whileSending = { @MainActor in
+      coordinator.didChange(to: .ended, from: session)
+    }
+    coordinator.follow(session)
+    await coordinator.end(save: true)
+    XCTAssertEqual(coordinator.phase, .ended)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  /// RN-07: a Watch only saving an earlier recording is not "already recording".
+  func testAWatchThatIsOnlySavingIsNotAlreadyRecording() {
+    let coordinator = WatchWorkoutCoordinator()
+    let session = FakeMirroredSession(startDate: start)
+    coordinator.follow(session)
+    XCTAssertTrue(StartWorkoutSheet.watchAlreadyRecording(coordinator))
+    coordinator.didChange(to: .stopped, from: session)
+    XCTAssertEqual(coordinator.phase, .ending)
+    XCTAssertFalse(StartWorkoutSheet.watchAlreadyRecording(coordinator))
+    let lost = WatchWorkoutCoordinator()
+    let gone = FakeMirroredSession(startDate: start)
+    lost.follow(gone)
+    lost.didDisconnect(from: gone)
+    XCTAssertFalse(StartWorkoutSheet.watchAlreadyRecording(lost), "Not while it can't be heard")
+  }
+
+  /// RN-06: a recovered stopped recording ends when it stopped, not at relaunch.
+  func testARecoveredStopUsesTheKnownEndNotTheRelaunch() {
+    let now = start.addingTimeInterval(7_200)
+    XCTAssertEqual(
+      WatchRecovery.stopDate(
+        sessionEnd: start.addingTimeInterval(900), collectionEnd: nil, collectionStart: start,
+        elapsed: 600, now: now),
+      start.addingTimeInterval(900))
+    XCTAssertEqual(
+      WatchRecovery.stopDate(
+        sessionEnd: nil, collectionEnd: start.addingTimeInterval(800), collectionStart: start,
+        elapsed: 600, now: now),
+      start.addingTimeInterval(800))
+    XCTAssertEqual(
+      WatchRecovery.stopDate(
+        sessionEnd: nil, collectionEnd: nil, collectionStart: start, elapsed: 600, now: now),
+      start.addingTimeInterval(600))
+    XCTAssertEqual(
+      WatchRecovery.stopDate(
+        sessionEnd: nil, collectionEnd: nil, collectionStart: nil, elapsed: 0, now: now), now)
+    XCTAssertEqual(
+      WatchRecovery.stopDate(
+        sessionEnd: nil, collectionEnd: nil, collectionStart: start, elapsed: .infinity, now: now),
+      start)
   }
 
   // MARK: - Watch-only recording, then Start on the iPhone (OPUS-05 W-07)
 
   func testANewStartKeepsALiveWatchOnlyRecording() {
     let coordinator = WatchWorkoutCoordinator()
-    coordinator.follow(FakeMirroredSession())
+    coordinator.follow(FakeMirroredSession(startDate: start))
     coordinator.apply(metrics: snapshot(), at: start)
     coordinator.reset()
     XCTAssertEqual(coordinator.phase, .recording)
     XCTAssertEqual(coordinator.metrics?.heartRate, 142, "Live readings are kept")
     coordinator.refreshStaleness(now: start.addingTimeInterval(WatchLink.staleAfter + 5))
     XCTAssertTrue(coordinator.isReadingStale, "A silent Watch still shows as stale")
-    XCTAssertTrue(StartWorkoutSheet.watchAlreadyRecording(coordinator.phase))
-    XCTAssertFalse(StartWorkoutSheet.watchAlreadyRecording(.idle))
+    XCTAssertTrue(StartWorkoutSheet.watchAlreadyRecording(coordinator))
+    XCTAssertFalse(StartWorkoutSheet.watchAlreadyRecording(WatchWorkoutCoordinator()))
   }
 
   // MARK: - WatchConnectivity activation (OPUS-05 W-04, OPUS-03 M-1)

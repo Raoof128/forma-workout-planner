@@ -122,12 +122,15 @@ final class AppModel {
   }
   /// The routine waiting on the Apple Watch start sheet.
   var pendingStart: Routine?
-  /// The finished workout, and whose store it is in, that the Watch's final
-  /// reading still belongs to. Cleared once that reading is stored.
-  @ObservationIgnored var watchSummaryTarget: (sessionID: String, owner: String)?
+  /// The finished workout, whose store it is in, and which Watch recording it
+  /// was, that the Watch's final reading still belongs to. Cleared once that
+  /// reading is stored, or when a different recording ends.
+  @ObservationIgnored var watchSummaryTarget: WatchSummaryTarget?
   /// A final Watch reading whose save failed (the iPhone locked, or an I/O
-  /// error). Saved again when protected data returns or the app is next active.
-  @ObservationIgnored private(set) var unsavedWatchSummary: WorkoutWatchSummary?
+  /// error), with the recording it measured. Saved again when protected data
+  /// returns or the app is next active.
+  @ObservationIgnored private(set) var unsavedWatchSummary:
+    (summary: WorkoutWatchSummary, recordingStart: Date)?
   /// Which active workout the Watch was recording, so Finish can still ask it
   /// to stop after this app was relaunched and lost the mirrored session.
   let watchRecording: WatchRecordingMarker
@@ -153,9 +156,9 @@ final class AppModel {
         await self.start(routine)
       }
     }
-    watch.onRecordingEnded = { [weak self] summary in
+    watch.onRecordingEnded = { [weak self] summary, recordingStart in
       guard let self else { return }
-      Task { await self.storeFinalWatchSummary(summary) }
+      Task { await self.storeFinalWatchSummary(summary, recordingStart: recordingStart) }
     }
     // The store is Complete-protected: a launch or a write refused while the
     // iPhone was locked is tried again as soon as it unlocks.
@@ -331,7 +334,7 @@ final class AppModel {
     let catalog: [Exercise] = try resource("catalog", as: [Exercise].self)
     let seed: Workspace = try resource("seed-workspace", as: Workspace.self)
     let directory = try dataDirectory()
-    let guestURL = directory.appendingPathComponent("workspace.sqlite")
+    let guestURL = directory.appendingPathComponent(guestStoreName)
     let guestStore: WorkspaceStore
     do {
       guestStore = try WorkspaceStore(url: guestURL, catalog: catalog)
@@ -371,6 +374,9 @@ final class AppModel {
       guestStore: guestStore, store: store, workspace: workspace, seed: seed, account: account,
       directory: directory)
   }
+
+  /// The guest store's file in the data directory.
+  nonisolated static let guestStoreName = "workspace.sqlite"
 
   nonisolated private static func dataDirectory() throws -> URL {
     let support = try FileManager.default.url(
@@ -506,12 +512,11 @@ final class AppModel {
     }) {
       receipt = nil
       // Started while the Watch records (from its Start, or on this iPhone
-      // during a Watch-only recording): remember it, so Finish can still ask
-      // the Watch to stop if this app is relaunched and loses the session.
-      if watch.phase == .recording || watch.phase == .ending,
-        let id = workspace?.active?.id
-      {
-        watchRecording.remember(id)
+      // during a Watch-only recording): remember it and which recording it is,
+      // so Finish can still ask that recording to stop after a relaunch. Not
+      // while the Watch is only saving an earlier recording (`.ending`).
+      if watch.isFollowingLiveRecording, let id = workspace?.active?.id {
+        watchRecording.remember(id, recordingStart: watch.currentRecordingStart)
       }
       haptic(.started)
       presentWorkout()
@@ -542,8 +547,9 @@ final class AppModel {
   func discardActive() async -> Bool {
     guard let id = workspace?.active?.id else { return false }
     let expected = watchRecording.isRecording(id)
+    let expectedStart = watchRecording.recordingStart(for: id)
     guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
-    await watch.end(save: false, recordingExpected: expected)
+    await watch.end(save: false, recordingExpected: expected, expectedStart: expectedStart)
     watchRecording.forget()
     return true
   }
@@ -554,6 +560,11 @@ final class AppModel {
     // when the Watch stops, replaces it if it arrives later.
     let summary = watch.summary
     let expected = watchRecording.isRecording(id)
+    let expectedStart = watchRecording.recordingStart(for: id)
+    // The recording this workout is followed by, if it is known which one.
+    let recordingStart =
+      watch.phase == .recording || watch.phase == .ending
+      ? watch.currentRecordingStart ?? expectedStart : expectedStart
     if await commit(
       forActiveSession: id,
       { value in
@@ -561,13 +572,15 @@ final class AppModel {
       })
     {
       receipt = workspace?.history.first { $0.id == id }
-      let recording = watch.phase == .recording || watch.phase == .ending || expected
-      watchSummaryTarget = recording ? (id, storeIdentity) : nil
+      // Only a known recording's final reading may land on this workout.
+      watchSummaryTarget = recordingStart.map {
+        WatchSummaryTarget(sessionID: id, owner: storeIdentity, recordingStart: $0)
+      }
       unsavedWatchSummary = nil
       // The Watch ends its recording and saves it to Apple Health. If it can't
       // be told (out of range, or this app was relaunched and lost the
       // session), `watch.unsentEnd` says so at the app root.
-      await watch.end(save: true, recordingExpected: expected)
+      await watch.end(save: true, recordingExpected: expected, expectedStart: expectedStart)
       watchRecording.forget()
     }
   }
@@ -579,8 +592,17 @@ final class AppModel {
   /// iPhone locked, so the Complete-protected store is closed) keeps both, and
   /// it is tried again on unlock or the next return to the app, without an
   /// alert for a write the person never asked for.
-  func storeFinalWatchSummary(_ summary: WorkoutWatchSummary) async {
+  ///
+  /// The reading lands only on the workout its recording was followed by. A
+  /// different recording ending means this workout's own final reading is not
+  /// coming (that recording has ended too), so the target goes.
+  func storeFinalWatchSummary(_ summary: WorkoutWatchSummary, recordingStart: Date) async {
     guard let target = watchSummaryTarget, target.owner == storeIdentity else { return }
+    guard target.accepts(recordingStart: recordingStart) else {
+      watchSummaryTarget = nil
+      unsavedWatchSummary = nil
+      return
+    }
     guard let session = workspace?.history.first(where: { $0.id == target.sessionID }),
       session.watch != summary
     else {
@@ -591,7 +613,7 @@ final class AppModel {
       }
       return
     }
-    unsavedWatchSummary = summary
+    unsavedWatchSummary = (summary, recordingStart)
     let saved = await commit(
       reportingFailure: false,
       { value in
@@ -611,7 +633,8 @@ final class AppModel {
   /// A final Watch reading the lock kept out of the store, saved now.
   func retryUnsavedWatchSummary() async {
     guard let unsavedWatchSummary else { return }
-    await storeFinalWatchSummary(unsavedWatchSummary)
+    await storeFinalWatchSummary(
+      unsavedWatchSummary.summary, recordingStart: unsavedWatchSummary.recordingStart)
   }
 
   func exportData() throws -> Data {
@@ -636,6 +659,12 @@ final class AppModel {
       errorMessage = nil
       await watch.end(save: false)
       watchRecording.forget()
+      // `reset` removed the preserved snapshot copies; a database set aside
+      // by "Start with empty training" holds training too.
+      if let dataDirectory {
+        await Self.removeSetAside(
+          for: dataDirectory.appendingPathComponent(Self.guestStoreName))
+      }
     } catch {
       // The reset is one transaction, so a failure leaves everything in place.
       reportFailure(
@@ -702,8 +731,10 @@ extension AppModel {
   }
 
   /// "Start with empty training": the unreadable store is renamed and kept
-  /// beside the new one, never deleted, then launch runs again. A guest gets
-  /// the starter workspace; a member's copy downloads again from the account.
+  /// beside the new one, then launch runs again. A guest gets the starter
+  /// workspace; a member's copy downloads again from the account. The renamed
+  /// files go with Delete local data (guest) or removing the saved copy
+  /// (member); see `StoreSetAside`. The rename is all or nothing.
   func startFresh() async {
     guard let launchRecovery, !launched, !loading else { return }
     do {
@@ -727,7 +758,17 @@ extension AppModel {
 
   @concurrent
   nonisolated private static func setAside(_ store: URL) async throws {
-    try StoreRecovery.setAside(store, stamp: Int(Date.now.timeIntervalSince1970))
+    try StoreSetAside.setAside(store, stamp: Int(Date.now.timeIntervalSince1970))
+  }
+
+  /// Best effort: the deletion itself has committed. A copy left behind is
+  /// removed by the next Delete local data.
+  @concurrent
+  nonisolated private static func removeSetAside(for store: URL) async {
+    do { try StoreSetAside.removeSetAside(for: store) } catch {
+      Logger(subsystem: "dev.raoufabedini.forma", category: "storage")
+        .error("Set-aside copy not removed: \(error.localizedDescription, privacy: .private)")
+    }
   }
 }
 
@@ -788,32 +829,6 @@ struct StoreRecovery: Sendable {
     }
     return copies
   }
-
-  /// Renames the store, its SQLite side files and its preserved copies with an
-  /// `.unreadable-<stamp>` mark. They stay on this iPhone; a new store opened
-  /// at the same path no longer counts them as its own, so even Delete local
-  /// data later leaves them alone.
-  static func setAside(_ store: URL, stamp: Int) throws {
-    let files = FileManager.default
-    let directory = store.deletingLastPathComponent()
-    let name = store.lastPathComponent
-    let mark = ".unreadable-\(stamp)"
-    var moves: [(URL, URL)] = []
-    for suffix in ["", "-wal", "-shm"] where files.fileExists(atPath: store.path + suffix) {
-      moves.append(
-        (
-          URL(fileURLWithPath: store.path + suffix),
-          URL(fileURLWithPath: store.path + suffix + mark)
-        ))
-    }
-    let prefix = name + ".recovery-"
-    let listed = (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))
-    for file in listed ?? [] where file.lastPathComponent.hasPrefix(prefix) {
-      let rest = file.lastPathComponent.dropFirst(name.count)
-      moves.append((file, directory.appendingPathComponent(name + mark + rest)))
-    }
-    for (source, target) in moves { try files.moveItem(at: source, to: target) }
-  }
 }
 
 /// Files written for one share sheet. Deleted once the sheet closes.
@@ -864,21 +879,67 @@ enum LaunchIsolation: Equatable, Sendable {
   var usesMemorySession: Bool { self != .standard }
 }
 
-/// Which active workout the Apple Watch was recording. A session ID only, in
-/// the app's defaults rather than the Complete-protected store, so a relaunch
-/// can still tell that Finish should ask the Watch to stop.
-struct WatchRecordingMarker {
-  let defaults: UserDefaults
-  let key: String
+/// Which active workout the Apple Watch was recording, and when that
+/// recording started. An opaque session ID and a time only, in the app's
+/// defaults rather than the Complete-protected store, so a relaunch can still
+/// tell that Finish should ask that recording, and no other, to stop.
+///
+/// One key (`watchRecordingSessionID`), value `<session ID>` or
+/// `<session ID>\n<start, seconds since 1970>`. Hosted XCTest runs keep it in
+/// memory and never touch the app's real defaults.
+@MainActor
+final class WatchRecordingMarker {
+  private let defaults: UserDefaults?
+  private let key: String
+  private var memory: String?
 
-  init(defaults: UserDefaults = .standard, key: String = "watchRecordingSessionID") {
+  init(
+    defaults: UserDefaults? = WatchRecordingMarker.defaultStore(),
+    key: String = "watchRecordingSessionID"
+  ) {
     self.defaults = defaults
     self.key = key
   }
 
-  func remember(_ sessionID: String) { defaults.set(sessionID, forKey: key) }
-  func isRecording(_ sessionID: String) -> Bool { defaults.string(forKey: key) == sessionID }
-  func forget() { defaults.removeObject(forKey: key) }
+  /// Nil (memory only) for hosted unit tests; the app's defaults otherwise.
+  nonisolated static func defaultStore(
+    isolation: LaunchIsolation = .current
+  ) -> UserDefaults? {
+    isolation == .hostedTests ? nil : .standard
+  }
+
+  private var value: String? {
+    get { defaults.map { $0.string(forKey: key) } ?? memory }
+    set {
+      guard let defaults else {
+        memory = newValue
+        return
+      }
+      if let newValue {
+        defaults.set(newValue, forKey: key)
+      } else {
+        defaults.removeObject(forKey: key)
+      }
+    }
+  }
+
+  private var parts: (id: String, start: Date?)? {
+    guard let value else { return nil }
+    let fields = value.split(separator: "\n", maxSplits: 1).map(String.init)
+    guard let id = fields.first, !id.isEmpty else { return nil }
+    let start = fields.count > 1 ? Double(fields[1]).map(Date.init(timeIntervalSince1970:)) : nil
+    return (id, start)
+  }
+
+  func remember(_ sessionID: String, recordingStart: Date?) {
+    value = recordingStart.map { "\(sessionID)\n\($0.timeIntervalSince1970)" } ?? sessionID
+  }
+  func isRecording(_ sessionID: String) -> Bool { parts?.id == sessionID }
+  func recordingStart(for sessionID: String) -> Date? {
+    guard let parts, parts.id == sessionID else { return nil }
+    return parts.start
+  }
+  func forget() { value = nil }
 }
 
 extension AppModel {

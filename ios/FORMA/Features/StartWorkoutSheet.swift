@@ -76,14 +76,6 @@ struct StartWorkoutSheet: View {
     .presentationDragIndicator(.visible)
     // A start in flight finishes before the sheet can be swiped away.
     .interactiveDismissDisabled(!Self.canDismiss(starting: starting, opening: opening))
-    .onChange(of: model.errorMessage) { _, message in
-      // Shown here, and taken from the model so the root alert doesn't show
-      // the same failure again once the sheet closes.
-      if let shown = Self.inlineFailure(for: message) {
-        failure = shown
-        model.errorMessage = nil
-      }
-    }
     .onChange(of: model.watch.phase) { _, phase in
       if Self.shouldFocusStatus(phase: phase) { statusFocused = true }
     }
@@ -114,10 +106,12 @@ struct StartWorkoutSheet: View {
     return message
   }
 
-  /// The Watch is already recording (started on the Watch first): the start
-  /// here logs sets alongside that recording instead of offering to open it.
-  static func watchAlreadyRecording(_ phase: WatchWorkoutCoordinator.Phase) -> Bool {
-    phase == .recording || phase == .ending
+  /// The Watch is already recording (started on the Watch first) and this
+  /// iPhone can hear it: the start here logs sets alongside that recording
+  /// instead of offering to open it. Not while the Watch is only saving an
+  /// earlier recording.
+  static func watchAlreadyRecording(_ watch: WatchWorkoutCoordinator) -> Bool {
+    watch.isFollowingLiveRecording
   }
 
   /// Waiting on the Watch replaces the Open button with an instruction for
@@ -175,7 +169,7 @@ struct StartWorkoutSheet: View {
       }
       // With no Watch to wait for, or one already recording, starting here is
       // the main action.
-      if model.watch.availability == .ready, !Self.watchAlreadyRecording(model.watch.phase) {
+      if model.watch.availability == .ready, !Self.watchAlreadyRecording(model.watch) {
         startOnIPhone.buttonStyle(.bordered)
       } else {
         startOnIPhone.buttonStyle(PrimaryButtonStyle())
@@ -190,13 +184,20 @@ struct StartWorkoutSheet: View {
       model.errorMessage = nil
       Task {
         await model.start(routine)
+        // Only this start's own failure is shown here, and taken from the
+        // model so the root alert doesn't show it again once the sheet closes.
+        // Anything else app-wide stays with the root alert.
+        if let shown = Self.inlineFailure(for: model.errorMessage) {
+          failure = shown
+          model.errorMessage = nil
+        }
         starting = false
       }
     } label: {
       HStack(spacing: FormaSpacing.xs) {
         if starting { ProgressView() }
         Text(
-          Self.watchAlreadyRecording(model.watch.phase)
+          Self.watchAlreadyRecording(model.watch)
             ? "Start and log sets here" : "Start on iPhone only")
       }
       .frame(maxWidth: .infinity, minHeight: 44)
@@ -211,7 +212,7 @@ struct StartWorkoutSheet: View {
     if availability == .checking {
       ProgressView(availability.message)
         .accessibilityFocused($statusFocused)
-    } else if Self.watchAlreadyRecording(model.watch.phase) {
+    } else if Self.watchAlreadyRecording(model.watch) {
       Label {
         Text(
           "Your Apple Watch is already recording a workout. Start here to log your sets; finishing ends the Watch recording too."
