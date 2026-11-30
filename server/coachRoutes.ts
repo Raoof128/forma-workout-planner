@@ -111,7 +111,7 @@ function withoutCoachWatch(body: unknown): {
 export class WatchSessionChanged extends Error {
   constructor(readonly sessions: string[]) {
     super(
-      "These workouts have Apple Watch measurements; their start time, date and duration cannot be changed from a coach tool.",
+      "This edit changes when a workout recorded with an Apple Watch happened; a coach tool cannot change the start time, date or duration of such a workout.",
     );
     this.name = "WatchSessionChanged";
   }
@@ -602,10 +602,11 @@ export function registerCoachRoutes(
             updatedAt: error.latest.updatedAt,
           });
         if (error instanceof WatchSessionChanged)
+          // No session list: naming the workouts that carry Watch data would
+          // let one probing edit map every Apple Watch workout.
           return reply.code(400).headers(noStore).send({
             error: "watch_session_changed",
             message: error.message,
-            sessions: error.sessions,
           });
         if (error instanceof UnconfirmedActiveRemoval)
           return reply.code(400).headers(noStore).send({

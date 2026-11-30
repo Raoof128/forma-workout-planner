@@ -428,7 +428,9 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
     });
     assert.equal(refused.statusCode, 400, `${label}: ${refused.body}`);
     assert.equal(refused.json().error, "watch_session_changed", label);
-    assert.deepEqual(refused.json().sessions, [watched.id], label);
+    // The refusal names no workouts, so it cannot map Watch-recorded ones.
+    assert.equal(refused.json().sessions, undefined, label);
+    assert.ok(!refused.body.includes(watched.id), `${label}: names no session`);
     assertNoHealth(refused.body, `${label} refusal`);
   }
   assert.deepEqual(await ownWorkspace(member), after, "nothing was written");
