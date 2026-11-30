@@ -33,8 +33,14 @@ export async function migrate(
     throw new Error("MIGRATION_LOCK_TIMEOUT must look like 5s or 500ms.");
   const pool = new Pool({ connectionString: databaseUrl });
   const client = await pool.connect();
+  // A connection lost mid-migration fails the running query, which is what
+  // gets reported; without a listener the client's own 'error' event would
+  // crash the runner with an unrelated stack instead.
+  const ignoreClientError = () => {};
+  client.on("error", ignoreClientError);
   const lockKey = "forma:schema-migrations";
   let locked = false;
+  let broken = false;
   try {
     // Wait a bounded time for a concurrent runner instead of hanging a deploy.
     const deadline = Date.now() + lockWaitMs;
@@ -121,21 +127,30 @@ export async function migrate(
         );
         await client.query("COMMIT");
       } catch (error) {
-        await client.query("ROLLBACK");
+        // Report the migration's own failure. If ROLLBACK fails too, the
+        // connection is unusable: destroy it rather than mask the cause.
+        try {
+          await client.query("ROLLBACK");
+        } catch {
+          broken = true;
+        }
         throw error;
       }
     }
   } finally {
     try {
-      if (locked)
+      if (locked && !broken)
         await client.query("SELECT pg_advisory_unlock(hashtext($1))", [
           lockKey,
         ]);
     } catch {
-      // A failed unlock means the connection is no longer usable; release it
-      // and close the pool below.
+      // A failed unlock means the connection is no longer usable; destroy it
+      // (which also drops the session lock) and close the pool below.
+      broken = true;
     } finally {
-      client.release();
+      // The listener stays: the pool is ended next, and a destroyed client
+      // can still emit while its socket closes.
+      client.release(broken);
     }
     await pool.end();
   }

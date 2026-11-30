@@ -141,7 +141,9 @@ struct InertWorkoutActivityHost: WorkoutActivityHost {
 /// - Each pass compares against `running()`, so after a relaunch the matching activity is adopted
 ///   and every other one is ended. Two never coexist.
 /// - A person who swipes the activity away is not asked again for that workout until the app
-///   next launches.
+///   next launches, or until Live Activities are turned off and on again. An activity the system
+///   ended (turned off in Settings, the eight-hour limit) is not a refusal: the card returns at
+///   the next eligible update.
 @MainActor
 final class WorkoutLiveActivityController {
   /// What the saved workout says should be on screen right now.
@@ -163,20 +165,30 @@ final class WorkoutLiveActivityController {
   private var needsReconcile = true
   private var tail: Task<Void, Never>?
   private var watchers: [String: Task<Void, Never>] = [:]
+  /// Workouts whose activity the person swiped away. Only a dismissal counts: an activity the
+  /// system ended (Live Activities turned off in Settings, the eight-hour limit) is no refusal,
+  /// so the card comes back at the next eligible update once activities are allowed again.
   private var dismissed: Set<Key> = []
+  /// Whether the last pass saw activities turned off. Turning them back on in Settings is a
+  /// fresh choice, so it also forgets earlier swipes.
+  private var sawActivitiesDisabled = false
 
   init(host: any WorkoutActivityHost, now: @escaping () -> Date = { .now }) {
     self.host = host
     self.now = now
   }
 
-  /// UI and unit test runs never touch the system's activities.
+  /// UI and unit test runs never touch the system's activities. The hooks exist in Debug builds
+  /// only, like `AppModel.prepareLaunch`'s: a Release build always uses the system.
   static func makeDefault() -> WorkoutLiveActivityController {
-    let testing =
-      ProcessInfo.processInfo.arguments.contains("--ui-testing")
-      || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    return WorkoutLiveActivityController(
-      host: testing ? InertWorkoutActivityHost() : SystemWorkoutActivityHost())
+    #if DEBUG
+      if ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+      {
+        return WorkoutLiveActivityController(host: InertWorkoutActivityHost())
+      }
+    #endif
+    return WorkoutLiveActivityController(host: SystemWorkoutActivityHost())
   }
 
   /// Brings the activity in line with `next`. `force` repeats the pass when nothing changed, for
@@ -200,6 +212,13 @@ final class WorkoutLiveActivityController {
   private func reconcile(_ wanted: Target?) async {
     // A newer request is queued behind this one and will do the same work with fresher input.
     guard wanted == target else { return }
+    let enabled = host.areActivitiesEnabled
+    if !enabled {
+      sawActivitiesDisabled = true
+    } else if sawActivitiesDisabled {
+      sawActivitiesDisabled = false
+      dismissed.removeAll()
+    }
     let live = host.running()
     guard let wanted else {
       for activity in live { await finish(activity) }
@@ -211,8 +230,8 @@ final class WorkoutLiveActivityController {
         && ($0.phase == .active || $0.phase == .stale)
     }
     for activity in live where activity.id != match?.id {
-      // Seen ended before its watcher reported it: still the person's or the system's doing.
-      if activity.phase == .dismissed || activity.phase == .ended, watchers[activity.id] != nil {
+      // Swiped away before its watcher reported it: the person's choice for this workout.
+      if activity.phase == .dismissed, watchers[activity.id] != nil {
         dismissed.insert(Key(sessionID: activity.sessionID, ownerEpoch: activity.ownerEpoch))
       }
       await finish(activity)
@@ -226,7 +245,7 @@ final class WorkoutLiveActivityController {
       }
       return
     }
-    guard host.areActivitiesEnabled, host.isForeground, !dismissed.contains(key) else { return }
+    guard enabled, host.isForeground, !dismissed.contains(key) else { return }
     // A refusal (activities off, too many running) leaves training untouched.
     if let started = try? host.request(
       sessionID: key.sessionID, ownerEpoch: key.ownerEpoch, state: wanted.state,
@@ -241,23 +260,23 @@ final class WorkoutLiveActivityController {
     await host.end(id: activity.id)
   }
 
-  /// Remembers an activity the person swiped away, or the system ended, so it is not restarted
-  /// at the next tick.
+  /// Remembers an activity the person swiped away, so it is not restarted at the next tick. One
+  /// the system ended stops being watched and is replaced at the next eligible update.
   private func watch(_ activity: RunningWorkoutActivity) {
     guard watchers[activity.id] == nil else { return }
     let key = Key(sessionID: activity.sessionID, ownerEpoch: activity.ownerEpoch)
     let id = activity.id
     watchers[id] = Task { [weak self, host] in
       for await phase in host.phases(of: id) where phase == .dismissed || phase == .ended {
-        self?.endedOutsideTheController(id: id, key: key)
+        self?.endedOutsideTheController(id: id, key: key, byThePerson: phase == .dismissed)
         return
       }
     }
   }
 
-  private func endedOutsideTheController(id: String, key: Key) {
+  private func endedOutsideTheController(id: String, key: Key, byThePerson: Bool) {
     // `finish` removes the watcher first, so only an outside ending still has one.
     guard watchers.removeValue(forKey: id) != nil else { return }
-    dismissed.insert(key)
+    if byThePerson { dismissed.insert(key) }
   }
 }

@@ -65,3 +65,27 @@ model, the files it owned, and its returned status. Agent definitions live in
   running audit agents mid-task. None had edited the repository (read-only wave).
   All 18 were resumed with their context intact via SendMessage once connectivity
   returned. OPUS-07 had already written its complete report before the outage.
+
+## Owner decisions (30 November 2026, 22:03 AEDT)
+
+- Clear the npm cache, Homebrew cache and iPad DeviceSupport to free disk space.
+- CC BY-SA exercise guides stay in 1.0 with the Terms corrected; flagged for counsel.
+- Implement the full sync protocol change for 1.0 (API release required first).
+- Bump the build number to 1.0.0 (2).
+- 22:06: owner authorised autonomous continuation overnight. Production deployment,
+  merging to `main` and any App Store Connect upload or submission still wait for a
+  fresh owner yes.
+
+## Wave 2: implementation (isolated worktrees, exclusive file ownership)
+
+| Agent role | Area and worktree                                                                | Main findings                                                      | Reviewer area    | Status  |
+| ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------- | ------- |
+| OPUS-12    | Server and coach boundary, `release-fix/server`                                  | H-01, H-02, H-05, OPUS12-01 to 03, P16-03, web coach confirm       | OPUS-06, OPUS-13 | Running |
+| OPUS-11    | Sync protocol and storage, `release-fix/sync`                                    | P-01 to P-03, F2, F3, O10-02, O10-04, O9-01                        | OPUS-12, OPUS-10 | Running |
+| OPUS-13    | Account deletion, auth UI, web legal and support, `release-fix/auth`             | A13-01, A13-05, M-2, S14-02, S14-06, OPUS-22 M1 and M2             | OPUS-14, OPUS-02 | Running |
+| OPUS-05    | App lifecycle and Apple Watch, `release-fix/native-app`                          | W-01 to W-07, M-1, L-1 to L-3, O10-01, LA-2, S14-01, OPUS-20 F1    | OPUS-03, OPUS-08 | Running |
+| OPUS-09    | Workout engine, Live Activity, UI and accessibility, `release-fix/native-engine` | O9-02 to O9-08, LA-1, LA-3, LA-4, S14-03, A18-01 to 05             | OPUS-18, OPUS-04 | Running |
+| OPUS-16    | Legal, privacy manifests, content and release config, `release-fix/legal`        | H-03, H-04, P16-01 to 04, OPUS-17 F2 to F5, R21-04, R21-05, R21-07 | OPUS-02          | Running |
+
+Disk space: after freeing caches the six worktrees share one `node_modules`
+(symlink, excluded locally) to stay inside the free space.

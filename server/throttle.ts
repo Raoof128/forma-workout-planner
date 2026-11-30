@@ -230,7 +230,12 @@ export async function clearSignInFailures(
   );
 }
 
-/** Remove stale rows; called opportunistically, never on a hot path alone. */
+/**
+ * Remove counters whose window began more than two days ago, unless they still
+ * lock an account (the Privacy Policy: "Security counters: normally up to 2
+ * days"). Runs from the housekeeping timer and, sampled, after a failed
+ * sign-in; never on a hot path alone.
+ */
 export async function pruneThrottle(pool: Pool): Promise<void> {
   await pool.query(
     `DELETE FROM security_throttle
@@ -245,10 +250,22 @@ const PRUNE_MAX_BATCHES = 100;
 
 // One fixed statement per table, each deleting at most PRUNE_BATCH_SIZE rows,
 // so no statement holds long row locks. SKIP LOCKED leaves busy rows for later.
+/**
+ * The Privacy Policy keeps sign-in records (IP address, user agent) for
+ * "never more than 30 days". A session past this age is already refused
+ * (MAX_SESSION_AGE_MS in app.ts), but a sliding expiry refreshed late in its
+ * life can still lie in the future, so the row is removed by age as well.
+ */
+export const SESSION_RECORD_MAX_DAYS = 30;
+
 const PRUNE_STATEMENTS = [
   `DELETE FROM "session" WHERE ctid IN (
      SELECT ctid FROM "session"
       WHERE "expiresAt" < now() - interval '1 day'
+      LIMIT $1 FOR UPDATE SKIP LOCKED)`,
+  `DELETE FROM "session" WHERE ctid IN (
+     SELECT ctid FROM "session"
+      WHERE "createdAt" < now() - interval '${SESSION_RECORD_MAX_DAYS} days'
       LIMIT $1 FOR UPDATE SKIP LOCKED)`,
   `DELETE FROM verification WHERE ctid IN (
      SELECT ctid FROM verification
@@ -263,7 +280,7 @@ const PRUNE_STATEMENTS = [
 
 /**
  * Housekeeping for auth-side rows that are no longer usable: sessions expired
- * more than a day ago, expired verification rows (reset, delete-account, trust
+ * more than a day ago or older than SESSION_RECORD_MAX_DAYS, expired verification rows (reset, delete-account, trust
  * device, 2FA challenge), and coach tokens whose last relevant time (expiry or
  * revocation) is over 30 days old. Active rows are never matched.
  */
@@ -285,4 +302,56 @@ async function pruneOnce(pool: Pool): Promise<void> {
       if ((result.rowCount ?? 0) < PRUNE_BATCH_SIZE) break;
     }
   }
+}
+
+/** One full housekeeping pass: security counters, then expired auth rows. */
+export async function runHousekeeping(pool: Pool): Promise<void> {
+  await pruneThrottle(pool);
+  await pruneExpiredAuthRows(pool);
+}
+
+/** How often the API enforces the stated retention periods. */
+export const HOUSEKEEPING_INTERVAL_MS = 60 * 60 * 1000;
+/** First pass shortly after start, off the startup path. */
+export const HOUSEKEEPING_FIRST_RUN_MS = 60 * 1000;
+
+/**
+ * Run housekeeping on a timer so retention holds on a quiet service, not only
+ * when a sampled wrong-password failure happens to trigger it. The timers are
+ * unref'd (they never keep the process alive) and runs never overlap. A failed
+ * run is reported to `onError` and retried on the next tick. The returned
+ * function stops the timers and resolves once any run in progress finishes.
+ */
+export function scheduleHousekeeping(
+  pool: Pool,
+  {
+    intervalMs = HOUSEKEEPING_INTERVAL_MS,
+    firstRunMs = HOUSEKEEPING_FIRST_RUN_MS,
+    onError = () => {},
+  }: {
+    intervalMs?: number;
+    firstRunMs?: number;
+    onError?: (error: unknown) => void;
+  } = {},
+): () => Promise<void> {
+  let stopped = false;
+  let running: Promise<void> | null = null;
+  const tick = () => {
+    if (stopped || running) return;
+    running = runHousekeeping(pool)
+      .catch(onError)
+      .finally(() => {
+        running = null;
+      });
+  };
+  const first = setTimeout(tick, firstRunMs);
+  const timer = setInterval(tick, intervalMs);
+  first.unref();
+  timer.unref();
+  return async () => {
+    stopped = true;
+    clearTimeout(first);
+    clearInterval(timer);
+    await running;
+  };
 }

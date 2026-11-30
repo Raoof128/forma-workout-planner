@@ -21,7 +21,8 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
   public var startedAt: Date
   /// Set only while a rest is counting down.
   public var restEnd: Date?
-  /// The programmed rest, for the progress ring's start (`restEnd - restTotalSeconds`).
+  /// The programmed rest, or the time left when a rest was extended past it, for the progress
+  /// ring's start (`restEnd - restTotalSeconds`).
   public var restTotalSeconds: Int?
   /// Seconds left on a paused rest, in place of `restEnd`.
   public var restPausedSeconds: Int?
@@ -115,7 +116,12 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
     if let end = input.restEnd {
       if end > now {
         restEnd = end
-        restTotal = max(1, input.restSeconds)
+        // The countdown runs `restEnd - restTotal ... restEnd`. "+15 s" moves the end without
+        // changing the programmed length, so the span grows to the time left: a range that
+        // started after now would show less than is left and park the ring. While the time
+        // left is within the programmed rest, the value does not depend on the clock.
+        let left = Int(end.timeIntervalSince(now).rounded(.up))
+        restTotal = max(1, input.restSeconds, left)
       }
     } else if let paused = input.restPausedSeconds, paused > 0 {
       restPaused = min(Self.longestRestSeconds, max(1, Int(paused.rounded(.up))))

@@ -167,6 +167,7 @@ export async function issueCoachToken(
   const token = `${COACH_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
   const id = randomBytes(16).toString("base64url");
   const client = await pool.connect();
+  let broken = false;
   try {
     await client.query("BEGIN");
     // Serialise per member so two concurrent requests cannot exceed the cap.
@@ -179,10 +180,8 @@ export async function issueCoachToken(
           AND expires_at > clock_timestamp()`,
       [userId],
     );
-    if (Number(active.rows[0]?.count ?? 0) >= MAX_ACTIVE_COACH_TOKENS) {
-      await client.query("ROLLBACK");
+    if (Number(active.rows[0]?.count ?? 0) >= MAX_ACTIVE_COACH_TOKENS)
       throw new CoachTokenLimit();
-    }
     const inserted = await client.query<TokenRow>(
       `INSERT INTO member_coach_token
          (id, owner_id, token_digest, label, scope, created_at, expires_at)
@@ -201,10 +200,26 @@ export async function issueCoachToken(
     await client.query("COMMIT");
     return { token, record: asRecord(inserted.rows[0]) };
   } catch (error) {
-    if (!(error instanceof CoachTokenLimit)) await client.query("ROLLBACK");
+    // The original error is what the caller needs; a failed ROLLBACK only
+    // means this connection must not go back to the pool.
+    broken = await rollback(client);
     throw error;
   } finally {
-    client.release();
+    client.release(broken);
+  }
+}
+
+/**
+ * Roll back after an error. If even that fails, the connection is in an
+ * unknown state: report it so the pool destroys it instead of reusing it
+ * (the same rule as the workspace write path).
+ */
+async function rollback(client: PoolClient): Promise<boolean> {
+  try {
+    await client.query("ROLLBACK");
+    return false;
+  } catch {
+    return true;
   }
 }
 

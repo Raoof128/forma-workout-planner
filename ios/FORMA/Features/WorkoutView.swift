@@ -71,27 +71,6 @@ private struct SetDraftFailure: LocalizedError {
   }
 }
 
-extension MeasurementDraft {
-  /// The first field whose text won't save, in the order `value(from:)` reads
-  /// them, so the screen can mark it and put the keyboard there.
-  func invalidField(for original: LoggedSet, locale: Locale) -> String? {
-    func parse(_ text: String) -> Double? { MeasurementNumberInput.parse(text, locale: locale) }
-    func isCount(_ value: Double) -> Bool { value.rounded() == value && (1...100).contains(value) }
-    guard parse(weight) != nil else { return "weight" }
-    if original.sides != nil {
-      guard let l = parse(left) else { return "left" }
-      guard let r = parse(right) else { return "right" }
-      if !isCount(l) { return "left" }
-      if !isCount(r) || l + r > 100 { return "right" }
-    } else {
-      guard let count = parse(reps), isCount(count) else { return "reps" }
-    }
-    if original.durationSeconds != nil, parse(seconds) == nil { return "seconds" }
-    if original.distanceMeters != nil, parse(distance) == nil { return "distance" }
-    return nil
-  }
-}
-
 /// One clock format for the hold timer, the rest dock and elapsed time:
 /// minutes and seconds ("1:05"), with hours once there are some, in the
 /// reader's own digits.
@@ -839,8 +818,10 @@ struct WorkoutView: View {
         guard let currentEntry = value.active?.exercises.firstIndex(where: { $0.id == entryID })
         else { throw AppFailure("This exercise has changed. Reopen it before editing its sets.") }
         try applyDrafts(submitted, to: &value)
-        value = try WorkoutEngine.toggleSet(
-          in: value, entryIndex: currentEntry, setIndex: set, now: AppModel.now,
+        // The state the person saw decides the target. A Live Activity or Dynamic Island
+        // "Complete set" that landed first leaves the set done; this tap never undoes it.
+        value = try WorkoutEngine.setCompletion(
+          in: value, entryIndex: currentEntry, setIndex: set, done: !wasDone, now: AppModel.now,
           catalog: model.catalog, rest: rest)
       }
       if saved {
@@ -1401,7 +1382,7 @@ struct SetRow: View {
     // One summary per set, then its fields and the complete control inside it.
     .accessibilityElement(children: .contain)
     .accessibilityLabel(
-      "Set \(index + 1), \(MeasurementText.summary(set, exercise: exercise)), "
+      "Set \(index + 1), \(MeasurementText.spokenSummary(set, exercise: exercise)), "
         + (set.done ? "done" : "not done"))
   }
 
@@ -1881,10 +1862,11 @@ struct RestDock: View {
       remaining == 0 ? .over : session.restPaused != nil ? .paused : .running
     // Ring value, from the persisted timestamps only. Running at full motion it
     // leads by one second so the linear glide lands on each tick; the length is
-    // the rest as last started, and an extension past it keeps the ring full.
+    // the programmed rest of the exercise that started it (the session's own
+    // rest stays the session default), and an extension past it keeps the ring full.
     let exact = session.restEnd.map { max(0, ($0 - now) / 1_000) } ?? session.restPaused ?? 0
     let lead = phase == .running && motion.allowsSpatialMotion ? max(0, exact - 1) : exact
-    let progress = min(1, lead / Double(max(1, session.restSeconds)))
+    let progress = min(1, lead / Double(max(1, WorkoutEngine.restLength(session))))
     let label = phase == .paused ? "Rest paused" : "Rest"
     return Group {
       if phase == .over {

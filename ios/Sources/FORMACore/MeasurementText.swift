@@ -25,4 +25,37 @@ public enum MeasurementText {
         + (exercise?.id == "plank" ? " (10 sec / rep)" : "")
     }
   }
+
+  /// The same set for VoiceOver, in words: "30 seconds, 400 metres", never "sec" or "m"
+  /// (which can be read as minutes). English like the rest of the app's copy.
+  public static func spokenSummary(
+    _ set: LoggedSet, exercise: Exercise?, locale: Locale = .current
+  ) -> String {
+    func number(_ value: Double) -> String {
+      value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))
+    }
+    func amount(_ value: Double, _ one: String, _ many: String) -> String {
+      "\(number(value)) \(value == 1 ? one : many)"
+    }
+    let kilograms = amount(set.weight, "kilogram", "kilograms")
+    let seconds = amount(set.durationSeconds ?? 0, "second", "seconds")
+    let metres = amount(set.distanceMeters ?? 0, "metre", "metres")
+    var parts: [String]
+    switch exercise?.metric ?? "load_reps" {
+    case "duration":
+      parts = [seconds] + (set.weight > 0 ? [kilograms] : [])
+    case "duration_distance":
+      parts = [seconds, metres] + (set.weight > 0 ? [kilograms] : [])
+    case "load_distance":
+      parts = [kilograms, metres]
+    default:
+      let showWeight = exercise?.loadType != "none" || set.weight > 0
+      let reps =
+        set.sides.map { ["\($0.left) left", "\($0.right) right"] }
+        ?? [amount(Double(set.reps), "rep", "reps")]
+      parts = (showWeight ? [kilograms] : []) + reps
+      if exercise?.id == "plank" { parts.append("10 seconds per rep") }
+    }
+    return parts.joined(separator: ", ")
+  }
 }

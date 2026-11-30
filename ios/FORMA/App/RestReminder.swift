@@ -58,13 +58,26 @@ enum RestReminderPlan {
 final class RestReminder {
   static let identifier = "forma.rest-end"
   static let shared = RestReminder(
-    center: ProcessInfo.processInfo.arguments.contains("--ui-testing")
-      ? SilentNotificationCenter() : UNUserNotificationCenter.current())
+    center: uiTesting ? SilentNotificationCenter() : UNUserNotificationCenter.current())
+
+  /// The UI-test hook exists in Debug builds only, like `AppModel.prepareLaunch`'s.
+  private static var uiTesting: Bool {
+    #if DEBUG
+      ProcessInfo.processInfo.arguments.contains("--ui-testing")
+    #else
+      false
+    #endif
+  }
 
   private let center: any RestNotificationCenter
   /// Each call supersedes earlier ones still waiting on the centre, so a slow
   /// permission lookup cannot schedule after the person has come back.
   private var generation = 0
+  /// Centre work runs one call at a time, in call order. Otherwise a newer
+  /// cancel (back in the app, Skip on the Lock Screen) could remove the request
+  /// before an older `add` still in flight lands, leaving a stale "Rest
+  /// finished" pending.
+  private var tail: Task<Void, Never>?
 
   init(center: any RestNotificationCenter) { self.center = center }
 
@@ -80,9 +93,39 @@ final class RestReminder {
   func sync(restEnd: Double?, muted: Bool, appActive: Bool, now: Double = RestReminder.now) async {
     generation += 1
     let current = generation
-    guard
-      let delay = RestReminderPlan.delay(restEnd: restEnd, now: now, appActive: appActive)
-    else {
+    let delay = RestReminderPlan.delay(restEnd: restEnd, now: now, appActive: appActive)
+    if delay == nil { center.cancel(identifier: Self.identifier) }
+    await enqueue { [weak self] in
+      await self?.apply(delay: delay, muted: muted, generation: current)
+    }
+  }
+
+  func cancel() {
+    generation += 1
+    // At once, and again after any centre call still in flight.
+    center.cancel(identifier: Self.identifier)
+    let center = center
+    let previous = tail
+    tail = Task {
+      await previous?.value
+      center.cancel(identifier: Self.identifier)
+    }
+  }
+
+  private func enqueue(_ work: @escaping @MainActor () async -> Void) async {
+    let previous = tail
+    let task = Task {
+      await previous?.value
+      await work()
+    }
+    tail = task
+    await task.value
+  }
+
+  private func apply(delay: TimeInterval?, muted: Bool, generation current: Int) async {
+    // A newer call is queued behind this one and brings the centre in line itself.
+    guard current == generation else { return }
+    guard let delay else {
       center.cancel(identifier: Self.identifier)
       return
     }
@@ -98,11 +141,9 @@ final class RestReminder {
     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
     await center.schedule(
       UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
-  }
-
-  func cancel() {
-    generation += 1
-    center.cancel(identifier: Self.identifier)
+    // Superseded while the request was being added (the person came back, or the rest was
+    // skipped): the newer call may already have cancelled, so this request must not stay.
+    if current != generation { center.cancel(identifier: Self.identifier) }
   }
 
   nonisolated static var now: Double { Date.now.timeIntervalSince1970 * 1_000 }
