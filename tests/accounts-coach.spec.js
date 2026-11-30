@@ -128,6 +128,23 @@ test("a member mints a read-only coach token, a coach reads only that member, an
     await expect(pageA.getByText("No coach tokens yet")).toBeVisible();
     await pageA.getByLabel("Token name").fill("Claude coach");
     await pageA.getByRole("button", { name: "Create read-only token" }).click();
+    // A read-only token also shares notes, name, goal and schedule with a
+    // third-party tool, so it needs an explicit confirmation too. Escape
+    // closes it without creating anything.
+    const confirm = pageA.getByRole("dialog", {
+      name: "Create a read-only token?",
+    });
+    await expect(confirm).toContainText("display name, weekly goal");
+    await expect(confirm).toContainText("Apple Watch health measurements");
+    await expect(confirm).toContainText("under its own terms");
+    await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await pageA.keyboard.press("Escape");
+    await expect(confirm).toBeHidden();
+    await expect(pageA.getByText("No coach tokens yet")).toBeVisible();
+    await pageA.getByRole("button", { name: "Create read-only token" }).click();
+    await confirm
+      .getByRole("button", { name: "Create read-only token" })
+      .click();
 
     const issued = pageA.getByRole("group", {
       name: "Copy this token now. It will not be shown again.",

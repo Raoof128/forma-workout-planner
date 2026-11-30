@@ -237,9 +237,18 @@ test("creating a coach token after an older sign-in confirms the password in pla
   await openSecurity(page);
   await page.getByLabel("Token name").fill("Claude coach");
   await page.getByRole("button", { name: "Create read-only token" }).click();
+  // Every coach token is confirmed first; step-up follows the confirmation.
+  await page
+    .getByRole("dialog", { name: "Create a read-only token?" })
+    .getByRole("button", { name: "Create read-only token" })
+    .click();
 
   // No dead end: the same step-up as signing out other devices, not "sign in again".
   const stepUp = page.locator("form.account-step-up");
+  // The request is frozen while step-up is open: it cannot become full access.
+  await expect(
+    page.getByRole("radio", { name: "Full access: read and edit" }),
+  ).toBeDisabled();
   const confirm = stepUp.getByLabel("Confirm your password", { exact: true });
   await expect(confirm).toBeFocused();
   await expect(page.getByText(/sign in again/i)).toHaveCount(0);
