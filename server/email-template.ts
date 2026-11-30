@@ -14,6 +14,8 @@ interface EmailContent {
   ignore: string;
   caution?: string;
   detailLabel?: string;
+  /** How to finish, one paragraph per place the member can do it. */
+  finish?: readonly string[];
 }
 
 const colors = {
@@ -61,9 +63,14 @@ const contentByKind: Record<AuthEmail["kind"], EmailContent> = {
       "Confirming this request permanently deletes your FORMA account and associated training data. This action cannot be undone.",
     action: "Permanently delete account",
     ignore:
-      "If you did not request deletion, ignore this message. Your account remains active unless you confirm using the button below.",
+      "If you did not request deletion, ignore this message. Your account remains active unless you confirm with this link or code, which stop working one hour after this email was sent.",
     caution:
       "Permanent action: your account and associated training data will be deleted.",
+    detailLabel: "Confirmation code",
+    finish: [
+      "In the FORMA iPhone app: open You, then Account, then Privacy & account. Choose “Finish deletion from email” and paste this email’s link or the confirmation code below.",
+      "On the web: use the button below. If that browser is not signed in to FORMA, the page asks you to sign in first, and then you confirm.",
+    ],
   },
 };
 
@@ -157,6 +164,33 @@ function validateActionUrl(message: AuthEmail, appOrigin: string): string {
   return actionUrl.href;
 }
 
+/**
+ * Better Auth mails its deletion callback, which only works in a browser that
+ * already holds the member's session (with none it answers a bare JSON 404).
+ * The email instead links to the website's own deletion page, which handles a
+ * signed-out browser, and shows the code the iPhone app accepts. The token
+ * goes in the fragment, which browsers never send to a server or a Referer.
+ */
+function deletionLink(
+  callbackUrl: string,
+  appOrigin: string,
+): {
+  link: string;
+  code: string;
+} {
+  const token = new URL(callbackUrl).searchParams.get("token") ?? "";
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(token)) {
+    throw new Error(
+      "Account deletion email requires a valid confirmation code",
+    );
+  }
+  const origin = validateAppOrigin(appOrigin);
+  return {
+    link: `${origin.origin}/#delete-account?token=${token}`,
+    code: token,
+  };
+}
+
 function validateChangeEmailDetail(message: AuthEmail): string {
   const detail = message.detail?.trim();
   if (
@@ -181,6 +215,12 @@ function makeHtml(
   const detailBlock = detail
     ? `<tr><td style="padding:0 32px 24px;"><p style="margin:0 0 6px;color:${colors.muted};font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;">${escapeHtml(content.detailLabel ?? "Details")}</p><p style="margin:0;color:${colors.ink};font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(detail)}</p></td></tr>`
     : "";
+  const finishBlock = (content.finish ?? [])
+    .map(
+      (paragraph) =>
+        `<tr><td style="padding:0 32px 16px;color:${colors.ink};font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:23px;">${escapeHtml(paragraph)}</td></tr>`,
+    )
+    .join("");
   const cautionBlock = content.caution
     ? `<tr><td style="padding:0 32px 24px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e6cfaa;border-radius:8px;background:#fff8ea;"><tr><td style="padding:14px 16px;color:#634b2a;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;">${escapeHtml(content.caution)}</td></tr></table></td></tr>`
     : "";
@@ -196,6 +236,7 @@ function makeHtml(
         <tr><td style="padding:32px 32px 8px;color:#71806d;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;line-height:18px;">${escapeHtml(content.eyebrow)}</td></tr>
         <tr><td style="padding:0 32px 12px;color:${colors.ink};font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:36px;">${escapeHtml(content.title)}</td></tr>
         <tr><td style="padding:0 32px 24px;color:${colors.muted};font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">${escapeHtml(content.intro)}</td></tr>
+        ${finishBlock}
         ${detailBlock}
         ${cautionBlock}
         <tr><td align="left" style="padding:0 32px 24px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="${colors.lime}" style="border-radius:8px;"><a href="${escapedUrl}" style="display:inline-block;padding:15px 22px;border:1px solid ${colors.lime};border-radius:8px;color:${colors.darkLime};font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;line-height:22px;text-decoration:none;">${escapeHtml(content.action)}</a></td></tr></table></td></tr>
@@ -221,6 +262,7 @@ function makeText(
     "",
     content.intro,
   ];
+  for (const paragraph of content.finish ?? []) parts.push("", paragraph);
   if (detail) parts.push("", `${content.detailLabel ?? "Details"}: ${detail}`);
   if (content.caution) parts.push("", content.caution);
   parts.push(
@@ -238,12 +280,17 @@ export function renderAuthEmail(
   message: AuthEmail,
   appOrigin: string,
 ): RenderedAuthEmail {
-  const actionUrl = validateActionUrl(message, appOrigin);
+  let actionUrl = validateActionUrl(message, appOrigin);
   const content = contentByKind[message.kind];
-  const detail =
+  let detail =
     message.kind === "change-email"
       ? validateChangeEmailDetail(message)
       : undefined;
+  if (message.kind === "delete-account") {
+    const deletion = deletionLink(actionUrl, appOrigin);
+    actionUrl = deletion.link;
+    detail = deletion.code;
+  }
   const subjectByKind: Record<AuthEmail["kind"], string> = {
     "verify-email": "Confirm your FORMA email address",
     "reset-password": "Reset your FORMA password",

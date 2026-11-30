@@ -64,7 +64,13 @@ test("renders clear branded HTML and plain text for all four auth email actions"
     assert.match(rendered.html, /Button not working\?/);
     assert.match(rendered.text, new RegExp(action));
     assert.match(rendered.text, new RegExp(bodyText, "i"));
-    assert.match(rendered.text, /https:\/\/forma\.example\/api\/auth\//);
+    // Deletion links to the website's own page (deletion-email.test.ts).
+    assert.match(
+      rendered.text,
+      message.kind === "delete-account"
+        ? /https:\/\/forma\.example\/#delete-account\?token=delete-token/
+        : /https:\/\/forma\.example\/api\/auth\//,
+    );
     assert.doesNotMatch(
       rendered.html,
       /<script\b|<img\b|https?:\/\/(?!forma\.example)/i,
