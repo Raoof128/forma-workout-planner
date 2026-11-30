@@ -24,16 +24,34 @@ struct AccountStorage: Sendable {
   }
 }
 
+#if DEBUG
+  /// Hosted unit tests launch the real app as their host. Without this, that
+  /// launch would restore the owner's Keychain session for the production
+  /// account origin and could sync with it (OPUS-20 F1). Under XCTest the
+  /// account uses a reserved, unroutable origin (`.invalid` never resolves),
+  /// its own directory and an in-memory session, so no test run on a device
+  /// can read or change a real member's account. Debug builds only.
+  enum AccountTestIsolation {
+    static let origin = URL(string: "https://account.xctest.invalid")!
+    static let directoryName = "account-xctest"
+
+    static func isHostedTest(
+      _ environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> Bool {
+      environment["XCTestConfigurationFilePath"] != nil
+    }
+  }
+#endif
+
 /// Remembers, on this iPhone only, that a member asked to delete their account
-/// and when. The account answers a deleted member's session the same way it
-/// answers an expired one, so this is how the app tells the two apart: a
-/// session that ends within a day of a deletion request has probably ended
-/// because the request went through. The file holds opaque member references
-/// and times, never an address or a password.
+/// and when, so Privacy & account can say a request is outstanding. It is never
+/// taken as proof that the deletion happened: only the account's answer to the
+/// confirmation (`AccountModel.confirmDeletion`) is. The file holds opaque
+/// member references and times, never an address or a password.
 enum AccountDeletionLedger {
-  /// How long a request is treated as outstanding. The emailed link does not
-  /// outlive a day.
-  static let window: TimeInterval = 24 * 60 * 60
+  /// How long a request is treated as outstanding: the emailed link and code
+  /// expire after an hour (`deleteTokenExpiresIn` in server/auth.ts).
+  static let window: TimeInterval = 60 * 60
   static let filename = "account-deletion-requests.json"
 
   private static func url(_ directory: URL) -> URL {
