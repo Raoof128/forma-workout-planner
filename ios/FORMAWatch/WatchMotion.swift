@@ -6,13 +6,25 @@ import WatchKit
 /// has not asked for less motion, and the wrist is raised. A dimmed (Always On)
 /// display never animates, and Reduce Motion gets the same screens, still.
 
-/// Reads whether motion is allowed, for views that need it in their body.
-struct MotionGate<Content: View>: View {
+/// Whether motion is allowed: Reduce Motion is off and the wrist is raised.
+/// The one place the Watch app reads `accessibilityReduceMotion`, as the
+/// iPhone's `FormaMotion` is; every animated view goes through this.
+@propertyWrapper
+struct WatchMotionAllowed: DynamicProperty {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.isLuminanceReduced) private var luminanceReduced
+
+  init() {}
+
+  var wrappedValue: Bool { !reduceMotion && !luminanceReduced }
+}
+
+/// Reads whether motion is allowed, for views that need it in their body.
+struct MotionGate<Content: View>: View {
+  @WatchMotionAllowed private var animates
   @ViewBuilder let content: (_ animates: Bool) -> Content
 
-  var body: some View { content(!reduceMotion && !luminanceReduced) }
+  var body: some View { content(animates) }
 }
 
 // MARK: - Start
@@ -244,13 +256,11 @@ struct SummarySeal: View {
 /// revealed, so a later wrist raise never hides it.
 struct Reveal: ViewModifier {
   let order: Int
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.isLuminanceReduced) private var luminanceReduced
+  @WatchMotionAllowed private var animates
   @State private var shown = false
 
   func body(content: Content) -> some View {
     // Still content is in place from its first frame; `onAppear` records it.
-    let animates = !reduceMotion && !luminanceReduced
     content
       .opacity(shown || !animates ? 1 : 0)
       .offset(y: shown || !animates ? 0 : 8)

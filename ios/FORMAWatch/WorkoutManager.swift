@@ -35,8 +35,9 @@ final class WorkoutManager {
   private(set) var activeEnergy: Int?
   /// The full snapshot, sent to the iPhone. Not observed: no view reads it.
   @ObservationIgnored private(set) var metrics: WatchMetrics?
-  /// Whether the iPhone is following this workout.
-  private(set) var mirrored = false
+  /// Whether the iPhone is following this workout, as far as the Watch can tell.
+  private(set) var mirrorLink = WatchMirrorLink()
+  var mirrored: Bool { mirrorLink.isMirrored }
   private(set) var reconnecting = false
   private(set) var savingRecording = false
   /// Health write access for workouts is off. Set when Start finds it denied or
@@ -262,10 +263,10 @@ final class WorkoutManager {
     do {
       try await session.startMirroringToCompanionDevice()
       guard self.session === session else { return }
-      mirrored = true
+      mirrorLink.mirroringStarted()
       send(force: true)
     } catch {
-      if self.session === session { mirrored = false }
+      if self.session === session { mirrorLink.disconnected() }
     }
   }
 
@@ -299,6 +300,17 @@ final class WorkoutManager {
         recoveryFailed = false
         return
       }
+      let action = WatchRecovery.action(for: session.state)
+      if action == .nothingToRecover {
+        // Already ended: nothing to reattach, save or end. Put back what the
+        // screen showed before, as when nothing was running.
+        if case .failed = before {
+          phase = routineName == nil ? .idle : .ready
+        } else {
+          phase = before
+        }
+        return
+      }
       let builder = session.associatedWorkoutBuilder()
       if builder.dataSource == nil {
         builder.dataSource = HKLiveWorkoutDataSource(
@@ -309,11 +321,21 @@ final class WorkoutManager {
       self.session = session
       self.builder = builder
       metrics = WatchMetrics(
-        state: session.state == .paused ? .paused : .running,
+        state: action == .paused ? .paused : .running,
         startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime)
-      phase = session.state == .paused ? .paused : .running
       collectionEnded = false
       stoppedAt = nil
+      if action == .finishStopped {
+        // FORMA quit while saving. The session is already stopped, so no
+        // `.stopped` callback will come: finish the save now rather than show
+        // Running, whose End could never complete. A discard chosen before the
+        // quit isn't known, so the recording is kept, never thrown away.
+        saveWhenStopped = true
+        phase = .ending
+        await finish(at: session.endDate ?? .now, session: session)
+        return
+      }
+      phase = action == .paused ? .paused : .running
       heartRateOff = healthStore.authorizationStatus(for: Self.heartRateType) == .sharingDenied
       activeEnergyOff =
         healthStore.authorizationStatus(for: Self.activeEnergyType) == .sharingDenied
@@ -402,7 +424,7 @@ final class WorkoutManager {
     heartbeatTask?.cancel()
     self.session = nil
     builder = nil
-    mirrored = false
+    mirrorLink.disconnected()
     metrics = nil
     routineName = nil
     offerConsumedAt = .now
@@ -518,7 +540,7 @@ final class WorkoutManager {
     heartbeatTask?.cancel()
     self.session = nil
     self.builder = nil
-    mirrored = false
+    mirrorLink.disconnected()
     offerConsumedAt = .now
     healthAccessDenied = false
     phase = .summary(summary, saved: saveWhenStopped)
@@ -563,6 +585,9 @@ final class WorkoutManager {
 
   fileprivate func received(_ data: [Data], from session: HKWorkoutSession) {
     guard self.session === session else { return }
+    // A message from the iPhone proves the link is up, even if no mirroring
+    // start was seen (HealthKit reconnects by itself).
+    if !data.isEmpty { mirrorLink.heardFromPhone() }
     for message in data.compactMap(WatchWorkoutMessage.decode) {
       switch message {
       case .pause: pause()
@@ -578,14 +603,22 @@ final class WorkoutManager {
 
   fileprivate func disconnected(from session: HKWorkoutSession) {
     guard self.session === session else { return }
-    mirrored = false
+    mirrorLink.disconnected()
   }
 
-  /// At most about once a second, and unchanged readings only every
+  /// A send reached the iPhone, so it is following again.
+  private func delivered(on session: HKWorkoutSession) {
+    guard self.session === session, !mirrored else { return }
+    mirrorLink.delivered()
+  }
+
+  /// At most every `minimumSpacing` seconds, and unchanged readings only every
   /// `heartbeat` seconds, which also tells the iPhone the link is alive, so the
-  /// radio and battery stay quiet.
+  /// radio and battery stay quiet. Not gated on `mirrored`: after an automatic
+  /// reconnect HealthKit doesn't say the link is back, and a delivered send is
+  /// how the Watch finds out.
   private func send(force: Bool) {
-    guard let session, mirrored, let metrics else { return }
+    guard let session, let metrics else { return }
     let key = SentKey(
       state: metrics.state, heartRate: metrics.heartRate.map { Int($0.rounded()) },
       activeEnergy: metrics.activeEnergy.map { Int($0.rounded()) })
@@ -601,13 +634,19 @@ final class WorkoutManager {
     snapshot.sentAt = now
     guard let data = try? WatchWorkoutMessage.metrics(snapshot).encoded() else { return }
     let target = UncheckedSendable(session)
-    Task { try? await target.value.sendToRemoteWorkoutSession(data: data) }
+    Task { [weak self] in
+      do {
+        try await target.value.sendToRemoteWorkoutSession(data: data)
+        self?.delivered(on: target.value)
+      } catch {}
+    }
   }
 
   /// The last snapshot of a recording, awaited (for at most two seconds) so it
   /// reaches the iPhone before the session ends. Never blocks the save.
   private func sendFinal(on session: HKWorkoutSession) async {
-    guard mirrored, var snapshot = metrics else { return }
+    // Tried even when the link looks down: it may have come back unannounced.
+    guard var snapshot = metrics else { return }
     snapshot.sentAt = .now
     guard let data = try? WatchWorkoutMessage.metrics(snapshot).encoded() else { return }
     lastSent = .now
