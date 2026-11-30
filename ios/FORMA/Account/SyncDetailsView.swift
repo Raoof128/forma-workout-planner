@@ -10,6 +10,7 @@ struct SyncDetailsView: View {
   @State private var confirmKeepLocal = false
   @State private var exporting = false
   @State private var document: WorkspaceDocument?
+  @State private var exportName = "forma-unsynced-changes"
   @State private var error: String?
 
   var body: some View {
@@ -56,7 +57,7 @@ struct SyncDetailsView: View {
     .navigationTitle("Sync").navigationBarTitleDisplayMode(.inline)
     .fileExporter(
       isPresented: $exporting, document: document, contentType: .json,
-      defaultFilename: "forma-unsynced-changes"
+      defaultFilename: exportName
     ) { result in
       if case .failure(let failure) = result {
         error = "The file couldn’t be saved. \(failure.localizedDescription)"
@@ -78,7 +79,7 @@ struct SyncDetailsView: View {
       .accessibilityIdentifier("sync-confirm-keep-local")
     } message: {
       Text(
-        "Changes made on the other device since you last synced will be replaced by what’s on this iPhone."
+        "Changes made on the other device since you last synced will be replaced by what’s on this iPhone. Export the account’s copy first to keep a backup of them."
       )
     }
   }
@@ -116,6 +117,7 @@ struct SyncDetailsView: View {
       Button {
         do {
           document = WorkspaceDocument(data: try model.exportData())
+          exportName = "forma-unsynced-changes"
           exporting = true
         } catch {
           self.error = error.localizedDescription
@@ -144,11 +146,29 @@ struct SyncDetailsView: View {
       Text("Choose which copy to keep")
     }
     Section {
+      // Keeping this iPhone's copy overwrites the account's for good (the
+      // server keeps one copy), so its copy can be saved first.
+      Button {
+        guard let latest = model.syncConflict else { return }
+        do {
+          document = WorkspaceDocument(data: try WorkspaceExport.encode(latest.workspace))
+          exportName = "forma-account-copy"
+          exporting = true
+        } catch {
+          self.error = error.localizedDescription
+        }
+      } label: {
+        Label("Export the account’s copy", systemImage: "square.and.arrow.up")
+      }
+      .disabled(working || model.syncConflict == nil)
+      .accessibilityIdentifier("sync-export-account")
       Button("Keep my version…") { confirmKeepLocal = true }
         .disabled(working)
         .accessibilityIdentifier("sync-keep-local")
     } footer: {
-      Text("Sends this iPhone’s copy to your account instead, after you confirm.")
+      Text(
+        "Sends this iPhone’s copy to your account instead, after you confirm. The other device’s changes are replaced, so export the account’s copy first if you may need them."
+      )
     }
   }
 }

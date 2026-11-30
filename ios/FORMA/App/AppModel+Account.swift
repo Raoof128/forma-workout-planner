@@ -1,5 +1,6 @@
 import FORMACore
 import Foundation
+import UIKit
 
 // Accounts and sync, on top of the local-first store.
 //
@@ -16,17 +17,46 @@ import Foundation
 //
 // How sync is triggered
 // ---------------------
-// `AccountSync` schedules nothing itself, so this file does:
-//   - after every successful local commit: `markDirty()` then `flush()`, off the
-//     commit path (the screens never wait for the network);
-//   - at launch and when the scene becomes active: `refresh()` (which also sends
-//     anything waiting);
+// `AccountSync` decides nothing about timing itself, so this file does:
+//   - after every successful local commit, off the commit path (the screens
+//     never wait for the network). The commit already marked the store dirty in
+//     its own transaction. Outside a workout the change is sent at once; during
+//     one, sends are coalesced (`AccountSync.scheduleFlush`): one upload once
+//     the sets pause for `workoutQuiet`, and at least every `workoutMaximumWait`;
+//   - finishing or discarding the workout leaves no active session, so that
+//     commit sends at once, as does going to the background (with a short
+//     background-task allowance);
+//   - at launch and when the scene becomes active: `refresh()`, which first asks
+//     the account only for its revision and downloads the workspace only when
+//     it moved (and sends anything waiting);
 //   - after a failed attempt that is only waiting (offline, rate limited, 5xx):
 //     a timed retry with back-off, and at once when the network returns;
 //   - on sign-in: `initialFetch()`.
 // After any call that may have replaced the member store's workspace, the open
 // workspace is reloaded from the store, because a screen holding an older local
 // revision would otherwise fail its next save with `conflictingRevision`.
+
+/// Member copies set aside as unreadable that may have held unsent changes,
+/// so the member is told once sync starts for them. Written from the launch
+/// path off the main actor, read on it.
+final class SetAsideNotices: @unchecked Sendable {
+  static let shared = SetAsideNotices()
+  private let lock = NSLock()
+  /// Member reference -> whether unsent changes were certainly there.
+  private var notices: [String: Bool] = [:]
+
+  func record(member: String, certain: Bool) {
+    lock.lock()
+    defer { lock.unlock() }
+    notices[member] = certain || (notices[member] ?? false)
+  }
+
+  func take(member: String) -> Bool? {
+    lock.lock()
+    defer { lock.unlock() }
+    return notices.removeValue(forKey: member)
+  }
+}
 
 /// A signed-in member whose saved copy is not on this iPhone yet.
 enum AccountGate: Equatable {
@@ -299,12 +329,25 @@ extension AppModel {
       opened = try await open()
     } catch let error as FormaError where error == .corruptStore {
       // The member's copy is only a cache of the account. Set the damaged file
-      // aside (it is kept, not deleted) and download a fresh one.
+      // aside (it is kept, not deleted) and download a fresh one. Its unsent
+      // changes cannot be trusted or sent, so the member is told about them.
+      let unsent = await Self.unsentChanges(at: url, catalog: catalog)
       Self.setAside(url)
       opened = try await open()
+      if unsent != false { SetAsideNotices.shared.record(member: member, certain: unsent == true) }
     }
     try protectFiles(in: directory)
     return opened
+  }
+
+  /// Whether a damaged member copy recorded changes that never reached the
+  /// account: its sync bookkeeping is a separate table from the damaged
+  /// snapshot, so it can often still be read. Nil when it cannot.
+  nonisolated private static func unsentChanges(at url: URL, catalog: [Exercise]) async -> Bool? {
+    guard let damaged = try? WorkspaceStore(url: url, catalog: catalog),
+      let metadata = try? await damaged.syncMetadata()
+    else { return nil }
+    return metadata.dirty || metadata.pending != nil
   }
 
   nonisolated private static func setAside(_ url: URL) {
@@ -335,10 +378,21 @@ extension AppModel {
     sync = engine
     syncStatus = .idle
     retryAttempt = 0
+    let backgrounded = UIApplication.didEnterBackgroundNotification
     syncObserver = Task { [weak self] in
-      for await status in await engine.statusUpdates() {
-        guard let self else { return }
-        self.syncStatusChanged(status, generation: generation)
+      await withTaskGroup(of: Void.self) { group in
+        // Going to the background sends anything still waiting, including a
+        // coalesced workout upload, while the app may still run.
+        group.addTask { [weak self] in
+          for await _ in NotificationCenter.default.notifications(named: backgrounded) {
+            await self?.sendBeforeSuspension(generation: generation)
+          }
+        }
+        for await status in await engine.statusUpdates() {
+          guard let self else { break }
+          self.syncStatusChanged(status, generation: generation)
+        }
+        group.cancelAll()
       }
     }
     let monitor = ConnectivityMonitor()
@@ -373,6 +427,14 @@ extension AppModel {
     guard generation == syncGeneration else { return }
     await reloadWorkspaceFromStore(after: status)
     attempted(status, generation: generation)
+    if let member = activeMember, let certain = SetAsideNotices.shared.take(member: member) {
+      reportFailure(
+        "Some changes weren’t sent",
+        certain
+          ? "This iPhone’s copy of your account couldn’t be read, so FORMA loaded your account again. Changes made on this iPhone that hadn’t been sent yet couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
+          : "This iPhone’s copy of your account couldn’t be read, so FORMA loaded your account again. If this iPhone had changes that hadn’t been sent yet, they couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
+      )
+    }
     if !fresh { await account.refreshSession() }
   }
 
@@ -421,15 +483,47 @@ extension AppModel {
 
   // MARK: Sending and receiving
 
-  /// After a local commit. Cheap; the network part runs off the commit path.
+  /// How long the sets must pause before a workout's changes are sent.
+  static let workoutQuiet: Duration = .seconds(20)
+  /// The longest a workout change waits to be sent while sets keep coming.
+  static let workoutMaximumWait: Duration = .seconds(90)
+
+  /// After every successful local commit (guest or member). Cheap; the network
+  /// part runs off the commit path.
   func sendAfterCommit() {
+    // A workout finished just now is after the clock Today counts up to.
+    refreshTrainingClockIfBehindHistory()
     guard let sync else { return }
     let generation = syncGeneration
+    // During a workout, each logged set would otherwise upload the whole
+    // workspace. The commit is already durable and marked dirty, so waiting
+    // risks nothing; finishing (no active session) sends at once.
+    let coalesce = workspace?.active != nil
     Task { [weak self] in
-      await sync.markDirty()
-      let status = await sync.flush()
-      self?.attempted(status, generation: generation)
+      // The save marked the store dirty in its own transaction; no second write.
+      await sync.noteLocalCommit()
+      if coalesce {
+        await sync.scheduleFlush(after: Self.workoutQuiet, atMost: Self.workoutMaximumWait) {
+          [weak self] status in
+          await self?.attempted(status, generation: generation)
+        }
+      } else {
+        let status = await sync.flush()
+        self?.attempted(status, generation: generation)
+      }
     }
+  }
+
+  /// The app went to the background: send what is waiting now rather than
+  /// when the app next opens, within the time iOS allows.
+  func sendBeforeSuspension(generation: Int) async {
+    guard generation == syncGeneration, let sync,
+      let metadata = try? await sync.metadata(), metadata.dirty || metadata.pending != nil
+    else { return }
+    let allowance = BackgroundAllowance(name: "FORMA sync")
+    defer { allowance.end() }
+    let status = await sync.flush()
+    attempted(status, generation: generation)
   }
 
   /// Fetches the account's copy and sends anything waiting.
@@ -460,6 +554,14 @@ extension AppModel {
     widgets.publish(workspace, at: trainingNow)
   }
 
+  /// Today counts workouts completed up to `trainingNow`. One finished (or
+  /// synced in) after the last tick would be left out until the next return to
+  /// the app, so move the clock on when the newest workout is later than it.
+  func refreshTrainingClockIfBehindHistory() {
+    guard let newest = history.first, TrainingDate.date(newest) > trainingNow else { return }
+    refreshTrainingClock()
+  }
+
   /// "Retry connection" on the loading screen.
   func retryAccountLoad() async {
     guard accountGate != nil else { return }
@@ -480,10 +582,19 @@ extension AppModel {
       }
       let stored = try await store.load(
         seed: Workspace(revision: 0, profile: Profile(name: "FORMA member", goal: 4)))
-      if workspace?.revision != stored.revision { workspace = stored }
+      if workspace?.revision != stored.revision {
+        workspace = stored
+        refreshTrainingClockIfBehindHistory()
+      }
       if accountGate != nil { accountGate = nil }
     } catch {
-      if workspace == nil { accountGate = .unavailable(error.localizedDescription) }
+      // The copy on this iPhone could not be read: a local storage problem,
+      // not the connection or the account.
+      if workspace == nil {
+        accountGate = .unavailable(
+          "Your training saved on this iPhone couldn’t be opened. Nothing was replaced, and your account still has its copy."
+        )
+      }
     }
   }
 
@@ -606,6 +717,9 @@ extension AppModel {
     }
     let generation = syncGeneration
     let before = workspace?.revision
+    // The account revision the replacement is built on; a confirmed import
+    // is acknowledged past it.
+    let base = try? await sync.metadata().serverRevision
     let reservation: PhoneTrainingLedger.Record
     do {
       reservation = try PhoneTrainingLedger.reserve(member: member, in: directory)
@@ -625,27 +739,55 @@ extension AppModel {
     // An ownership-finalization error must not strand an already committed
     // account upload: retain the ordinary sync retry behavior independently.
     attempted(status, generation: generation)
-    if let current = workspace, current.revision != before {
-      var expected = phone
-      expected.revision = current.revision
-      if current == expected {
-        do {
-          try PhoneTrainingLedger.complete(reservation, in: directory)
-        } catch {
-          return .failed(
-            "Your training may already be in this account, but FORMA couldn’t confirm it. Check Training data to see what is in your account before you try again; importing again replaces it."
-          )
-        }
-        return status
+    // Marked imported only once the account confirmed it. A conflict or an
+    // upload still waiting leaves the same copy on this iPhone, so the local
+    // copy alone proves nothing; the reservation stays so this member can
+    // review and retry (for example after choosing "Reload cloud data").
+    let after = try? await sync.metadata()
+    if let current = workspace, current.revision != before, let after,
+      AccountSync.replacementConfirmed(
+        status, base: base, after: after, local: current, imported: phone)
+    {
+      do {
+        try PhoneTrainingLedger.complete(reservation, in: directory)
+      } catch {
+        return .failed(
+          "Your training may already be in this account, but FORMA couldn’t confirm it. Check Training data to see what is in your account before you try again; importing again replaces it."
+        )
       }
+      return status
     }
     switch status {
-    case .idle, .waiting:
+    case .waiting:
+      return .failed(
+        "Your phone training is saved on this iPhone but hasn’t reached your account yet. Once Sync says Saved, review it here again to finish bringing it in."
+      )
+    case .idle:
       return .failed(
         "FORMA couldn’t confirm the import. Your phone training is still on this iPhone. Open Sync, wait until it says Saved, then review and import again."
       )
     default:
       return status
     }
+  }
+}
+
+/// Asks iOS for a little time to finish a send after the app leaves the
+/// screen, and gives it back as soon as the send ends or the time runs out.
+@MainActor
+private final class BackgroundAllowance {
+  private var identifier: UIBackgroundTaskIdentifier = .invalid
+
+  init(name: String) {
+    identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+      // Time is up: the unsent change stays durable and goes on the next open.
+      self?.end()
+    }
+  }
+
+  func end() {
+    guard identifier != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(identifier)
+    identifier = .invalid
   }
 }
