@@ -498,7 +498,7 @@ final class AccountModel {
   /// Added to the session-ended note when a deletion request was outstanding:
   /// the app cannot tell whether it was finished elsewhere.
   static let unconfirmedDeletionNote =
-    "If you finished deleting your account on the website, you can remove this iPhone’s saved copy below."
+    "If you finished deleting your account, in this app or on the website, you can remove this iPhone’s saved copy below."
 
   // MARK: Finishing a deletion
 
@@ -529,9 +529,14 @@ final class AccountModel {
       response = try await client.workspace(
         AccountWire.confirmAccountDeletion(token: token), member: leaving.id)
     } catch WorkspaceTransportError.offline {
-      throw AccountWire.offlineFailure()
-    } catch WorkspaceTransportError.transient(let message) {
-      throw AccountFailure(kind: .server, message: message)
+      try await settleLostDeletion(client, leaving: leaving, kind: .offline)
+      return
+    } catch WorkspaceTransportError.transient {
+      try await settleLostDeletion(client, leaving: leaving, kind: .server)
+      return
+    } catch is CancellationError {
+      try await settleLostDeletion(client, leaving: leaving, kind: .server)
+      return
     }
     guard (200..<300).contains(response.status) else {
       let failure = AccountWire.deletionFailure(
@@ -549,7 +554,49 @@ final class AccountModel {
           "FORMA didn’t confirm the deletion, so nothing was removed from this iPhone. Check your connection and try again."
       )
     }
-    // Confirmed: the account no longer exists.
+    await finishDeletedAccount(client, leaving: leaving)
+  }
+
+  /// The deletion request went out but its answer was lost (timeout, dropped
+  /// connection, cancellation): the account may already have deleted the
+  /// account. Ask the account who this session belongs to now. No session,
+  /// moments after a valid confirmation was sent, means the account is gone:
+  /// finish exactly as for "User deleted". The same member means nothing was
+  /// deleted. Anything else changes nothing here and says the outcome is
+  /// unknown (RA-03).
+  private func settleLostDeletion(
+    _ client: AccountClient, leaving: AccountProfile, kind: AccountFailure.Kind
+  ) async throws {
+    let current: AccountProfile?
+    do {
+      current = try await client.getSession()
+    } catch {
+      throw AccountFailure(
+        kind: kind,
+        message:
+          "The connection dropped before FORMA answered, so this iPhone can’t tell whether your account was deleted. Nothing was removed here. Check again when you’re online."
+      )
+    }
+    guard let current else {
+      await finishDeletedAccount(client, leaving: leaving)
+      return
+    }
+    guard current.id == leaving.id else {
+      endingSession = false
+      await sessionEnded(.accountChanged)
+      throw AccountFailure(
+        kind: .accountChanged,
+        message: "This session no longer matches your account. Sign in again.")
+    }
+    throw AccountFailure(
+      kind: kind,
+      message:
+        "The connection dropped before FORMA answered. Your account still exists and nothing was removed. Try again; if the code no longer works, send yourself a new deletion email."
+    )
+  }
+
+  /// The account confirmed (or a lost reply was settled as) the deletion.
+  private func finishDeletedAccount(_ client: AccountClient, leaving: AccountProfile) async {
     sessionGeneration &+= 1
     phase = .signedOut
     await client.endLocalSession()

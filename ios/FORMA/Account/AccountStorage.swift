@@ -35,10 +35,13 @@ struct AccountStorage: Sendable {
     static let origin = URL(string: "https://account.xctest.invalid")!
     static let directoryName = "account-xctest"
 
-    static func isHostedTest(
-      _ environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> Bool {
-      environment["XCTestConfigurationFilePath"] != nil
+    /// One detector for the whole app: `LaunchIsolation` (AppModel.swift)
+    /// decides, so the account and the workspace store can never disagree
+    /// about whether this launch is a hosted test (RA-04).
+    static func isHostedTest() -> Bool { LaunchIsolation.current == .hostedTests }
+
+    static func isHostedTest(arguments: [String], environment: [String: String]) -> Bool {
+      LaunchIsolation.resolve(arguments: arguments, environment: environment) == .hostedTests
     }
   }
 #endif

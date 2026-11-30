@@ -29,6 +29,8 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
     var started: XCTestExpectation?
     var immediate = false
     var response: (@Sendable (URLRequest) -> (body: String, cookie: String?))?
+    /// A request this answers with an error never gets a reply (a lost answer).
+    var failure: (@Sendable (URLRequest) -> URLError?)?
   }
 
   static let state = OSAllocatedUnfairLock(initialState: State())
@@ -37,13 +39,15 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
   override func startLoading() {
-    let (started, immediate, response) = Self.state.withLock { state in
+    let (started, immediate, response, failure) = Self.state.withLock { state in
       state.pending = self
       state.requests.append(request)
-      return (state.started, state.immediate, state.response)
+      return (state.started, state.immediate, state.response, state.failure)
     }
     started?.fulfill()
-    if let response {
+    if let error = failure?(request) {
+      client?.urlProtocol(self, didFailWithError: error)
+    } else if let response {
       let reply = response(request)
       complete(body: reply.body, cookie: reply.cookie)
     } else if immediate {
@@ -483,6 +487,64 @@ final class AccountLifecycleTests: XCTestCase {
     XCTAssertNil(header)
   }
 
+  /// RA-03: the deletion's answer is lost. A session probe that finds no
+  /// session finishes the deletion exactly as "User deleted" would.
+  func testALostDeletionReplyIsSettledAsDeletedWhenTheSessionIsGone() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    account.recordDeletionRequest()
+    HeldAccountRequest.state.withLock { state in
+      state.failure = { request in
+        request.url?.path == "/api/auth/delete-user" ? URLError(.networkConnectionLost) : nil
+      }
+      state.response = { _ in ("null", nil) }
+    }
+
+    try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+
+    let paths = HeldAccountRequest.state.withLock { $0.requests.compactMap(\.url?.path) }
+    XCTAssertEqual(paths, ["/api/auth/delete-user", "/api/auth/get-session"])
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertTrue(try XCTUnwrap(account.notice).contains("Your FORMA account was deleted"))
+    XCTAssertNil(account.interruption)
+    XCTAssertNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
+  }
+
+  /// RA-03: a lost answer while the same member is still signed in means
+  /// nothing was deleted, so nothing here changes.
+  func testALostDeletionReplyKeepsEverythingWhenTheMemberStillExists() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    account.recordDeletionRequest()
+    let stillHere = sessionBody(name: "First")
+    HeldAccountRequest.state.withLock { state in
+      state.failure = { request in
+        request.url?.path == "/api/auth/delete-user" ? URLError(.timedOut) : nil
+      }
+      state.response = { _ in (stillHere, nil) }
+    }
+
+    do {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+      XCTFail("A lost answer with the account still there is not a deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .offline)
+      XCTAssertTrue(failure.message.contains("still exists"))
+    }
+    XCTAssertEqual(account.phase, .signedIn(first))
+    XCTAssertNil(account.notice)
+    XCTAssertFalse(account.busy)
+    XCTAssertNotNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+    let header = await environment.jar.header()
+    XCTAssertEqual(header, "forma.session_token=first")
+  }
+
   /// M-2: while the member's own sign-out is in flight, the sync engine's
   /// "signed out" must not run a second, forced sign-out with an alert.
   func testSessionEndingDuringARequestedSignOutDoesNotForceASecondSignOut() async throws {
@@ -510,7 +572,12 @@ final class AccountLifecycleTests: XCTestCase {
   /// never be the production origin or Keychain item.
   func testHostedTestLaunchesUseAnIsolatedAccount() async throws {
     XCTAssertTrue(AccountTestIsolation.isHostedTest())
-    XCTAssertFalse(AccountTestIsolation.isHostedTest([:]))
+    XCTAssertFalse(AccountTestIsolation.isHostedTest(arguments: [], environment: [:]))
+    // Any of the keys LaunchIsolation reads counts, for the account too.
+    for key in ["XCTestConfigurationFilePath", "XCTestBundlePath", "XCTestSessionIdentifier"] {
+      XCTAssertTrue(
+        AccountTestIsolation.isHostedTest(arguments: [], environment: [key: "x"]), key)
+    }
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
 
