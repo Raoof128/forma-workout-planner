@@ -214,13 +214,23 @@ extension AppModel {
     // Nothing of the member's is shown while the guest copy loads.
     workspace = nil
     store = guestStore
+    // No FORMA workout can be in progress here (`canSwitchAccount`), but the
+    // Watch may still be recording one of its own. It belongs to the account
+    // that is leaving, so it is ended and saved to Apple Health rather than
+    // kept running into the guest space or thrown away; the member is told.
+    let endedWatchRecording = watch.phase == .recording
     await watch.end(save: true)
     guard let guestStore, let seedWorkspace else { return false }
     do {
       workspace = try await guestStore.load(seed: seedWorkspace)
     } catch {
-      loadFailure =
-        "FORMA couldn't open the local training store. No existing data has been replaced. \(error.localizedDescription)"
+      loadFailure = Self.launchFailureMessage(error)
+    }
+    if endedWatchRecording {
+      reportFailure(
+        "Apple Watch workout ended",
+        "Signing out ended the workout your Apple Watch was recording. It was saved to Apple Health."
+      )
     }
     if removeLocalCopy, leaving != nil, accountEnvironment != nil,
       let metadata = try? await leavingSync?.metadata(), !metadata.dirty, metadata.pending == nil
