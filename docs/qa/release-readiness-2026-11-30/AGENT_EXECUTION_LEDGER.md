@@ -89,3 +89,51 @@ model, the files it owned, and its returned status. Agent definitions live in
 
 Disk space: after freeing caches the six worktrees share one `node_modules`
 (symlink, excluded locally) to stay inside the free space.
+
+## Wave 3: independent review (fresh agents that wrote none of the code)
+
+| Branch                      | Reviewer roles            | Round 1 verdict                                                                                                | Fix rounds                                                                                                                                                                         | Final state                                |
+| --------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `release-fix/server`        | OPUS-06, OPUS-13          | Request changes: R-01 Watch summary could be re-homed by id swap or re-timed; R-02 dialog bypass via step-up   | Round 1 fixed both; orchestrator `2ad3d4b` pinned the write response; reviewer round 2 approved with nits; `030ca7e` removed the session list from `watch_session_changed` (R2-01) | Approved                                   |
+| `release-fix/native-engine` | OPUS-18, OPUS-04, parity  | Approve with nits: R-02 one-line guides bold, R-04 Live Activity re-enable                                     | Round 2 fixed R-02, R-04, the receipt Watch notice and hosted-XCTest silence; R-03 skipped (needs a schema field)                                                                  | Approved with nits                         |
+| `release-fix/native-app`    | OPUS-03, OPUS-08, OPUS-10 | Request changes: RN-01 (high) unsent end could stop a new Watch recording; RN-02, RN-04, RN-03                 | Round 2 tied unsent commands and the pending summary to the recording; all-or-nothing set-aside; RN-05 to RN-13                                                                    | Fixes not yet re-reviewed by a fresh agent |
+| `release-fix/auth`          | OPUS-14, OPUS-02          | Approve with nits: RA-02, RA-03, RA-04                                                                         | Round 2 fixed them; round 3 made a lost deletion reply fail safe (automated security review); round 4 added the read-only token confirmation on iPhone                             | Fixes not yet re-reviewed by a fresh agent |
+| `release-fix/legal`         | OPUS-02, OPUS-17          | Request changes: R-01 (high) `UserDefaults` used without a declared reason; R-02 overclaim; R-03 token screens | Round 2 declared `CA92.1` (verified with `nm -u`), corrected wording and copy, Terms licence list, Crucifix guide                                                                  | Fixes not yet re-reviewed by a fresh agent |
+| `release-fix/sync`          | OPUS-12, OPUS-10          | Approve with nits: L-01 background time, L-02 recovery copy, L-03 read-only evidence                           | Round 2 fixed all three and I-02                                                                                                                                                   | Fixes not yet re-reviewed by a fresh agent |
+
+The web read-only coach-token confirmation (`fd16382`) was added by the server agent in
+response to the legal review.
+
+## Integration (orchestrator)
+
+- All six branches and both fix rounds merged into
+  `release/app-store-hardening-2026-11-30` without conflicts.
+- Orchestrator commits: `90b22d5` (account coach journey steps through the new dialog
+  and a cancel journey), `2ad3d4b` (coach write response pinned), `a3df04c` (account
+  gate no longer blames the cloud for a local failure), `030ca7e` (R2-01).
+- Integrated tree before review rounds: every non-browser check passed, `test:browser`
+  561/561, `test:browser:production` 175/175. The account suites from that run are void:
+  the Mac slept overnight mid-test (one test showed 8.1 hours of wall-clock time) and
+  the run was stopped at 07:11 on 1 December.
+- Final tree `030ca7e`: `test:unit` 185/185 and `swift test` 223/223 passed; the full
+  gauntlet is being re-run under `caffeinate` and its results will be added here.
+
+## Incidents
+
+- 30 November, about 21:27: the data volume filled (238 MB free); a worktree checkout and
+  two browser suites failed with `ENOSPC`. The orchestrator removed its own empty fix
+  worktrees and, with the owner's approval, cleared the npm cache, Homebrew cache and
+  iPad DeviceSupport, freeing about 18 GB. The six fix worktrees then shared one
+  `node_modules` through a locally excluded symlink.
+- 1 December, 07:11: the overnight account-suite run was found stalled by system sleep.
+
+## Open before a READY verdict
+
+- Fresh-agent re-review of the round-2 fixes on native-app, auth, legal and sync, and an
+  OPUS-23 final audit of the integrated branch.
+- Physical-device runs on the iPhone Air and Apple Watch Ultra 3 (Watch unavailable).
+- Signed Release archive, export and Apple validation (no Apple Distribution certificate
+  in the keychain; no App Store Connect record).
+- Production API release before the 1.0.0 (2) app; Privacy Policy 1.5 effective date.
+- Counsel items: CC BY-SA guides, age-assurance laws, OAIC Children's Online Privacy
+  Code, EU trader status, policy wording.
