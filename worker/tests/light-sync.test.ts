@@ -40,7 +40,7 @@ async function send(path: string, init: RequestInit = {}) {
 }
 
 test("LIGHT-01: the revision probe reaches the origin with its query, as the app and the website send it", async () => {
-  for (const headers of [
+  for (const headers of <Record<string, string>[]>[
     { "x-forma-client": "ios", cookie: SESSION_COOKIE },
     {
       origin: "https://forma.example",
