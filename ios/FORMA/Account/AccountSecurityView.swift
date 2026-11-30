@@ -787,9 +787,12 @@ struct CoachAccessView: View {
   @State private var error: String?
   @State private var noticeRevision = 0
   @State private var revoking: CoachTokenRecord?
-  @State private var confirmFull = false
+  /// The request frozen at Create while the member confirms what it shares.
+  @State private var pending: CoachTokenRequest?
   /// An older sign-in confirms the password here instead of signing out.
   @State private var stepUp: SessionsView.StepUp?
+  /// The confirmed request the step-up sheet will create.
+  @State private var stepUpRequest: CoachTokenRequest?
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -844,7 +847,9 @@ struct CoachAccessView: View {
           }
           .accessibilityIdentifier("coach-scope")
           Button {
-            if full { confirmFull = true } else { Task { await create() } }
+            // Every token shares training with a third party, so both
+            // scopes are confirmed first (App Review 5.1.2(i)).
+            pending = CoachTokenRequest.freeze(label: label, full: full)
           } label: {
             HStack {
               Text(full ? "Create full-access token" : "Create read-only token")
@@ -852,7 +857,8 @@ struct CoachAccessView: View {
             }
           }
           .disabled(
-            acting != nil || stepUp != nil || label.trimmingCharacters(in: .whitespaces).isEmpty
+            acting != nil || stepUp != nil || pending != nil
+              || label.trimmingCharacters(in: .whitespaces).isEmpty
           )
           .accessibilityIdentifier("coach-create")
         } footer: {
@@ -915,20 +921,34 @@ struct CoachAccessView: View {
     .task { await load() }
     .refreshable { await load() }
     .onDisappear { issued = nil }
-    .sheet(item: $stepUp) { step in
+    .sheet(item: $stepUp, onDismiss: { stepUpRequest = nil }) { step in
       StepUpSheet(step: step) { password, code in
-        try await mint(password: password, code: code)
+        guard let request = stepUpRequest else { return }
+        try await mint(request, password: password, code: code)
       }
     }
     .confirmationDialog(
-      "Create a full-access token?", isPresented: $confirmFull, titleVisibility: .visible
-    ) {
-      Button("Create full-access token") { Task { await create() } }
-        .accessibilityIdentifier("coach-create-full-confirm")
-    } message: {
-      Text(
-        "Anyone holding it can read and change your workout plans, history and notes, profile and schedule until it expires or you revoke it. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
-      )
+      pending?.full == true ? "Create a full-access token?" : "Create a read-only token?",
+      isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+      titleVisibility: .visible, presenting: pending
+    ) { request in
+      if request.full {
+        Button("Create full-access token") { Task { await create(request) } }
+          .accessibilityIdentifier("coach-create-full-confirm")
+      } else {
+        Button("Create read-only token") { Task { await create(request) } }
+          .accessibilityIdentifier("coach-create-read-confirm")
+      }
+    } message: { request in
+      if request.full {
+        Text(
+          "Anyone holding it can read and change your workout plans, history and notes, profile and schedule until it expires or you revoke it. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
+        )
+      } else {
+        Text(
+          "Anyone holding it can read a summary of your training until it expires or you revoke it: your display name, weekly goal and schedule, routines, workouts from a period the tool asks for (up to a year) with their notes, and personal bests. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
+        )
+      }
     }
     .confirmationDialog(
       revoking.map { "Revoke the “\($0.label)” token?" } ?? "Revoke token?",
@@ -962,14 +982,15 @@ struct CoachAccessView: View {
   /// Minting is a step-up action, like signing out other devices: a sign-in
   /// from the last five minutes, or the password (and a code when two-step is
   /// on) confirmed in `StepUpSheet`.
-  private func create() async {
+  private func create(_ request: CoachTokenRequest) async {
     guard acting == nil else { return }
     acting = "create"
     defer { acting = nil }
     error = nil
     do {
-      try await mint(password: nil, code: nil)
+      try await mint(request, password: nil, code: nil)
     } catch let failure as AccountFailure where failure.kind == .reauthenticationRequired {
+      stepUpRequest = request
       stepUp = SessionsView.StepUp(
         action: SessionsView.StepUp.coachToken, twoFactor: failure.twoFactor)
       model.haptic(.accountWarning)
@@ -979,8 +1000,8 @@ struct CoachAccessView: View {
     }
   }
 
-  private func mint(password: String?, code: String?) async throws {
-    let (name, scopeFull) = (label.trimmingCharacters(in: .whitespaces), full)
+  private func mint(_ request: CoachTokenRequest, password: String?, code: String?) async throws {
+    let (name, scopeFull) = (request.label, request.full)
     let result = try await model.account.call {
       try await $0.createCoachToken(label: name, full: scopeFull, password: password, code: code)
     }
