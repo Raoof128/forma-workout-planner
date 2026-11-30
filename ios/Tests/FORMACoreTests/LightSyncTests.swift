@@ -1,3 +1,5 @@
+import CSQLite
+import CryptoKit
 import Foundation
 import XCTest
 
@@ -407,10 +409,10 @@ final class LightSyncTests: XCTestCase, @unchecked Sendable {
       current = try await store.save(next, expectedRevision: current.revision)
     }
 
-    // The recovery slot still holds the commit from before the latest change
-    // outside the workout; the workout's sets never copied the history again.
+    // Starting the workout moved the recovery slot on; its sets did not copy
+    // the history into it again.
     var previous = try await store.previousSnapshot()
-    XCTAssertEqual(previous, seed)
+    XCTAssertEqual(previous, beforeWorkout)
     XCTAssertEqual(current.active?.exercises[0].sets.filter(\.done).count, 3)
 
     // Finishing changes the history, so the slot moves on to the last
@@ -427,6 +429,19 @@ final class LightSyncTests: XCTestCase, @unchecked Sendable {
 
   func testOnlyWorkoutChangedLooksAtEverythingButTheActiveSession() throws {
     let base = Fixtures.active(now: 1_792_440_000_000)
+    var started = base
+    started.revision += 1
+    XCTAssertFalse(
+      WorkspaceStore.onlyWorkoutChanged(from: Fixtures.workspace(), to: started),
+      "starting a workout moves the recovery copy on")
+    var discarded = base
+    discarded.active = nil
+    XCTAssertFalse(
+      WorkspaceStore.onlyWorkoutChanged(from: base, to: discarded),
+      "discarding a workout moves the recovery copy on")
+    var other = base
+    other.active?.id = "another-session"
+    XCTAssertFalse(WorkspaceStore.onlyWorkoutChanged(from: base, to: other))
     var next = base
     next.revision += 1
     next.active?.exercises[0].sets[0].done = true
@@ -473,5 +488,160 @@ final class LightSyncTests: XCTestCase, @unchecked Sendable {
     let loaded = try await reopened.load(seed: Fixtures.workspace())
     XCTAssertEqual(loaded, reset)
     XCTAssertFalse(FileManager.default.fileExists(atPath: removable.path))
+  }
+
+  // MARK: Recovery copy during a workout (review L-02)
+
+  /// A workout with `sets` logged, saved one set at a time like the app does.
+  private func workoutWithSets(_ store: WorkspaceStore, sets: Int) async throws -> (
+    beforeWorkout: Workspace, current: Workspace
+  ) {
+    let seed = try await store.load(seed: Fixtures.workspace())
+    var renamed = seed
+    renamed.profile.name = "Before the workout"
+    let beforeWorkout = try await store.save(renamed, expectedRevision: seed.revision)
+    var starting = beforeWorkout
+    starting.active = try WorkoutEngine.start(
+      routine: starting.routines[0], now: 1_792_440_000_000, catalog: Fixtures.catalog)
+    var current = try await store.save(starting, expectedRevision: beforeWorkout.revision)
+    for set in 0..<sets {
+      let next = try WorkoutEngine.toggleSet(
+        in: current, entryIndex: 0, setIndex: set, now: 1_792_440_000_000 + Double(set) * 60_000,
+        catalog: Fixtures.catalog)
+      current = try await store.save(next, expectedRevision: current.revision)
+    }
+    return (beforeWorkout, current)
+  }
+
+  func testGoingToTheBackgroundPutsTheWorkoutsSetsIntoTheRecoveryCopy() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("workspace.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let (_, current) = try await workoutWithSets(store, sets: 3)
+
+    try await store.refreshRecoverySnapshot()
+
+    let stored = try await store.previousSnapshot()
+    let previous = try XCTUnwrap(stored)
+    XCTAssertEqual(previous, current)
+    XCTAssertEqual(previous.active?.exercises[0].sets.filter(\.done).count, 3)
+    // What the recovery export writes ("FORMA last good save.json").
+    let exported = try WorkspaceExport.encode(previous)
+    let decoded = try JSONDecoder().decode(Workspace.self, from: exported)
+    XCTAssertEqual(decoded.active?.exercises[0].sets.filter(\.done).count, 3)
+  }
+
+  func testAfterACrashMidWorkoutTheNextBackgroundStillUpdatesTheRecoveryCopy() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("workspace.sqlite")
+    let current: Workspace
+    do {
+      let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+      current = try await workoutWithSets(store, sets: 2).current
+    }
+    // A new connection (the next launch) does not know the slot was left behind.
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    _ = try await reopened.load(seed: Workspace())
+    try await reopened.refreshRecoverySnapshot()
+    let previous = try await reopened.previousSnapshot()
+    XCTAssertEqual(previous, current)
+  }
+
+  func testDiscardingAWorkoutKeepsItsSetsInTheRecoveryCopy() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("workspace.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let (_, current) = try await workoutWithSets(store, sets: 2)
+    var discarded = current
+    discarded.active = nil
+
+    _ = try await store.save(discarded, expectedRevision: current.revision)
+
+    let previous = try await store.previousSnapshot()
+    XCTAssertEqual(previous, current, "the discarded workout's sets stay recoverable")
+  }
+
+  func testTheRecoveryCopyIsNeverReplacedWithADamagedSnapshot() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("workspace.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let (beforeWorkout, _) = try await workoutWithSets(store, sets: 2)
+    var connection: OpaquePointer?
+    XCTAssertEqual(sqlite3_open(url.path, &connection), SQLITE_OK)
+    XCTAssertEqual(
+      sqlite3_exec(connection, "UPDATE workspace SET snapshot = X'7B62726F6B656E'", nil, nil, nil),
+      SQLITE_OK)
+    sqlite3_close(connection)
+
+    do {
+      try await store.refreshRecoverySnapshot()
+      XCTFail("a damaged snapshot must not be copied")
+    } catch { XCTAssertEqual(error as? FormaError, .corruptStore) }
+
+    let previous = try await store.previousSnapshot()
+    XCTAssertEqual(previous, beforeWorkout)
+  }
+
+  func testWithoutAWorkoutTheBackgroundWritesNothing() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("workspace.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let seed = try await store.load(seed: Fixtures.workspace())
+    var renamed = seed
+    renamed.profile.name = "Renamed"
+    _ = try await store.save(renamed, expectedRevision: seed.revision)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    _ = try await reopened.load(seed: Workspace())
+
+    try await reopened.refreshRecoverySnapshot()
+
+    // The ordinary one-commit-behind recovery copy is kept as it was.
+    let previous = try await reopened.previousSnapshot()
+    XCTAssertEqual(previous, seed)
+  }
+
+  // MARK: Damaged member copy (review L-03)
+
+  private func digest(_ url: URL) -> String? {
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+  }
+
+  func testUnsentChangesInADamagedCopyAreReadWithoutWritingToIt() async throws {
+    let directory = try temporaryDirectory()
+    let url = WorkspaceStore.memberStoreURL(directory: directory, memberReference: "member-9")
+    do {
+      let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+      let loaded = try await store.load(seed: Fixtures.workspace())
+      _ = try await store.replaceWorkspace(with: loaded, serverRevision: 3)
+      try await edit(store, name: "Never sent")
+    }
+    var connection: OpaquePointer?
+    XCTAssertEqual(sqlite3_open(url.path, &connection), SQLITE_OK)
+    XCTAssertEqual(
+      sqlite3_exec(connection, "UPDATE workspace SET snapshot = X'7B62726F6B656E'", nil, nil, nil),
+      SQLITE_OK)
+    sqlite3_close(connection)
+    // The database and its write-ahead log hold the evidence. (Any reader,
+    // read-only or not, updates the -shm read marks: an index SQLite rebuilds.)
+    let files = [url.path, url.path + "-wal"].map(URL.init(fileURLWithPath:))
+    let before = files.map(digest)
+
+    XCTAssertEqual(WorkspaceStore.unsentChanges(inDamagedStoreAt: url), true)
+
+    XCTAssertEqual(files.map(digest), before, "the evidence is not written to")
+  }
+
+  func testACleanDamagedCopyReportsNoUnsentChangesAndUnreadableOnesAreUnknown() async throws {
+    let directory = try temporaryDirectory()
+    let url = WorkspaceStore.memberStoreURL(directory: directory, memberReference: "member-8")
+    do {
+      let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+      let loaded = try await store.load(seed: Fixtures.workspace())
+      _ = try await store.replaceWorkspace(with: loaded, serverRevision: 3)
+    }
+    XCTAssertEqual(WorkspaceStore.unsentChanges(inDamagedStoreAt: url), false)
+
+    let garbage = directory.appendingPathComponent("member-garbage.sqlite")
+    try Data("not a database".utf8).write(to: garbage)
+    XCTAssertNil(WorkspaceStore.unsentChanges(inDamagedStoreAt: garbage))
+    XCTAssertNil(
+      WorkspaceStore.unsentChanges(
+        inDamagedStoreAt: directory.appendingPathComponent("missing.sqlite")))
   }
 }
