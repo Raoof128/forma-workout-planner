@@ -6,18 +6,18 @@
 
 const CONTACT = "raoof.r12@gmail.com";
 const OPERATOR = "Raouf Abedini";
-const EFFECTIVE = "13 October 2026";
+const EFFECTIVE = "30 November 2026";
 
 const privacy = {
   title: "Privacy Policy",
-  version: "1.4",
-  effective: "2 November 2026",
+  version: "1.5",
+  effective: "30 November 2026",
   summary:
-    "FORMA is a workout planner. In guest mode your training data stays in your browser and is never sent to us. If you create an account, we store only what is needed to run it: your name, email, sign-in records and your workout data. We do not sell your information, show ads, or use analytics or tracking.",
+    "FORMA is a workout planner on the web, iPhone and Apple Watch. Without an account your training data stays on your device and is never sent to us. If you create an account, we store only what is needed to run it: your name, email, sign-in records and your workout data. We share your training with a coaching tool or AI assistant only if you create a coach token for it, and never share Apple Watch health measurements that way. We do not sell your information, show ads, or use analytics or tracking.",
   blocks: [
     { h: "Who we are", id: "who-we-are" },
     {
-      p: `FORMA is operated by ${OPERATOR}, an individual developer based in Sydney, New South Wales, Australia ("we", "us"). This policy explains how we collect, use, disclose and protect personal information when you use FORMA at forma.raoufabedini.dev and its account service.`,
+      p: `FORMA is operated by ${OPERATOR}, an individual developer based in Sydney, New South Wales, Australia ("we", "us"). This policy explains how we collect, use, disclose and protect personal information when you use FORMA: the website at forma.raoufabedini.dev, its account service, and the FORMA apps for iPhone and Apple Watch, including their widgets and Live Activity.`,
     },
     {
       p: "We handle personal information in line with the Australian Privacy Principles in the Privacy Act 1988 (Cth). We follow them as our standard even where a small operator may not be legally required to.",
@@ -26,8 +26,8 @@ const privacy = {
     { h: "The two ways to use FORMA", id: "modes" },
     {
       ul: [
-        "Guest mode: your routines, workouts, history and settings are stored only in your browser's local storage on your device. We do not receive or store this data. Clearing your browser data deletes it, so export a backup if you want to keep it.",
-        "Account mode: if you create an account, your workout data is stored on our servers so you can use it across devices. The rest of this policy mainly concerns account mode.",
+        "Guest mode: your routines, workouts, history and settings are stored only on your device: in your browser's local storage on the website, or inside the FORMA app on iPhone. We do not receive or store this data. Clearing your browser data or deleting the app deletes it, so export a backup if you want to keep it.",
+        "Account mode: if you create an account, your workout data is stored on our servers so you can use it across devices, including the website and the iPhone app. The rest of this policy mainly concerns account mode.",
       ],
     },
 
@@ -56,7 +56,18 @@ const privacy = {
 
     { h: "Health-related information", id: "health" },
     {
-      p: "Workout records and notes can reveal information about your health or physical condition, which the law treats as sensitive information. We store it only with your express consent, which you give with a separate checkbox when you create an account, and only to provide the service to you. Please do not enter medical details you do not want stored. Apple Watch heart-rate and energy summaries are health information and are covered by the same consent. You can withdraw consent by deleting the records or your account at any time.",
+      p: "Workout records and notes can reveal information about your health or physical condition, which the law treats as sensitive information. We store it only with your express consent, which you give with a separate checkbox when you create an account, and only to provide the service to you. Please do not enter medical details you do not want stored. Apple Watch heart-rate and energy summaries are health information and are covered by the same consent. They are never shared through coach tokens. You can withdraw consent by deleting the records or your account at any time.",
+    },
+
+    { h: "The iPhone and Apple Watch apps", id: "apps" },
+    {
+      ul: [
+        "On your device: the app saves your training in its own storage on your iPhone, protected by the iPhone's file protection and excluded from device backups. Without an account it sends nothing about your training anywhere. When you are signed in, your session is kept in the iPhone Keychain for that device only, and your password is never stored on the iPhone.",
+        "Apple Health: only when you start a workout with an Apple Watch, FORMA asks for permission to save workouts to Apple Health and to read and save heart rate and active energy. The Watch records them while the workout runs and, if you allow it, saves the workout to Apple Health. FORMA keeps a summary of that workout (the time recorded, average and highest heart rate, and active energy) with the workout. If you are signed in, the summary is synced to your account with the rest of the workout and shown on the website. The individual readings stay in Apple Health. We do not use Apple Health data for advertising or marketing, and we do not sell it. You can change these permissions in the Health app at any time.",
+        "Widgets: widget sharing is off until you turn it on. When it is on, the app gives its own widget a small snapshot on your iPhone (your next routine, the name and set counts of a workout in progress, and weekly totals). It contains no email, notes, heart rate or energy and is never sent to us.",
+        "Live Activity: while a workout is in progress, the app can show its name, the current exercise, set counts and timers on your Lock Screen and Dynamic Island. It runs on your iPhone only, sends nothing to us, and you can turn it off in the app.",
+        'The apps include no analytics, advertising or tracking software. The app also shows a short notice, "FORMA on iPhone and Apple Watch: your data", which describes these features in more detail.',
+      ],
     },
 
     { h: "How we use your information", id: "use" },
@@ -83,7 +94,29 @@ const privacy = {
       ],
     },
     {
-      p: "We may also disclose information if required or authorised by law, for example to respond to a valid legal request, or to protect the safety of any person. We do not otherwise disclose your personal information to third parties.",
+      p: "We may also disclose information if required or authorised by law, for example to respond to a valid legal request, or to protect the safety of any person.",
+    },
+    {
+      p: "If you create a coach token (see Coach access below), the coaching tool or AI assistant you give it to can read, and with full access change, your training data. That sharing happens only because you set it up. Apart from that sharing, our service providers and disclosures required or authorised by law, we do not disclose your personal information to third parties.",
+    },
+
+    {
+      h: "Coach access for coaching tools and AI assistants",
+      id: "coach-access",
+    },
+    {
+      p: "When you are signed in, you can create a coach token under Security, Coach access, on the website's Account page or in the iPhone app. A coach token lets a coaching tool or AI assistant that you choose reach your training data without your password. Nothing is shared until you create a token and give it to a tool.",
+    },
+    {
+      ul: [
+        "A read-only token lets the tool read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests and weekly totals.",
+        "A full-access token also lets the tool read your full training records, including workout notes, and change them: it can add, edit or delete routines, workouts, history and notes, profile details and your schedule.",
+        "No token can see your email address or reach your password, sign-ins, two-step verification, other tokens or account deletion.",
+        "Apple Watch health measurements (heart rate and active energy summaries) are never shared through coach tokens, and a coach token cannot add, change or remove them.",
+      ],
+    },
+    {
+      p: "We do not choose, check or control the tools you connect. Once a tool has received your information, its provider handles it under its own terms and privacy policy, and it may store or process it outside Australia, so check them before you share. Tokens expire after 90 days. You can revoke a token at any time under Security, Coach access, and it stops working straight away. Signing out of every device or resetting your password also revokes all your tokens. Revoking a token does not delete information a tool has already received.",
     },
 
     { h: "Disclosure outside Australia", id: "overseas" },
@@ -116,6 +149,7 @@ const privacy = {
         "Sessions: up to 7 days of inactivity and never more than 30 days.",
         "Security counters: normally up to 2 days.",
         "Verification and reset links: they expire within 24 hours.",
+        "Coach tokens: we keep each token's name, access level and the times it was created, last used, expires or was revoked, and normally delete that record 30 days after the token expires or is revoked. We store only a one-way code derived from the token, never the token itself.",
         "Backups: we keep encrypted operational backups. Copies are scheduled for deletion after 34 days and are deleted within 35 days.",
       ],
     },
@@ -125,7 +159,7 @@ const privacy = {
 
     { h: "Access and correction", id: "access" },
     {
-      p: "You can view, correct and export your workout data and profile in the app at any time, and delete your account from the Account page. You can also ask us for access to, or correction of, the personal information we hold about you by emailing us. We will respond within 30 days and will not charge you for making a request.",
+      p: "You can view, correct and export your workout data and profile in the app at any time, and delete your account from the Account page on the website or in the iPhone app. You can also ask us for access to, or correction of, the personal information we hold about you by emailing us. We will respond within 30 days and will not charge you for making a request.",
     },
 
     { h: "Children", id: "children" },
@@ -163,7 +197,7 @@ const privacy = {
 
 const terms = {
   title: "Terms of Use",
-  version: "1.0",
+  version: "1.1",
   effective: EFFECTIVE,
   summary:
     "FORMA is a free workout planner. Use it sensibly: it is not medical advice, so check with a health professional before starting a new program. Nothing in these terms takes away your rights under the Australian Consumer Law.",
@@ -237,7 +271,10 @@ const terms = {
 
     { h: "Our content", id: "our-content" },
     {
-      p: "The FORMA name, design, software and exercise library are owned by us or our licensors. You may use them only to use FORMA for your personal, non-commercial training.",
+      p: "The FORMA name, design and software, and the exercise content we created ourselves, are owned by us or our licensors. You may use them only to use FORMA for your personal, non-commercial training.",
+    },
+    {
+      p: "Some exercise guides, demonstration videos and fonts in FORMA come from other people and are provided under their own licences, such as Creative Commons Attribution-ShareAlike, Creative Commons Attribution, or a public domain dedication, as credited with each item. You may use that material under its own licence. The restrictions in the paragraph above do not apply to it, and nothing in these terms limits the rights its licence gives you.",
     },
 
     { h: "Your rights under the Australian Consumer Law", id: "consumer-law" },

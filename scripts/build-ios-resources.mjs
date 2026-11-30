@@ -233,11 +233,11 @@ function nativeLegal() {
     ...legalDocuments,
     nativeGuestNotice: {
       title: "FORMA on iPhone and Apple Watch: your data",
-      version: "1.0",
-      effective: "13 November 2026",
+      version: "1.1",
+      effective: "30 November 2026",
       status: "native-app-notice",
       summary:
-        "FORMA keeps your training records on your device. If you choose to sign in to a FORMA account, your name, email address and workout records are also sent to, and stored in, that account so they match the website. With your permission, a workout you start on Apple Watch records heart rate and energy to Apple Health, and a short summary of them is saved with that workout. It includes no analytics or advertising.",
+        "FORMA keeps your training records on your device. If you choose to sign in to a FORMA account, your name, email address and workout records are also sent to, and stored in, that account so they match the website. With your permission, a workout you start on Apple Watch records heart rate and energy to Apple Health, and a short summary of them is saved with that workout. Your training is shared with a coaching tool or AI assistant only if you create a coach token for it, and Apple Watch health measurements are never shared that way. It includes no analytics or advertising.",
       blocks: [
         { h: "Local storage", id: "local-storage" },
         {
@@ -263,6 +263,10 @@ function nativeLegal() {
         {
           p: "Each change is saved on the iPhone first and then sent to your account; changes made offline wait and send later. While signed in, the app keeps a saved copy of your account's training in its local storage so it works offline. Signing out leaves that copy on the iPhone for your next sign-in; choose Sign out and remove from this iPhone to delete it. Training recorded without an account is never merged into an account automatically: Bring your phone training shows what it would replace, asks you to save a copy of your account data first, then replaces your account's training with this iPhone's, as the website's import does.",
         },
+        { h: "Coach access", id: "coach-access" },
+        {
+          p: "Signed in, you can create a coach token under You, Account, Security, Coach access, to let a coaching tool or AI assistant you choose reach your training without your password. Nothing is shared until you create a token and give it to a tool. A read-only token reads a summary: your display name, weekly goal and training days, routines, any workout in progress, workouts from a period of up to one year with their notes, personal bests and weekly totals. A full-access token can also read your full training records, including notes, and add, change or delete routines, workouts, history and notes, profile details and your schedule. No token can see your email address or reach your password, sign-ins, 2-step verification or account. Apple Watch health measurements (heart rate and active energy summaries) are never shared through coach tokens, and a coach token cannot add, change or remove them. The tool's provider handles what it receives under its own terms and privacy policy, possibly outside Australia. Tokens expire after 90 days; revoke one at any time under Coach access and it stops working straight away. Revoking does not delete what a tool has already received.",
+        },
         { h: "Delete your account", id: "delete-account" },
         {
           p: "You can request account deletion in the app under You, Account, Privacy and account. FORMA emails a confirmation link, and your account and active workout data are removed when you confirm. Operational backups follow the service retention schedule. Deleting an account does not delete exported files, or the training recorded on this iPhone without an account.",
@@ -270,6 +274,10 @@ function nativeLegal() {
         { h: "Widgets you control", id: "training-widgets" },
         {
           p: "Widget sharing starts off for each training space. If you enable it in You, FORMA writes a small read-only snapshot for its own widget extension on this iPhone: your next routine name and identifier, exercise count and estimated time, active workout name and saved set counts, and weekly workout totals and trained days. It contains no email, account credentials, notes, full history, heart rate or energy. The main training database stays private to the app. The snapshot is protected while the iPhone is locked and excluded from device backups; these widgets do not mirror to Mac. Widgets are updated on system timing, so an already displayed widget can take time to refresh after you switch accounts, reset training or turn sharing off. Tap to open current saved training; no widget logs a set or starts a Health recording. Remove a widget from the Home or Lock Screen if you need it hidden immediately.",
+        },
+        { h: "Workout on the Lock Screen", id: "live-activity" },
+        {
+          p: "While a workout is in progress, FORMA can show a Live Activity on the Lock Screen and in the Dynamic Island: the workout and current exercise names, set counts, elapsed time and rest timers. The names are hidden where the system hides sensitive content. It is created on this iPhone, contains no notes, account details or heart rate, and sends nothing anywhere. It ends when the workout finishes or is discarded, and you can turn it off with Show workout on Lock Screen in You.",
         },
         { h: "Apple Watch and Apple Health", id: "apple-health" },
         {
@@ -281,7 +289,7 @@ function nativeLegal() {
         },
         { h: "Policies and contact", id: "release-policies" },
         {
-          p: "The FORMA Privacy Policy (version 1.4) and Terms of Use (version 1.0) are included in the app and also govern your FORMA account. This notice explains how the iPhone and Apple Watch apps handle your data and does not replace them. FORMA is operated by Raouf Abedini in Sydney, New South Wales, Australia. Questions: raoof.r12@gmail.com.",
+          p: `The FORMA Privacy Policy (version ${legalDocuments.privacy.version}) and Terms of Use (version ${legalDocuments.terms.version}) are included in the app and also govern your FORMA account. This notice explains how the iPhone and Apple Watch apps handle your data and does not replace them. FORMA is operated by Raouf Abedini in Sydney, New South Wales, Australia. Questions: raoof.r12@gmail.com.`,
         },
       ],
     },

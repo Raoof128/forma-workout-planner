@@ -1,6 +1,6 @@
 # Privacy on this iPhone
 
-Version 1.0 · 13 November 2026
+Version 1.1 · 30 November 2026
 
 FORMA for iPhone is a workout planner that works on its own and can
 optionally sign in to a FORMA account. Without an account it keeps your training
@@ -67,6 +67,30 @@ account's training with this iPhone's, as the website's import does. FORMA
 remembers on this iPhone which account did this, so the same training is not
 offered to a second account.
 
+### Coach access
+
+Signed in, you can create a coach token under You, Account, Security, Coach
+access, to let a coaching tool or AI assistant you choose reach your training
+without your password. Nothing is shared until you create a token and give it to
+a tool.
+
+- A read-only token reads a summary: your display name, weekly goal and training
+  days, routines, any workout in progress, workouts from a period of up to one
+  year with their notes, personal bests and weekly totals.
+- A full-access token can also read your full training records, including
+  notes, and add, change or delete routines, workouts, history and notes,
+  profile details and your schedule.
+- No token can see your email address or reach your password, sign-ins, 2-step
+  verification or account.
+- Apple Watch health measurements (heart rate and active energy summaries) are
+  never shared through coach tokens, and a coach token cannot add, change or
+  remove them.
+
+The tool's provider handles what it receives under its own terms and privacy
+policy, possibly outside Australia. Tokens expire after 90 days. Revoke one at
+any time under Coach access and it stops working straight away. Revoking does not
+delete what a tool has already received.
+
 ### Deleting your account
 
 You can request account deletion in the app (You, Account, Privacy & account).
@@ -103,6 +127,16 @@ widgets can take time to refresh after reset, account switching or revocation.
 Remove the widget if immediate withdrawal from the screen is needed. Widget
 links open the app; they do not log sets or start Health recordings.
 
+## Workout on the Lock Screen
+
+While a workout is in progress, FORMA can show a Live Activity on the Lock Screen
+and in the Dynamic Island: the workout and current exercise names, set counts,
+elapsed time and rest timers. The names are hidden where the system hides
+sensitive content. It is created on this iPhone, contains no notes, account
+details or heart rate, and sends nothing anywhere. It ends when the workout
+finishes or is discarded, and you can turn it off with Show workout on Lock
+Screen in You.
+
 ## Local protection
 
 The workspace uses the iPhone's file protection and is excluded from automatic
@@ -125,6 +159,7 @@ including medical details in support messages unless you intend to share them.
 
 ## Policies and contact
 
-The FORMA website's Privacy Policy and Terms of Use also govern your account.
+The FORMA Privacy Policy (version 1.5) and Terms of Use (version 1.1), shown on
+the FORMA website, also govern your account.
 FORMA is operated by Raouf Abedini in Sydney, New South Wales, Australia. For
 privacy questions, contact raoof.r12@gmail.com.

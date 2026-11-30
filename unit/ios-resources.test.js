@@ -341,7 +341,8 @@ test("native legal resources retain exact current source policies and ship a rel
   const legal = json("ios/FORMA/Resources/legal.json");
   assert.deepEqual(legal.privacy, legalDocuments.privacy);
   assert.deepEqual(legal.terms, legalDocuments.terms);
-  assert.equal(legal.privacy.version, "1.4");
+  assert.equal(legal.privacy.version, "1.5");
+  assert.equal(legal.terms.version, "1.1");
   assert.equal(legal.nativeGuestNotice.status, "native-app-notice");
   const notice = JSON.stringify(legal.nativeGuestNotice).toLowerCase();
   // App Review 2.2: shipped copy must not describe itself as unfinished.
