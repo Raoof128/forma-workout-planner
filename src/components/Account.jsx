@@ -28,6 +28,7 @@ import { dateKey, exerciseById, TIME_ZONE, weekDates } from "../data";
 import { readBackupFile } from "../storage";
 import { BrandSymbol } from "./BrandMark";
 import Loading, { LoadingGlyph } from "./Loading";
+import { Button, Modal } from "./UI";
 import "../account.css";
 import {
   confirmUnsyncedSignOut,
@@ -523,6 +524,9 @@ export default function Account({
   const [coachLabel, setCoachLabel] = useState("");
   const [coachScope, setCoachScope] = useState("read");
   const [coachAction, setCoachAction] = useState(null);
+  // A full-access token is created only after the member confirms, in a
+  // dialog, what it shares (the iPhone app asks the same question).
+  const [confirmFullCoach, setConfirmFullCoach] = useState(false);
   // The plaintext token exists only here, until the member dismisses it.
   const [issuedCoachToken, setIssuedCoachToken] = useState(null);
   const [coachCopied, setCoachCopied] = useState(false);
@@ -746,8 +750,14 @@ export default function Account({
     if (issued?.record) setCoachTokens((items) => [issued.record, ...items]);
   }
 
-  async function createCoachToken(event) {
+  function createCoachToken(event) {
     event.preventDefault();
+    if (coachAction || stepUp) return;
+    if (coachScope === "full") setConfirmFullCoach(true);
+    else void mintCoachToken();
+  }
+
+  async function mintCoachToken() {
     if (coachAction || stepUp) return;
     setCoachAction("create");
     setCoachError("");
@@ -2226,8 +2236,9 @@ export default function Account({
                       Give a coaching tool or AI assistant its own token. A
                       read-only token reads your routines, workouts and personal
                       bests. A full-access token can also read and change
-                      everything in your training workspace. No token can see
-                      your email or change your password, sign-ins, 2-step
+                      everything in your training workspace except Apple Watch
+                      health measurements, which are never shared. No token can
+                      see your email or change your password, sign-ins, 2-step
                       verification or account.
                     </small>
                   </div>
@@ -2330,6 +2341,43 @@ export default function Account({
                     <ArrowRight size={16} />
                   </BusyButton>
                 </form>
+                {confirmFullCoach && (
+                  <Modal
+                    title="Create a full-access token?"
+                    onClose={() => setConfirmFullCoach(false)}
+                  >
+                    <div className="modal-content">
+                      <p>
+                        Anyone holding this token can read and change your
+                        workout plans, workout history and notes, profile and
+                        schedule until it expires or you revoke it. The token is
+                        shown once.
+                      </p>
+                      <p>
+                        Apple Watch health measurements (heart rate and active
+                        energy) are never shared with a coach token.
+                      </p>
+                      <div className="modal-actions">
+                        <Button
+                          variant="secondary"
+                          data-autofocus
+                          onClick={() => setConfirmFullCoach(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="lime"
+                          onClick={() => {
+                            setConfirmFullCoach(false);
+                            void mintCoachToken();
+                          }}
+                        >
+                          Create full-access token
+                        </Button>
+                      </div>
+                    </div>
+                  </Modal>
+                )}
                 {stepUp?.action === "coach" && stepUpForm}
                 {coachBusy ? (
                   <Loading
