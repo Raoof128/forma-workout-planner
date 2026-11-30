@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   deletionFailureMessage,
+  deletionFailureOutcome,
   deletionTokenFromHash,
+  forgetDeletionToken,
 } from "../src/account/deletionLink.js";
 import { isPublicPage, pageFromHash } from "../src/publicPages.js";
 import { supportContact } from "../src/supportContact.js";
@@ -67,4 +69,43 @@ test("a refused deletion is explained in FORMA's words", () => {
     /different account/,
   );
   assert.match(deletionFailureMessage(new Error("x")), /could not be deleted/);
+});
+
+test("a refused confirmation is sorted into spent, sign in again, or retry", () => {
+  assert.equal(
+    deletionFailureOutcome({ status: 404, code: "INVALID_TOKEN" }),
+    "spent",
+  );
+  assert.equal(deletionFailureOutcome({ status: 404 }), "spent");
+  assert.equal(deletionFailureOutcome({ status: 401 }), "sign-in");
+  assert.equal(
+    deletionFailureOutcome({ status: 409, code: "account_changed" }),
+    "sign-in",
+  );
+  assert.equal(deletionFailureOutcome({ status: 500 }), "retry");
+  assert.equal(deletionFailureOutcome({ status: 429 }), "retry");
+  assert.equal(deletionFailureOutcome(new TypeError("offline")), "retry");
+});
+
+test("forgetting the token replaces the history entry without the token", () => {
+  const token = "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6";
+  const calls = [];
+  const history = {
+    state: { kept: true },
+    replaceState: (...args) => calls.push(args),
+  };
+  const location = {
+    pathname: "/",
+    search: "?x=1",
+    hash: `#delete-account?token=${token}`,
+  };
+  assert.equal(forgetDeletionToken(location, history), true);
+  assert.deepEqual(calls, [[{ kept: true }, "", "/?x=1#delete-account"]]);
+  assert.equal(calls[0][2].includes(token), false);
+
+  // Nothing to remove: history is left alone.
+  for (const hash of ["#delete-account", "#account", ""]) {
+    assert.equal(forgetDeletionToken({ ...location, hash }, history), false);
+  }
+  assert.equal(calls.length, 1);
 });

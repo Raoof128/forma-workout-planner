@@ -76,6 +76,24 @@ public struct TwoFactorEnrollment: Equatable, Sendable {
   }
 }
 
+/// A coach token the member asked for, frozen when they press Create: the
+/// confirmation (App Review 5.1.2(i): any token shares training with a third
+/// party) and any password step-up act on this value, never on the live form,
+/// so editing the name or access meanwhile cannot change what is created.
+public struct CoachTokenRequest: Equatable, Sendable {
+  public static let longestLabel = 60
+
+  public let label: String
+  public let full: Bool
+
+  /// The form at submit, or nil when the name is blank.
+  public static func freeze(label: String, full: Bool) -> CoachTokenRequest? {
+    let name = String(label.trimmingCharacters(in: .whitespaces).prefix(longestLabel))
+    guard !name.isEmpty else { return nil }
+    return CoachTokenRequest(label: name, full: full)
+  }
+}
+
 public enum SignInOutcome: Equatable, Sendable {
   /// The password was right and the account wants a code (the `two_factor`
   /// cookie it set must go back with it).

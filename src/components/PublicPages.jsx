@@ -3,7 +3,9 @@ import { Button } from "./UI";
 import Loading from "./Loading.jsx";
 import {
   deletionFailureMessage,
+  deletionFailureOutcome,
   deletionTokenFromHash,
+  forgetDeletionToken,
 } from "../account/deletionLink.js";
 import { supportContact } from "../supportContact.js";
 import "../public-pages.css";
@@ -151,12 +153,30 @@ const currentHash = () => window.location.hash;
  */
 export function AccountDeletion({ account, onNavigate }) {
   // Another link can open while this page is showing: follow the address.
-  const token = deletionTokenFromHash(
+  const linkToken = deletionTokenFromHash(
     useSyncExternalStore(subscribeToHash, currentHash),
   );
+  // After a failed attempt the token leaves the address (and history) but is
+  // kept here, in memory only, so "try again" still works.
+  const [heldToken, setHeldToken] = useState(null);
+  const [spent, setSpent] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+  const token = linkToken ?? heldToken;
   const title = "Finish deleting your account";
+
+  if (spent && !linkToken)
+    return (
+      <Page eyebrow="FORMA · ACCOUNT" title="This link can no longer be used">
+        <p role="alert">{error}</p>
+        <p>Nothing has been deleted.</p>
+        <div className="public-page-actions">
+          <Button variant="lime" onClick={() => onNavigate("account")}>
+            Go to Account
+          </Button>
+        </div>
+      </Page>
+    );
 
   if (GUEST_BUILD)
     return (
@@ -238,9 +258,21 @@ export function AccountDeletion({ account, onNavigate }) {
       window.location.replace("#account-deleted");
       await account.refresh();
     } catch (failure) {
+      const outcome = deletionFailureOutcome(failure);
+      // A member who must sign in again comes back with Back, so the link
+      // stays for that one case; otherwise it leaves history now.
+      if (outcome !== "sign-in") forgetDeletionToken();
+      setHeldToken(outcome === "retry" ? token : null);
+      setSpent(outcome === "spent");
       setError(deletionFailureMessage(failure));
       setWorking(false);
     }
+  }
+
+  function keepAccount() {
+    forgetDeletionToken();
+    setHeldToken(null);
+    onNavigate("account");
   }
 
   return (
@@ -273,7 +305,7 @@ export function AccountDeletion({ account, onNavigate }) {
         >
           Permanently delete account
         </Button>
-        <Button disabled={working} onClick={() => onNavigate("account")}>
+        <Button disabled={working} onClick={keepAccount}>
           Keep my account
         </Button>
       </div>

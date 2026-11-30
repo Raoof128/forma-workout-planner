@@ -28,3 +28,36 @@ export function deletionFailureMessage(error) {
     return "Too many requests. Wait a minute and try again.";
   return "Your account could not be deleted. Check your connection and try again.";
 }
+
+/**
+ * What a refused confirmation leaves the page able to do:
+ * - "spent": the token is expired, used or someone else's; it can never work.
+ * - "sign-in": this browser's session ended or changed; the member signs in
+ *   and comes back (the signed-out page's Back-button step keeps the link).
+ * - "retry": a connection or server problem; the same token may still work.
+ */
+export function deletionFailureOutcome(error) {
+  if (error?.status === 401 || error?.code === "account_changed")
+    return "sign-in";
+  if (error?.code === "INVALID_TOKEN" || error?.status === 404) return "spent";
+  return "retry";
+}
+
+/**
+ * Takes the confirmation token out of the address and this history entry, so
+ * it is not left in (possibly synced) browser history after the member keeps
+ * the account or the attempt fails. Replaces the entry: no navigation, no
+ * hashchange event. True when there was a token to remove.
+ */
+export function forgetDeletionToken(
+  location = window.location,
+  history = window.history,
+) {
+  if (!deletionTokenFromHash(location.hash)) return false;
+  history.replaceState(
+    history.state,
+    "",
+    `${location.pathname}${location.search}#${DELETION_ROUTE}`,
+  );
+  return true;
+}
