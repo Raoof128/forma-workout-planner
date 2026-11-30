@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import {
   bearerCoachToken,
   coachSummary,
@@ -54,6 +54,98 @@ export const COACH_MINT_LIMIT = 10;
 export const COACH_MINT_SCOPE = "coach-token-mint";
 export const COACH_DATA_PATH = "/api/coach/workspace/data";
 const MAX_EXERCISE_RESULTS = 100;
+
+// --- Health-data boundary --------------------------------------------------
+//
+// A history entry's `watch` field is what an Apple Watch measured during that
+// workout (heart rate, active energy), derived from HealthKit. It is health
+// information: no coach token, read or full, may read it, and a coach edit may
+// never add, change or remove it. Only the member's own app writes it.
+
+type HistoryEntry = Record<string, unknown> & { id?: unknown; watch?: unknown };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** A copy of one history entry without its Watch summary. */
+function withoutWatch(entry: unknown): unknown {
+  if (!isRecord(entry) || !Object.hasOwn(entry, "watch")) return entry;
+  const copy: HistoryEntry = { ...entry };
+  delete copy.watch;
+  return copy;
+}
+
+/**
+ * A coach edit body with every client-supplied Watch summary removed from
+ * `changes.history`. Entries are copied, so the parsed request body is left
+ * alone; `history` is that copied array (or null when the edit does not
+ * replace history), into which `restoreStoredWatch` puts the stored ones back.
+ * The idempotency fingerprint is taken from this body, so a retry hashes the
+ * same whatever summaries the tool sent or the store holds.
+ */
+function withoutCoachWatch(body: unknown): {
+  body: unknown;
+  history: unknown[] | null;
+} {
+  if (!isRecord(body) || !isRecord(body.changes))
+    return { body, history: null };
+  const changes = body.changes;
+  if (!Object.hasOwn(changes, "history") || !Array.isArray(changes.history))
+    return { body, history: null };
+  const history = changes.history.map((entry: unknown) =>
+    isRecord(entry) ? withoutWatch({ ...entry }) : entry,
+  );
+  return { body: { ...body, changes: { ...changes, history } }, history };
+}
+
+/**
+ * Re-attach the stored Watch summary to each incoming history entry with the
+ * same session id. Runs as the write guard: inside the write transaction,
+ * after the member's workspace row is locked `FOR UPDATE`, and before the
+ * edit is merged, so the summaries read here are exactly those of the version
+ * being replaced. `patchWorkspace` passes `changes.history` through
+ * (`z.unknown()`) by reference, so these entries are the ones it merges.
+ * `server/tests/coach-health-boundary.test.ts` pins that end to end.
+ */
+async function restoreStoredWatch(
+  client: PoolClient,
+  userId: string,
+  history: unknown[],
+): Promise<void> {
+  const stored = await client.query<{ id: string; watch: unknown }>(
+    `SELECT entry->>'id' AS id, entry->'watch' AS watch
+       FROM member_workspace,
+            jsonb_array_elements(
+              CASE WHEN jsonb_typeof(data->'history') = 'array'
+                   THEN data->'history' ELSE '[]'::jsonb END) AS entry
+      WHERE owner_id = $1
+        AND jsonb_typeof(entry) = 'object'
+        AND entry ? 'watch'`,
+    [userId],
+  );
+  const summaries = new Map(stored.rows.map((row) => [row.id, row.watch]));
+  for (const entry of history)
+    if (
+      isRecord(entry) &&
+      typeof entry.id === "string" &&
+      summaries.has(entry.id)
+    )
+      entry.watch = summaries.get(entry.id);
+}
+
+/** The workspace a full-access coach may read: everything but Watch summaries. */
+export function coachWorkspaceView<T extends { data: { history: unknown[] } }>(
+  workspace: T,
+): T {
+  return {
+    ...workspace,
+    data: {
+      ...workspace.data,
+      history: workspace.data.history.map(withoutWatch),
+    },
+  };
+}
 export function registerCoachRoutes(
   app: FastifyInstance,
   options: {
@@ -215,8 +307,11 @@ export function registerCoachRoutes(
     memberBudget?: { scope: string; limit: number },
   ): Promise<Resolved | null> {
     const token = bearerCoachToken(request.headers.authorization);
-    // Count the failure before the lookup so a flood of guesses is capped
-    // whether or not any of them is well-formed.
+    // The token is looked up first (a malformed one never reaches the
+    // database) and only a miss spends the per-IP failure budget, so a flood
+    // of guesses, well-formed or not, is capped at 429. An IP already over
+    // its budget still costs one indexed digest lookup per request; with
+    // 256-bit tokens that lookup cannot succeed by guessing.
     const resolved = token
       ? await resolveCoachToken(pool, authSecret, token)
       : null;
@@ -367,7 +462,8 @@ export function registerCoachRoutes(
   );
 
   // Full workspace for full-access tokens: everything the app stores for the
-  // member, plus the revision a write must name.
+  // member except Apple Watch health summaries, plus the revision a write
+  // must name.
   app.get(COACH_DATA_PATH, async (request, reply) => {
     const resolved = await authenticateCoach(
       request,
@@ -382,7 +478,7 @@ export function registerCoachRoutes(
         resolved.userId,
         resolved.memberName,
       );
-      return reply.headers(noStore).send(workspace);
+      return reply.headers(noStore).send(coachWorkspaceView(workspace));
     } catch {
       return reply
         .code(500)
@@ -413,16 +509,25 @@ export function registerCoachRoutes(
       if (!resolved)
         return reply.code(401).headers(noStore).send({ error: "unauthorized" });
       try {
-        // The write path re-checks this token inside its transaction.
-        // Re-check the token inside the write transaction: one revoked or
-        // expired while this body was uploading cannot commit.
+        // A coach never writes Watch summaries: drop any it sent, and put the
+        // stored ones back under the write lock (see restoreStoredWatch).
+        const edit = withoutCoachWatch(request.body);
         const saved = await patchWorkspace(
           pool,
           resolved.userId,
           resolved.memberName,
-          request.body,
-          (client) =>
-            assertCoachTokenActive(client, resolved.userId, resolved.tokenId),
+          edit.body,
+          async (client) => {
+            // Re-check the token inside the write transaction: one revoked or
+            // expired while this body was uploading cannot commit.
+            await assertCoachTokenActive(
+              client,
+              resolved.userId,
+              resolved.tokenId,
+            );
+            if (edit.history)
+              await restoreStoredWatch(client, resolved.userId, edit.history);
+          },
         );
         return reply.headers(noStore).send(saved);
       } catch (error) {
