@@ -254,9 +254,15 @@ struct VolumeChart: View {
           Text("kg × reps").font(.subheadline.weight(.semibold))
             .foregroundStyle(FormaTheme.secondary)
         }
-        HStack(spacing: 8) {
+        // At accessibility sizes a long workout name wraps, and the change capsule
+        // moves under it instead of squeezing it to a few letters.
+        let layout =
+          textSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+          : AnyLayout(HStackLayout(spacing: 8))
+        layout {
           Text(selectedID == nil ? "Latest · \(focus.date)" : focus.title)
-            .lineLimit(1)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
           if let previous, previous > 0 {
             change(from: previous, to: focus.volume)
           }
@@ -270,13 +276,15 @@ struct VolumeChart: View {
   }
 
   /// The change from the workout before, as a small capsule: an arrow and a
-  /// whole percentage, never colour alone.
+  /// whole percentage, with the direction in the words too ("Up 12% on
+  /// previous"), so VoiceOver, which reads only the title, can tell a rise from
+  /// a fall. Never colour alone.
   private func change(from previous: Double, to current: Double) -> some View {
     let ratio = (current - previous) / previous
     let percent = Int((abs(ratio) * 100).rounded())
     let up = ratio >= 0
     return Label(
-      percent == 0 ? "Same as before" : "\(percent)% vs previous",
+      Self.changeSummary(from: previous, to: current),
       systemImage: percent == 0 ? "equal" : up ? "arrow.up.right" : "arrow.down.right"
     )
     .labelStyle(.titleAndIcon)
@@ -284,6 +292,14 @@ struct VolumeChart: View {
     .foregroundStyle(up ? FormaTheme.accent : FormaTheme.secondary)
     .padding(.horizontal, 8).padding(.vertical, 3)
     .background((up ? FormaTheme.accent : FormaTheme.secondary).opacity(0.14), in: Capsule())
+  }
+
+  /// "Up 12% on previous", "Down 12% on previous" or "Same as before".
+  nonisolated static func changeSummary(from previous: Double, to current: Double) -> String {
+    let ratio = (current - previous) / previous
+    let percent = Int((abs(ratio) * 100).rounded())
+    guard percent != 0 else { return "Same as before" }
+    return "\(ratio >= 0 ? "Up" : "Down") \(percent)% on previous"
   }
 
   private func chart(_ bars: [Bar], peak: Double, average: Double) -> some View {

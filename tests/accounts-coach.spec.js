@@ -224,6 +224,15 @@ test("a full-access coach token reads the whole workspace and its edits reach th
     await page
       .getByRole("button", { name: "Create full-access token" })
       .click();
+    // Full access needs a second, explicit confirmation that names what is
+    // shared and says Apple Watch health measurements never are.
+    const confirm = page.getByRole("dialog", {
+      name: "Create a full-access token?",
+    });
+    await expect(confirm).toContainText("Apple Watch health measurements");
+    await confirm
+      .getByRole("button", { name: "Create full-access token" })
+      .click();
     const issued = page.getByRole("group", {
       name: "Copy this token now. It will not be shown again.",
     });
@@ -282,5 +291,47 @@ test("a full-access coach token reads the whole workspace and its edits reach th
   } finally {
     await memberContext.close();
     await coachContext.close();
+  }
+});
+
+test("cancelling the full-access confirmation creates no token", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const stamp = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await registerAndSignIn(
+      page,
+      "Coach Delta",
+      `coach-d-${stamp}@example.test`,
+    );
+    await openSecurity(page);
+    await page.getByLabel("Token name").fill("Unconfirmed coach");
+    await page
+      .getByRole("radio", { name: "Full access: read and edit" })
+      .check();
+    await page
+      .getByRole("button", { name: "Create full-access token" })
+      .click();
+    const confirm = page.getByRole("dialog", {
+      name: "Create a full-access token?",
+    });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toBeHidden();
+    await expect(
+      page.getByRole("group", {
+        name: "Copy this token now. It will not be shown again.",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(".account-device-row").filter({
+        hasText: "Unconfirmed coach",
+      }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
   }
 });

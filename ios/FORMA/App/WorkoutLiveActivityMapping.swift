@@ -21,7 +21,9 @@ enum WorkoutLiveActivityMapping {
         totalSets: WorkoutEngine.totalSets(session),
         startedAt: Date(timeIntervalSince1970: session.startedAt / 1_000),
         restEnd: session.restEnd.map { Date(timeIntervalSince1970: $0 / 1_000) },
-        restPausedSeconds: session.restPaused, restSeconds: session.restSeconds),
+        restPausedSeconds: session.restPaused,
+        // The programmed rest of the exercise that started it, not the session default.
+        restSeconds: WorkoutEngine.restLength(session)),
       now: now)
   }
 }

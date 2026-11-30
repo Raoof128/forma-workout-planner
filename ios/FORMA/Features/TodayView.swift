@@ -36,14 +36,20 @@ extension View {
 }
 
 /// With the navigation bar hidden, content scrolls under the status bar. iOS 26
-/// softens that edge the way a bar would; earlier systems are unchanged.
+/// softens that edge the way a bar would. iOS 17 and 18 get a bar material behind
+/// the status bar only (a zero-height inset whose background fills the top safe
+/// area), so the clock and battery never sit on a photo or text.
 private struct SoftTopScrollEdge: ViewModifier {
   @ViewBuilder
   func body(content: Content) -> some View {
     if #available(iOS 26.0, *) {
       content.scrollEdgeEffectStyle(.soft, for: .top)
     } else {
-      content
+      content.safeAreaInset(edge: .top, spacing: 0) {
+        Color.clear.frame(height: 0)
+          .background(.bar, ignoresSafeAreaEdges: .top)
+          .accessibilityHidden(true)
+      }
     }
   }
 }
