@@ -374,6 +374,82 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
   assert.equal(after.data.history[1].watch, undefined);
   assert.equal(after.data.history[2].watch, undefined);
 
+  // Review R-01: a summary stays bound to the workout the Watch measured.
+  // Swapping ids would move it onto another workout; re-timing the Watch
+  // workout under its own id would re-date it. Both are refused whole.
+  const [watched, plain, third] = after.data.history;
+  const bare = (session: (typeof after.data.history)[number]) => {
+    const copy: Record<string, unknown> = { ...session };
+    delete copy.watch;
+    return copy;
+  };
+  const refusals: [string, unknown[]][] = [
+    [
+      "id swap",
+      [
+        { ...bare(plain), id: watched.id },
+        { ...bare(watched), id: plain.id },
+        third,
+      ],
+    ],
+    [
+      "new date",
+      [{ ...bare(watched), date: "2020-01-01T00:00:00.000Z" }, plain, third],
+    ],
+    [
+      "new start",
+      [
+        { ...bare(watched), startedAt: watched.startedAt - 86_400_000 },
+        plain,
+        third,
+      ],
+    ],
+    ["new duration", [{ ...bare(watched), duration: 60 }, plain, third]],
+    [
+      "rewritten workout",
+      [
+        {
+          ...bare(watched),
+          name: "Coach invented",
+          date: "2020-01-01T00:00:00.000Z",
+          duration: 60,
+          notes: "rewritten",
+        },
+        plain,
+        third,
+      ],
+    ],
+  ];
+  for (const [label, history] of refusals) {
+    const refused = await coach(full, "/api/coach/workspace/data", "PATCH", {
+      expectedRevision: after.revision,
+      operationId: `heart-coach-${label.replaceAll(" ", "-")}-${suffix}`,
+      changes: { history },
+    });
+    assert.equal(refused.statusCode, 400, `${label}: ${refused.body}`);
+    assert.equal(refused.json().error, "watch_session_changed", label);
+    assert.deepEqual(refused.json().sessions, [watched.id], label);
+    assertNoHealth(refused.body, `${label} refusal`);
+  }
+  assert.deepEqual(await ownWorkspace(member), after, "nothing was written");
+
+  // Name, notes and sets of a Watch workout stay editable; its summary stays.
+  const retitled = await coach(full, "/api/coach/workspace/data", "PATCH", {
+    expectedRevision: after.revision,
+    operationId: `heart-coach-retitle-${suffix}`,
+    changes: {
+      history: [
+        { ...bare(watched), name: "Watch legs, reviewed", notes: "Good" },
+        plain,
+        third,
+      ],
+    },
+  });
+  assert.equal(retitled.statusCode, 200, retitled.body);
+  after = await ownWorkspace(member);
+  assert.equal(after.data.history[0].name, "Watch legs, reviewed");
+  assert.deepEqual(after.data.history[0].watch, watch);
+
   // Sections other than history leave the stored summaries untouched.
   const scheduleOnly = await coach(full, "/api/coach/workspace/data", "PATCH", {
     expectedRevision: after.revision,

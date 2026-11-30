@@ -60,7 +60,9 @@ const MAX_EXERCISE_RESULTS = 100;
 // A history entry's `watch` field is what an Apple Watch measured during that
 // workout (heart rate, active energy), derived from HealthKit. It is health
 // information: no coach token, read or full, may read it, and a coach edit may
-// never add, change or remove it. Only the member's own app writes it.
+// never add, change, remove or move it (onto another workout, or by re-timing
+// its workout). Deleting the whole workout, confirmed, removes it with the
+// workout. Only the member's own app writes it.
 
 type HistoryEntry = Record<string, unknown> & { id?: unknown; watch?: unknown };
 
@@ -100,8 +102,41 @@ function withoutCoachWatch(body: unknown): {
 }
 
 /**
+ * A coach edit keeps the id of a workout that carries Apple Watch
+ * measurements but changes when it happened. The summary describes one
+ * measured window, so moving the workout (or swapping ids, which gives one
+ * id another workout's times) would attribute real heart-rate data to a
+ * workout the Watch never recorded. Refused whole, nothing is written.
+ */
+export class WatchSessionChanged extends Error {
+  constructor(readonly sessions: string[]) {
+    super(
+      "These workouts have Apple Watch measurements; their start time, date and duration cannot be changed from a coach tool.",
+    );
+    this.name = "WatchSessionChanged";
+  }
+}
+
+/** The fields that place a finished workout in time (see sessionSchema). */
+const WATCH_WINDOW_FIELDS = ["startedAt", "date", "duration"] as const;
+
+/** Same number, or the same instant for an ISO date string. */
+function sameValue(stored: unknown, incoming: unknown): boolean {
+  if (typeof stored === "number") return incoming === stored;
+  if (typeof stored === "string" && typeof incoming === "string") {
+    const a = Date.parse(stored);
+    return (
+      incoming === stored || (!Number.isNaN(a) && a === Date.parse(incoming))
+    );
+  }
+  return false;
+}
+
+/**
  * Re-attach the stored Watch summary to each incoming history entry with the
- * same session id. Runs as the write guard: inside the write transaction,
+ * same session id, after checking that the entry still describes the same
+ * measured workout (start time, date, duration); otherwise throws
+ * WatchSessionChanged. Runs as the write guard: inside the write transaction,
  * after the member's workspace row is locked `FOR UPDATE`, and before the
  * edit is merged, so the summaries read here are exactly those of the version
  * being replaced. `patchWorkspace` passes `changes.history` through
@@ -113,8 +148,16 @@ async function restoreStoredWatch(
   userId: string,
   history: unknown[],
 ): Promise<void> {
-  const stored = await client.query<{ id: string; watch: unknown }>(
-    `SELECT entry->>'id' AS id, entry->'watch' AS watch
+  const stored = await client.query<{
+    id: string;
+    watch: unknown;
+    startedAt: unknown;
+    date: unknown;
+    duration: unknown;
+  }>(
+    `SELECT entry->>'id' AS id, entry->'watch' AS watch,
+            entry->'startedAt' AS "startedAt", entry->'date' AS date,
+            entry->'duration' AS duration
        FROM member_workspace,
             jsonb_array_elements(
               CASE WHEN jsonb_typeof(data->'history') = 'array'
@@ -124,14 +167,19 @@ async function restoreStoredWatch(
         AND entry ? 'watch'`,
     [userId],
   );
-  const summaries = new Map(stored.rows.map((row) => [row.id, row.watch]));
-  for (const entry of history)
+  const measured = new Map(stored.rows.map((row) => [row.id, row]));
+  const changed: string[] = [];
+  for (const entry of history) {
+    if (!isRecord(entry) || typeof entry.id !== "string") continue;
+    const row = measured.get(entry.id);
+    if (!row) continue;
     if (
-      isRecord(entry) &&
-      typeof entry.id === "string" &&
-      summaries.has(entry.id)
+      WATCH_WINDOW_FIELDS.some((field) => !sameValue(row[field], entry[field]))
     )
-      entry.watch = summaries.get(entry.id);
+      changed.push(entry.id);
+    else entry.watch = row.watch;
+  }
+  if (changed.length) throw new WatchSessionChanged(changed);
 }
 
 /** The workspace a full-access coach may read: everything but Watch summaries. */
@@ -552,6 +600,12 @@ export function registerCoachRoutes(
             message: error.message,
             revision: error.latest.revision,
             updatedAt: error.latest.updatedAt,
+          });
+        if (error instanceof WatchSessionChanged)
+          return reply.code(400).headers(noStore).send({
+            error: "watch_session_changed",
+            message: error.message,
+            sessions: error.sessions,
           });
         if (error instanceof UnconfirmedActiveRemoval)
           return reply.code(400).headers(noStore).send({

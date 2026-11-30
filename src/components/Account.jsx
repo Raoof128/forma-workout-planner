@@ -525,8 +525,12 @@ export default function Account({
   const [coachScope, setCoachScope] = useState("read");
   const [coachAction, setCoachAction] = useState(null);
   // A full-access token is created only after the member confirms, in a
-  // dialog, what it shares (the iPhone app asks the same question).
-  const [confirmFullCoach, setConfirmFullCoach] = useState(false);
+  // dialog, what it shares (the iPhone app asks the same question). Holds the
+  // { label, scope } frozen at submit while the dialog is open.
+  const [confirmFullCoach, setConfirmFullCoach] = useState(null);
+  // The name and access fields stay as submitted while that request is
+  // being confirmed, so the form always shows what will be created.
+  const coachRequestOpen = !!confirmFullCoach || stepUp?.action === "coach";
   // The plaintext token exists only here, until the member dismisses it.
   const [issuedCoachToken, setIssuedCoachToken] = useState(null);
   const [coachCopied, setCoachCopied] = useState(false);
@@ -631,7 +635,10 @@ export default function Account({
       ...(stepUp.twoFactor ? { code: stepUpCode.trim() } : {}),
     };
     try {
-      if (stepUp.action === "coach") await issueCoachToken(confirmation);
+      // The request frozen at submit: changing the form meanwhile cannot
+      // turn a confirmed (or read-only) request into another one.
+      if (stepUp.action === "coach")
+        await issueCoachToken(stepUp.request, confirmation);
       else await endSessions(stepUp.action, confirmation);
       closeStepUp();
     } catch (cause) {
@@ -737,11 +744,12 @@ export default function Account({
     return sessionErrorText(cause, "The coach token could not be created.");
   }
 
-  // Throws on failure; `confirmation` is the step-up { password, code }.
-  async function issueCoachToken(confirmation = {}) {
+  // Throws on failure. `request` is the { label, scope } taken at submit;
+  // `confirmation` is the step-up { password, code }.
+  async function issueCoachToken(request, confirmation = {}) {
     const issued = await account.createCoachToken({
-      label: coachLabel,
-      scope: coachScope,
+      label: request.label,
+      scope: request.scope,
       ...confirmation,
     });
     setIssuedCoachToken(issued);
@@ -752,25 +760,28 @@ export default function Account({
 
   function createCoachToken(event) {
     event.preventDefault();
-    if (coachAction || stepUp) return;
-    if (coachScope === "full") setConfirmFullCoach(true);
-    else void mintCoachToken();
+    if (coachAction || stepUp || confirmFullCoach) return;
+    // Freeze what was chosen: the dialog and any step-up act on this request,
+    // never on the live form.
+    const request = { label: coachLabel, scope: coachScope };
+    if (request.scope === "full") setConfirmFullCoach(request);
+    else void mintCoachToken(request);
   }
 
-  async function mintCoachToken() {
+  async function mintCoachToken(request) {
     if (coachAction || stepUp) return;
     setCoachAction("create");
     setCoachError("");
     setCoachCopied(false);
     try {
-      await issueCoachToken();
+      await issueCoachToken(request);
     } catch (cause) {
       // An older sign-in confirms the password here instead of signing out.
       if (cause?.code === "reauthentication_required") {
         setStepUpPassword("");
         setStepUpCode("");
         setStepUpError("");
-        setStepUp({ action: "coach", twoFactor: cause.twoFactor });
+        setStepUp({ action: "coach", twoFactor: cause.twoFactor, request });
       } else setCoachError(coachErrorText(cause));
     } finally {
       setCoachAction(null);
@@ -2301,12 +2312,16 @@ export default function Account({
                       autoComplete="off"
                       maxLength={60}
                       required
+                      disabled={coachRequestOpen}
                       placeholder="e.g. Claude coach"
                       value={coachLabel}
                       onChange={(event) => setCoachLabel(event.target.value)}
                     />
                   </label>
-                  <fieldset className="account-coach-scope">
+                  <fieldset
+                    className="account-coach-scope"
+                    disabled={coachRequestOpen}
+                  >
                     <legend>Access</legend>
                     <label>
                       <input
@@ -2344,7 +2359,7 @@ export default function Account({
                 {confirmFullCoach && (
                   <Modal
                     title="Create a full-access token?"
-                    onClose={() => setConfirmFullCoach(false)}
+                    onClose={() => setConfirmFullCoach(null)}
                   >
                     <div className="modal-content">
                       <p>
@@ -2361,15 +2376,16 @@ export default function Account({
                         <Button
                           variant="secondary"
                           data-autofocus
-                          onClick={() => setConfirmFullCoach(false)}
+                          onClick={() => setConfirmFullCoach(null)}
                         >
                           Cancel
                         </Button>
                         <Button
                           variant="lime"
                           onClick={() => {
-                            setConfirmFullCoach(false);
-                            void mintCoachToken();
+                            const request = confirmFullCoach;
+                            setConfirmFullCoach(null);
+                            void mintCoachToken(request);
                           }}
                         >
                           Create full-access token
