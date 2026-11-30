@@ -105,7 +105,9 @@ struct TrainingDataView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Training data").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
+    // Read-only apart from the export; only an export in progress holds a
+    // widget link back.
+    .protectWidgetNavigation(while: exporting)
     .task { await loadOffer() }
     .navigationDestination(isPresented: $reviewing) {
       if let summary = reviewSummary, let phone {
@@ -240,7 +242,9 @@ struct PhoneTrainingReview: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Bring your phone training").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
+    // A review the member has started holds a widget link back.
+    .protectWidgetNavigation(
+      while: exporting || copyReady || acknowledged || confirming || working)
     .fileExporter(
       isPresented: $exporting, document: document, contentType: .json,
       defaultFilename: "forma-account-copy-before-import"
