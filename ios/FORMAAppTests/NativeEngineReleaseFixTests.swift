@@ -37,6 +37,18 @@ private final class SystemEndingActivityHost: WorkoutActivityHost {
     AsyncStream { continuations[id] = $0 }
   }
 
+  private var enablement: AsyncStream<Bool>.Continuation?
+
+  func enablementChanges() -> AsyncStream<Bool> {
+    AsyncStream { enablement = $0 }
+  }
+
+  /// The person flips Live Activities for FORMA in Settings while the app is in the background.
+  func setEnabledInSettings(_ enabled: Bool) {
+    areActivitiesEnabled = enabled
+    enablement?.yield(enabled)
+  }
+
   func move(_ id: String, to phase: RunningWorkoutActivity.Phase) {
     guard let index = activities.firstIndex(where: { $0.id == id }) else { return }
     activities[index].phase = phase
@@ -95,6 +107,61 @@ final class LiveActivitySystemEndTests: XCTestCase {
     controller.sync(target(done: 1), force: true)
     await controller.settle()
     XCTAssertEqual(host.requests, 2)
+  }
+}
+
+@MainActor
+final class LiveActivityReEnableTests: XCTestCase {
+  private let now = Date(timeIntervalSince1970: 1_793_200_000)
+
+  private func target() -> WorkoutLiveActivityController.Target {
+    .init(
+      sessionID: "s1", ownerEpoch: "owner-a",
+      state: WorkoutActivityState(
+        .init(
+          sessionID: "s1", title: "Upper body", exercise: "Bench press", exerciseIndex: 0,
+          exerciseCount: 2, exerciseDoneSets: 0, exerciseSetCount: 3, doneSets: 0,
+          totalSets: 6, startedAt: now.addingTimeInterval(-300), restEnd: nil,
+          restPausedSeconds: nil, restSeconds: 90),
+        now: now))
+  }
+
+  /// Review R-04: no reconcile pass runs while FORMA is in the background, so only the system's
+  /// enablement updates can tell the controller that activities were turned off and on again.
+  func testTurningActivitiesOffAndOnInTheBackgroundBringsTheCardBack() async {
+    let host = SystemEndingActivityHost()
+    let controller = WorkoutLiveActivityController(host: host, now: { self.now })
+    controller.sync(target())
+    await controller.settle()
+    // However iOS reports the switch-off, assume the worst: as a dismissal.
+    host.move("activity-1", to: .dismissed)
+    for _ in 0..<5 { await Task.yield() }
+    host.setEnabledInSettings(false)
+    host.setEnabledInSettings(true)
+    for _ in 0..<10 { await Task.yield() }
+    await controller.settle()
+    XCTAssertEqual(host.requests, 2)
+  }
+
+  func testAnEnablementReadingBeforeTheFirstSyncNeverEndsARunningCard() async {
+    let host = SystemEndingActivityHost()
+    let controller = WorkoutLiveActivityController(host: host, now: { self.now })
+    _ = try? host.request(
+      sessionID: "s1", ownerEpoch: "owner-a", state: target().state, staleDate: now)
+    host.setEnabledInSettings(true)
+    for _ in 0..<10 { await Task.yield() }
+    await controller.settle()
+    XCTAssertEqual(host.activities.count, 1)
+  }
+}
+
+final class ReceiptWatchNoticeTests: XCTestCase {
+  func testTheUnsentEndNoticeShowsOnTheReceiptWithoutAWatchSummary() {
+    let notice = "Your Apple Watch may still be recording."
+    XCTAssertEqual(WorkoutReceipt.standaloneWatchNotice(hasSummary: false, notice: notice), notice)
+    // With a summary the Watch card carries the notice, so it is not shown twice.
+    XCTAssertNil(WorkoutReceipt.standaloneWatchNotice(hasSummary: true, notice: notice))
+    XCTAssertNil(WorkoutReceipt.standaloneWatchNotice(hasSummary: false, notice: nil))
   }
 }
 
