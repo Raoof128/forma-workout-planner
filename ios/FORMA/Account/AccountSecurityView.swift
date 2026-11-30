@@ -800,15 +800,15 @@ struct CoachAccessView: View {
           }
         } footer: {
           Text(
-            "Give a coaching tool or AI assistant its own token. A read-only token reads your routines, workouts and personal bests. A full-access token can also read and change everything in your training workspace. No token can see your email or change your password, sign-ins, 2-step verification or account."
+            "Give a coaching tool or AI assistant its own token. A read-only token reads a summary of your training: your display name, weekly goal and schedule, routines, workouts from a period the tool asks for (up to a year) with their notes, and personal bests. A full-access token can also read and change your workout plans, workout history and notes, profile and schedule. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. No token can see your email or change your password, sign-ins, 2-step verification or account. See “Coach access” in the Privacy Policy (You, Account, Privacy & account)."
           )
         }
         if let issued {
           Section {
             Text(
               issued.record.isFullAccess
-                ? "This token can read and change your routines, workouts, history, profile and schedule. Store it like a password, for example in your coaching tool’s secret settings. Never paste it into a chat."
-                : "This token can only read your training. Store it like a password, for example in your coaching tool’s secret settings. Never paste it into a chat."
+                ? "This token can read and change your routines, workouts, history and notes, profile and schedule, but never Apple Watch health measurements. Store it like a password, for example in your coaching tool’s secret settings. Never paste it into a chat."
+                : "This token can only read a summary of your training, including workout notes, but never Apple Watch health measurements. Store it like a password, for example in your coaching tool’s secret settings. Never paste it into a chat."
             )
             .font(.footnote)
             Text(issued.token).font(.callout.monospaced())
@@ -927,7 +927,7 @@ struct CoachAccessView: View {
         .accessibilityIdentifier("coach-create-full-confirm")
     } message: {
       Text(
-        "Anyone holding it can read and change your workout plans, history and notes, profile and schedule until it expires or you revoke it. Apple Watch health measurements are never shared through coach tokens. The token is shown once."
+        "Anyone holding it can read and change your workout plans, history and notes, profile and schedule until it expires or you revoke it. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
       )
     }
     .confirmationDialog(

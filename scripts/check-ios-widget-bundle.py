@@ -6,7 +6,9 @@ so the lock that hides the widget's data cannot hide the workout card (audit 202
 `Watch/FORMAWatch.app` is the companion Watch app; it and the iPhone app carry HealthKit.
 Every bundle must share one version and build number, and the app and Watch app must ship their
 privacy manifests. Pass `--distribution` for an App Store or TestFlight build: then no bundle may
-carry `get-task-allow`. Failures are explicit exceptions, so `python3 -O` cannot skip a check.
+carry `get-task-allow`, and every executable that imports a required-reason API symbol the checker
+knows (see REQUIRED_REASON_SYMBOLS) must declare that category. Failures are explicit exceptions,
+so `python3 -O` cannot skip a check.
 
 Usage: python3 scripts/check-ios-widget-bundle.py /path/FORMA.app [--distribution]
 """
@@ -183,10 +185,41 @@ WIDGET_API_REASONS = FILE_TIMESTAMP_REASONS
 # The app and the Live Activity statically link FORMASurfaces, but only the widget calls
 # SnapshotReader; a Release link dead-strips the timestamp read from the other two (checked on
 # 30 November 2026: no NSURLContentModificationDateKey reference in their Release binaries).
-# `--distribution` re-checks this from the symbols, so a future caller cannot slip through.
-APP_API_REASONS = []
+# The app keeps one value in its own standard UserDefaults (WatchRecordingMarker in
+# FORMA/App/AppModel.swift): CA92.1, data only this app reads and writes.
+USER_DEFAULTS_REASONS = [{
+    "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+    "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
+}]
+APP_API_REASONS = USER_DEFAULTS_REASONS
 ACTIVITY_API_REASONS = []
-FILE_TIMESTAMP_SYMBOLS = ("_NSURLContentModificationDateKey", "contentModificationDate")
+# `--distribution` looks for these imported symbols (`nm -u`) in every executable and requires
+# the matching category in that bundle's manifest, so a future caller cannot slip through.
+# Limits: only symbols an executable imports are seen. Objective-C selectors sent through
+# objc_msgSend (for example ProcessInfo.systemUptime, UITextInputMode.activeInputModes) and APIs
+# reached inside a system framework are not, so a source review still has to cover those.
+REQUIRED_REASON_SYMBOLS = {
+    "NSPrivacyAccessedAPICategoryUserDefaults": (
+        "_OBJC_CLASS_$_NSUserDefaults", "7SwiftUI10AppStorageV",
+    ),
+    "NSPrivacyAccessedAPICategoryFileTimestamp": (
+        "_NSURLContentModificationDateKey", "_NSURLCreationDateKey",
+        "_NSURLContentAccessDateKey", "_NSURLAttributeModificationDateKey",
+        "_NSFileModificationDate", "_NSFileCreationDate", "contentModificationDate",
+        "_getattrlist", "_fgetattrlist", "_getattrlistat", "_getattrlistbulk",
+    ),
+    "NSPrivacyAccessedAPICategorySystemBootTime": ("_mach_absolute_time",),
+    "NSPrivacyAccessedAPICategoryDiskSpace": (
+        "_statfs", "_statvfs", "_fstatfs", "_fstatvfs",
+        "_NSURLVolumeAvailableCapacityKey", "_NSURLVolumeAvailableCapacityForImportantUsageKey",
+        "_NSURLVolumeAvailableCapacityForOpportunisticUsageKey", "_NSURLVolumeTotalCapacityKey",
+        "_NSFileSystemFreeSize", "_NSFileSystemSize",
+    ),
+    "NSPrivacyAccessedAPICategoryActiveKeyboards": ("_OBJC_CLASS_$_UITextInputMode",),
+}
+# Plain stat-family calls are also file-timestamp APIs; match them as whole symbols only.
+FILE_STAT_SYMBOLS = {"_stat", "_fstat", "_lstat", "_fstatat", "_stat$INODE64", "_fstat$INODE64",
+                     "_lstat$INODE64"}
 
 APP_ID = "dev.raoufabedini.forma"
 WATCH_ID = "dev.raoufabedini.forma.watchkitapp"
@@ -283,19 +316,36 @@ def check_distribution(signed):
                 f"{name} carries get-task-allow; this is not a distribution build")
 
 
-def check_timestamp_reasons(bundles):
-    """Every executable that references the file-timestamp API must declare C617.1 (ITMS-91053)."""
+def required_reason_categories(executable):
+    """Required-reason API categories whose symbols this executable imports."""
+    imported = subprocess.run(
+        ["nm", "-u", str(executable)], check=True, capture_output=True, text=True,
+    ).stdout.split()
+    found = {
+        category
+        for category, symbols in REQUIRED_REASON_SYMBOLS.items()
+        if any(pattern in name for name in imported for pattern in symbols)
+    }
+    if FILE_STAT_SYMBOLS.intersection(imported):
+        found.add("NSPrivacyAccessedAPICategoryFileTimestamp")
+    return found
+
+
+def check_required_reasons(bundles):
+    """Every executable that imports a required-reason API must declare its category (ITMS-91053)."""
+    report = {}
     for bundle in bundles:
         info = read_plist(bundle / "Info.plist")
-        symbols = subprocess.run(
-            ["nm", "-u", str(bundle / info["CFBundleExecutable"])],
-            check=True, capture_output=True, text=True,
-        ).stdout
-        if not any(symbol in symbols for symbol in FILE_TIMESTAMP_SYMBOLS):
-            continue
-        declared = read_plist(bundle / "PrivacyInfo.xcprivacy").get("NSPrivacyAccessedAPITypes", [])
-        require(all(reason in declared for reason in FILE_TIMESTAMP_REASONS),
-                f"{bundle.name} references the file-timestamp API but does not declare C617.1")
+        found = required_reason_categories(bundle / info["CFBundleExecutable"])
+        declared = {
+            entry.get("NSPrivacyAccessedAPIType")
+            for entry in read_plist(bundle / "PrivacyInfo.xcprivacy").get("NSPrivacyAccessedAPITypes", [])
+            if entry.get("NSPrivacyAccessedAPITypeReasons")
+        }
+        missing = sorted(found - declared)
+        require(not missing, f"{bundle.name} imports required-reason APIs it does not declare: {missing}")
+        report[bundle.name] = sorted(found)
+    return report
 
 
 def main():
@@ -349,7 +399,7 @@ def main():
     watch_signed = entitlements(watch, expects_group=False)
     require(watch_signed.get("com.apple.developer.healthkit") is True, "The Watch app must carry HealthKit")
     if distribution:
-        check_timestamp_reasons([app, watch, widget, activity])
+        reasons = check_required_reasons([app, watch, widget, activity])
         check_distribution({
             "FORMA.app": app_signed, "FORMAWatch.app": watch_signed,
             "FORMAWidgets.appex": signed, "FORMAWorkoutActivity.appex": activity_signed,
@@ -360,7 +410,9 @@ def main():
                       "minimum_iOS": "17.0", "protected_group": "widgets only",
                       "live_activity_unprotected": True, "no_database_or_health_link": True,
                       "privacy_manifests": "app, Watch, widget, Live Activity",
-                      "distribution": "no get-task-allow; API reasons match symbols" if distribution else "not checked",
+                      "distribution": ({"get_task_allow": "absent",
+                                       "imported_required_reason_apis_declared": reasons}
+                                      if distribution else "not checked"),
                       "embedded_signature": "verified", "link_scheme": "forma",
                       "families": sorted(FAMILIES), "live_activity": "local, own extension, linked"},
                      indent=2))

@@ -83,8 +83,9 @@ a tool.
 - No token can see your email address or reach your password, sign-ins, 2-step
   verification or account.
 - Apple Watch health measurements (heart rate and active energy summaries) are
-  never shared through coach tokens, and a coach token cannot add, change or
-  remove them.
+  never shared through coach tokens, and a coach token cannot add or change
+  them. If a full-access token deletes a whole workout, that workout's summary
+  is deleted with it.
 
 The tool's provider handles what it receives under its own terms and privacy
 policy, possibly outside Australia. Tokens expire after 90 days. Revoke one at

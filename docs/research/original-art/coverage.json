@@ -2590,7 +2590,7 @@
       "exerciseId": "wger-1544c78d-fe6d-423d-876e-0ba1998063c6",
       "name": "Cool-Down Swim",
       "equipment": "Bodyweight",
-      "guideSha256": "409d4ade175963916cc29ce979951b48362731917b0cbf7db4c105ebe45f4d07",
+      "guideSha256": "ec8567cb100cecc07b8f6ae5c06e2519f2837f8c7b33a47ea4a748f59c60e20a",
       "status": "accepted",
       "assetId": "forma-original-movements-019-1-0",
       "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
@@ -3733,7 +3733,7 @@
       "exerciseId": "wger-ddf4111d-907d-4d6c-b583-58323b96ca03",
       "name": "Easy Continuous Swim (Freestyle)",
       "equipment": "Bodyweight",
-      "guideSha256": "a0d3b27945df9fd118d6af7e4afe4136e5646fa52580a9bf2073408d5b1f9cde",
+      "guideSha256": "25e18f1afc121b9c7ff1be8f97af92920c4b9257ee10b5f5709aaca26ee05bdf",
       "status": "accepted",
       "assetId": "forma-original-movements-029-3-2",
       "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative position; intact anatomy. Broad stretch/drill entries show a clearly representative example."
@@ -5695,7 +5695,7 @@
       "exerciseId": "wger-57d1a6fc-fc28-43a7-9beb-0e851a47a976",
       "name": "Kick with Board",
       "equipment": "Bodyweight",
-      "guideSha256": "fa68b706c5610f6344476956cf456514057fcbaea2b803f0c957e78469078054",
+      "guideSha256": "c829ab5ee63ee26a61fa50e3a30411f33cde17bad550573fe01044a9e3cdc7ed",
       "status": "accepted",
       "assetId": "forma-original-movements-047-2-1",
       "reviewNote": "Reviewed wide kettlebell high pull, standing bilateral swing endpoint, overhead lunge and squat phases of get-up, side hinge with overhead bell, water kickboard flutter kick, ring muscle-up top support, opposite-hand knee crossover stretch, standing knee-circle setup and knee-supported push-up."
@@ -9610,7 +9610,7 @@
       "exerciseId": "wger-6ec2d684-8091-4da9-8814-8a3052d0a302",
       "name": "Side-Kick Breathing (Kickboard)",
       "equipment": "Bodyweight",
-      "guideSha256": "fc9936506a7be3c5e0d4b582b4ab515cda92194762919d789ec05e2138ad47d8",
+      "guideSha256": "7727a579510d00ce0ed14b3f061a1684bbd3d38b521f3a9b8624b1745d0e3967",
       "status": "accepted",
       "assetId": "forma-original-movements-078-1-2",
       "reviewNote": "Reviewed bent-knee forearm side-plank regression, defensive low side-slide stance, one-knee lateral split squat, airborne sideways long jump, one-foot-on-box lateral shuffle, side-shifted wide chin, lateral-weight-shift push-up, wrist-grasp cross-body pull and side-kicking board-assisted swimming breathing phase."
@@ -11122,7 +11122,7 @@
       "exerciseId": "wger-1c17c370-dd74-46c4-b4f2-039c510af058",
       "name": "Stroke-and-Roll Drill",
       "equipment": "Bodyweight",
-      "guideSha256": "613d84de85da7996bcb0d1aa7d5952ae9286324c88a63f91323a89599c1366fd",
+      "guideSha256": "2c4df7ab8db3881baacfde8728a500685797f696413fbc9557a47316f0dbd817",
       "status": "accepted",
       "assetId": "forma-original-movements-090-0-0",
       "reviewNote": "Reviewed freestyle-to-back-roll swim phases, upright one-sided dumbbell carry, wide-stance sumo pull, underfoot band sumo pull, free-chain sumo pull, wide back-bar squat, prone extended superman, supine chest toss, one/two-arm sit-up throw positions and close-grip supine bar press."
@@ -12571,7 +12571,7 @@
       "exerciseId": "forma-db-crucifix",
       "name": "Crucifix",
       "equipment": "Specialty equipment",
-      "guideSha256": "0b924c429baad56d1b48194e2789c4aa2dad5d0a397ff306470c6a1231c107dc",
+      "guideSha256": "6d79dd4867a393ca9ae1d2d4086392fc4fc4ff2dc976256f8777460af8a557e2",
       "status": "accepted",
       "assetId": "forma-original-movements-020-2-0",
       "reviewNote": "Carried over on 2026-10-21 from db-crucifix, accepted for the same movement and guide; the timed identity changes only how sets are measured."

@@ -2245,12 +2245,21 @@ export default function Account({
                     <h3 id="coach-access-title">Coach access</h3>
                     <small>
                       Give a coaching tool or AI assistant its own token. A
-                      read-only token reads your routines, workouts and personal
-                      bests. A full-access token can also read and change
-                      everything in your training workspace except Apple Watch
-                      health measurements, which are never shared. No token can
-                      see your email or change your password, sign-ins, 2-step
-                      verification or account.
+                      read-only token reads a summary of your training: your
+                      display name, weekly goal and schedule, routines, workouts
+                      from a period the tool asks for (up to a year) with their
+                      notes, and personal bests. A full-access token can also
+                      read and change your workout plans, workout history and
+                      notes, profile and schedule. Apple Watch health
+                      measurements are never shared through coach tokens. The
+                      tool’s provider handles what it receives under its own
+                      terms, possibly outside Australia. No token can see your
+                      email or change your password, sign-ins, 2-step
+                      verification or account. See “Coach access” in the{" "}
+                      <a href="/#privacy" target="_blank" rel="noopener">
+                        Privacy Policy
+                      </a>
+                      .
                     </small>
                   </div>
                 </div>
@@ -2272,8 +2281,8 @@ export default function Account({
                     </strong>
                     <p>
                       {issuedCoachToken.record?.scope === "full"
-                        ? "This token can read and change your routines, workouts, history, profile and schedule. "
-                        : "This token can only read your training. "}
+                        ? "This token can read and change your routines, workouts, history and notes, profile and schedule, but never Apple Watch health measurements. "
+                        : "This token can only read a summary of your training, including workout notes, but never Apple Watch health measurements. "}
                       Store it like a password, for example in your coaching
                       tool’s secret settings. Never paste it into a chat. It
                       expires on {dateLabel(issuedCoachToken.record?.expiresAt)}
@@ -2371,6 +2380,10 @@ export default function Account({
                       <p>
                         Apple Watch health measurements (heart rate and active
                         energy) are never shared with a coach token.
+                      </p>
+                      <p>
+                        The tool’s provider handles what it receives under its
+                        own terms, possibly outside Australia.
                       </p>
                       <div className="modal-actions">
                         <Button

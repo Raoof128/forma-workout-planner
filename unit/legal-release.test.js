@@ -24,6 +24,13 @@ test("Privacy Policy 1.5 discloses coach access and keeps Watch health data out 
     /Apple Watch health measurements \(heart rate and active energy summaries\) are never shared through coach tokens/,
   );
   assert.match(body, /Nothing is shared until you create a token/);
+  // A full-access token can delete a whole workout, and its summary goes with
+  // it, so the policy must not claim a token can never remove a summary.
+  assert.doesNotMatch(body, /cannot add, change or remove/);
+  assert.match(
+    body,
+    /If a full-access token deletes a whole workout, that workout's summary is deleted with it/,
+  );
   assert.match(body, /revoke a token at any time/);
   assert.match(body, /expire after 90 days/);
   // The blanket "no other disclosure" line must name the member-directed exception.
@@ -54,7 +61,15 @@ test("Terms 1.1 leave third-party licensed exercise content under its own licenc
   assert.equal(terms.version, "1.1");
   const body = text(terms);
   assert.match(body, /provided under their own licences/);
-  assert.match(body, /Creative Commons Attribution-ShareAlike/);
+  for (const licence of [
+    /Creative Commons Attribution-ShareAlike/,
+    /CC0/,
+    /the Unlicense/,
+    /SIL Open Font License/,
+    /United States government works, which are in the public domain/,
+  ])
+    assert.match(body, licence);
+  assert.doesNotMatch(body, /public domain dedication/);
   assert.match(
     body,
     /nothing in these terms limits the rights its licence gives you/,
@@ -139,6 +154,70 @@ test("release build 1.0.0 (2) and complete extension Info.plists", async () => {
       plistString(plist, "CFBundleVersion"),
       "$(CURRENT_PROJECT_VERSION)",
       path,
+    );
+  }
+});
+
+test("each privacy manifest declares the required-reason APIs its target uses", async () => {
+  const declared = async (path) => {
+    const manifest = await read(path);
+    const block = manifest.split("<key>NSPrivacyAccessedAPITypes</key>")[1];
+    return [
+      ...block.matchAll(
+        /<string>(NSPrivacyAccessedAPICategory\w+)<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>([\w.]+)<\/string>/g,
+      ),
+    ].map((match) => `${match[1]}:${match[2]}`);
+  };
+  // WatchRecordingMarker keeps one value in the app's own UserDefaults (CA92.1).
+  assert.deepEqual(
+    await declared("ios/FORMA/Resources/PrivacyInfo.xcprivacy"),
+    ["NSPrivacyAccessedAPICategoryUserDefaults:CA92.1"],
+  );
+  assert.deepEqual(await declared("ios/FORMAWidgets/PrivacyInfo.xcprivacy"), [
+    "NSPrivacyAccessedAPICategoryFileTimestamp:C617.1",
+  ]);
+  for (const path of [
+    "ios/FORMAWatch/PrivacyInfo.xcprivacy",
+    "ios/FORMAWorkoutActivity/PrivacyInfo.xcprivacy",
+  ])
+    assert.deepEqual(await declared(path), [], path);
+  // The bundle checker expects the same declarations.
+  const checker = await read("scripts/check-ios-widget-bundle.py");
+  assert.match(checker, /^APP_API_REASONS = USER_DEFAULTS_REASONS$/m);
+  assert.match(checker, /^ACTIVITY_API_REASONS = \[\]$/m);
+  assert.match(checker, /"NSPrivacyAccessedAPICategoryUserDefaults": \(/);
+});
+
+test("coach-access copy on the website and iPhone matches the Privacy Policy", async () => {
+  const web = await read("src/components/Account.jsx");
+  const ios = await read("ios/FORMA/Account/AccountSecurityView.swift");
+  for (const [name, source] of [
+    ["web", web],
+    ["iOS", ios],
+  ]) {
+    const copy = source.replace(/\s+/g, " ");
+    assert.match(
+      copy,
+      /read-only token reads a summary of your training/,
+      name,
+    );
+    assert.match(copy, /with their notes/, name);
+    assert.match(
+      copy,
+      /workout plans, workout history and notes, profile and schedule/,
+      name,
+    );
+    assert.match(
+      copy,
+      /Apple Watch health measurements are never shared through coach tokens/,
+      name,
+    );
+    assert.match(copy, /under its own terms, possibly outside Australia/, name);
+    assert.match(copy, /“Coach access” in the/, name);
+    assert.doesNotMatch(
+      copy,
+      /change everything in your training workspace/,
+      name,
     );
   }
 });

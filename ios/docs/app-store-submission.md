@@ -10,18 +10,18 @@ on the day of submission. Nothing here has been uploaded or declared to Apple.
 
 ## Verified in the Release archive
 
-| Check             | Evidence                                                                                                                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SDK               | Xcode 27.2, `iphoneos27.2` and `watchos27.2`. Apple requires Xcode 26 or later now; its upcoming-requirements page (read 30 November 2026) lists no later SDK deadline                        |
-| Watch 64-bit      | `FORMAWatch` contains `arm64` and `arm64_32`                                                                                                                                                  |
-| Privacy manifests | One in each bundle. Only the widget declares file timestamp `C617.1`; a 1.0.0 (2) Release build showed the timestamp key only in the widget binary. `--distribution` mode re-checks this      |
-| Third-party SDKs  | None                                                                                                                                                                                          |
-| Icons             | 1024×1024, no alpha; dark and tinted variants for iPhone                                                                                                                                      |
-| HealthKit         | Purpose strings on iPhone and Watch state that the summary is saved with the workout and synced when signed in; no Clinical Health Records entitlement                                        |
-| Export compliance | `ITSAppUsesNonExemptEncryption` is `false` (HTTPS and SHA-256 only)                                                                                                                           |
-| Version           | 1.0.0 (2): `CURRENT_PROJECT_VERSION` 2 for every target (build 1 was exported on 13 November and is never uploaded again)                                                                     |
-| Shipped copy      | The in-app privacy notice (`legal.json`) has no "development build" or "prototype" wording; `unit/ios-resources.test.js` guards it                                                            |
-| Debug hooks       | The `--ui-testing` workspace partition and reset, and the staging Access headers, are compiled out of Release. In any build the argument also silences rest notifications and Live Activities |
+| Check             | Evidence                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SDK               | Xcode 27.2, `iphoneos27.2` and `watchos27.2`. Apple requires Xcode 26 or later now; its upcoming-requirements page (read 30 November 2026) lists no later SDK deadline                         |
+| Watch 64-bit      | `FORMAWatch` contains `arm64` and `arm64_32`                                                                                                                                                   |
+| Privacy manifests | One in each bundle. App: UserDefaults `CA92.1` (Watch recording marker). Widget: file timestamp `C617.1`. Watch and Live Activity: none. Matches `nm -u` on a 1.0.0 (2) Release build (30 Nov) |
+| Third-party SDKs  | None                                                                                                                                                                                           |
+| Icons             | 1024×1024, no alpha; dark and tinted variants for iPhone                                                                                                                                       |
+| HealthKit         | Purpose strings on iPhone and Watch state that the summary is saved with the workout and synced when signed in; no Clinical Health Records entitlement                                         |
+| Export compliance | `ITSAppUsesNonExemptEncryption` is `false` (HTTPS and SHA-256 only)                                                                                                                            |
+| Version           | 1.0.0 (2): `CURRENT_PROJECT_VERSION` 2 for every target (build 1 was exported on 13 November and is never uploaded again)                                                                      |
+| Shipped copy      | The in-app privacy notice (`legal.json`) has no "development build" or "prototype" wording; `unit/ios-resources.test.js` guards it                                                             |
+| Debug hooks       | The `--ui-testing` workspace partition and reset, and the staging Access headers, are compiled out of Release. In any build the argument also silences rest notifications and Live Activities  |
 
 ## Open before submission
 
@@ -38,9 +38,9 @@ on the day of submission. Nothing here has been uploaded or declared to Apple.
    account holders must be told about Policy 1.5 (see "Counsel and owner items").
    The back end must stay up during review.
 3. **Upload.** The `app-store-connect` export succeeded on 13 November 2026
-   (distribution certificate and store profiles for all four bundles) for build
-   1. Build 1.0.0 (2) needs a new archive and export. Upload needs the App Store
-      Connect app record first.
+   (distribution certificate and store profiles for all four bundles) for the
+   first build only; build 1.0.0 (2) needs a new archive and export. Upload needs
+   the App Store Connect app record first.
 4. **Simulator and server suites.** App and UI tests, `test:server` and
    `test:accounts` were not run locally. CI ran them on PR #48 and passed; see
    the [release record](../../docs/qa/app-store-1.0-2026-11-13/README.md).
@@ -135,6 +135,11 @@ These need a lawyer or the owner before submission. None is settled here.
    The policy promises account holders notice of significant changes; confirm
    whether notice of 1.4 was sent and send notice of 1.5 before it takes effect.
    Terms 1.1 only widens members' rights over third-party material.
+   **Effective date (owner):** `src/legal/content.js` says Policy 1.5 and Terms
+   1.1 are effective 30 November 2026. At deploy time, set the effective date to
+   the day the Worker publishes them, after account holders have been given the
+   notice the policy promises and after the API with the coach-token Watch
+   exclusion is in production (API before Worker).
 6. **Consent record.** Whether the account service should store when each member
    agreed and to which policy version (it stores neither today).
 

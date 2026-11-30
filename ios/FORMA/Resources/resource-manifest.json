@@ -31,11 +31,11 @@
     },
     {
       "path": "src/catalog/exercises.json",
-      "sha256": "8ccf547b837860a1283aa024908e7804341f64794a8d7ef942956c7f5a141e8d"
+      "sha256": "ead0c4fa0baad4bc13b5d7ef43f89a326c4f63a04a7115ca138bf7151603572e"
     },
     {
       "path": "src/catalog/machine-exercises.json",
-      "sha256": "f71922d5ac974f48825274785019c5ee48acd3c74b2818a1bb0af63f4fa0abb9"
+      "sha256": "fbe03d9e132e69178572ec73f3b1d8e10723574b43eee0d97a853987f552ff0b"
     },
     {
       "path": "src/catalog/curation.json",
@@ -59,22 +59,22 @@
     },
     {
       "path": "src/catalog/instructions.json",
-      "sha256": "dea9e3f07997210ec1b54910959237a498c5b472045757fc24b2ca99b68e19aa"
+      "sha256": "4e2e3ad9c14ccc9e8c8c48a7064398783f4a13a079b1ee803e212866afd6d4af"
     },
     {
       "path": "src/legal/content.js",
-      "sha256": "93e9c8ebca9eb4d5f36cf0ac71b3c8404277c5508fa4a13afee109c8b122ac98"
+      "sha256": "b5485db15747b31fd29308ba53586b5dd711766087f26a249bc6a92163ab695d"
     },
     {
       "path": "scripts/build-ios-resources.mjs",
-      "sha256": "7d8b9e2b783b277602b4459b2cd92393b755277dd95e27ea7607e0bb475871fa"
+      "sha256": "aa073e139eeb73e6974cdf7a4916b1c1f647bb6cf3c9db19a9a764189590267c"
     }
   ],
   "outputs": [
     {
       "path": "ios/FORMA/Resources/catalog.json",
-      "sha256": "b992dd44b4301cd8a5ac58a5941a028d21d6e4af039b1fa4876a18f8d3738e1d",
-      "bytes": 3683991
+      "sha256": "7c8ffacfdd97585007b060420bd25e28541497643568b846ce705b7b79a693cc",
+      "bytes": 3683967
     },
     {
       "path": "ios/FORMA/Resources/seed-workspace.json",
@@ -83,13 +83,13 @@
     },
     {
       "path": "ios/FORMA/Resources/legal.json",
-      "sha256": "5aea45efb6bc66782e0e3619ce4b882d7fe8efedb94ff45c52f2dd1bf189d52f",
-      "bytes": 33169
+      "sha256": "56d60795440c66c6ce11d562b17ed30370bbeba1c00da5b673d95922144ea521",
+      "bytes": 33469
     },
     {
       "path": "ios/FORMA/Resources/catalogue-notices.json",
-      "sha256": "f3431b4663082c3bcc0c21678175950c7ff13ecc84c4cd2216d10828078649ab",
-      "bytes": 1431028
+      "sha256": "dd9696ce2a6162e99b0cac93adac4073c595c71b48312b1a20d7a0eb12c30190",
+      "bytes": 1431132
     },
     {
       "path": "ios/Fixtures/parity.json",
