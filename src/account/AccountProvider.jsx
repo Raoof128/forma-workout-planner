@@ -347,6 +347,13 @@ export function AccountProvider({ children }) {
       deleteAccount: call((args) => authClient.deleteUser(bind(args)), {
         refreshAfter: true,
       }),
+      // Finishes a deletion from the emailed link with this browser's own
+      // session (Better Auth accepts the token on POST delete-user). No
+      // refresh here: the caller shows the confirmation page first, so the
+      // remount that follows the session change lands on it.
+      confirmAccountDeletion: call((token) =>
+        authClient.deleteUser(bind({ token })),
+      ),
     };
   }, [
     accountState.user?.email,

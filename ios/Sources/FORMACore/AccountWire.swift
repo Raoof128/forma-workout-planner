@@ -66,6 +66,14 @@ public struct TwoFactorEnrollment: Equatable, Sendable {
   /// The setup key for typing into an authenticator when scanning is not possible.
   public var secret: String
   public var backupCodes: [String]
+
+  /// The link that hands the setup to an authenticator app, accepted only as
+  /// an `otpauth:` URI: a misbehaving server cannot make the button open any
+  /// other address.
+  public var authenticatorURL: URL? {
+    guard let url = URL(string: totpURI), url.scheme?.lowercased() == "otpauth" else { return nil }
+    return url
+  }
 }
 
 public enum SignInOutcome: Equatable, Sendable {
@@ -239,6 +247,43 @@ public enum AccountWire {
     Request(method: "POST", path: "/api/auth/delete-user", body: json(["password": password]))
   }
 
+  /// Finishes a deletion with the token from the email, using this app's own
+  /// session (the emailed page needs a browser session the app does not share).
+  public static func confirmAccountDeletion(token: String) -> Request {
+    Request(method: "POST", path: "/api/auth/delete-user", body: json(["token": token]))
+  }
+
+  /// The confirmation token in what the member pasted from the deletion email:
+  /// the bare code, the website link (`/#delete-account?token=…`) or the
+  /// account's own callback link (`/api/auth/delete-user/callback?token=…`).
+  /// A link must be on `origin`; anything else is refused rather than guessed.
+  public static func deletionToken(from pasted: String, origin: URL) -> String? {
+    let text = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+    func valid(_ token: String?) -> String? {
+      guard let token, (1...256).contains(token.utf8.count),
+        token.unicodeScalars.allSatisfy({ tokenCharacters.contains($0) })
+      else { return nil }
+      return token
+    }
+    if !text.contains("/"), !text.contains(":"), !text.contains("?") { return valid(text) }
+    guard let link = URLComponents(string: text),
+      link.scheme?.lowercased() == origin.scheme?.lowercased(),
+      link.host?.lowercased() == origin.host?.lowercased(), link.port == origin.port,
+      link.user == nil, link.password == nil
+    else { return nil }
+    if link.path == "/api/auth/delete-user/callback" {
+      return valid(link.queryItems?.first { $0.name == "token" }?.value)
+    }
+    guard link.path.isEmpty || link.path == "/", let fragment = link.fragment,
+      fragment.hasPrefix("delete-account?"),
+      let query = URLComponents(string: "?" + fragment.dropFirst("delete-account?".count))
+    else { return nil }
+    return valid(query.queryItems?.first { $0.name == "token" }?.value)
+  }
+
+  private static let tokenCharacters = CharacterSet(
+    charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+
   /// An older sign-in confirms with `password` (and `code` when two-step is on).
   public static func revokeSession(id: String, password: String? = nil, code: String? = nil) throws
     -> Request
@@ -375,6 +420,13 @@ public enum AccountWire {
       totpURI: uri, secret: secret, backupCodes: root["backupCodes"] as? [String] ?? [])
   }
 
+  /// True only when the account says the member was deleted. Anything else,
+  /// even a 200, leaves the app's data where it is.
+  public static func confirmsDeletion(_ body: Data) -> Bool {
+    guard let root = object(body) else { return false }
+    return root["success"] as? Bool == true && root["message"] as? String == "User deleted"
+  }
+
   public static func decodeBackupCodes(_ body: Data) throws -> [String] {
     guard let root = object(body), let codes = root["backupCodes"] as? [String] else {
       throw AccountFailure(kind: .invalidResponse, message: "Recovery codes could not be loaded.")
@@ -412,6 +464,8 @@ public enum AccountWire {
     "internal_error": "FORMA is unavailable right now. Try again in a moment.",
     "workspace_unavailable": "FORMA is unavailable right now. Try again in a moment.",
     "token_not_found": "That coach token was already revoked.",
+    "INVALID_TOKEN":
+      "That link or code has expired, was already used, or belongs to a different account. Request a new confirmation email and use it within an hour.",
   ]
 
   /// The website shows the account's own message when it is short and
@@ -457,6 +511,22 @@ public enum AccountWire {
     default:
       return make(.rejected, serverMessage ?? known ?? fallback)
     }
+  }
+
+  /// A refused deletion confirmation. Better Auth's own words ("Invalid
+  /// token") would not tell the member what to do next.
+  public static func deletionFailure(status: Int, body: Data?, retryAfter: String? = nil)
+    -> AccountFailure
+  {
+    var failure = failure(
+      status: status, body: body, retryAfter: retryAfter,
+      fallback: "Your account could not be deleted. Try again.")
+    if failure.kind == .rejected,
+      ["INVALID_TOKEN", "FAILED_TO_GET_USER_INFO"].contains(failure.code ?? "") || status == 404
+    {
+      failure.message = messages["INVALID_TOKEN"]!
+    }
+    return failure
   }
 
   /// A connection that never completed.

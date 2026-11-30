@@ -10,8 +10,8 @@ enum AccountSignOutReason: Equatable {
   case sessionEnded
   /// The session now belongs to a different member.
   case accountChanged
-  /// The member asked to delete the account and the session then ended, or the
-  /// account said the account is gone.
+  /// The account confirmed that the account is gone. Never inferred from a
+  /// session merely ending after a deletion request.
   case accountDeleted
 }
 
@@ -57,9 +57,9 @@ struct AccountInterruption: Equatable, Identifiable, Sendable {
           + (hadWorkout ? " That included the workout you had open." : "")
         : "Some changes hadn’t reached the account, so this iPhone still has a saved copy. You can remove it from the Account section."
       return AccountInterruption(
-        id: id, title: "Your account was signed out",
+        id: id, title: "Your account was deleted",
         message:
-          "You asked to delete your account and this session has ended, so the deletion has probably gone through. \(outcome) Training you keep without an account is unchanged."
+          "FORMA confirmed that this account no longer exists, so you’ve been signed out. \(outcome) Training you keep without an account is unchanged."
       )
     }
   }
@@ -75,6 +75,9 @@ struct AccountEnvironment: Sendable {
   let restored: AccountProfile?
 
   static func make(directory: URL, testing: Bool) async -> AccountEnvironment? {
+    #if DEBUG
+      if AccountTestIsolation.isHostedTest() { return await isolatedForTests(directory: directory) }
+    #endif
     guard let origin = AccountConfiguration.origin else { return nil }
     let storage = AccountStorage(root: directory, origin: origin)
     do {
@@ -100,6 +103,30 @@ struct AccountEnvironment: Sendable {
       storage: storage,
       restored: restored)
   }
+
+  #if DEBUG
+    /// The account a hosted unit test's app launch gets: an unroutable origin,
+    /// its own directory and an in-memory session, never the production
+    /// Keychain item or origin (see `AccountTestIsolation`).
+    static func isolatedForTests(directory: URL) async -> AccountEnvironment? {
+      let storage = AccountStorage(
+        root: directory.appendingPathComponent(
+          AccountTestIsolation.directoryName, isDirectory: true),
+        origin: AccountTestIsolation.origin)
+      do {
+        try FileManager.default.createDirectory(
+          at: storage.directory, withIntermediateDirectories: true)
+      } catch {
+        return nil
+      }
+      let jar = CookieJar(
+        vault: MemorySessionVault(),
+        installMarker: storage.directory.appendingPathComponent("account-session"))
+      return AccountEnvironment(
+        client: AccountClient(origin: AccountTestIsolation.origin, jar: jar), jar: jar,
+        storage: storage, restored: nil)
+    }
+  #endif
 }
 
 /// Who is signed in, and the account actions the screens call. It owns no
@@ -137,6 +164,12 @@ final class AccountModel {
   @ObservationIgnored private var interruptionCount: UInt64 = 0
   @ObservationIgnored private var client: AccountClient?
   @ObservationIgnored private var sessionGeneration: UInt64 = 0
+  /// A sign-out or deletion the member asked for is ending this session. The
+  /// sync engine's own "signed out" (a 401 while unsent changes flush) must not
+  /// run a second, forced sign-out alongside it (M-2).
+  @ObservationIgnored private var endingSession = false
+  /// The account said the session was over while `endingSession` was set.
+  @ObservationIgnored private var endedDuringOwnSignOut = false
   @ObservationIgnored weak var app: AppModel?
 
   var profile: AccountProfile? {
@@ -339,10 +372,22 @@ final class AccountModel {
     try requireNoWorkoutInProgress("signing out")
     guard !busy else { throw actionInProgress }
     busy = true
-    defer { busy = false }
+    endingSession = true
+    endedDuringOwnSignOut = false
+    defer {
+      busy = false
+      endingSession = false
+    }
     sessionGeneration &+= 1
     let unsent = await app?.settleBeforeSignOut() == false
-    let confirmed = await client.signOut()
+    let confirmed: Bool
+    if endedDuringOwnSignOut {
+      // The account already ended it; there is nothing left to sign out there.
+      await client.endLocalSession()
+      confirmed = true
+    } else {
+      confirmed = await client.signOut()
+    }
     phase = .signedOut
     var parts: [String] = []
     if !confirmed {
@@ -365,13 +410,22 @@ final class AccountModel {
 
   /// "Sign out everywhere": the account ends every session, this one included.
   func signOutEverywhere() async throws {
-    guard client != nil, case .signedIn = phase else { return }
+    guard let client, case .signedIn = phase else { return }
     try requireNoWorkoutInProgress("signing out")
     guard !busy else { throw actionInProgress }
     busy = true
-    defer { busy = false }
+    endingSession = true
+    defer {
+      busy = false
+      endingSession = false
+    }
     sessionGeneration &+= 1
-    try await call { try await $0.signOutEverywhere() }
+    do {
+      try await call { try await $0.signOutEverywhere() }
+    } catch let failure as AccountFailure where failure.endsSession {
+      // Already over at the account: finish signing out here.
+      await client.endLocalSession()
+    }
     phase = .signedOut
     notice = nil
     await app?.accountDidSignOut(removeLocalCopy: false)
@@ -383,16 +437,23 @@ final class AccountModel {
   /// view explains what happened instead of the screen changing silently.
   func sessionEnded(_ reason: AccountSignOutReason) async {
     guard case .signedIn(let leaving) = phase else { return }
-    var reason = reason
-    if reason == .sessionEnded, let storage,
-      AccountDeletionLedger.requestedAt(member: leaving.id, in: storage.directory) != nil
-    {
-      reason = .accountDeleted
+    guard !endingSession else {
+      endedDuringOwnSignOut = true
+      return
     }
+    // A session that ends after a deletion request is not proof the deletion
+    // happened (the link may never be used): keep the saved copy and say so.
+    let deletionPending =
+      reason == .sessionEnded
+      && storage.map {
+        AccountDeletionLedger.requestedAt(member: leaving.id, in: $0.directory) != nil
+      } == true
     let hadWorkout = app?.workoutPresented == true || app?.workspace?.active != nil
     sessionGeneration &+= 1
-    busy = true
-    defer { busy = false }
+    // Never clear a busy flag another action set.
+    let ownsBusy = !busy
+    if ownsBusy { busy = true }
+    defer { if ownsBusy { busy = false } }
     phase = .signedOut
     await client?.endLocalSession()
     // A deleted account's saved copy goes with it, unless it holds changes the
@@ -403,6 +464,9 @@ final class AccountModel {
     }
     deletionRequestedAt = nil
     notice = Self.signedOutNotice(reason, removedCopy: removed)
+    if deletionPending, let text = notice {
+      notice = "\(text) \(Self.unconfirmedDeletionNote)"
+    }
     await app?.refreshSavedAccountCopy()
     if hadWorkout {
       // The workout screen is still closing; an alert raised now would be lost.
@@ -426,9 +490,77 @@ final class AccountModel {
       "Your FORMA session ended, so you’ve been signed out. Your training is still saved on this iPhone; sign in again to keep syncing."
     case .accountDeleted:
       removedCopy
-        ? "You asked to delete your account and the session has ended. The saved copy of its training was removed from this iPhone."
-        : "You asked to delete your account and the session has ended. Some changes hadn’t reached the account, so this iPhone still has a saved copy; you can remove it below."
+        ? "Your FORMA account was deleted. The saved copy of its training was removed from this iPhone."
+        : "Your FORMA account was deleted. Some changes hadn’t reached the account, so this iPhone still has a saved copy; you can remove it below."
     }
+  }
+
+  /// Added to the session-ended note when a deletion request was outstanding:
+  /// the app cannot tell whether it was finished elsewhere.
+  static let unconfirmedDeletionNote =
+    "If you finished deleting your account on the website, you can remove this iPhone’s saved copy below."
+
+  // MARK: Finishing a deletion
+
+  /// Finishes a deletion with the link or code from the email, using this
+  /// iPhone's own session (the emailed page needs a browser session the app
+  /// does not share; App Review 5.1.1(v)). The member's saved copy is removed
+  /// only after the account confirms the deletion, and only when nothing in it
+  /// was waiting to be sent.
+  func confirmDeletion(token: String) async throws {
+    guard let client else { throw unavailable }
+    guard case .signedIn(let leaving) = phase else {
+      throw AccountFailure(
+        kind: .rejected, message: "Sign in to the account you want to delete first.")
+    }
+    try requireNoWorkoutInProgress("deleting your account")
+    guard !busy else { throw actionInProgress }
+    busy = true
+    endingSession = true
+    endedDuringOwnSignOut = false
+    defer {
+      busy = false
+      endingSession = false
+    }
+    let response: AccountResponse
+    do {
+      // Pinned to this member, like the sync engine's requests: a session that
+      // changes hands meanwhile cannot delete the next member.
+      response = try await client.workspace(
+        AccountWire.confirmAccountDeletion(token: token), member: leaving.id)
+    } catch WorkspaceTransportError.offline {
+      throw AccountWire.offlineFailure()
+    } catch WorkspaceTransportError.transient(let message) {
+      throw AccountFailure(kind: .server, message: message)
+    }
+    guard (200..<300).contains(response.status) else {
+      let failure = AccountWire.deletionFailure(
+        status: response.status, body: response.body, retryAfter: response.retryAfter)
+      if failure.endsSession {
+        endingSession = false
+        await sessionEnded(failure.signOutReason)
+      }
+      throw failure
+    }
+    guard AccountWire.confirmsDeletion(response.body) else {
+      throw AccountFailure(
+        kind: .invalidResponse,
+        message:
+          "FORMA didn’t confirm the deletion, so nothing was removed from this iPhone. Check your connection and try again."
+      )
+    }
+    // Confirmed: the account no longer exists.
+    sessionGeneration &+= 1
+    phase = .signedOut
+    await client.endLocalSession()
+    let removed = await app?.accountDidSignOut(removeLocalCopy: true) ?? false
+    if let storage { AccountDeletionLedger.clear(member: leaving.id, in: storage.directory) }
+    deletionRequestedAt = nil
+    interruption = nil
+    let text = Self.signedOutNotice(.accountDeleted, removedCopy: removed)
+    notice = text
+    if let text { AccessibilityNotification.Announcement(text).post() }
+    await app?.refreshSavedAccountCopy()
   }
 
   // MARK: Plumbing

@@ -45,7 +45,6 @@ struct AccountSecurityView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Security").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
   }
 }
 
@@ -258,7 +257,10 @@ struct TwoFactorView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Two-step verification").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
+    // Typed input or codes shown once hold a widget link back.
+    .protectWidgetNavigation(
+      while: !password.isEmpty || !code.isEmpty || enrollment != nil || !recoveryCodes.isEmpty
+        || working)
     .sheet(item: $confirming) { confirmation in
       NavigationStack {
         Form {
@@ -320,7 +322,9 @@ struct TwoFactorView: View {
   private func setup(_ enrollment: TwoFactorEnrollment) -> some View {
     Section {
       Text("Open an authenticator app and add a new account.")
-      if let url = URL(string: enrollment.totpURI) {
+      // Secrets are copied only through CopySecretButton (this iPhone only,
+      // cleared after two minutes), never with the system text selection.
+      if let url = enrollment.authenticatorURL {
         Link(destination: url) {
           Label("Open in authenticator app", systemImage: "arrow.up.forward.app")
         }
@@ -330,7 +334,7 @@ struct TwoFactorView: View {
         .frame(width: 180, height: 180).frame(maxWidth: .infinity)
         .padding(8).background(.white, in: RoundedRectangle(cornerRadius: 12))
       LabeledContent("Setup key") {
-        Text(enrollment.secret).font(.callout.monospaced()).textSelection(.enabled)
+        Text(enrollment.secret).font(.callout.monospaced())
           .speechSpellsOutCharacters()
       }
       CopySecretButton(
@@ -378,7 +382,7 @@ struct TwoFactorView: View {
       Text("Each code can be used once if you lose access to your authenticator.")
         .font(.footnote).foregroundStyle(FormaTheme.secondary)
       Text(recoveryCodes.joined(separator: "\n"))
-        .font(.callout.monospaced()).textSelection(.enabled)
+        .font(.callout.monospaced())
         .speechSpellsOutCharacters()
         .accessibilityIdentifier("two-step-codes")
       CopySecretButton(
@@ -576,7 +580,6 @@ struct SessionsView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Active sessions").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button {
@@ -808,7 +811,7 @@ struct CoachAccessView: View {
                 : "This token can only read your training. Store it like a password, for example in your coaching tool’s secret settings. Never paste it into a chat."
             )
             .font(.footnote)
-            Text(issued.token).font(.callout.monospaced()).textSelection(.enabled)
+            Text(issued.token).font(.callout.monospaced())
               .speechSpellsOutCharacters()
               .accessibilityIdentifier("coach-token-value")
             Text("It expires on \(AccountDates.label(issued.record.expiresAt)).").font(.footnote)
@@ -907,7 +910,8 @@ struct CoachAccessView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Coach access").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
+    // A label being typed, or a token shown once, holds a widget link back.
+    .protectWidgetNavigation(while: !label.isEmpty || issued != nil || acting != nil)
     .task { await load() }
     .refreshable { await load() }
     .onDisappear { issued = nil }
@@ -923,7 +927,7 @@ struct CoachAccessView: View {
         .accessibilityIdentifier("coach-create-full-confirm")
     } message: {
       Text(
-        "Anyone holding it can read and change everything in your training workspace until it expires or you revoke it. The token is shown once."
+        "Anyone holding it can read and change your workout plans, history and notes, profile and schedule until it expires or you revoke it. Apple Watch health measurements are never shared through coach tokens. The token is shown once."
       )
     }
     .confirmationDialog(

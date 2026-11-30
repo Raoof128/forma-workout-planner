@@ -391,15 +391,25 @@ final class AccountLifecycleTests: XCTestCase {
         atPath: directory.appendingPathComponent(AccountDeletionLedger.filename).path))
   }
 
-  func testSessionEndingAfterADeletionRequestIsTreatedAsTheAccountBeingDeleted() async throws {
+  private func deletionEnvironment() async throws -> (AccountEnvironment, AccountStorage, URL) {
     let base = await environment()
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let storage = AccountStorage(root: directory, origin: origin)
     try FileManager.default.createDirectory(
       at: storage.directory, withIntermediateDirectories: true)
+    try await setCookie("forma.session_token=first; Path=/; Secure", in: base.jar)
+    return (
+      AccountEnvironment(client: base.client, jar: base.jar, storage: storage, restored: first),
+      storage, directory
+    )
+  }
+
+  /// A13-05 / O10-05: a session that ends after a deletion request is not
+  /// proof that the account was deleted (the link may never be used), so the
+  /// app neither says so nor removes the saved copy.
+  func testSessionEndingAfterADeletionRequestIsNotTakenAsADeletion() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
     defer { try? FileManager.default.removeItem(at: directory) }
-    let environment = AccountEnvironment(
-      client: base.client, jar: base.jar, storage: storage, restored: first)
     let account = AccountModel()
     account.attach(environment)
     account.recordDeletionRequest()
@@ -408,12 +418,114 @@ final class AccountLifecycleTests: XCTestCase {
     await account.sessionEnded(.sessionEnded)
 
     XCTAssertEqual(account.phase, .signedOut)
-    XCTAssertNil(account.deletionRequestedAt)
-    XCTAssertTrue(try XCTUnwrap(account.notice).contains("asked to delete your account"))
-    XCTAssertTrue(try XCTUnwrap(account.interruption).message.contains("deletion has probably"))
-    XCTAssertNil(
+    let notice = try XCTUnwrap(account.notice)
+    XCTAssertTrue(notice.contains("sign in again to keep syncing"))
+    XCTAssertTrue(notice.contains(AccountModel.unconfirmedDeletionNote))
+    XCTAssertFalse(notice.contains("was deleted"))
+    let interruption = try XCTUnwrap(account.interruption)
+    XCTAssertEqual(interruption.title, "You’ve been signed out")
+    XCTAssertFalse(interruption.message.contains("deleted"))
+    XCTAssertFalse(interruption.message.contains("probably"))
+    XCTAssertNotNil(
       AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory),
-      "the request is spent once the session has ended")
+      "an unconfirmed request stays on record")
+  }
+
+  func testDeletionRequestsAreOutstandingOnlyAsLongAsTheEmailedLink() {
+    XCTAssertEqual(AccountDeletionLedger.window, 60 * 60)
+  }
+
+  /// A13-01: the app finishes deletion with its own session through the
+  /// native boundary, and signs out only on the account's confirmation.
+  func testFinishingDeletionPostsTheTokenNativelyAndSignsOutOnlyOnConfirmation() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    account.recordDeletionRequest()
+    let token = "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6"
+
+    // A 200 that is not the account's "User deleted" changes nothing.
+    HeldAccountRequest.state.withLock { state in
+      state.response = { _ in (#"{"success":true,"message":"Verification email sent"}"#, nil) }
+    }
+    do {
+      try await account.confirmDeletion(token: token)
+      XCTFail("An unconfirmed answer must not count as a deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .invalidResponse)
+    }
+    XCTAssertEqual(account.phase, .signedIn(first))
+    XCTAssertNil(account.notice)
+    let kept = await environment.jar.header()
+    XCTAssertEqual(kept, "forma.session_token=first")
+
+    HeldAccountRequest.state.withLock { state in
+      state.requests = []
+      state.response = { _ in (#"{"success":true,"message":"User deleted"}"#, nil) }
+    }
+    try await account.confirmDeletion(token: token)
+
+    let request = try XCTUnwrap(HeldAccountRequest.state.withLock { $0.requests.first })
+    XCTAssertEqual(request.httpMethod, "POST")
+    XCTAssertEqual(request.url?.path, "/api/auth/delete-user")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Forma-Client"), "ios")
+    XCTAssertEqual(request.value(forHTTPHeaderField: "X-Forma-Member"), first.id)
+    XCTAssertEqual(request.value(forHTTPHeaderField: "Cookie"), "forma.session_token=first")
+    XCTAssertNil(request.value(forHTTPHeaderField: "Origin"))
+    XCTAssertNil(request.value(forHTTPHeaderField: "Referer"))
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertTrue(try XCTUnwrap(account.notice).contains("Your FORMA account was deleted"))
+    XCTAssertNil(account.interruption, "the member asked for this; no alert")
+    XCTAssertNil(account.deletionRequestedAt)
+    XCTAssertNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
+  }
+
+  /// M-2: while the member's own sign-out is in flight, the sync engine's
+  /// "signed out" must not run a second, forced sign-out with an alert.
+  func testSessionEndingDuringARequestedSignOutDoesNotForceASecondSignOut() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let started = holdNextRequest()
+    let signingOut = Task { try await account.signOut() }
+    await fulfillment(of: [started], timeout: 5)
+
+    await account.sessionEnded(.sessionEnded)
+    XCTAssertNil(account.interruption)
+    XCTAssertTrue(account.busy, "the sign-out still owns the busy flag")
+
+    try release(body: "{}")
+    _ = try await signingOut.value
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertNil(account.interruption)
+    XCTAssertNil(account.notice)
+    XCTAssertFalse(account.busy)
+  }
+
+  /// OPUS-20 F1: hosted unit tests launch the real app; its account must
+  /// never be the production origin or Keychain item.
+  func testHostedTestLaunchesUseAnIsolatedAccount() async throws {
+    XCTAssertTrue(AccountTestIsolation.isHostedTest())
+    XCTAssertFalse(AccountTestIsolation.isHostedTest([:]))
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    let made = await AccountEnvironment.make(directory: directory, testing: false)
+    let environment = try XCTUnwrap(made)
+
+    XCTAssertEqual(environment.storage.origin, AccountTestIsolation.origin)
+    XCTAssertNotEqual(environment.storage.origin, AccountConfiguration.origin)
+    XCTAssertNotEqual(environment.storage.keychainAccount, "session")
+    XCTAssertTrue(
+      environment.storage.directory.path.hasPrefix(
+        directory.appendingPathComponent(AccountTestIsolation.directoryName).path))
+    XCTAssertNil(environment.restored)
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
   }
 
   func testSavedMemberCopiesAreFoundAndRemovedWithoutTouchingTheGuestStore() async throws {

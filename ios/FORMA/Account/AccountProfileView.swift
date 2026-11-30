@@ -104,7 +104,7 @@ struct AccountProfileView: View {
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
     .navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
-    .protectWidgetNavigation()
+    // Read-only: only the editor sheet holds a widget link back.
     .sheet(isPresented: $editing) { ProfileEditor().protectWidgetNavigation() }
   }
 
