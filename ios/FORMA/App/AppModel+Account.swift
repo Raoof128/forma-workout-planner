@@ -572,7 +572,7 @@ extension AppModel {
     refreshTrainingClock()
   }
 
-  /// "Retry connection" on the loading screen.
+  /// "Try again" on the account loading screen.
   func retryAccountLoad() async {
     guard accountGate != nil else { return }
     accountGate = .loading

@@ -274,13 +274,15 @@ struct AccountGateView: View {
         }
       case .unavailable(let message):
         ContentUnavailableView {
-          Label("Cloud data is unavailable", systemImage: "icloud.slash")
+          // The message says whether the connection, the account or this
+          // iPhone's own storage is at fault, so the title must not blame one.
+          Label("Your training isn’t available yet", systemImage: "exclamationmark.triangle")
         } description: {
           Text(
-            "\(message) You’re still signed in. Retry the secure connection to load your routines and history."
+            "\(message) You’re still signed in. Try again to load your routines and history."
           )
         } actions: {
-          Button("Retry connection") { Task { await model.retryAccountLoad() } }
+          Button("Try again") { Task { await model.retryAccountLoad() } }
             .buttonStyle(PrimaryButtonStyle())
             .accessibilityIdentifier("account-gate-retry")
           signOutControls
