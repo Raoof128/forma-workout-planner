@@ -28,6 +28,13 @@ import { Settings, Schedule } from "./components/Preferences";
 import Account from "./components/Account.jsx";
 import Loading from "./components/Loading.jsx";
 import Legal, { isLegalPage, legalTitle } from "./components/Legal.jsx";
+import {
+  AccountDeleted,
+  AccountDeletion,
+  PublicPageLinks,
+  Support,
+} from "./components/PublicPages.jsx";
+import { isPublicPage } from "./publicPages.js";
 import { useAccount } from "./account/AccountProvider.jsx";
 import { isArchived, perSideTargetError } from "./routineProgramming.js";
 import { sessionEntry } from "./workoutSession.js";
@@ -394,6 +401,18 @@ function AccountWorkspace({ notify }) {
         onReset={() => restore(freshData(), undefined, raw)}
       />
     );
+  // The Privacy Policy, Terms and Support pages are App Store URLs and the
+  // deletion pages are where an emailed link lands: none shows workspace data,
+  // so they render even while the session check is pending or has failed.
+  if (
+    (account.status === "loading" || account.status === "error") &&
+    isPublicPage(page)
+  )
+    return (
+      <main id="main-content" className="public-shell" data-page={page}>
+        <PublicPage page={page} account={account} navigate={navigate} />
+      </main>
+    );
   if (account.status === "loading")
     return (
       <main className="account-session-state">
@@ -416,7 +435,7 @@ function AccountWorkspace({ notify }) {
     account.status === "authenticated" &&
     !data &&
     page !== "account" &&
-    !isLegalPage(page)
+    !isPublicPage(page)
   )
     return (
       <main className="account-session-state">
@@ -483,9 +502,10 @@ function AccountWorkspace({ notify }) {
                     ? "Account"
                     : isLegalPage(visiblePage)
                       ? legalTitle(visiblePage)
-                      : navigationItems.find(
+                      : (publicTitles[visiblePage] ??
+                        navigationItems.find(
                           (item) => item[0] === visiblePage,
-                        )?.[1]}
+                        )?.[1])}
             </strong>
           </div>
           <span className="top-date">
@@ -499,8 +519,12 @@ function AccountWorkspace({ notify }) {
           </span>
         </header>
         <div className="main-content">
-          {isLegalPage(visiblePage) && (
-            <Legal page={visiblePage} onNavigate={navigate} />
+          {isPublicPage(visiblePage) && (
+            <PublicPage
+              page={visiblePage}
+              account={account}
+              navigate={navigate}
+            />
           )}
           {visiblePage === "account" && (
             <Account
@@ -511,7 +535,7 @@ function AccountWorkspace({ notify }) {
               notify={notify}
             />
           )}
-          {visiblePage !== "account" && !isLegalPage(visiblePage) && data && (
+          {visiblePage !== "account" && !isPublicPage(visiblePage) && data && (
             <>
               {issue === "unavailable" && (
                 <div role="alert" className="storage-warning">
@@ -795,5 +819,29 @@ function AccountWorkspace({ notify }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+const publicTitles = {
+  support: "Support",
+  "delete-account": "Delete account",
+  "account-deleted": "Account deleted",
+};
+
+/** A page anyone may open: legal, support and account deletion. */
+function PublicPage({ page, account, navigate }) {
+  if (page === "delete-account")
+    return <AccountDeletion account={account} onNavigate={navigate} />;
+  if (page === "account-deleted")
+    return <AccountDeleted onNavigate={navigate} />;
+  return (
+    <>
+      {isLegalPage(page) ? (
+        <Legal page={page} onNavigate={navigate} />
+      ) : (
+        <Support onNavigate={navigate} />
+      )}
+      <PublicPageLinks page={page} onNavigate={navigate} />
+    </>
   );
 }
