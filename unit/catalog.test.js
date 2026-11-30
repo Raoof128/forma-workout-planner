@@ -136,3 +136,55 @@ test("expanded catalog retains finite per-workout bounds and rejects unknown exe
   ];
   assert.throws(() => validateData(data));
 });
+
+// Selectable guides are general technique only (App Review 1.4.1): no disease,
+// rehabilitation, weight-loss or calorie claims, and no dated loaded-spine cues.
+test("selectable guides make no medical, outcome or calorie claims", async () => {
+  const { selectableExercises } = await import("../src/data.js");
+  const claims = [
+    /disease/i,
+    /rehab/i,
+    /physical therap|physiotherap/i,
+    /weight loss|lose weight/i,
+    /burn(?:s|ing)?\s+(?:body\s+)?fat|fat[- ]burn|lower fat/i,
+    /\d+\s*lb person|\d+\s+calories/i,
+    /beneficial to your health/i,
+    /one of the most effective/i,
+    /recover(?:y)? from .*injur/i,
+    /hold (?:this position )?(?:for )?as long as (?:possible|you can)/i,
+    /back arched(?! around)|arched back|tight arch in your lower back/i,
+  ];
+  const problems = [];
+  for (const row of selectableExercises) {
+    const guide = row.source
+      ? (instructions[row.instructionId ?? row.id] ?? row.description)
+      : row.description;
+    for (const claim of claims)
+      if (claim.test(guide)) problems.push(`${row.id}: ${claim}`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("edited third-party guides keep their credit and say the wording was adapted", async () => {
+  const { selectableExercises } = await import("../src/data.js");
+  const byId = new Map(selectableExercises.map((row) => [row.id, row]));
+  for (const id of [
+    "wger-3f8e5871-4895-48c9-928d-dc1bc134f57b",
+    "wger-fbeb1fd5-d259-4a85-a993-03569d8146dc",
+    "wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98",
+    "db-plank",
+  ]) {
+    const source = byId.get(id)?.source;
+    assert.ok(source?.author && source.url && source.licenseUrl, id);
+    assert.match(source.modified, /wording adapted by FORMA/i, id);
+  }
+  // In-water drills carry a water-safety note.
+  const bobbing = instructions["wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98"];
+  assert.match(bobbing, /water safety/i);
+  assert.match(bobbing, /never do breath-holding drills alone/);
+  // The reverse fly guide uses cables; its equipment must agree.
+  assert.equal(
+    byId.get("wger-440cf10c-effb-4b63-a6e0-182fe47376f6").equipment,
+    "Cable",
+  );
+});

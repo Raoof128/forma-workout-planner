@@ -8,15 +8,36 @@ FORMA's **Privacy Policy** and **Terms of Use** are shown in the app at
 Their text lives in one place, [`src/legal/content.js`](../../src/legal/content.js),
 so the app and this record cannot drift apart.
 
-| Document       | Version | Effective       | Operator                                | Contact             |
-| -------------- | ------- | --------------- | --------------------------------------- | ------------------- |
-| Privacy Policy | 1.4     | 2 November 2026 | Raouf Abedini (individual), Sydney, NSW | raoof.r12@gmail.com |
-| Terms of Use   | 1.0     | 13 October 2026 | Raouf Abedini (individual), Sydney, NSW | raoof.r12@gmail.com |
+| Document       | Version | Effective        | Operator                                | Contact             |
+| -------------- | ------- | ---------------- | --------------------------------------- | ------------------- |
+| Privacy Policy | 1.5     | 30 November 2026 | Raouf Abedini (individual), Sydney, NSW | raoof.r12@gmail.com |
+| Terms of Use   | 1.1     | 30 November 2026 | Raouf Abedini (individual), Sydney, NSW | raoof.r12@gmail.com |
 
 **These documents were drafted from official guidance and are not legal
 advice.** This repository holds no record of a lawyer's review. Accounts have
 been open to the public since 13 October 2026, so an Australian lawyer should
-review them, and must before FORMA is used commercially.
+review them, and must before FORMA is used commercially. The App Store review
+trigger below has now fired, so that review is due before the iPhone app is
+submitted; the open questions are listed under "Counsel and owner items" in
+[`ios/docs/app-store-submission.md`](../../ios/docs/app-store-submission.md).
+
+What changed on 30 November 2026:
+
+- **Privacy Policy 1.5** covers the iPhone and Apple Watch apps (local storage,
+  Apple Health permissions, widgets, Live Activity, Keychain session) and adds
+  "Coach access": a member may create a read-only or full-access token for a
+  coaching tool or AI assistant; Apple Watch health measurements are never
+  shared through coach tokens; sharing happens only when the member creates a
+  token; tokens expire after 90 days and can be revoked. The old line "We do not
+  otherwise disclose your personal information to third parties" now names this
+  member-directed sharing as an exception.
+- **Terms of Use 1.1** carve third-party exercise guides, demonstration videos
+  and fonts out of the "personal, non-commercial" clause: they come under their
+  own licences (CC BY-SA, CC BY or public domain, as credited), and the Terms do
+  not limit the rights those licences give.
+- The in-app notice ("FORMA on iPhone and Apple Watch: your data") is version 1.1
+  with the same coach-access and Live Activity text, and now quotes the policy
+  versions from `src/legal/content.js` instead of hard-coding them.
 
 ## How they are presented
 
@@ -38,6 +59,7 @@ review them, and must before FORMA is used commercially.
 | Separate express consent for workout data                                                                   | Health information is sensitive information; APP 3.3 requires consent and the OAIC prefers express consent.                                                                                               |
 | No "supply again" liability cap                                                                             | ACL s 64A only allows that cap for services not ordinarily acquired for personal use; a personal workout planner is such a service, so the cap would be void.                                             |
 | ACL savings clause; no "as is" exclusion without it; 14 days' notice of changes; reasons before termination | ACL s 64 voids exclusions of consumer guarantees; the unfair contract terms regime (strengthened 9 November 2023) targets one-sided variation and termination terms (ACL ss 23–25).                       |
+| Member-directed coach access disclosed, Watch health data never shared through it                           | App Review 5.1.2(i) (disclose sharing with third parties, including third-party AI) and 5.1.3 (HealthKit data); APP 1, 5 and 6 transparency. Counsel to confirm the 5.1.3 fit.                            |
 | Not directed at the EU or UK                                                                                | GDPR Art 3(2) applies on targeting, and the EDPB says mere accessibility is not targeting; member rights are honoured anyway.                                                                             |
 | Accounts 16+, 13–15 with permission, none under 13                                                          | No general statutory minimum; FORMA is not an age-restricted social media platform (Online Safety Act s 63C); keeps clear of the forthcoming Children's Online Privacy Code.                              |
 | Plain language, layered summary, version and date                                                           | OAIC Guide to developing an APP privacy policy.                                                                                                                                                           |

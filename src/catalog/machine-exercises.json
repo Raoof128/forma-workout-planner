@@ -494,13 +494,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "intermediate",
-    "description": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for as long as you can.\n\nRepeat for the recommende",
+    "description": "Grab two wide-rimmed plates and put them together with the smooth sides facing outward\n\nUse your fingers to grip the outside part of the plate and your thumb for the other side thus holding both plates together. This is the starting position.\n\nSqueeze the plate with your fingers and thumb. Hold this position for a set time, and put the plates down before you",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration",
@@ -876,7 +877,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration",
@@ -891,14 +893,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "description": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/31/view/",
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration",
@@ -1053,7 +1055,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration",
@@ -1092,14 +1094,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/292/view/",
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration",

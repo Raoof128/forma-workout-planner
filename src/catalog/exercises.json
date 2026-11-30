@@ -1278,14 +1278,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Grab dumbbells and extend arms to side and hold as long as you can",
+    "description": "Grab dumbbells and extend arms to side and hold for a set time while you can keep your arms level and your shoulders down",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/31/view/",
       "author": "GrosseHund",
       "license": "CC-BY-SA 3",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -1312,7 +1312,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Axle_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -2789,14 +2790,14 @@
     "secondaryMuscles": ["Shoulders", "Chest"],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Triceps dips on floor are a compound exercise as they worked multiple muscle groups simultaneously. Although this bodyweight exercise mainly targets the triceps, it also hits your chest and front of your shoulder. Triceps dips on floor are one of the most effective exercises to increase arm strength and also build lean muscle in your upper arms. Triceps dips",
+    "description": "Triceps dips on the floor mainly work the triceps, with the chest and the front of the shoulders helping.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1320/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -3607,13 +3608,14 @@
     "secondaryMuscles": ["calves", "glutes", "hamstrings"],
     "category": "cardio",
     "level": "beginner",
-    "description": "To begin, seat yourself on the bike and adjust the seat to your height.",
+    "description": "To begin, seat yourself on the bike and adjust the seat to your height, so your knee stays slightly bent at the bottom of each pedal stroke. Check the brakes and tyres before you ride, wear a helmet outdoors and follow the local road rules.",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bicycling.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -3780,7 +3782,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -4165,7 +4167,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -4192,7 +4195,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -4219,7 +4223,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Box_Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -4255,14 +4260,14 @@
     "secondaryMuscles": ["Glutes"],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand with a natural arch in your back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back u",
+    "description": "Stand with feet slightly wider than shoulder-width apart, while standing as tall as you can. Grab a weight plate and hold it out in front of your body with arms straight out. Keep your core tight and stand tall with a neutral, braced back. Now, push hips back and bend knees down into a squat as far as you can. Hold for a few moments and bring yourself back u",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/124/view/",
       "author": "sevae",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -5763,7 +5768,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Car_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -7091,7 +7097,7 @@
     "secondaryMuscles": ["Glutes", "Abs", "Triceps"],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool.",
+    "description": "Swim at an easy, unhurried pace — freestyle, backstroke, or just floating/gliding — with zero focus on technique or drills. The only goal here is to let your heart rate come down gradually and your muscles relax before you get out of the pool. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and ",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -7099,7 +7105,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -7395,7 +7401,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crucifix.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -7859,7 +7866,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -7886,7 +7894,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deadlift_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -8238,7 +8247,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Deficit_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -8704,14 +8714,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "The double leg heel raise is important to strengthen and create control and stability around the ankle and knee, and provide balance and control for the hip and pelvis.",
+    "description": "The double leg heel raise strengthens the calves and builds control and balance around the ankles.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1243/view/",
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -10414,7 +10424,7 @@
     ],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up.",
+    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breat",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -10422,7 +10432,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -10566,7 +10576,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Elevated_Back_Lunge.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -11357,7 +11368,7 @@
     "secondaryMuscles": ["Brachialis"],
     "category": "strength",
     "level": "Unspecified",
-    "description": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar, and widely used in rehabilitation for lateral epicondylitis (tennis elbow). Hold the bar vertically in the affected hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the ",
+    "description": "An eccentric exercise for the wrist extensors, done with a flexible resistance bar such as a Theraband FlexBar. Hold the bar vertically in the working hand with the wrist extended. Grasp the top of the bar with the other hand, palm facing away, and twist the top hand to wind up the bar. Bring both arms out in front of you with the bar horizontal, then slowly",
     "aliases": ["Tyler Twist", "Theraband FlexBar Tyler Twist"],
     "source": {
       "title": "wger",
@@ -11365,7 +11376,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -11390,7 +11401,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -12721,7 +12732,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Glute_Ham_Raise.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -12824,7 +12836,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -12844,7 +12857,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Good_Morning_off_Pins.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -13326,7 +13340,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Bar_Good_Morning.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -13616,14 +13631,14 @@
     "secondaryMuscles": ["Biceps", "Glutes", "Quads", "Triceps"],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "You can use this exercise both as a dynamic warm-up before training and add it to your cardio training routine to burn fat. High knee skips are a plyometric exercise. Plyometrics are explosive aerobic moves that increase speed, quickness, and power and they work your whole body. High knee skips target the oblique, leg muscles, hip muscles and hip flexors and",
+    "description": "You can use this exercise as a dynamic warm-up before training or as part of your cardio training. High knee skips are a plyometric exercise: explosive moves that build speed, quickness and power and work your whole body. Skip forward, driving one knee up toward hip height while the opposite arm swings forward, land softly on the ball of the foot, and switch",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1318/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -13970,14 +13985,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips up evenly as high as you can and hold for as long as you can.",
+    "description": "Lying down on your back, with your feet flat on the floor. Raise your hips evenly until your body forms a straight line from shoulders to knees, and hold for a set time while you can keep that position.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/292/view/",
       "author": "James Mackay",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -15629,7 +15644,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Jogging_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -16249,7 +16265,7 @@
     "secondaryMuscles": ["Hamstrings", "Calves", "Abs"],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms.",
+    "description": "Hold a kickboard with both hands, arms extended in front of you, face in the water (lift head forward to breathe when needed). Kick from your hips, not your knees, keeping your legs mostly straight with a slight bend and a steady, compact flutter kick. This builds leg endurance and keeps your body horizontal without needing to worry about your arms. Water sa",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -16257,7 +16273,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -18765,14 +18781,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Leg raise is one of the most effective exercises for the lower abdominal muscles. Although this exercise targets the rectus abdominus and oblique muscles, it is particularly useful for burning and tightening the lower fat.",
+    "description": "Leg raises work the abdominal muscles, mainly the rectus abdominis, with the hip flexors helping.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1313/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -21916,7 +21932,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plank.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration"
@@ -22020,7 +22037,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Plate_Pinch.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -22235,7 +22253,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Power_Clean.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23108,7 +23127,7 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "# What Are Quad Sets?",
+    "description": "Quad sets train you to tighten the quadriceps, the muscles at the front of the thigh, without moving the knee.",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -23116,7 +23135,7 @@
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23349,7 +23368,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pull_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23363,13 +23383,14 @@
     "secondaryMuscles": ["forearms", "glutes", "hamstrings", "traps"],
     "category": "powerlifting",
     "level": "intermediate",
-    "description": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back arched, and hips back to engage the hamstrings. Since the weight is ",
+    "description": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back neutral and braced, and hips back to engage the hamstrings. Since th",
     "source": {
       "title": "Free Exercise DB",
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rack_Pulls.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23510,7 +23531,7 @@
     "secondaryMuscles": [],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Same motion as the Bobbing Exhale Drill, but done in slightly deeper water (so you're not touching the bottom) and at a slower, more relaxed pace — think of it as a recovery/reset exercise rather than a hard drill. Use it between harder drills to reset your breathing rhythm and calm down if you're feeling rushed or out of sync.",
+    "description": "A slow, relaxed breathing drill to use between harder drills to reset your breathing rhythm. In water slightly too deep to stand in, take a breath, submerge your face and exhale slowly and steadily through your nose and/or mouth until your lungs are empty. Then lift your head, take a fresh breath and go back under. Keep the pace slow and calm rather than tre",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -23518,7 +23539,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -23559,7 +23580,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Recumbent_Bike.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -23761,7 +23783,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23788,7 +23811,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -23814,7 +23838,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Band_Power_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -24390,7 +24415,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rickshaw_Deadlift.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -24721,7 +24747,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Rope_Jumping.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -24954,7 +24981,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Running_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -25802,7 +25830,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Good_Mornings.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -27274,7 +27303,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -27733,7 +27762,7 @@
       "author": "trs1800",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -27937,7 +27966,7 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "# Single-Leg Soft-Landing Holds",
+    "description": "Single-leg soft-landing holds train balance and control: you land softly on one leg and hold the position.",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -27945,7 +27974,7 @@
       "author": "aboksz",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -28103,14 +28132,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "This is a light stretch for the calf that is great for rehab.",
+    "description": "A light stretch for the calf. Sit on the floor with one leg straight in front of you and the other bent comfortably. Reach toward the toes of the straight leg, or loop a towel around the ball of that foot, and gently draw your toes back toward you while keeping the knee straight, until you feel a light stretch in the calf. Hold for 20 to 30 seconds while bre",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1274/view/",
       "author": "erikocobra",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration"
@@ -28136,7 +28165,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Skating.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -29225,7 +29255,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Speed_Box_Squat.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -29664,7 +29695,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Bands.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -29690,7 +29722,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Squat_with_Chains.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -29777,7 +29810,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Stairmaster.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -30997,7 +31031,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Step_Mill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -31337,7 +31372,7 @@
     "secondaryMuscles": ["Lats", "Abs"],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water.",
+    "description": "Push off, swim a few strokes, and every breath roll fully onto your back for 2-3 breaths, then roll back into freestyle. This teaches you to rotate your body as a unit rather than just turning your head, and helps remove the fear of not having your face in the water. Water safety: practise in a supervised pool, stay in water you are comfortable in and within",
     "aliases": [],
     "source": {
       "title": "wger",
@@ -31345,7 +31380,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -32164,7 +32199,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Trail_Running_Walking.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -32282,14 +32318,14 @@
     "secondaryMuscles": [],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "It's a cardiovascular workout performed on a treadmill to improve endurance, burn calories, and promote heart health. It offers multiple benefits, such as the ability to easily adjust speed and incline, allowing for a variety of workouts, from hill walking to high-intensity interval training (HIIT) and tempo runs. To optimize results, it's important to vary ",
+    "description": "A cardiovascular workout on a treadmill. You can adjust the speed and incline, so it suits anything from hill walking to interval training and tempo runs. Step on while the belt is stopped or moving slowly, clip on the safety key if your treadmill has one, and build up speed gradually. Types of treadmill training: - Hill walking: raise the incline and walk a",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1615/view/",
       "author": "Tierrasverdes",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -33481,7 +33517,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Walking_Treadmill.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -33652,7 +33689,7 @@
       "author": "Imported from swim plan",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
@@ -34442,7 +34479,8 @@
       "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Yoke_Walk.json",
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
-      "licenseUrl": "https://unlicense.org/"
+      "licenseUrl": "https://unlicense.org/",
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_distance"
@@ -34478,14 +34516,14 @@
     "secondaryMuscles": [],
     "category": "strength",
     "level": "Unspecified",
-    "description": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used in physical therapy and warm-ups. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms u",
+    "description": "* **Purpose:** Improves shoulder stability, posture, and scapular (shoulder blade) control. Often used as a warm-up. * **Starting Position:** Stand with feet shoulder-width apart. Hinge forward at the hips (like a deadlift) keeping your back flat, or lie face down on an incline bench. Keep your thumbs pointing up throughout. * **Y (Arms up):** Extend both ar",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1885/view/",
       "author": "teus_ergaster",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"

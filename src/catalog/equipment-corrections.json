@@ -94,5 +94,9 @@
   "db-weighted-sit-ups-with-bands": {
     "equipment": "Band",
     "equipmentTags": ["Band"]
+  },
+  "wger-440cf10c-effb-4b63-a6e0-182fe47376f6": {
+    "equipment": "Cable",
+    "equipmentTags": ["Cable"]
   }
 }
