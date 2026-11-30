@@ -529,7 +529,14 @@ export function registerCoachRoutes(
               await restoreStoredWatch(client, resolved.userId, edit.history);
           },
         );
-        return reply.headers(noStore).send(saved);
+        // Answer with the acknowledgement fields only, never anything that
+        // could carry workspace data (and so a Watch summary) if the write
+        // path's return value grows later.
+        return reply.headers(noStore).send({
+          revision: saved.revision,
+          updatedAt: saved.updatedAt,
+          replayed: saved.replayed,
+        });
       } catch (error) {
         if (error instanceof CoachTokenInactive)
           return reply
