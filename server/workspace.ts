@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { freshData } from "../src/storage.js";
-import type { WorkspaceAcknowledgement, WorkspaceData } from "./schema.js";
+import type {
+  WorkspaceAcknowledgement,
+  WorkspaceData,
+  WorkspaceRevision,
+} from "./schema.js";
 import {
   coachPatchSchema,
   workspaceDataSchema,
@@ -60,6 +64,12 @@ type WorkspaceRow = {
   updated_at: string | Date;
 };
 
+function isoTimestamp(value: string | Date): string {
+  return typeof value === "string" && value.includes("T")
+    ? value
+    : new Date(value).toISOString();
+}
+
 function asAcknowledgement(
   row: WorkspaceRow,
   validate = true,
@@ -70,10 +80,7 @@ function asAcknowledgement(
     // reads returned to clients re-check stored data.
     data: validate ? workspaceDataSchema.parse(row.data) : row.data,
     revision,
-    updatedAt:
-      typeof row.updated_at === "string" && row.updated_at.includes("T")
-        ? row.updated_at
-        : new Date(row.updated_at).toISOString(),
+    updatedAt: isoTimestamp(row.updated_at),
   };
 }
 
@@ -222,6 +229,33 @@ export async function getWorkspace(
   }
 }
 
+/**
+ * The member's current revision and save time, without the workspace. A
+ * client that already holds this revision has nothing to download. A member
+ * with no workspace yet gets one, exactly as a full read would create it.
+ */
+export async function getWorkspaceRevision(
+  pool: Pool,
+  userId: string,
+  name?: string,
+): Promise<WorkspaceRevision> {
+  const result = await pool.query<Omit<WorkspaceRow, "data">>(
+    `SELECT revision,
+            to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+       FROM member_workspace
+      WHERE owner_id = $1`,
+    [userId],
+  );
+  const row = result.rows[0];
+  if (row)
+    return {
+      revision: Number(row.revision),
+      updatedAt: isoTimestamp(row.updated_at),
+    };
+  const created = await getWorkspace(pool, userId, name);
+  return { revision: created.revision, updatedAt: created.updatedAt };
+}
+
 type WriteRequest = {
   operationId: string;
   /** Fingerprint of the caller's payload, for idempotent retries. */
@@ -231,12 +265,23 @@ type WriteRequest = {
   build: (current: WorkspaceData) => WorkspaceData;
   /** Runs inside the transaction before anything is replayed or written. */
   guard?: (client: PoolClient) => Promise<void>;
+  /**
+   * Read the stored data back for the acknowledgement. Callers that only need
+   * the new revision skip sending up to 20 MiB back from PostgreSQL.
+   */
+  returnData?: boolean;
 };
 
 export type WriteGuard = (client: PoolClient) => Promise<void>;
 
 type WriteResult =
-  | { replayed: false; acknowledgement: WorkspaceAcknowledgement }
+  | {
+      replayed: false;
+      revision: number;
+      updatedAt: string;
+      /** The stored data; only read back when the caller asked for it. */
+      data?: WorkspaceData;
+    }
   | { replayed: true; revision: number; updatedAt: string };
 
 /**
@@ -248,7 +293,14 @@ async function writeWorkspace(
   pool: Pool,
   userId: string,
   memberName: string | undefined,
-  { operationId, hash, expectedRevision, build, guard }: WriteRequest,
+  {
+    operationId,
+    hash,
+    expectedRevision,
+    build,
+    guard,
+    returnData = true,
+  }: WriteRequest,
 ): Promise<WriteResult> {
   const client = await pool.connect();
   let broken = false;
@@ -311,11 +363,15 @@ async function writeWorkspace(
               revision = $3,
               updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond')
         WHERE owner_id = $1
-        RETURNING data, revision,
+        RETURNING ${returnData ? "data, " : ""}revision,
                   to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
       [userId, JSON.stringify(saved), nextRevision],
     );
-    const acknowledgement = asAcknowledgement(updated.rows[0], false);
+    const row = updated.rows[0];
+    const acknowledgement = {
+      revision: Number(row.revision),
+      updatedAt: isoTimestamp(row.updated_at),
+    };
     await client.query(
       `INSERT INTO member_workspace_operations
          (owner_id, operation_id, request_hash, acknowledgement)
@@ -350,7 +406,9 @@ async function writeWorkspace(
       [userId],
     );
     await client.query("COMMIT");
-    return { replayed: false, acknowledgement };
+    return returnData
+      ? { replayed: false, ...acknowledgement, data: row.data }
+      : { replayed: false, ...acknowledgement };
   } catch (error) {
     broken = await rollback(client);
     throw error;
@@ -364,7 +422,21 @@ export async function putWorkspace(
   userId: string,
   memberName: string | undefined,
   input: unknown,
-): Promise<WorkspaceAcknowledgement> {
+): Promise<WorkspaceAcknowledgement>;
+export async function putWorkspace(
+  pool: Pool,
+  userId: string,
+  memberName: string | undefined,
+  input: unknown,
+  options: { minimal: true },
+): Promise<WorkspaceRevision>;
+export async function putWorkspace(
+  pool: Pool,
+  userId: string,
+  memberName: string | undefined,
+  input: unknown,
+  options: { minimal?: boolean } = {},
+): Promise<WorkspaceAcknowledgement | WorkspaceRevision> {
   const parsed = workspacePutSchema.safeParse(input);
   if (!parsed.success)
     throw new InvalidWorkspace("Workspace payload is invalid.");
@@ -374,17 +446,28 @@ export async function putWorkspace(
   const incoming = parsed.data.data;
   if (Buffer.byteLength(JSON.stringify(incoming), "utf8") > MAX_WORKSPACE_BYTES)
     throw new InvalidWorkspace("Workspace data exceeds 20 MiB.");
+  const minimal = options.minimal === true;
+  // The same locked, revision-checked, idempotent write either way; a minimal
+  // acknowledgement only leaves the data the client just sent out of the reply.
   const result = await writeWorkspace(pool, userId, memberName, {
     operationId,
     hash: requestHash(incoming, expectedRevision),
     expectedRevision,
     build: () => incoming,
+    returnData: !minimal,
   });
-  if (!result.replayed) return result.acknowledgement;
+  if (minimal)
+    return { revision: result.revision, updatedAt: result.updatedAt };
+  if (!result.replayed && result.data !== undefined)
+    return {
+      data: result.data,
+      revision: result.revision,
+      updatedAt: result.updatedAt,
+    };
   return {
+    data: { ...incoming, revision: result.revision },
     revision: result.revision,
     updatedAt: result.updatedAt,
-    data: { ...incoming, revision: result.revision },
   };
 }
 
@@ -451,6 +534,8 @@ export async function patchWorkspace(
     hash: { current: hash },
     expectedRevision,
     guard,
+    // A coach edit reports only the new revision.
+    returnData: false,
     build(current) {
       const merged: Record<string, unknown> = { ...current };
       for (const section of COACH_SECTIONS)
@@ -485,13 +570,11 @@ export async function patchWorkspace(
       return next;
     },
   });
-  return result.replayed
-    ? { revision: result.revision, updatedAt: result.updatedAt, replayed: true }
-    : {
-        revision: result.acknowledgement.revision,
-        updatedAt: result.acknowledgement.updatedAt,
-        replayed: false,
-      };
+  return {
+    revision: result.revision,
+    updatedAt: result.updatedAt,
+    replayed: result.replayed,
+  };
 }
 
 export function parseWorkspace(value: unknown): WorkspaceData {

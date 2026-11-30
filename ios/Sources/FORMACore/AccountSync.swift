@@ -28,6 +28,93 @@ public enum SyncStatus: Equatable, Sendable {
   case failed(String)
 }
 
+/// The account's revision and save time without the workspace: the answer to
+/// `GET /api/workspace?view=revision` and to `PUT /api/workspace?ack=minimal`.
+public struct WorkspaceRevision: Equatable, Sendable {
+  public var revision: Int
+  public var updatedAt: String?
+
+  public init(revision: Int, updatedAt: String? = nil) {
+    self.revision = revision
+    self.updatedAt = updatedAt
+  }
+}
+
+/// What a revision probe learned. An account that predates the probe ignores
+/// the query and sends its whole workspace, which is then used as a full read.
+public enum WorkspaceRevisionProbe: Equatable, Sendable {
+  case revision(WorkspaceRevision)
+  case workspace(RemoteWorkspace)
+
+  public var revision: Int {
+    switch self {
+    case .revision(let probe): probe.revision
+    case .workspace(let remote): remote.revision
+    }
+  }
+
+  public var workspace: RemoteWorkspace? {
+    if case .workspace(let remote) = self { remote } else { nil }
+  }
+}
+
+/// A transport that can also make the light calls: ask whether the account
+/// moved without downloading it, and have a save acknowledged without the
+/// workspace echoed back. The engine uses them when the transport offers them;
+/// any other transport keeps the full `fetch()` and `put(_:)`.
+public protocol LightWorkspaceTransport: WorkspaceTransport {
+  /// `GET /api/workspace?view=revision`.
+  func probeRevision() async throws -> WorkspaceRevisionProbe
+  /// `PUT /api/workspace?ack=minimal`. Throws exactly as `put(_:)` does; a
+  /// conflict still carries the account's whole latest copy.
+  func save(_ request: WorkspacePut) async throws -> WorkspaceRevision
+}
+
+extension WorkspaceWire {
+  private struct RevisionEnvelope: Decodable {
+    var revision: Int
+    var updatedAt: String?
+  }
+
+  private struct Shape: Decodable {
+    var carriesData: Bool
+    private enum Keys: String, CodingKey { case data }
+    init(from decoder: any Decoder) throws {
+      carriesData = try decoder.container(keyedBy: Keys.self).contains(.data)
+    }
+  }
+
+  /// Reads `{revision, updatedAt}` from a minimal acknowledgement, or from the
+  /// full one an older account sends, without decoding the workspace.
+  public static func decodeRevision(_ body: Data) throws -> WorkspaceRevision {
+    guard body.count <= Workspace.maximumBytes + 4_096 else {
+      throw FormaError.invalid("The account workspace is larger than the supported 20 MiB limit.")
+    }
+    let envelope: RevisionEnvelope
+    do { envelope = try JSONDecoder().decode(RevisionEnvelope.self, from: body) } catch {
+      throw FormaError.invalid("The account workspace response was incomplete.")
+    }
+    guard envelope.revision >= 0 else {
+      throw FormaError.invalid("The account workspace response was incomplete.")
+    }
+    return WorkspaceRevision(revision: envelope.revision, updatedAt: envelope.updatedAt)
+  }
+
+  /// A probe's answer: the revision alone, or (from an account that predates
+  /// the probe) the whole workspace, decoded and checked as a full read.
+  public static func decodeProbe(_ body: Data) throws -> WorkspaceRevisionProbe {
+    guard body.count <= Workspace.maximumBytes + 4_096 else {
+      throw FormaError.invalid("The account workspace is larger than the supported 20 MiB limit.")
+    }
+    let shape: Shape
+    do { shape = try JSONDecoder().decode(Shape.self, from: body) } catch {
+      throw FormaError.invalid("The account workspace response was incomplete.")
+    }
+    if shape.carriesData { return .workspace(try decodeRemote(body)) }
+    return .revision(try decodeRevision(body))
+  }
+}
+
 /// Keeps one store and one account in step.
 ///
 /// Pure logic over `WorkspaceTransport`; all state that must survive a crash
@@ -53,6 +140,15 @@ public actor AccountSync {
   /// while a PUT is in flight is never blocked behind the network.
   private var running = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
+
+  /// A send asked for with `scheduleFlush`, not yet started. Only ever a task
+  /// that is still sleeping: it lets go of this before it sends anything, so
+  /// cancelling it can never cut a request off mid-flight.
+  private var scheduledFlush: Task<Void, Never>?
+  /// The latest moment the scheduled send may start, fixed by the first
+  /// request that is still waiting, so a steady stream of edits still sends.
+  private var flushDeadline: ContinuousClock.Instant?
+  private var flushTicket = 0
 
   public init(
     store: WorkspaceStore, transport: any WorkspaceTransport,
@@ -96,6 +192,7 @@ public actor AccountSync {
   /// or removed. Its durable pending operation is reconciled on the next sign-in.
   public func stop() async {
     stopped = true
+    cancelScheduledFlush()
     publish(.signedOut(.unauthorized))
     for continuation in subscribers.values { continuation.finish() }
     subscribers.removeAll()
@@ -104,6 +201,14 @@ public actor AccountSync {
   }
 
   // MARK: Local changes
+
+  /// Call after a local commit that was saved with `markingDirty: true`: the
+  /// store already knows, so this writes nothing and only shows "saving".
+  /// Follow it with `flush()` or `scheduleFlush(after:atMost:then:)`.
+  public func noteLocalCommit() {
+    guard !stopped else { return }
+    if status == .idle { publish(.saving) }
+  }
 
   /// Call after each local commit (or commit with `markingDirty: true`). Cheap
   /// and immediate; follow it with `flush()`.
@@ -116,11 +221,61 @@ public actor AccountSync {
 
   // MARK: Sending
 
-  /// Sends whatever is waiting, looping while local edits keep arriving.
+  /// Sends whatever is waiting, looping while local edits keep arriving. A
+  /// send scheduled for later is folded into this one.
   @discardableResult
   public func flush() async -> SyncStatus {
-    await exclusive { await self.performFlush() }
+    cancelScheduledFlush()
+    return await exclusive { await self.performFlush() }
   }
+
+  /// Sends what is waiting once local edits pause: `quiet` after the latest
+  /// request, but never later than `maximum` after the first request still
+  /// waiting. Each call pushes the send back within that bound, so a burst of
+  /// logged sets becomes one upload. `report` receives how the send ended.
+  ///
+  /// Nothing is at risk meanwhile: every edit is already committed locally
+  /// with the dirty flag, so a crash or a quit before the send leaves it for
+  /// the next `flush()` or `refresh()`, as any unsent edit is. `flush()`,
+  /// `refresh()` and `stop()` cancel a send that has not started.
+  public func scheduleFlush(
+    after quiet: Duration, atMost maximum: Duration,
+    then report: @escaping @Sendable (SyncStatus) async -> Void
+  ) {
+    guard !stopped else { return }
+    let now = ContinuousClock.now
+    let deadline = flushDeadline ?? now.advanced(by: maximum)
+    flushDeadline = deadline
+    let delay = min(quiet, max(.zero, now.duration(to: deadline)))
+    flushTicket &+= 1
+    let ticket = flushTicket
+    scheduledFlush?.cancel()
+    scheduledFlush = Task { [weak self] in
+      try? await Task.sleep(for: delay)
+      guard let self, await self.claimScheduledFlush(ticket) else { return }
+      let status = await self.flush()
+      await report(status)
+    }
+  }
+
+  /// True when the sleeping task `ticket` is still the one wanted; it then
+  /// stops being cancellable before it sends.
+  private func claimScheduledFlush(_ ticket: Int) -> Bool {
+    guard ticket == flushTicket, !stopped else { return false }
+    scheduledFlush = nil
+    flushDeadline = nil
+    return true
+  }
+
+  private func cancelScheduledFlush() {
+    flushTicket &+= 1
+    scheduledFlush?.cancel()
+    scheduledFlush = nil
+    flushDeadline = nil
+  }
+
+  /// True while a send asked for with `scheduleFlush` has not started.
+  var hasScheduledFlush: Bool { scheduledFlush != nil }
 
   private func performFlush() async -> SyncStatus {
     while true {
@@ -150,9 +305,15 @@ public actor AccountSync {
 
       guard !stopped else { return status }
       publish(.saving)
-      let acknowledgement: RemoteWorkspace
+      let acknowledged: Int
       do {
-        acknowledgement = try await transport.put(WorkspacePut(operation))
+        // The data is what this store just sent, so only the new revision is
+        // needed back; a transport without the light call gets the full echo.
+        if let light = transport as? any LightWorkspaceTransport {
+          acknowledged = try await light.save(WorkspacePut(operation)).revision
+        } else {
+          acknowledged = try await transport.put(WorkspacePut(operation)).revision
+        }
       } catch {
         guard !stopped else { return status }
         return await handleSendFailure(error, operation: operation)
@@ -160,7 +321,7 @@ public actor AccountSync {
       guard !stopped else { return status }
       do {
         try await store.completePending(
-          operationId: operation.operationId, serverRevision: acknowledgement.revision)
+          operationId: operation.operationId, serverRevision: acknowledged)
       } catch { return fail(error) }
       // Edits made during the request left the store dirty; go round again.
     }
@@ -214,13 +375,29 @@ public actor AccountSync {
   /// is sent, or becomes a conflict when the account moved past it.
   @discardableResult
   public func refresh() async -> SyncStatus {
-    await exclusive { await self.performRefresh() }
+    cancelScheduledFlush()
+    return await exclusive { await self.performRefresh() }
   }
 
   private func performRefresh() async -> SyncStatus {
     if signedOut != nil || conflict != nil { return status }
-    let remote: RemoteWorkspace
-    do { remote = try await transport.fetch() } catch {
+    // A store that holds a downloaded copy first asks only for the account's
+    // revision: returning to the app downloads nothing when nothing changed.
+    // A store still waiting for its first copy needs the whole workspace.
+    let light = transport as? any LightWorkspaceTransport
+    var remote: RemoteWorkspace?
+    var remoteRevision: Int
+    do {
+      if let light, (try? await store.syncMetadata())?.serverRevision != nil {
+        let probe = try await light.probeRevision()
+        remote = probe.workspace
+        remoteRevision = probe.revision
+      } else {
+        let fetched = try await transport.fetch()
+        remote = fetched
+        remoteRevision = fetched.revision
+      }
+    } catch {
       return stopped ? status : handleReadFailure(error)
     }
     guard !stopped else { return status }
@@ -240,19 +417,46 @@ public actor AccountSync {
         guard let base = metadata.serverRevision else {
           return publish(.failed("Your account has not been downloaded on this device yet."))
         }
-        if remote.revision > base {
-          conflict = remote
-          return publish(.conflict(remote))
+        if remoteRevision > base {
+          // The member chooses between the copies, so the account's is needed.
+          let latest: RemoteWorkspace
+          if let remote {
+            latest = remote
+          } else {
+            do { latest = try await transport.fetch() } catch {
+              return stopped ? status : handleReadFailure(error)
+            }
+            guard !stopped else { return status }
+            remote = latest
+            remoteRevision = latest.revision
+          }
+          if latest.revision > base {
+            conflict = latest
+            return publish(.conflict(latest))
+          }
         }
         return await performFlush()
       }
-      if let current = metadata.serverRevision, remote.revision <= current {
+      if let current = metadata.serverRevision, remoteRevision <= current {
         // Same revision, or a stale read that began before our own save.
         return publish(.idle)
       }
+      let latest: RemoteWorkspace
+      if let remote {
+        latest = remote
+      } else {
+        do { latest = try await transport.fetch() } catch {
+          return stopped ? status : handleReadFailure(error)
+        }
+        guard !stopped else { return status }
+        remote = latest
+        remoteRevision = latest.revision
+        // Look at the store again: it may have changed during the download.
+        continue
+      }
       do {
         if try await store.replaceWorkspace(
-          with: remote.workspace, serverRevision: remote.revision, onlyIfClean: true) != nil
+          with: latest.workspace, serverRevision: latest.revision, onlyIfClean: true) != nil
         {
           return publish(.idle)
         }
@@ -403,6 +607,24 @@ public actor AccountSync {
       return .failed((error as? LocalizedError)?.errorDescription ?? "\(error)")
     }
     return await performFlush()
+  }
+
+  /// Whether `replaceAccount(with:reviewedRevision:)` really put `imported`
+  /// into the account: it ended idle, nothing is left waiting, the account
+  /// acknowledged a revision past `base` (the one the replacement was built
+  /// on), and the local copy is still the import. The local copy matching on
+  /// its own proves nothing: a refused or unsent upload leaves exactly that
+  /// copy on this device.
+  public static func replacementConfirmed(
+    _ status: SyncStatus, base: Int?, after metadata: SyncMetadata, local: Workspace?,
+    imported: Workspace
+  ) -> Bool {
+    guard status == .idle, metadata.pending == nil, let base,
+      let revision = metadata.serverRevision, revision > base, let local
+    else { return false }
+    var expected = imported
+    expected.revision = local.revision
+    return local == expected
   }
 
   // MARK: Plumbing

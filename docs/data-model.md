@@ -6,15 +6,15 @@
 
 The version 2 workspace shape is shared by guest mode, JSON backups, and the authenticated server workspace. Guest mode stores it under `localStorage['forma-v1']`; account mode stores it as owner-scoped JSONB in PostgreSQL. Exports contain the same versioned envelope. `src/storage.js` is the source of truth for validation; this document explains the data contract. See [account database details](accounts/database.md) for the server revision and ownership boundary.
 
-| Field      | Meaning                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| `version`  | Schema version; currently `2`                                                             |
-| `revision` | Monotonic workspace revision used for conflict detection; defaults to 0 for older backups |
-| `routines` | Routine definitions, each with a unique ID and ordered exercise prescriptions             |
-| `active`   | One active workout snapshot, or `null`                                                    |
-| `history`  | Completed workout snapshots with unique IDs, completion dates, and durations              |
-| `profile`  | Display name, weekly goal, default rest and timer mute preference                                                              |
-| `schedule` | Unique weekday indices, Monday = 0 through Sunday = 6                                     |
+| Field      | Meaning                                                                                                                                                                                                                                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`  | Schema version; currently `2`                                                                                                                                                                                                                                                                                                                      |
+| `revision` | Monotonic workspace revision; defaults to 0 for older backups. Guest mode uses it to detect a write from another tab. In account mode the server overwrites it with its own revision on every save and ignores the value it receives: only the PUT's `expectedRevision` takes part in conflict detection ([member data sync](member-data-sync.md)) |
+| `routines` | Routine definitions, each with a unique ID and ordered exercise prescriptions                                                                                                                                                                                                                                                                      |
+| `active`   | One active workout snapshot, or `null`                                                                                                                                                                                                                                                                                                             |
+| `history`  | Completed workout snapshots with unique IDs, completion dates, and durations                                                                                                                                                                                                                                                                       |
+| `profile`  | Display name, weekly goal, default rest and timer mute preference                                                                                                                                                                                                                                                                                  |
+| `schedule` | Unique weekday indices, Monday = 0 through Sunday = 6                                                                                                                                                                                                                                                                                              |
 
 See [routine programming and migration](routine-programming-v2.md) for rep ranges, RPE, exercise rest, per-side targets, cues, supersets and rollout commands.
 

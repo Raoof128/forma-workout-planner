@@ -362,9 +362,36 @@ actor AccountClient {
 }
 
 /// `GET`/`PUT /api/workspace` for the sync engine, pinned to one member.
-struct URLSessionWorkspaceTransport: WorkspaceTransport {
+///
+/// The light calls are query flags on the same routes. An account that
+/// predates them ignores the query and answers in full, which both decoders
+/// accept, so this app keeps working against it.
+struct URLSessionWorkspaceTransport: LightWorkspaceTransport {
   let client: AccountClient
   let member: String
+
+  static let probe = AccountWire.Request(
+    method: "GET", path: "/api/workspace?view=revision", body: nil)
+
+  func probeRevision() async throws -> WorkspaceRevisionProbe {
+    let response = try await client.workspace(Self.probe, member: member)
+    guard (200..<300).contains(response.status) else {
+      throw WorkspaceWire.transportError(
+        status: response.status, body: response.body, retryAfter: response.retryAfter)
+    }
+    return try WorkspaceWire.decodeProbe(response.body)
+  }
+
+  func save(_ request: WorkspacePut) async throws -> WorkspaceRevision {
+    let wire = AccountWire.Request(
+      method: "PUT", path: "/api/workspace?ack=minimal", body: request.requestBody())
+    let response = try await client.workspace(wire, member: member)
+    guard (200..<300).contains(response.status) else {
+      throw WorkspaceWire.transportError(
+        status: response.status, body: response.body, retryAfter: response.retryAfter)
+    }
+    return try WorkspaceWire.decodeRevision(response.body)
+  }
 
   func fetch() async throws -> RemoteWorkspace {
     let response = try await client.workspace(AccountWire.fetchWorkspace, member: member)

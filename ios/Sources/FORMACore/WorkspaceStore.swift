@@ -15,8 +15,9 @@ public actor WorkspaceStore {
   /// The newest snapshot this connection has itself written, or decoded and
   /// validated. A stored record that is byte-for-byte equal to it needs no second
   /// full decode and validation before the next save; any other bytes (another
-  /// writer, a damaged file) take the full path.
-  private var verified: (revision: Int, raw: Data)?
+  /// writer, a damaged file) take the full path. The decoded value is kept with
+  /// them, so a save can tell which parts of the workspace it changes.
+  private var verified: (revision: Int, raw: Data, workspace: Workspace)?
 
   /// Schema 1 is a pre-account guest store; 2 adds `sync_state`.
   private static let currentSchema = 2
@@ -103,7 +104,7 @@ public actor WorkspaceStore {
     do {
       if let record = try readRecord() {
         let workspace = try decode(record)
-        verified = (record.revision, record.raw)
+        verified = (record.revision, record.raw, workspace)
         try database.execute("COMMIT")
         return workspace
       }
@@ -115,7 +116,7 @@ public actor WorkspaceStore {
       try statement.bind(raw, at: 2)
       try statement.run()
       try database.execute("COMMIT")
-      verified = (seed.revision, raw)
+      verified = (seed.revision, raw, seed)
       return seed
     } catch {
       try? database.execute("ROLLBACK")
@@ -125,6 +126,13 @@ public actor WorkspaceStore {
 
   /// Returns only after SQLite's COMMIT succeeds. Revision and a recoverable
   /// previous snapshot change in the same full-synchronous transaction.
+  ///
+  /// The candidate is validated once, and the snapshot is written once. The
+  /// recovery slot (`previous_snapshot`) moves on only when something outside
+  /// the workout in progress changes: logging a set rewrites the snapshot but
+  /// not a second full copy of the history, and the slot keeps the commit from
+  /// before the latest change outside the workout, a known-good copy that the
+  /// workout's own saves never touch.
   ///
   /// `markingDirty` records "not yet captured for the account" in the same
   /// transaction, so a crash cannot leave a committed edit that sync never hears
@@ -149,8 +157,12 @@ public actor WorkspaceStore {
       var result = candidate
       result.revision = record.revision + 1
       let raw = try encode(result)
+      let keepsRecovery =
+        verified.map { Self.onlyWorkoutChanged(from: $0.workspace, to: result) } ?? false
       let statement = try database.prepare(
-        "UPDATE workspace SET previous_snapshot = snapshot, snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
+        keepsRecovery
+          ? "UPDATE workspace SET snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
+          : "UPDATE workspace SET previous_snapshot = snapshot, snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
       )
       try statement.bind(raw, at: 1)
       try statement.bind(result.revision, at: 2)
@@ -161,7 +173,7 @@ public actor WorkspaceStore {
       }
       if markingDirty { try database.execute("UPDATE sync_state SET dirty = 1 WHERE id = 1") }
       try database.execute("COMMIT")
-      verified = (result.revision, raw)
+      verified = (result.revision, raw, result)
       return result
     } catch {
       try? database.execute("ROLLBACK")
@@ -169,8 +181,18 @@ public actor WorkspaceStore {
     }
   }
 
-  /// Offers the previous known-good commit as data for a recovery UI. Reading
-  /// this snapshot never changes the current database or its revision.
+  /// True when `next` differs from `stored` at most in the workout in progress
+  /// (and the revision). Array comparisons hit the identity fast path when the
+  /// history was carried over unchanged, which is the set-logging case.
+  static func onlyWorkoutChanged(from stored: Workspace, to next: Workspace) -> Bool {
+    stored.version == next.version && stored.profile == next.profile
+      && stored.schedule == next.schedule && stored.routines == next.routines
+      && stored.history == next.history
+  }
+
+  /// Offers a known-good earlier commit as data for a recovery UI: the one
+  /// before the latest change outside the workout in progress (see `save`).
+  /// Reading this snapshot never changes the current database or its revision.
   public func previousSnapshot() throws -> Workspace? {
     let statement = try database.prepare("SELECT previous_snapshot FROM workspace WHERE id = 1")
     guard try statement.next(), let raw = try statement.data(at: 0) else { return nil }
@@ -186,6 +208,7 @@ public actor WorkspaceStore {
   /// recovery slot in one transaction. This is logical deletion, not a promise
   /// of forensic erasure from device snapshots or user-exported files.
   public func reset(expectedRevision: Int) throws -> Workspace {
+    let result: Workspace
     try database.execute("BEGIN IMMEDIATE")
     do {
       guard let record = try readRecord() else { throw FormaError.corruptStore }
@@ -195,7 +218,7 @@ public actor WorkspaceStore {
       guard record.revision < 9_007_199_254_740_991 else {
         throw FormaError.invalid("This workspace revision cannot be advanced.")
       }
-      let result = Workspace(
+      result = Workspace(
         revision: record.revision + 1, profile: Profile(name: "Guest", goal: 4))
       let raw = try encode(result)
       let statement = try database.prepare(
@@ -208,25 +231,31 @@ public actor WorkspaceStore {
       guard sqlite3_changes(database.handle) == 1 else {
         throw FormaError.storage("The local revision changed while deleting.")
       }
-      // A directory can contain guest and multiple member stores. Never delete
-      // another store's originals, or historical unscoped recovery evidence
-      // whose owner cannot be established safely.
-      let files = try FileManager.default.contentsOfDirectory(
-        at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil)
-      for file in files
-      where Self.isRecoveryFile(file, for: url) {
-        try FileManager.default.removeItem(at: file)
-      }
       try database.execute("COMMIT")
-      verified = (result.revision, raw)
-      // An unrelated open connection may defer checkpointing. Once the
-      // deletion has committed, never report it as an uncommitted failure.
-      _ = sqlite3_wal_checkpoint_v2(database.handle, nil, SQLITE_CHECKPOINT_TRUNCATE, nil, nil)
-      return result
+      verified = (result.revision, raw, result)
     } catch {
       try? database.execute("ROLLBACK")
       throw error
     }
+    // Only once the deletion has committed are the damaged originals removed:
+    // a failed COMMIT (a full disk, an I/O error) keeps both the workspace and
+    // the evidence it may need. Best effort from here; the reset already
+    // happened and is never reported as a failure.
+    //
+    // A directory can contain guest and multiple member stores. Never delete
+    // another store's originals, or historical unscoped recovery evidence
+    // whose owner cannot be established safely.
+    if let files = try? FileManager.default.contentsOfDirectory(
+      at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+    {
+      for file in files where Self.isRecoveryFile(file, for: url) {
+        try? FileManager.default.removeItem(at: file)
+      }
+    }
+    // An unrelated open connection may defer checkpointing. Once the
+    // deletion has committed, never report it as an uncommitted failure.
+    _ = sqlite3_wal_checkpoint_v2(database.handle, nil, SQLITE_CHECKPOINT_TRUNCATE, nil, nil)
+    return result
   }
 
   /// Removes this store's local cache and its identifiable recovery artifacts.
@@ -333,8 +362,8 @@ public actor WorkspaceStore {
   /// when it is exactly the snapshot this connection last wrote or verified.
   private func verifyStored(_ record: Record) throws {
     if let verified, verified.revision == record.revision, verified.raw == record.raw { return }
-    _ = try decode(record)
-    verified = (record.revision, record.raw)
+    let workspace = try decode(record)
+    verified = (record.revision, record.raw, workspace)
   }
 
   private func decode(_ record: Record) throws -> Workspace {
@@ -576,7 +605,7 @@ extension WorkspaceStore {
       return (result, raw)
     }
     guard let replaced else { return nil }
-    verified = (replaced.workspace.revision, replaced.raw)
+    verified = (replaced.workspace.revision, replaced.raw, replaced.workspace)
     return replaced.workspace
   }
 
