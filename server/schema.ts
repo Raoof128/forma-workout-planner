@@ -51,6 +51,16 @@ export type WorkspaceAcknowledgement = {
   updatedAt: string;
 };
 
+/**
+ * The cheap forms of the same answer: `GET /api/workspace?view=revision` and a
+ * `PUT /api/workspace?ack=minimal` acknowledgement. A client that already holds
+ * the data needs only these to know whether anything changed.
+ */
+export type WorkspaceRevision = Pick<
+  WorkspaceAcknowledgement,
+  "revision" | "updatedAt"
+>;
+
 // A coach edit names whole sections to replace; the merged result is checked
 // with workspaceDataSchema. Unknown sections (revision, version) are refused.
 export const coachPatchSchema = z
