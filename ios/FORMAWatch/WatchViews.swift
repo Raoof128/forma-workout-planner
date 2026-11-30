@@ -376,6 +376,7 @@ private struct ConnectionRow: View {
 private struct ElapsedTimeView: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.isLuminanceReduced) private var luminanceReduced
+  @Environment(\.locale) private var locale
 
   var body: some View {
     if manager.phase == .paused {
@@ -394,7 +395,9 @@ private struct ElapsedTimeView: View {
 
   private func timer(at date: Date, paused: Bool) -> some View {
     let elapsed = manager.elapsed(at: date)
-    return Text(luminanceReduced ? WatchFormat.minutes(elapsed) : WatchFormat.clock(elapsed))
+    return Text(
+      luminanceReduced
+        ? WatchFormat.minutes(elapsed) : WatchFormat.clock(elapsed, locale: locale))
       .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
       .foregroundStyle(paused ? Color.secondary : WatchTheme.lime)
       .lineLimit(1).minimumScaleFactor(0.6)
@@ -449,8 +452,9 @@ private struct SampledReadings: View {
 }
 
 private struct MetricRow: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.isLuminanceReduced) private var luminanceReduced
+  /// Digits roll from one real reading to the next only when the user has not
+  /// asked for less motion and the display is fully lit.
+  @WatchMotionAllowed private var rollsDigits
   @Environment(\.dynamicTypeSize) private var typeSize
   let text: String
   let symbol: String
@@ -502,10 +506,6 @@ private struct MetricRow: View {
       text: "-- kcal", symbol: "flame.fill", color: .orange, label: "Active energy",
       value: "Not available yet")
   }
-
-  /// Digits roll from one real reading to the next only when the user has not
-  /// asked for less motion and the display is fully lit.
-  private var rollsDigits: Bool { !reduceMotion && !luminanceReduced }
 
   var body: some View {
     Label {
@@ -592,6 +592,7 @@ private struct ControlsPage: View {
 
 private struct SummaryView: View {
   @Environment(WorkoutManager.self) private var manager
+  @Environment(\.locale) private var locale
   let metrics: WatchMetrics
   let saved: Bool
 
@@ -604,7 +605,8 @@ private struct SummaryView: View {
             Text(saved ? "Saved to Health" : "Recording discarded").font(.headline)
               .fixedSize(horizontal: false, vertical: true)
           }
-          Text(WatchFormat.clock(metrics.elapsed)).font(.title2.weight(.bold).monospacedDigit())
+          Text(WatchFormat.clock(metrics.elapsed, locale: locale))
+            .font(.title2.weight(.bold).monospacedDigit())
             .accessibilityLabel("Workout time")
             .accessibilityValue(WatchFormat.spoken(metrics.elapsed, paused: false))
             .reveal(0)
@@ -765,14 +767,10 @@ extension View {
 
 /// Clock and duration text without `String(format:)`, which would run every second.
 enum WatchFormat {
-  /// `m:ss`, or `h:mm:ss` after the first hour.
-  static func clock(_ interval: TimeInterval) -> String {
-    let seconds = Int(interval)
-    let minutes = seconds % 3_600 / 60
-    let rest = seconds % 60
-    let clock = "\(minutes < 10 ? "0" : "")\(minutes):\(rest < 10 ? "0" : "")\(rest)"
-    let hours = seconds / 3_600
-    return hours > 0 ? "\(hours):\(clock)" : clock
+  /// `mm:ss`, or `h:mm:ss` after the first hour, in the wearer's digits and
+  /// separators (see `WatchClock`).
+  static func clock(_ interval: TimeInterval, locale: Locale) -> String {
+    WatchClock.text(interval, locale: locale)
   }
 
   /// Whole minutes ("12 min", "1 h 05 min"), for Always On.

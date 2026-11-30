@@ -58,6 +58,19 @@ final class WatchSummaryTests: XCTestCase {
     XCTAssertTrue(summary.isValid)
   }
 
+  /// A finite reading too large for `Int` comes from another device and must be
+  /// dropped, not trap the iPhone app on conversion.
+  func testHugeFiniteReadingsAreDroppedWithoutTrapping() {
+    let huge = WorkoutWatchSummary(
+      elapsed: 1e300, averageHeartRate: 1e300, maxHeartRate: -1e300, activeEnergy: 1e300)
+    XCTAssertEqual(huge, WorkoutWatchSummary(elapsedSeconds: 86_400))
+    XCTAssertTrue(huge.isValid)
+    let negative = WorkoutWatchSummary(
+      elapsed: -1e300, averageHeartRate: -1e300, maxHeartRate: 1e300, activeEnergy: -1e300)
+    XCTAssertEqual(negative, WorkoutWatchSummary(elapsedSeconds: 0))
+    XCTAssertTrue(negative.isValid)
+  }
+
   func testAverageNeverExceedsMaximumAfterRounding() {
     let summary = WorkoutWatchSummary(
       elapsed: 60, averageHeartRate: 140.4, maxHeartRate: 139.6, activeEnergy: nil)

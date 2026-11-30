@@ -1,0 +1,312 @@
+import FORMACore
+import FORMASurfaces
+import Foundation
+import SwiftUI
+import XCTest
+
+@testable import FORMA
+
+/// An activity left running by an earlier launch, to see whether launch ends it.
+private final class LeftoverActivityHost: WorkoutActivityHost {
+  var isForeground = true
+  var areActivitiesEnabled = true
+  var activities: [RunningWorkoutActivity] = []
+  private(set) var ended: [String] = []
+
+  func running() -> [RunningWorkoutActivity] { activities }
+
+  func request(
+    sessionID: String, ownerEpoch: String, state: WorkoutActivityState, staleDate: Date
+  ) throws -> RunningWorkoutActivity {
+    let activity = RunningWorkoutActivity(
+      id: "new-\(activities.count)", sessionID: sessionID, ownerEpoch: ownerEpoch, state: state,
+      phase: .active)
+    activities.append(activity)
+    return activity
+  }
+
+  func update(id: String, state: WorkoutActivityState, staleDate: Date) async {}
+
+  func end(id: String) async {
+    activities.removeAll { $0.id == id }
+    ended.append(id)
+  }
+
+  func phases(of id: String) -> AsyncStream<RunningWorkoutActivity.Phase> { AsyncStream { _ in } }
+
+  func leaveBehind(session: String) {
+    let state = WorkoutActivityState(
+      .init(
+        sessionID: session, title: "Legs", exercise: "Squat", exerciseIndex: 0,
+        exerciseCount: 1, exerciseDoneSets: 0, exerciseSetCount: 1, doneSets: 0, totalSets: 1,
+        startedAt: .now, restEnd: nil, restPausedSeconds: nil, restSeconds: 90),
+      now: .now)
+    activities.append(
+      RunningWorkoutActivity(
+        id: "left", sessionID: session, ownerEpoch: "any", state: state, phase: .active))
+  }
+}
+
+/// Launch, the store-failure screen and the app's lifecycle guards.
+@MainActor
+final class LaunchRecoveryTests: XCTestCase {
+  private let catalog = [
+    Exercise(id: "squat", name: "Squat", muscle: "Legs", equipment: "Barbell", description: "")
+  ]
+
+  private func temporaryDirectory() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    return directory
+  }
+
+  private func defaults() -> UserDefaults {
+    let name = "forma-tests-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    return UserDefaults(suiteName: name)!
+  }
+
+  private func model(host: any WorkoutActivityHost = InertWorkoutActivityHost()) -> AppModel {
+    AppModel(
+      liveActivity: WorkoutLiveActivityController(host: host),
+      watchRecording: WatchRecordingMarker(defaults: defaults()))
+  }
+
+  // MARK: - Failure wording (OPUS-04 F1, OPUS-10 O10-01)
+
+  func testLaunchFailureNeverShowsTheSaveMessageOrSystemText() throws {
+    let store = URL(fileURLWithPath: "/tmp/workspace.sqlite")
+    let storage = AppModel.launchFailureMessage(
+      StoreOpenFailure(store: store, catalog: [], underlying: FormaError.storage("disk I/O error")))
+    XCTAssertFalse(storage.contains("Your change could not be saved"), storage)
+    XCTAssertFalse(storage.contains("Keep this screen open"), storage)
+    XCTAssertFalse(storage.contains("disk I/O"), storage)
+    XCTAssertTrue(storage.contains("Nothing on this iPhone has been replaced or deleted."))
+
+    let system = AppModel.launchFailureMessage(NSError(domain: NSCocoaErrorDomain, code: 512))
+    XCTAssertFalse(system.contains("NSCocoaErrorDomain"), system)
+    XCTAssertFalse(system.contains("couldn’t be completed"), system)
+
+    let decoding: any Error
+    do {
+      _ = try JSONDecoder().decode(Int.self, from: Data("x".utf8))
+      return XCTFail("Expected a decoding error")
+    } catch { decoding = error }
+    let resource = AppModel.launchFailureMessage(decoding)
+    XCTAssertFalse(resource.contains("correct format"), resource)
+
+    let corrupt = AppModel.launchFailureMessage(
+      StoreOpenFailure(store: store, catalog: [], underlying: FormaError.corruptStore))
+    XCTAssertTrue(corrupt.contains("original is kept"), corrupt)
+  }
+
+  // MARK: - Test isolation (OPUS-20 F1)
+
+  func testTestLaunchesNeverTouchTheRealTrainingOrKeychain() {
+    let hosted = LaunchIsolation.resolve(
+      arguments: [], environment: ["XCTestConfigurationFilePath": "/tmp/run.xctestconfiguration"])
+    XCTAssertEqual(hosted, .hostedTests)
+    XCTAssertEqual(hosted.directoryName, "FORMA-AppTests")
+    XCTAssertTrue(hosted.usesMemorySession)
+
+    let ui = LaunchIsolation.resolve(arguments: ["--ui-testing"], environment: [:])
+    XCTAssertEqual(ui, .uiTests)
+    XCTAssertEqual(ui.directoryName, "FORMA-UITests")
+    XCTAssertTrue(ui.usesMemorySession)
+
+    let member = LaunchIsolation.resolve(arguments: [], environment: [:])
+    XCTAssertEqual(member, .standard)
+    XCTAssertEqual(member.directoryName, "FORMA")
+    XCTAssertFalse(member.usesMemorySession)
+
+    // This very run is hosted in the app, so its launch must be isolated.
+    XCTAssertNotEqual(LaunchIsolation.current, .standard)
+  }
+
+  // MARK: - Locked launch (OPUS-08 LA-2)
+
+  func testALockedLaunchWaitsForUnlockAndKeepsTheLiveActivity() async {
+    let host = LeftoverActivityHost()
+    host.leaveBehind(session: "running")
+    let model = model(host: host)
+    model.protectedDataAvailable = { false }
+    await model.load()
+    XCTAssertNil(model.loadFailure, "A locked iPhone is not a broken store")
+    XCTAssertTrue(model.waitingForProtectedData)
+    XCTAssertFalse(model.launched)
+    model.syncLiveActivity(force: true)
+    await model.liveActivity.settle()
+    XCTAssertEqual(host.activities.map(\.sessionID), ["running"])
+    XCTAssertTrue(host.ended.isEmpty)
+  }
+
+  // MARK: - Launch runs once (OPUS-03 L-2)
+
+  func testLaunchRunsOnceAndLeavesAMissingMemberCopyToTheGate() async throws {
+    let model = model()
+    await model.load()
+    XCTAssertNotNil(model.workspace, "The isolated test store opens: \(model.loadFailure ?? "")")
+    XCTAssertTrue(model.launched)
+    let store = try XCTUnwrap(model.store)
+    // The account-gate state: launched, but no workspace yet.
+    model.accountGate = .loading
+    model.workspace = nil
+    await model.load()
+    XCTAssertTrue(model.store === store, "A second load must not open a second store")
+    XCTAssertNil(model.loadFailure)
+  }
+
+  // MARK: - Recovery export and Start fresh (OPUS-10 O10-01, OPUS-04 F1)
+
+  func testPreservedCopiesExportAndAreSetAsideNotDeleted() async throws {
+    let directory = try temporaryDirectory()
+    let store = directory.appendingPathComponent("workspace.sqlite")
+    let garbage = Data("not a database".utf8)
+    try garbage.write(to: store)
+    let original = Data(#"{"damaged":true}"#.utf8)
+    let recoveryName = "workspace.sqlite.recovery-\(UUID().uuidString).json"
+    try original.write(to: directory.appendingPathComponent(recoveryName))
+
+    let out = directory.appendingPathComponent("export", isDirectory: true)
+    let copies = try await StoreRecovery.exportCopies(of: store, catalog: catalog, into: out)
+    XCTAssertEqual(copies.count, 1, "The preserved snapshot, not the raw database")
+    XCTAssertEqual(try Data(contentsOf: copies[0]), original)
+    XCTAssertEqual(try Data(contentsOf: store), garbage, "Exporting changes nothing")
+
+    try StoreRecovery.setAside(store, stamp: 42)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    XCTAssertEqual(
+      try Data(contentsOf: directory.appendingPathComponent("workspace.sqlite.unreadable-42")),
+      garbage)
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: directory.appendingPathComponent(recoveryName).path),
+      "A new store must not count the old copy as its own (Delete would remove it)")
+    let kept = directory.appendingPathComponent(
+      "workspace.sqlite.unreadable-42" + recoveryName.dropFirst("workspace.sqlite".count))
+    XCTAssertEqual(try Data(contentsOf: kept), original)
+  }
+
+  func testWithNothingElseKeptTheDatabaseItselfIsExported() async throws {
+    let directory = try temporaryDirectory()
+    let store = directory.appendingPathComponent("workspace.sqlite")
+    try Data("not a database".utf8).write(to: store)
+    let copies = try await StoreRecovery.exportCopies(
+      of: store, catalog: catalog, into: directory.appendingPathComponent("export"))
+    XCTAssertEqual(copies.map(\.lastPathComponent), ["FORMA training store.sqlite"])
+  }
+
+  func testTheLastGoodSaveExportsAsABackup() async throws {
+    let directory = try temporaryDirectory()
+    let url = directory.appendingPathComponent("workspace.sqlite")
+    do {
+      let store = try WorkspaceStore(url: url, catalog: catalog)
+      let first = try await store.load(seed: Workspace(revision: 1))
+      var next = first
+      next.revision += 1
+      _ = try await store.save(next, expectedRevision: first.revision)
+    }
+    let copies = try await StoreRecovery.exportCopies(
+      of: url, catalog: catalog, into: directory.appendingPathComponent("export"))
+    XCTAssertEqual(copies.map(\.lastPathComponent), ["FORMA last good save.json"])
+    XCTAssertFalse(try Data(contentsOf: copies[0]).isEmpty)
+  }
+
+  // MARK: - The Watch's final reading (OPUS-03 L-3, OPUS-10 O10-03)
+
+  private func finishedWorkspace() throws -> Workspace {
+    var workspace = Workspace(
+      revision: 1,
+      active: WorkoutSession(
+        id: "done", name: "Legs", startedAt: AppModel.now - 600_000,
+        exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])]))
+    workspace = try WorkoutEngine.toggleSet(
+      in: workspace, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: catalog)
+    return try WorkoutEngine.finish(workspace, now: AppModel.now, catalog: catalog, watch: nil)
+  }
+
+  func testAFinalWatchReadingIsKeptUntilItSavesAndRaisesNoAlert() async throws {
+    let model = model()
+    let finished = try finishedWorkspace()
+    model.workspace = finished
+    model.watchSummaryTarget = ("done", model.storeIdentity)
+    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
+
+    // No store to write to, as when the iPhone is locked: nothing is lost.
+    await model.storeFinalWatchSummary(summary)
+    XCTAssertEqual(model.watchSummaryTarget?.sessionID, "done")
+    XCTAssertEqual(model.unsavedWatchSummary, summary)
+    XCTAssertNil(model.errorMessage, "A background write the person didn't ask for raises no alert")
+
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("summary.sqlite"), catalog: catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: finished)
+    await model.retryUnsavedWatchSummary()
+    XCTAssertNil(model.watchSummaryTarget)
+    XCTAssertNil(model.unsavedWatchSummary)
+    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
+  }
+
+  // MARK: - Finish after this app lost the Watch's session (OPUS-05 W-05)
+
+  func testFinishAfterARelaunchTellsThePersonTheWatchMayStillRecord() async throws {
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("finish.sqlite"), catalog: catalog)
+    let model = model()
+    var workspace = Workspace(
+      revision: 1,
+      active: WorkoutSession(
+        id: "watched", name: "Legs", startedAt: AppModel.now - 600_000,
+        exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])]))
+    workspace = try WorkoutEngine.toggleSet(
+      in: workspace, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: catalog)
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: workspace)
+    model.watchRecording.remember("watched")
+    XCTAssertEqual(model.watch.phase, .idle, "Relaunched: this iPhone isn't following the Watch")
+
+    await model.finish()
+    XCTAssertNil(model.workspace?.active)
+    let unsent = try XCTUnwrap(model.watch.unsentEnd, "The person is told to end it on the Watch")
+    XCTAssertTrue(unsent.save)
+    XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
+    XCTAssertFalse(model.watchRecording.isRecording("watched"))
+  }
+
+  func testTheRecordingMarkerHoldsOneSession() {
+    let marker = WatchRecordingMarker(defaults: defaults())
+    XCTAssertFalse(marker.isRecording("a"))
+    marker.remember("a")
+    XCTAssertTrue(marker.isRecording("a"))
+    XCTAssertFalse(marker.isRecording("b"))
+    marker.forget()
+    XCTAssertFalse(marker.isRecording("a"))
+  }
+
+  // MARK: - App-switcher snapshot (OPUS-14 S14-01)
+
+  func testThePrivacyCoverIsUpWheneverTheAppIsNotActive() {
+    XCTAssertTrue(PrivacyShield.covers(.inactive))
+    XCTAssertTrue(PrivacyShield.covers(.background))
+    XCTAssertFalse(PrivacyShield.covers(.active))
+  }
+
+  // MARK: - Start sheet (OPUS-04 F4, F5)
+
+  func testTheStartSheetCannotBeCancelledWhileAStartIsSaving() {
+    XCTAssertFalse(StartWorkoutSheet.canDismiss(starting: true, opening: false))
+    XCTAssertFalse(StartWorkoutSheet.canDismiss(starting: false, opening: true))
+    XCTAssertTrue(StartWorkoutSheet.canDismiss(starting: false, opening: false))
+  }
+
+  func testAStartFailureShownInTheSheetIsTakenFromTheRootAlert() {
+    XCTAssertEqual(StartWorkoutSheet.inlineFailure(for: "Not saved."), "Not saved.")
+    XCTAssertNil(StartWorkoutSheet.inlineFailure(for: nil), "Clearing it shows nothing")
+    XCTAssertNil(StartWorkoutSheet.inlineFailure(for: ""))
+  }
+}

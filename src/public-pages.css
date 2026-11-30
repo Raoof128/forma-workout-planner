@@ -1,0 +1,37 @@
+/* Support, account deletion and the standalone shell that shows the legal and
+   support pages while the session check is loading or has failed. */
+.public-shell {
+  min-height: 100vh;
+  padding: 24px max(20px, env(safe-area-inset-right)) 48px
+    max(20px, env(safe-area-inset-left));
+  background: var(--bg);
+}
+.public-shell-status {
+  max-width: 760px;
+  margin: 0 auto 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.public-page-links {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 0 32px;
+}
+.public-page ol {
+  padding-left: 22px;
+}
+.public-page ol li {
+  font-size: 15px;
+}
+.public-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.public-page-error {
+  border: 1px solid var(--line);
+  border-left: 4px solid #a82b2b;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}

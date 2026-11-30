@@ -7,6 +7,17 @@ struct WatchSummaryCard: View {
   let summary: WorkoutWatchSummary
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var textSize
+  /// Set on the receipt when the Watch didn't get the end request.
+  @Environment(\.watchEndUnconfirmed) private var endUnconfirmed
+
+  /// The Watch saves to Health after this card appears, and nothing tells the
+  /// iPhone whether that save worked (the final reading looks the same either
+  /// way), so the note says where the result shows, not that it saved. When
+  /// the Watch never got the end request it isn't saving at all, and says so.
+  static func healthNote(endUnconfirmed: String?) -> String {
+    endUnconfirmed
+      ?? "Your Apple Watch saves this recording to Apple Health and shows the result there."
+  }
 
   /// One column at accessibility sizes, so a value never wraps mid-number.
   private var columns: [GridItem] {
@@ -44,12 +55,16 @@ struct WatchSummaryCard: View {
             spoken: WatchFormat.energy(energy, width: .wide, locale: locale))
         }
       }
-      // The Watch saves to Health after this card appears, and nothing tells
-      // the iPhone whether that save worked (the final reading looks the same
-      // either way). So this says where the result shows, not that it saved.
-      Text("Your Apple Watch saves this recording to Apple Health and shows the result there.")
-        .font(.footnote).foregroundStyle(FormaTheme.secondary)
-        .accessibilityIdentifier("watch-summary-health-note")
+      if let endUnconfirmed {
+        Label(Self.healthNote(endUnconfirmed: endUnconfirmed), systemImage: "applewatch.slash")
+          .font(.footnote).foregroundStyle(FormaTheme.error)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("watch-summary-end-unconfirmed")
+      } else {
+        Text(Self.healthNote(endUnconfirmed: nil))
+          .font(.footnote).foregroundStyle(FormaTheme.secondary)
+          .accessibilityIdentifier("watch-summary-health-note")
+      }
     }
     .padding(FormaSpacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -142,4 +157,9 @@ enum WatchFormat {
     Measurement(value: Double(kilocalories), unit: UnitEnergy.kilocalories)
       .formatted(.measurement(width: width, usage: .asProvided).locale(locale))
   }
+}
+
+extension EnvironmentValues {
+  /// The Watch's unsent end notice, while a Finish or Discard didn't reach it.
+  @Entry var watchEndUnconfirmed: String? = nil
 }

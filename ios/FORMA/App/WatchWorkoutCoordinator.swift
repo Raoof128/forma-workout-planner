@@ -82,6 +82,19 @@ final class WatchWorkoutCoordinator {
   /// Called once per recording with the Watch's final reading, which can land
   /// after the FORMA workout was finished with an earlier one.
   var onRecordingEnded: ((_ summary: WorkoutWatchSummary) -> Void)?
+  /// A Finish or Discard on this iPhone whose end request the Watch didn't
+  /// get, so the Watch may still be recording. Kept until the Watch reports an
+  /// end or the person starts over, and sent again when the Watch reconnects.
+  /// The app root shows it once the workout screen has closed.
+  private(set) var unsentEnd: UnsentEnd?
+
+  struct UnsentEnd: Equatable {
+    /// Finish saves the recording; Discard throws it away.
+    var save: Bool
+    var notice: String
+    /// The person has seen the root alert. The end is still retried.
+    var acknowledged = false
+  }
 
   /// What the Watch has recorded so far, as it would be stored on the finished
   /// workout. `nil` until a reading arrives for this recording.
@@ -92,14 +105,23 @@ final class WatchWorkoutCoordinator {
 
   private let healthStore = HKHealthStore()
   @ObservationIgnored private let bridge = WatchBridge()
-  @ObservationIgnored private var mirrored: HKWorkoutSession?
+  /// The live mirrored session. Nil once HealthKit reports it disconnected:
+  /// that instance can't be used again, and a reconnect delivers a new one.
+  @ObservationIgnored private var mirrored: (any MirroredWorkoutSession)?
   /// The session that just ended. Its final snapshot can be delivered after
   /// the end is reported, and it carries the numbers stored with the workout.
-  @ObservationIgnored private var endedSession: HKWorkoutSession?
-  @ObservationIgnored private var activation: [CheckedContinuation<Void, Never>] = []
-  @ObservationIgnored private var activationRequested = false
+  @ObservationIgnored private var endedSession: (any MirroredWorkoutSession)?
+  @ObservationIgnored private let activation = ActivationWaiters()
+  /// Set while a `WCSession.activate()` is outstanding. Cleared when it fails,
+  /// so Check again asks WatchConnectivity again instead of waiting forever.
+  @ObservationIgnored private(set) var activationRequested = false
   @ObservationIgnored private var noticeSource: NoticeSource?
   @ObservationIgnored private var watchdog: Task<Void, Never>?
+  /// The resend of an unsent end after the Watch reconnected. Kept for tests.
+  @ObservationIgnored private(set) var resend: Task<Void, Never>?
+  /// How long Start waits for WatchConnectivity before it treats the link as
+  /// not set up; the sheet then offers Check again and Start on iPhone only.
+  static let activationTimeout: Duration = .seconds(5)
 
   private enum NoticeSource { case open, link, command }
   private static let log = Logger(
@@ -146,13 +168,12 @@ final class WatchWorkoutCoordinator {
     if session.activationState == .notActivated {
       // WatchConnectivity sets the state before its callback hops here, so
       // checking again on the main actor can't miss a completed activation.
-      await withCheckedContinuation { continuation in
-        if session.activationState == .notActivated {
-          activation.append(continuation)
-        } else {
-          continuation.resume()
-        }
+      // Bounded: a failed activation may never call back for this wait.
+      await activation.wait(timeout: Self.activationTimeout) {
+        session.activationState != .notActivated
       }
+      // Still not up after the wait: let Check again call activate() again.
+      if session.activationState == .notActivated { activationRequested = false }
     }
     availability = Self.availability(of: session)
   }
@@ -163,10 +184,11 @@ final class WatchWorkoutCoordinator {
       isWatchAppInstalled: session.isWatchAppInstalled)
   }
 
-  fileprivate func activationFinished() {
-    let waiting = activation
-    activation = []
-    for continuation in waiting { continuation.resume() }
+  /// WatchConnectivity finished activating. A failure leaves the state
+  /// `.notActivated`; forgetting the request lets the next check activate again.
+  func activationFinished(activated: Bool) {
+    if !activated { activationRequested = false }
+    activation.resumeAll()
   }
 
   fileprivate func watchStateChanged() {
@@ -235,12 +257,18 @@ final class WatchWorkoutCoordinator {
   // MARK: - The mirrored session
 
   fileprivate func didStartMirroring(_ session: HKWorkoutSession) {
+    session.delegate = bridge
+    follow(session)
+  }
+
+  /// The Watch mirrored a session to this iPhone: a new recording, or the same
+  /// one again after a reconnect or a relaunch of this app.
+  func follow(_ session: any MirroredWorkoutSession) {
     // A reconnect delivers a new instance of the same workout: keep one
     // logical recording and never start a second FORMA workout for it.
     let first = mirrored == nil && phase != .recording
     let ending = phase == .ending
     mirrored = session
-    session.delegate = bridge
     if case .waiting(let routineID, _) = phase, first {
       phase = .recording
       clearRoutineOffer()
@@ -250,9 +278,13 @@ final class WatchWorkoutCoordinator {
     }
     applyLinkRestored()
     startWatchdog()
+    // A Finish or Discard the Watch missed while away goes now.
+    if unsentEnd != nil, phase == .recording {
+      resend = Task { [weak self] in await self?.retryUnsentEnd() }
+    }
   }
 
-  fileprivate func didReceive(_ data: [Data], from session: HKWorkoutSession) {
+  func didReceive(_ data: [Data], from session: any MirroredWorkoutSession) {
     guard mirrored === session || endedSession === session else { return }
     // Delivery is batched after suspension; the newest snapshot wins. Decode
     // from the newest backwards and publish once, so a backlog doesn't
@@ -265,7 +297,7 @@ final class WatchWorkoutCoordinator {
     }
   }
 
-  fileprivate func didChange(to state: HKWorkoutSessionState, from session: HKWorkoutSession) {
+  func didChange(to state: HKWorkoutSessionState, from session: any MirroredWorkoutSession) {
     guard mirrored === session else { return }
     if state == .stopped, phase == .recording {
       phase = .ending
@@ -276,12 +308,18 @@ final class WatchWorkoutCoordinator {
         phase = .ended
         clearRoutineOffer()
       }
+      // The Watch ended its recording, so nothing is left to tell it.
+      unsentEnd = nil
       stopWatchdog()
     }
   }
 
-  fileprivate func didDisconnect(from session: HKWorkoutSession) {
+  /// HealthKit says the session "is no longer valid": drop it so commands
+  /// report the Watch as not connected, and keep the logical recording. A
+  /// reconnect delivers a new session through `follow`.
+  func didDisconnect(from session: any MirroredWorkoutSession) {
     guard mirrored === session else { return }
+    mirrored = nil
     applyDisconnect()
   }
 
@@ -294,6 +332,7 @@ final class WatchWorkoutCoordinator {
     if let sent = snapshot.sentAt, let newest = metrics?.sentAt, sent < newest { return }
     let endedNow = snapshot.state == .ended && metrics?.state != .ended
     if metrics != snapshot { metrics = snapshot }
+    if snapshot.state == .ended { unsentEnd = nil }
     if endedNow, snapshot.discarded != true {
       onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot))
     }
@@ -369,23 +408,69 @@ final class WatchWorkoutCoordinator {
   func resume() async { _ = await send(.resume) }
 
   /// Ask the Watch to end its recording. Command delivery is not a Health save
-  /// acknowledgement, and a failed send leaves the recording recoverable.
-  func end(save: Bool) async {
-    guard phase == .recording else { return }
-    phase = .ending
-    if !(await send(.end(save: save))), phase == .ending {
-      phase = .recording
+  /// acknowledgement, and a failed send leaves the recording recoverable: it
+  /// is kept as `unsentEnd`, shown at the app root and sent again when the
+  /// Watch reconnects.
+  ///
+  /// `recordingExpected`: this FORMA workout was being recorded by the Watch,
+  /// but this iPhone isn't following it (the app was relaunched and the Watch
+  /// hasn't mirrored again). Nothing can be sent, and the person is told so.
+  func end(save: Bool, recordingExpected: Bool = false) async {
+    switch phase {
+    case .recording:
+      phase = .ending
+      if await send(.end(save: save)) {
+        unsentEnd = nil
+        return
+      }
+      if phase == .ending { phase = .recording }
+      rememberUnsentEnd(save: save)
+    case .idle where recordingExpected:
+      post(Self.failureNotice(for: .end, connected: false), from: .command)
+      rememberUnsentEnd(save: save)
+    default:
+      return
     }
   }
 
+  private func rememberUnsentEnd(save: Bool) {
+    unsentEnd = UnsentEnd(
+      save: save, notice: notice ?? Self.failureNotice(for: .end, connected: mirrored != nil))
+  }
+
+  /// The root alert's Try again, and the resend after a reconnect.
+  func retryUnsentEnd() async {
+    guard let unsentEnd else { return }
+    await end(save: unsentEnd.save, recordingExpected: true)
+  }
+
+  /// The person read the root alert. The end is still sent on reconnect.
+  func acknowledgeUnsentEnd() {
+    unsentEnd?.acknowledged = true
+  }
+
+  /// Called before a new start. A recording this iPhone can still hear is
+  /// kept, with its live link and staleness watchdog, so a workout started on
+  /// the Watch first can be logged here. One whose link is gone (it may have
+  /// ended while out of range) is let go: following it again needs the Watch
+  /// to mirror again, which `follow` handles.
   func reset() {
-    if case .ended = phase { phase = .idle }
+    switch phase {
+    case .recording, .ending:
+      if mirrored != nil { return }
+      phase = .idle
+    case .ended:
+      phase = .idle
+    case .idle, .waiting:
+      break
+    }
     endedSession = nil
     metrics = nil
     link = WatchLink()
     isReadingStale = false
     stopWatchdog()
     clearNotice()
+    unsentEnd = nil
   }
 
   /// What the person is told when the Watch didn't get a command. Pure, so the
@@ -489,7 +574,8 @@ private final class WatchBridge: NSObject, WCSessionDelegate, HKWorkoutSessionDe
     _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
     error: Error?
   ) {
-    Task { @MainActor in owner?.activationFinished() }
+    let activated = activationState == .activated && error == nil
+    Task { @MainActor in owner?.activationFinished(activated: activated) }
   }
 
   func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -525,6 +611,50 @@ private final class WatchBridge: NSObject, WCSessionDelegate, HKWorkoutSessionDe
   ) {
     let session = UncheckedSendable(workoutSession)
     Task { @MainActor in owner?.didDisconnect(from: session.value) }
+  }
+}
+
+/// The part of a mirrored `HKWorkoutSession` the coordinator uses. A mirrored
+/// session can't be made off a device, so tests follow a stand-in. Sendable
+/// as `HKWorkoutSession` is: sending runs off the main actor.
+protocol MirroredWorkoutSession: AnyObject, Sendable {
+  func sendToRemoteWorkoutSession(data: Data) async throws
+}
+
+extension HKWorkoutSession: MirroredWorkoutSession {}
+
+/// Waits for WatchConnectivity activation, each wait bounded by a timeout so a
+/// failed activation that never calls back can't hold Start forever.
+@MainActor
+final class ActivationWaiters {
+  private var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+  var count: Int { waiting.count }
+
+  /// Returns when `resumeAll` runs, after `timeout`, or at once if `isDone`.
+  func wait(timeout: Duration, unlessAlready isDone: () -> Bool) async {
+    let id = UUID()
+    await withCheckedContinuation { continuation in
+      if isDone() {
+        continuation.resume()
+        return
+      }
+      waiting[id] = continuation
+      Task { @MainActor [weak self] in
+        try? await Task.sleep(for: timeout)
+        self?.resume(id)
+      }
+    }
+  }
+
+  func resumeAll() {
+    let all = waiting
+    waiting = [:]
+    for continuation in all.values { continuation.resume() }
+  }
+
+  private func resume(_ id: UUID) {
+    waiting.removeValue(forKey: id)?.resume()
   }
 }
 

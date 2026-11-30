@@ -7,6 +7,7 @@ struct AccountPrivacyView: View {
   @State private var confirmSignOut = false
   @State private var signingOut = false
   @State private var deleteOpen = false
+  @State private var finishOpen = false
   @State private var error: String?
 
   private var origin: URL? { model.account.origin }
@@ -68,11 +69,11 @@ struct AccountPrivacyView: View {
         if let requestedAt = model.account.deletionRequestedAt {
           FormNotice(
             text:
-              "Deletion requested \(Self.time(requestedAt)). Open the link in your deletion email to finish. Until you do, your account stays active.",
+              "Deletion requested \(Self.time(requestedAt)). To finish, copy the link or code from the email and choose Finish deletion from email. It works for an hour. Until you finish, your account stays active.",
             tone: .info, identifier: "account-delete-pending")
         } else {
           Text(
-            "You’ll need to confirm your password and type DELETE. A confirmation link then goes to your email; your account remains active until you use it."
+            "You’ll need to confirm your password and type DELETE. A confirmation link and code then go to your email; your account remains active until you use one, here or on the website."
           )
           .font(.subheadline)
         }
@@ -82,6 +83,8 @@ struct AccountPrivacyView: View {
           role: .destructive
         ) { deleteOpen = true }
         .accessibilityIdentifier("account-delete-review")
+        Button("Finish deletion from email") { finishOpen = true }
+          .accessibilityIdentifier("account-delete-finish")
       } header: {
         Text("Delete account")
       } footer: {
@@ -106,6 +109,7 @@ struct AccountPrivacyView: View {
       )
     }
     .sheet(isPresented: $deleteOpen) { DeleteAccountSheet().protectWidgetNavigation() }
+    .sheet(isPresented: $finishOpen) { FinishDeletionSheet().protectWidgetNavigation() }
   }
 
   /// What the sign-out dialog promises, which depends on whether anything is
@@ -159,13 +163,6 @@ private struct DeleteAccountSheet: View {
     return nil
   }
 
-  /// Everything the account holds, per the privacy notice.
-  private static let consequences = [
-    "Your account: name, email address and password",
-    "Every signed-in browser and device, and two-step verification",
-    "Your cloud routines, workouts, history and weekly goal",
-    "Your coach tokens",
-  ]
 
   var body: some View {
     NavigationStack {
@@ -176,7 +173,7 @@ private struct DeleteAccountSheet: View {
               text: "Confirmation email sent. Your account remains active until you confirm.",
               tone: .success, identifier: "account-delete-sent")
             Text(
-              "Open the link in the email to finish. Until you do, you stay signed in and your training is unchanged."
+              "To finish, copy the link or the code from the email, then choose Finish deletion from email in Privacy & account. You can also open the link in a browser and sign in there. It works for an hour. Until you finish, you stay signed in and your training is unchanged."
             )
             .font(.subheadline)
           }
@@ -186,7 +183,7 @@ private struct DeleteAccountSheet: View {
             VStack(alignment: .leading, spacing: 6) {
               Text("Once you use the emailed link, this is permanent:")
                 .font(.subheadline.weight(.semibold))
-              ForEach(Self.consequences, id: \.self) { line in
+              ForEach(DeletionConsequences.lines, id: \.self) { line in
                 Label(line, systemImage: "minus.circle")
                   .labelStyle(.titleAndIcon).font(.subheadline)
               }
@@ -197,7 +194,7 @@ private struct DeleteAccountSheet: View {
             Text("What will be deleted")
           } footer: {
             Text(
-              "Copies in backups are removed within 35 days. The training on this iPhone isn’t changed by this step. When your session ends, FORMA removes this account’s saved copy from the iPhone if everything was already sent; otherwise you can remove it from the Account section. Training you keep without an account stays."
+              "Copies in backups are removed within 35 days. The training on this iPhone isn’t changed by this step. When you finish the deletion in this app, FORMA removes this account’s saved copy from the iPhone if everything was already sent; otherwise you can remove it from the Account section. Training you keep without an account stays."
             )
           }
           Section {
@@ -220,7 +217,7 @@ private struct DeleteAccountSheet: View {
             }
           } footer: {
             Text(
-              "You’ll need to confirm your password and type DELETE. A confirmation link then goes to your email; your account remains active until you use it."
+              "You’ll need to confirm your password and type DELETE. A confirmation link and code then go to your email; your account remains active until you use one."
             )
           }
           Section {
@@ -269,6 +266,143 @@ private struct DeleteAccountSheet: View {
       model.accountSucceeded(.accountSent)
     } catch {
       if error.rejectsCredentials { password = "" }
+      self.error = error.accountMessage
+      errorRevision += 1
+      model.haptic(error.accountHaptic)
+    }
+  }
+}
+
+/// Everything the account holds, per the privacy notice.
+private enum DeletionConsequences {
+  static let lines = [
+    "Your account: name, email address and password",
+    "Every signed-in browser and device, and two-step verification",
+    "Your cloud routines, workouts, history and weekly goal",
+    "Your coach tokens",
+  ]
+}
+
+/// Finishes a deletion with the link or code from the email, using this
+/// iPhone's own session. The emailed page needs a browser session that the app
+/// does not share, so without this an iPhone-only member could not finish
+/// (App Review 5.1.1(v)). No universal link: the member pastes it.
+private struct FinishDeletionSheet: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var pasted = ""
+  @State private var confirming = false
+  @State private var working = false
+  @State private var error: String?
+  @State private var errorRevision = 0
+
+  private var token: String? {
+    guard let origin = model.account.origin else { return nil }
+    return AccountWire.deletionToken(from: pasted, origin: origin)
+  }
+
+  /// Why the button is dimmed, shown under it and read as its hint.
+  private var missing: String? {
+    if pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      return "Paste the link or code from the email first."
+    }
+    if token == nil {
+      return "That isn’t a FORMA deletion link or code. Copy the whole link from the email, or the confirmation code under it."
+    }
+    return nil
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          TextField("Link or code from the email", text: $pasted, axis: .vertical)
+            .lineLimit(1...4)
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .accessibilityIdentifier("account-delete-finish-field")
+          PasteButton(payloadType: String.self) { strings in
+            if let first = strings.first { pasted = first }
+          }
+          .labelStyle(.titleAndIcon)
+          .accessibilityIdentifier("account-delete-finish-paste")
+        } header: {
+          Text("From your deletion email")
+        } footer: {
+          Text(
+            "Open the email FORMA sent when you asked to delete your account, copy its link or the confirmation code, and paste it here. It works for an hour and only for the account signed in on this iPhone."
+          )
+        }
+        Section {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("This is permanent and can’t be undone:")
+              .font(.subheadline.weight(.semibold))
+            ForEach(DeletionConsequences.lines, id: \.self) { line in
+              Label(line, systemImage: "minus.circle")
+                .labelStyle(.titleAndIcon).font(.subheadline)
+            }
+          }
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("account-delete-finish-consequences")
+        } header: {
+          Text("What will be deleted")
+        } footer: {
+          Text(
+            "Copies in backups are removed within 35 days. Once FORMA confirms the deletion, this account’s saved copy is removed from this iPhone if everything was already sent; otherwise you can remove it from the Account section. Training you keep without an account stays."
+          )
+        }
+        Section {
+          if let error {
+            FormNotice(text: error, tone: .error, revision: errorRevision)
+          }
+          Button(role: .destructive) {
+            confirming = true
+          } label: {
+            HStack {
+              Text("Permanently delete account")
+              if working { ProgressView() }
+            }
+          }
+          .disabled(working || token == nil)
+          .accessibilityHint(missing ?? "")
+          .accessibilityIdentifier("account-delete-finish-submit")
+          if let missing, !working {
+            Text(missing).font(.footnote).foregroundStyle(FormaTheme.secondary)
+              .accessibilityIdentifier("account-delete-finish-reason")
+          }
+        }
+      }
+      .navigationTitle("Finish deletion").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }.disabled(working)
+        }
+      }
+      .confirmationDialog(
+        "Delete your FORMA account permanently?", isPresented: $confirming,
+        titleVisibility: .visible
+      ) {
+        Button("Delete account", role: .destructive) { Task { await finish() } }
+          .accessibilityIdentifier("account-delete-finish-confirm")
+      } message: {
+        Text(
+          "Your account, sign-ins, cloud training and coach tokens are deleted now. This can’t be undone."
+        )
+      }
+    }
+    .interactiveDismissDisabled(working)
+  }
+
+  private func finish() async {
+    guard let token, !working else { return }
+    working = true
+    defer { working = false }
+    error = nil
+    do {
+      try await model.account.confirmDeletion(token: token)
+      pasted = ""
+      model.accountSucceeded(.accountRemoved)
+      dismiss()
+    } catch {
       self.error = error.accountMessage
       errorRevision += 1
       model.haptic(error.accountHaptic)

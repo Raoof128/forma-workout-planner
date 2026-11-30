@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
+import { pageFromHash } from "../publicPages.js";
 const pages = new Set([
   "overview",
   "routines",
@@ -10,9 +11,15 @@ const pages = new Set([
   "account",
   "privacy",
   "terms",
+  "support",
+  "delete-account",
+  "account-deleted",
 ]);
-const currentPage = () =>
-  pages.has(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+// `#delete-account?token=…` carries its token after the route name.
+const currentPage = () => {
+  const page = pageFromHash(location.hash);
+  return pages.has(page) ? page : "overview";
+};
 const subscribe = (update) => {
   window.addEventListener("hashchange", update);
   return () => window.removeEventListener("hashchange", update);
@@ -37,6 +44,9 @@ export function useNavigation() {
       account: "Account",
       privacy: "Privacy Policy",
       terms: "Terms of Use",
+      support: "Support",
+      "delete-account": "Delete account",
+      "account-deleted": "Account deleted",
     };
     document.title = `${labels[page]} · FORMA`;
     const initialFocus = document.activeElement;

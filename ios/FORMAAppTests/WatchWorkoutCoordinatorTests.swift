@@ -5,6 +5,18 @@ import XCTest
 
 @testable import FORMA
 
+/// Stands in for a mirrored `HKWorkoutSession`, which can't be made off a device.
+/// Unchecked: the tests touch it only from the main actor, one send at a time.
+private final class FakeMirroredSession: MirroredWorkoutSession, @unchecked Sendable {
+  var fails = false
+  private(set) var sent: [WatchWorkoutMessage] = []
+
+  func sendToRemoteWorkoutSession(data: Data) async throws {
+    if fails { throw CocoaError(.featureUnsupported) }
+    if let message = WatchWorkoutMessage.decode(data) { sent.append(message) }
+  }
+}
+
 /// The Watch link and the wording the iPhone shows when it breaks. A mirrored
 /// `HKWorkoutSession` can't be built off a device, so these drive the same
 /// entry points the HealthKit callbacks use once they have checked the session.
@@ -225,5 +237,178 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     coordinator.apply(metrics: batched, at: start.addingTimeInterval(120))
     XCTAssertTrue(coordinator.isReadingStale, "A two-minute-old reading is not shown as live")
     XCTAssertNil(coordinator.liveHeartRate)
+  }
+
+  // MARK: - Ended while disconnected (OPUS-05 W-01, W-10)
+
+  func testAWatchThatDisconnectedDoesNotLeaveThisIPhoneRecordingForever() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let session = FakeMirroredSession()
+    coordinator.follow(session)
+    XCTAssertEqual(coordinator.phase, .recording)
+    // Out of range; the Watch then ends there, and that session's end never arrives.
+    coordinator.didDisconnect(from: session)
+    XCTAssertEqual(coordinator.phase, .recording, "The Watch keeps recording while away")
+
+    // A command now says the Watch isn't connected, not that it didn't answer.
+    await coordinator.end(save: true)
+    XCTAssertTrue(coordinator.notice?.contains("isn't connected") == true)
+    XCTAssertTrue(session.sent.isEmpty, "Nothing is sent to an invalidated session")
+
+    // The next start lets the lost recording go, and offers Open on Watch again.
+    coordinator.reset()
+    XCTAssertEqual(coordinator.phase, .idle)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testAReconnectAfterTheDisconnectIsFollowedAgain() {
+    let coordinator = WatchWorkoutCoordinator()
+    let first = FakeMirroredSession()
+    coordinator.follow(first)
+    coordinator.didDisconnect(from: first)
+    coordinator.reset()
+    // The Watch was still recording and HealthKit reconnects with a new session.
+    coordinator.follow(FakeMirroredSession())
+    XCTAssertEqual(coordinator.phase, .recording)
+    XCTAssertEqual(coordinator.link.state, .live)
+  }
+
+  // MARK: - A Finish or Discard the Watch didn't get (OPUS-05 W-02)
+
+  func testAFailedEndIsKeptForTheRootAndSentAgainOnReconnect() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let away = FakeMirroredSession()
+    away.fails = true
+    coordinator.follow(away)
+    await coordinator.end(save: false)
+    XCTAssertEqual(coordinator.phase, .recording, "Still recording: the Watch didn't get it")
+    let unsent = coordinator.unsentEnd
+    XCTAssertEqual(unsent?.save, false)
+    XCTAssertTrue(unsent?.notice.contains("End the workout on your Watch") == true)
+    XCTAssertFalse(unsent?.acknowledged ?? true)
+    XCTAssertTrue(
+      RootAlerts.showsUnsentEnd(unsent, workoutPresented: false),
+      "Shown at the app root once the workout screen has closed")
+    XCTAssertFalse(RootAlerts.showsUnsentEnd(unsent, workoutPresented: true))
+
+    coordinator.acknowledgeUnsentEnd()
+    XCTAssertFalse(RootAlerts.showsUnsentEnd(coordinator.unsentEnd, workoutPresented: false))
+    XCTAssertNotNil(coordinator.unsentEnd, "Read, but still owed to the Watch")
+
+    let back = FakeMirroredSession()
+    coordinator.follow(back)
+    await coordinator.resend?.value
+    XCTAssertEqual(back.sent, [.end(save: false)], "The same Discard goes as soon as it can")
+    XCTAssertEqual(coordinator.phase, .ending)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testTheWatchEndingClearsAnUnsentEnd() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let session = FakeMirroredSession()
+    session.fails = true
+    coordinator.follow(session)
+    await coordinator.end(save: true)
+    XCTAssertNotNil(coordinator.unsentEnd)
+    coordinator.didChange(to: .ended, from: session)
+    XCTAssertNil(coordinator.unsentEnd, "The Watch ended it: nothing is owed")
+    XCTAssertEqual(coordinator.phase, .ended)
+  }
+
+  func testTheReceiptNeverSaysTheWatchIsSavingWhenItWasNotTold() {
+    let saving = WatchSummaryCard.healthNote(endUnconfirmed: nil)
+    XCTAssertTrue(saving.contains("saves this recording"))
+    let notice = WatchWorkoutCoordinator.failureNotice(for: .end, connected: false)
+    let unsent = WatchSummaryCard.healthNote(endUnconfirmed: notice)
+    XCTAssertEqual(unsent, notice)
+    XCTAssertFalse(unsent.contains("saves this recording"))
+  }
+
+  // MARK: - Relaunched mid-session (OPUS-05 W-05)
+
+  func testAnEndThisIPhoneCannotSendAfterARelaunchIsReported() async {
+    let coordinator = WatchWorkoutCoordinator()
+    await coordinator.end(save: true, recordingExpected: true)
+    XCTAssertEqual(coordinator.phase, .idle)
+    XCTAssertEqual(coordinator.unsentEnd?.save, true)
+    XCTAssertTrue(coordinator.notice?.contains("isn't connected") == true)
+
+    // If the Watch mirrors again, the Finish reaches it then.
+    let session = FakeMirroredSession()
+    coordinator.follow(session)
+    await coordinator.resend?.value
+    XCTAssertEqual(session.sent, [.end(save: true)])
+  }
+
+  // MARK: - Watch-only recording, then Start on the iPhone (OPUS-05 W-07)
+
+  func testANewStartKeepsALiveWatchOnlyRecording() {
+    let coordinator = WatchWorkoutCoordinator()
+    coordinator.follow(FakeMirroredSession())
+    coordinator.apply(metrics: snapshot(), at: start)
+    coordinator.reset()
+    XCTAssertEqual(coordinator.phase, .recording)
+    XCTAssertEqual(coordinator.metrics?.heartRate, 142, "Live readings are kept")
+    coordinator.refreshStaleness(now: start.addingTimeInterval(WatchLink.staleAfter + 5))
+    XCTAssertTrue(coordinator.isReadingStale, "A silent Watch still shows as stale")
+    XCTAssertTrue(StartWorkoutSheet.watchAlreadyRecording(coordinator.phase))
+    XCTAssertFalse(StartWorkoutSheet.watchAlreadyRecording(.idle))
+  }
+
+  // MARK: - WatchConnectivity activation (OPUS-05 W-04, OPUS-03 M-1)
+
+  func testAFailedActivationIsAskedForAgain() {
+    let coordinator = WatchWorkoutCoordinator()
+    coordinator.activationFinished(activated: false)
+    XCTAssertFalse(coordinator.activationRequested, "Check again must call activate() again")
+  }
+
+  func testWaitingForActivationIsBounded() async {
+    let waiters = ActivationWaiters()
+    let started = Date.now
+    await waiters.wait(timeout: .milliseconds(100)) { false }
+    XCTAssertLessThan(Date.now.timeIntervalSince(started), 5)
+    XCTAssertEqual(waiters.count, 0)
+
+    await waiters.wait(timeout: .seconds(60)) { true }
+    XCTAssertEqual(waiters.count, 0, "Already activated: no wait at all")
+
+    let pending = Task { await waiters.wait(timeout: .seconds(60)) { false } }
+    while waiters.count == 0 { await Task.yield() }
+    waiters.resumeAll()
+    await pending.value
+    XCTAssertEqual(waiters.count, 0)
+  }
+
+  // MARK: - Watch-side rules shared with the iPhone
+
+  func testTheWatchTreatsADeliveredMessageAsTheLinkBeingBack() {
+    var link = WatchMirrorLink()
+    link.mirroringStarted()
+    link.disconnected()
+    XCTAssertFalse(link.isMirrored)
+    // HealthKit reconnected by itself; the Watch only learns it from traffic.
+    link.delivered()
+    XCTAssertTrue(link.isMirrored)
+    link.disconnected()
+    link.heardFromPhone()
+    XCTAssertTrue(link.isMirrored)
+  }
+
+  func testRecoveryFinishesAStoppedSessionInsteadOfShowingRunning() {
+    XCTAssertEqual(WatchRecovery.action(for: .running), .running)
+    XCTAssertEqual(WatchRecovery.action(for: .paused), .paused)
+    XCTAssertEqual(WatchRecovery.action(for: .stopped), .finishStopped)
+    XCTAssertEqual(WatchRecovery.action(for: .ended), .nothingToRecover)
+  }
+
+  func testTheWatchClockFollowsTheLocale() {
+    let english = Locale(identifier: "en_US")
+    XCTAssertEqual(WatchClock.text(307, locale: english), "05:07")
+    XCTAssertEqual(WatchClock.text(3_907, locale: english), "1:05:07")
+    let arabicDigits = WatchClock.text(307, locale: Locale(identifier: "en_US@numbers=arab"))
+    XCTAssertFalse(arabicDigits.contains("5"), arabicDigits)
+    XCTAssertTrue(arabicDigits.contains("\u{0665}"), "Arabic-Indic five: \(arabicDigits)")
+    XCTAssertEqual(WatchClock.text(.infinity, locale: english), "00:00")
   }
 }
