@@ -297,6 +297,25 @@ export function authRouteAllowed(method: string, authPath: string): boolean {
   return AUTH_ROUTES[method]?.has(authPath) ?? false;
 }
 
+/**
+ * Every table the API reads or writes as the runtime role. It must match the
+ * tables the migrations create and the list in ops/grant-runtime-access.sql
+ * (server/tests/runtime-role.test.ts checks all three). /readyz probes the
+ * runtime role's privileges on each one.
+ */
+export const RUNTIME_TABLES = [
+  "user",
+  "session",
+  "account",
+  "verification",
+  "twoFactor",
+  "mfa_totp_replay",
+  "member_workspace",
+  "member_workspace_operations",
+  "security_throttle",
+  "member_coach_token",
+] as const;
+
 /** NIST SP 800-63B-4 AAL1: reauthenticate at least every 30 days. */
 export const MAX_SESSION_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -621,19 +640,28 @@ export async function createApp({
     }
   });
 
-  // Liveness: the process answers. Readiness: it can also reach PostgreSQL,
-  // which is what the host monitor needs to see (a lost grant or a dead
-  // database leaves /healthz green while every member request fails).
+  // Liveness: the process answers. Readiness: it can also reach PostgreSQL
+  // and its role holds every table privilege the API uses, which is what the
+  // host monitor needs to see (a lost grant or a dead database leaves
+  // /healthz green while every member request fails). `SELECT 1` needs no
+  // privilege at all, so the probe asks the catalogue instead: one cheap
+  // query, no table rows read. A missing table raises an error, also a 503.
   app.get("/healthz", async () => ({ status: "ok" }));
   app.get("/readyz", async (_request, reply) => {
     try {
       let timer: NodeJS.Timeout | undefined;
-      await Promise.race([
-        pool.query("SELECT 1"),
-        new Promise((_resolve, reject) => {
+      const probe = await Promise.race([
+        pool.query<{ ok: boolean }>(
+          `SELECT bool_and(has_table_privilege(quote_ident(t), p)) AS ok
+             FROM unnest($1::text[]) AS t,
+                  unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS p`,
+          [RUNTIME_TABLES],
+        ),
+        new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => reject(new Error("timeout")), 2_000);
         }),
       ]).finally(() => clearTimeout(timer));
+      if (probe.rows[0]?.ok !== true) throw new Error("missing privilege");
       return reply.send({ status: "ready" });
     } catch {
       return reply.code(503).send({ status: "unavailable" });
