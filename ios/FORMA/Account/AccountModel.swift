@@ -559,11 +559,13 @@ final class AccountModel {
 
   /// The deletion request went out but its answer was lost (timeout, dropped
   /// connection, cancellation): the account may already have deleted the
-  /// account. Ask the account who this session belongs to now. No session,
-  /// moments after a valid confirmation was sent, means the account is gone:
-  /// finish exactly as for "User deleted". The same member means nothing was
-  /// deleted. Anything else changes nothing here and says the outcome is
-  /// unknown (RA-03).
+  /// account. Ask the account who this session belongs to now (RA-03).
+  /// - No session: the session is over, but that is not proof of deletion (it
+  ///   can also have expired or been revoked elsewhere). Sign out here, keep
+  ///   this iPhone's copy, and say the outcome could not be confirmed. Only an
+  ///   exact "User deleted" answer ever removes local data.
+  /// - The same member: nothing was deleted; nothing changes.
+  /// - Anything else: nothing changes; the outcome is unknown.
   private func settleLostDeletion(
     _ client: AccountClient, leaving: AccountProfile, kind: AccountFailure.Kind
   ) async throws {
@@ -578,8 +580,8 @@ final class AccountModel {
       )
     }
     guard let current else {
-      await finishDeletedAccount(client, leaving: leaving)
-      return
+      await signOutUnconfirmedDeletion(client)
+      throw AccountFailure(kind: kind, message: Self.unconfirmedDeletionSignOutNotice)
     }
     guard current.id == leaving.id else {
       endingSession = false
@@ -595,7 +597,27 @@ final class AccountModel {
     )
   }
 
-  /// The account confirmed (or a lost reply was settled as) the deletion.
+  /// What the member is told when a lost deletion reply left the session gone
+  /// but the deletion unconfirmed.
+  static let unconfirmedDeletionSignOutNotice =
+    "Your account may have been deleted, but FORMA couldn’t confirm it, so you’ve been signed out and this iPhone’s copy of its training was kept. Sign in again to check. If the account is gone, you can remove the copy below with “Remove saved account training from this iPhone”."
+
+  /// A lost deletion reply, and the session is gone: sign out on this iPhone
+  /// without removing anything and without claiming a deletion.
+  private func signOutUnconfirmedDeletion(_ client: AccountClient) async {
+    sessionGeneration &+= 1
+    phase = .signedOut
+    await client.endLocalSession()
+    _ = await app?.accountDidSignOut(removeLocalCopy: false)
+    // The request stays on record: it may still be outstanding.
+    deletionRequestedAt = nil
+    interruption = nil
+    notice = Self.unconfirmedDeletionSignOutNotice
+    AccessibilityNotification.Announcement(Self.unconfirmedDeletionSignOutNotice).post()
+    await app?.refreshSavedAccountCopy()
+  }
+
+  /// The account answered exactly "User deleted".
   private func finishDeletedAccount(_ client: AccountClient, leaving: AccountProfile) async {
     sessionGeneration &+= 1
     phase = .signedOut

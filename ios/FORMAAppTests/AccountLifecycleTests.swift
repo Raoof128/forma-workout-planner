@@ -487,9 +487,10 @@ final class AccountLifecycleTests: XCTestCase {
     XCTAssertNil(header)
   }
 
-  /// RA-03: the deletion's answer is lost. A session probe that finds no
-  /// session finishes the deletion exactly as "User deleted" would.
-  func testALostDeletionReplyIsSettledAsDeletedWhenTheSessionIsGone() async throws {
+  /// RA-03 (round 3): the deletion's answer is lost and the session is gone.
+  /// That is not proof of deletion (it may have expired or been revoked), so
+  /// the app signs out but keeps the copy and claims nothing.
+  func testALostDeletionReplyWithNoSessionSignsOutButKeepsTheCopy() async throws {
     let (environment, storage, directory) = try await deletionEnvironment()
     defer { try? FileManager.default.removeItem(at: directory) }
     let account = AccountModel()
@@ -502,16 +503,70 @@ final class AccountLifecycleTests: XCTestCase {
       state.response = { _ in ("null", nil) }
     }
 
-    try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+    do {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+      XCTFail("No session is not a confirmed deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .offline)
+      XCTAssertEqual(failure.message, AccountModel.unconfirmedDeletionSignOutNotice)
+    }
 
     let paths = HeldAccountRequest.state.withLock { $0.requests.compactMap(\.url?.path) }
     XCTAssertEqual(paths, ["/api/auth/delete-user", "/api/auth/get-session"])
     XCTAssertEqual(account.phase, .signedOut)
-    XCTAssertTrue(try XCTUnwrap(account.notice).contains("Your FORMA account was deleted"))
+    let notice = try XCTUnwrap(account.notice)
+    XCTAssertEqual(notice, AccountModel.unconfirmedDeletionSignOutNotice)
+    XCTAssertTrue(notice.contains("couldn’t confirm"))
+    XCTAssertTrue(notice.contains("copy of its training was kept"))
+    XCTAssertTrue(notice.contains("Remove saved account training from this iPhone"))
+    XCTAssertFalse(notice.contains("was deleted"))
     XCTAssertNil(account.interruption)
-    XCTAssertNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+    XCTAssertFalse(account.busy)
+    XCTAssertNotNil(
+      AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory),
+      "an unconfirmed request stays on record")
     let header = await environment.jar.header()
-    XCTAssertNil(header)
+    XCTAssertNil(header, "signed out on this iPhone")
+  }
+
+  /// The copy is removed only on the exact "User deleted" answer: with an app
+  /// attached, the no-session settlement asks it to keep the copy.
+  func testALostDeletionReplyNeverAsksTheAppToRemoveTheCopy() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let guest = try WorkspaceStore(
+      url: directory.appendingPathComponent("guest.sqlite"), catalog: [])
+    let member = try WorkspaceStore(
+      url: directory.appendingPathComponent("member.sqlite"), catalog: [])
+    let seed = Workspace(profile: Profile(name: "Guest training", goal: 5))
+    let model = AppModel()
+    model.guestStore = guest
+    model.seedWorkspace = seed
+    model.dataDirectory = directory
+    model.accountEnvironment = environment
+    model.store = member
+    model.activeMember = first.id
+    model.workspace = try await member.load(seed: Workspace(profile: Profile(name: "Account")))
+    // Nothing unsent: a removal request would delete the copy, so keeping it
+    // shows that none was made.
+    model.sync = AccountSync(store: member, transport: OfflineAccount())
+    model.account.attach(environment)
+    HeldAccountRequest.state.withLock { state in
+      state.failure = { request in
+        request.url?.path == "/api/auth/delete-user" ? URLError(.timedOut) : nil
+      }
+      state.response = { _ in ("null", nil) }
+    }
+
+    _ = try? await model.account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+
+    XCTAssertEqual(model.account.phase, .signedOut)
+    XCTAssertNil(model.activeMember)
+    XCTAssertEqual(model.workspace?.profile.name, "Guest training")
+    XCTAssertTrue(
+      FileManager.default.fileExists(
+        atPath: directory.appendingPathComponent("member.sqlite").path),
+      "the member's saved copy is kept")
   }
 
   /// RA-03: a lost answer while the same member is still signed in means
