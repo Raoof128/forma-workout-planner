@@ -53,26 +53,46 @@ public enum WorkoutEngine {
     in workspace: Workspace, entryIndex: Int, setIndex: Int, now: Double, catalog: [Exercise] = [],
     rest: RestTrigger = .always
   ) throws -> Workspace {
+    guard let active = workspace.active else { throw FormaError.noActiveWorkout }
+    guard active.exercises.indices.contains(entryIndex),
+      active.exercises[entryIndex].sets.indices.contains(setIndex)
+    else { throw FormaError.invalidIndex }
+    return try setCompletion(
+      in: workspace, entryIndex: entryIndex, setIndex: setIndex,
+      done: !active.exercises[entryIndex].sets[setIndex].done, now: now, catalog: catalog,
+      rest: rest)
+  }
+
+  /// Puts a set in the state the person asked for, not the opposite of whatever it is now. A
+  /// set already in that state (completed a moment earlier from the Lock Screen, say) is left
+  /// alone, so a second surface can never undo the first. Matches the web, which refuses a
+  /// check whose set changed since it was drawn (`check` in `Workout.jsx`).
+  public static func setCompletion(
+    in workspace: Workspace, entryIndex: Int, setIndex: Int, done: Bool, now: Double,
+    catalog: [Exercise] = [], rest: RestTrigger = .always
+  ) throws -> Workspace {
     try checkTimestamp(now)
     guard var active = workspace.active else { throw FormaError.noActiveWorkout }
     guard active.exercises.indices.contains(entryIndex),
       active.exercises[entryIndex].sets.indices.contains(setIndex)
     else { throw FormaError.invalidIndex }
-    active.exercises[entryIndex].sets[setIndex].done.toggle()
+    guard active.exercises[entryIndex].sets[setIndex].done != done else { return workspace }
+    active.exercises[entryIndex].sets[setIndex].done = done
     let entry = active.exercises[entryIndex]
-    if entry.sets[setIndex].done
+    if done
       && (entry.groupId == nil
         || active.exercises.dropFirst(entryIndex + 1).first?.groupId != entry.groupId)
       && (rest == .always || !isResting(active, now: now))
     {
-      let duration = entry.restSeconds ?? workspace.profile.restSeconds
-      active.restSeconds = duration
+      // The web's `restAfter`: the exercise's own rest, else the session's. The session's rest
+      // stays the session default; it is never overwritten by one exercise's custom rest.
+      let duration = entry.restSeconds ?? active.restSeconds
       active.restEnd = now + Double(duration) * 1_000
       active.restPaused = nil
     }
     var result = workspace
     result.active = active
-    try result.validateStructure(catalog: catalog.isEmpty ? nil : catalog)
+    try result.validateActive(catalog: catalog.isEmpty ? nil : catalog)
     return result
   }
 
@@ -95,7 +115,7 @@ public enum WorkoutEngine {
     var result = workspace
     result.active = nil
     result.history.append(active)
-    try result.validateStructure(catalog: catalog.isEmpty ? nil : catalog)
+    try result.validateFinished(active, catalog: catalog.isEmpty ? nil : catalog)
     return result
   }
 
@@ -171,6 +191,26 @@ public enum WorkoutEngine {
       weight: set.weight, reps: set.sides.map { max($0.left, $0.right) } ?? set.reps)
   }
 
+  /// The programmed length of the rest that is running or paused, for a progress ring's full
+  /// span: the rest of the exercise whose completed set started it (a superset's last member),
+  /// else the session's default rest (which Play after Skip uses). Nothing in the saved session
+  /// records which set started the rest, so it is read from the latest completed work, the
+  /// same exercise the workout screen and the Live Activity show. A rest extended past this
+  /// stays full until it is back within it.
+  public static func restLength(_ session: WorkoutSession) -> Int {
+    let entries = session.exercises
+    guard !entries.isEmpty else { return session.restSeconds }
+    var index = min(resumeIndex(session), entries.count - 1)
+    // An exercise not yet started hands back to the nearest earlier one with a ticked set.
+    while index > 0 && !entries[index].sets.contains(where: \.done) { index -= 1 }
+    // Nothing ticked yet: only Play after Skip starts a rest, with the session's default.
+    guard entries[index].sets.contains(where: \.done) else { return session.restSeconds }
+    if let group = entries[index].groupId {
+      while index + 1 < entries.count && entries[index + 1].groupId == group { index += 1 }
+    }
+    return entries[index].restSeconds ?? session.restSeconds
+  }
+
   public static func remainingRest(_ session: WorkoutSession, now: Double) -> Double {
     if let end = session.restEnd { return max(0, ceil((end - now) / 1_000)) }
     return session.restPaused ?? 0
@@ -214,7 +254,7 @@ public enum WorkoutEngine {
     active.restPaused = nil
     var result = workspace
     result.active = active
-    try result.validateStructure(catalog: nil)
+    try result.validateActive(catalog: nil)
     return result
   }
 
@@ -226,7 +266,7 @@ public enum WorkoutEngine {
     mutation(&active)
     var result = workspace
     result.active = active
-    try result.validateStructure(catalog: nil)
+    try result.validateActive(catalog: nil)
     return result
   }
 }
@@ -311,66 +351,94 @@ extension Workspace {
     func visit(_ session: WorkoutSession) throws {
       totalSets += session.exercises.reduce(0) { $0 + $1.sets.count }
       try check(totalSets <= 150_000, "This workspace exceeds the supported total-set limit.")
-      try checkID(session.id)
-      try checkName(session.name, maximum: 60)
-      if let id = session.routineId { try checkID(id) }
-      try checkTimestamp(session.startedAt)
-      try check(
-        session.notes.utf16.count <= 10_000 && (10...600).contains(session.restSeconds),
-        "This session has invalid notes or rest settings.")
-      if let deadline = session.restEnd { try checkTimestamp(deadline) }
-      if let paused = session.restPaused {
-        try check(
-          paused.isFinite && (0...600).contains(paused),
-          "Paused rest must be between 0 and 600 seconds.")
-      }
-      try checkEntries(session.exercises.map { ($0.id, $0.groupId) })
-      for entry in session.exercises {
-        try checkID(entry.exerciseId)
-        if let id = entry.entryId { try checkID(id) }
-        if let byID {
-          try check(
-            byID[entry.exerciseId] != nil,
-            "This exercise identifier is not supported by this app version.")
-        }
-        try check((1...100).contains(entry.sets.count), "An exercise must contain 1–100 sets.")
-        if let target = entry.targetReps {
-          try check((1...100).contains(target), "The rep target must be between 1 and 100.")
-        }
-        if let maximum = entry.repsMax {
-          try check(
-            (1...100).contains(maximum), "The maximum rep target must be between 1 and 100.")
-        }
-        try checkProgramming(
-          rpe: entry.rpe, rest: entry.restSeconds, note: entry.note, group: entry.groupId)
-        for set in entry.sets { try checkSet(set, metric: byID?[entry.exerciseId]) }
-      }
+      try checkSession(session, metrics: byID)
     }
     for session in history { try visit(session) }
     if let active { try visit(active) }
-    for session in history {
+    for session in history { try checkFinishedFields(session) }
+    if let active { try checkActiveFields(active) }
+  }
+
+  /// What one engine operation on the active workout can change, checked on each tap: the
+  /// active session itself. Everything else is unchanged by it, and `WorkspaceStore.save` still
+  /// runs the full `validateStructure` before any write, so nothing invalid is ever stored.
+  func validateActive(catalog: [Exercise]?) throws {
+    guard let active else { return }
+    try checkSession(active, metrics: catalog.map { ExerciseMetricIndex.cached(for: $0).metrics })
+    try checkActiveFields(active)
+  }
+
+  /// Finishing moves the active session into history: that session, now with its completion
+  /// fields, and its place among the others. The store's full validation follows on save.
+  func validateFinished(_ session: WorkoutSession, catalog: [Exercise]?) throws {
+    try check(history.count <= 10_000, "This workspace exceeds the supported record limit.")
+    try check(
+      history.lazy.filter { $0.id == session.id }.count == 1,
+      "Training records must have unique identifiers.")
+    try checkSession(session, metrics: catalog.map { ExerciseMetricIndex.cached(for: $0).metrics })
+    try checkFinishedFields(session)
+  }
+
+  private func checkActiveFields(_ active: WorkoutSession) throws {
+    try check(
+      active.date == nil && active.duration == nil && active.watch == nil,
+      "An active workout cannot carry completed-history date, duration or Watch fields.")
+    try check(
+      !history.contains { $0.id == active.id },
+      "The active workout is already present in history.")
+  }
+}
+
+private func checkSession(_ session: WorkoutSession, metrics byID: [String: String]?) throws {
+  try checkID(session.id)
+  try checkName(session.name, maximum: 60)
+  if let id = session.routineId { try checkID(id) }
+  try checkTimestamp(session.startedAt)
+  try check(
+    session.notes.utf16.count <= 10_000 && (10...600).contains(session.restSeconds),
+    "This session has invalid notes or rest settings.")
+  if let deadline = session.restEnd { try checkTimestamp(deadline) }
+  if let paused = session.restPaused {
+    try check(
+      paused.isFinite && (0...600).contains(paused),
+      "Paused rest must be between 0 and 600 seconds.")
+  }
+  try checkEntries(session.exercises.map { ($0.id, $0.groupId) })
+  for entry in session.exercises {
+    try checkID(entry.exerciseId)
+    if let id = entry.entryId { try checkID(id) }
+    if let byID {
       try check(
-        session.exercises.contains { $0.sets.contains(where: \.done) },
-        "A finished workout needs at least one completed set.")
-      guard let date = session.date, let duration = session.duration else {
-        throw FormaError.invalid("A finished workout needs its completion date and duration.")
-      }
-      try check(validCompletionDate(date), "The workout completion date is invalid.")
-      try check(
-        duration.isFinite && (0...9_007_199_254_740_991).contains(duration),
-        "The workout duration is invalid.")
-      if let watch = session.watch {
-        try check(watch.isValid, "The Apple Watch summary for this workout is invalid.")
-      }
+        byID[entry.exerciseId] != nil,
+        "This exercise identifier is not supported by this app version.")
     }
-    if let active {
-      try check(
-        active.date == nil && active.duration == nil && active.watch == nil,
-        "An active workout cannot carry completed-history date, duration or Watch fields.")
-      try check(
-        !history.contains { $0.id == active.id },
-        "The active workout is already present in history.")
+    try check((1...100).contains(entry.sets.count), "An exercise must contain 1–100 sets.")
+    if let target = entry.targetReps {
+      try check((1...100).contains(target), "The rep target must be between 1 and 100.")
     }
+    if let maximum = entry.repsMax {
+      try check(
+        (1...100).contains(maximum), "The maximum rep target must be between 1 and 100.")
+    }
+    try checkProgramming(
+      rpe: entry.rpe, rest: entry.restSeconds, note: entry.note, group: entry.groupId)
+    for set in entry.sets { try checkSet(set, metric: byID?[entry.exerciseId]) }
+  }
+}
+
+private func checkFinishedFields(_ session: WorkoutSession) throws {
+  try check(
+    session.exercises.contains { $0.sets.contains(where: \.done) },
+    "A finished workout needs at least one completed set.")
+  guard let date = session.date, let duration = session.duration else {
+    throw FormaError.invalid("A finished workout needs its completion date and duration.")
+  }
+  try check(validCompletionDate(date), "The workout completion date is invalid.")
+  try check(
+    duration.isFinite && (0...9_007_199_254_740_991).contains(duration),
+    "The workout duration is invalid.")
+  if let watch = session.watch {
+    try check(watch.isValid, "The Apple Watch summary for this workout is invalid.")
   }
 }
 

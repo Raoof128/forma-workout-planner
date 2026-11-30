@@ -116,7 +116,11 @@ struct YouView: View {
             document = WorkspaceDocument(data: try model.exportData())
             backupFilename = Self.backupFilename()
             exporting = true
-          } catch { model.errorMessage = error.localizedDescription }
+          } catch {
+            model.reportFailure(
+              "Backup not exported",
+              AppModel.failureMessage("FORMA couldn’t prepare the backup. Try again.", error))
+          }
         } label: {
           Label("Export training backup", systemImage: "square.and.arrow.up")
         }
@@ -178,7 +182,12 @@ struct YouView: View {
       defaultFilename: backupFilename
     ) { result in
       if case .failure(let error) = result {
-        model.errorMessage = "The backup couldn't be exported. \(error.localizedDescription)"
+        // The system's own wording explains nothing here; FORMA says it in its words.
+        model.reportFailure(
+          "Backup not exported",
+          AppModel.failureMessage(
+            "The backup couldn’t be saved to the place you chose. Try again, or choose another place.",
+            error))
       }
     }
     .onChange(of: exporting) { _, presented in

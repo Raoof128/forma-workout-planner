@@ -1422,7 +1422,9 @@ struct GuideView: View {
           )
           .foregroundStyle(FormaTheme.secondary)
         } else {
-          Text(exercise.guide).font(.body).lineSpacing(6).textSelection(.enabled)
+          // Some imported guides carry Markdown; it reads as headings and bullets, not symbols.
+          Text(GuideText.attributed(exercise.guide)).font(.body).lineSpacing(6)
+            .textSelection(.enabled)
             .padding(.vertical, 8)
         }
       }

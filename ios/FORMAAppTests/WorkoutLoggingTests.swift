@@ -90,8 +90,13 @@ final class SetDraftIssueTests: XCTestCase {
     draft.right = "8"
     draft.left = "0"
     XCTAssertEqual(draft.invalidField(for: set, locale: english), "left")
+    // Release fix O9-08 (2026-11-30): each side is capped at 50 like the website, so a changed
+    // left side of 60 is now the first field that fails. The total check still names the right.
     draft.left = "60"
     draft.right = "60"
+    XCTAssertEqual(draft.invalidField(for: set, locale: english), "left")
+    draft.left = "50"
+    draft.right = "51"
     XCTAssertEqual(draft.invalidField(for: set, locale: english), "right")
   }
 
