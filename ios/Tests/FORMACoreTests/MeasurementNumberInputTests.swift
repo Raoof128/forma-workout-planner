@@ -24,13 +24,14 @@ final class MeasurementNumberInputTests: XCTestCase {
     XCTAssertNil(MeasurementNumberInput.parse("٢٫٥", locale: Locale(identifier: "en_AU")))
   }
 
-  func testFiniteSignsAndScientificNotationRetainTheirMeaning() {
+  // Release fix O9-05 (2026-11-30): exponents and a plus sign used to be accepted, so a pasted
+  // "1e3" saved as 1000. They are now refused; a minus still parses so bounds can name the field.
+  func testAMinusKeepsItsMeaningWhileExponentsAndPlusAreRefused() {
     let locale = Locale(identifier: "en_AU")
-    XCTAssertEqual(MeasurementNumberInput.parse("+2.5", locale: locale), 2.5)
     XCTAssertEqual(MeasurementNumberInput.parse("-2.5", locale: locale), -2.5)
-    XCTAssertEqual(MeasurementNumberInput.parse("1.25e-7", locale: locale), 1.25e-7)
-    XCTAssertEqual(
-      MeasurementNumberInput.parse("١٫٢٥e-٧", locale: Locale(identifier: "ar_EG")), 1.25e-7)
+    XCTAssertNil(MeasurementNumberInput.parse("+2.5", locale: locale))
+    XCTAssertNil(MeasurementNumberInput.parse("1.25e-7", locale: locale))
+    XCTAssertNil(MeasurementNumberInput.parse("١٫٢٥e-٧", locale: Locale(identifier: "ar_EG")))
   }
 
   func testDisplayRoundTripsEveryStoredDigitAcrossLocalesWithoutRounding() {
