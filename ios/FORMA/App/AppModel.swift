@@ -2,6 +2,7 @@ import FORMACore
 import FORMASurfaces
 import Foundation
 import Observation
+import UIKit
 import os
 
 @MainActor @Observable
@@ -48,6 +49,21 @@ final class AppModel {
     // The workspace will not open, so nothing can vouch for a running activity.
     didSet { if loadFailure != nil { syncLiveActivity() } }
   }
+  /// The store that failed to open at launch, for the recovery screen's export
+  /// and Start fresh. Nil when the failure was not a store (a bundled resource).
+  private(set) var launchRecovery: StoreRecovery?
+  /// Launch found the iPhone locked: the store is Complete-protected, so it
+  /// can't be opened until unlock. Not a failure: launch runs again then, and
+  /// a running Live Activity is left alone.
+  private(set) var waitingForProtectedData = false
+  /// Whether files with Complete protection can be read now. Replaced in tests.
+  @ObservationIgnored var protectedDataAvailable: @MainActor () -> Bool = {
+    UIApplication.shared.isProtectedDataAvailable
+  }
+  /// Launch has opened the stores once. Afterwards `load()` never runs it
+  /// again: a member's copy that hasn't downloaded is the account gate's to
+  /// retry, and a second launch would open second connections and restart sync.
+  private(set) var launched = false
   var workoutPresented = false
   var receipt: WorkoutSession?
   /// The latest haptic-worthy event; `FormaHapticRelay` plays it.
@@ -108,11 +124,24 @@ final class AppModel {
   var pendingStart: Routine?
   /// The finished workout, and whose store it is in, that the Watch's final
   /// reading still belongs to. Cleared once that reading is stored.
-  private var watchSummaryTarget: (sessionID: String, owner: String)?
+  @ObservationIgnored var watchSummaryTarget: (sessionID: String, owner: String)?
+  /// A final Watch reading whose save failed (the iPhone locked, or an I/O
+  /// error). Saved again when protected data returns or the app is next active.
+  @ObservationIgnored private(set) var unsavedWatchSummary: WorkoutWatchSummary?
+  /// Which active workout the Watch was recording, so Finish can still ask it
+  /// to stop after this app was relaunched and lost the mirrored session.
+  let watchRecording: WatchRecordingMarker
   private var presentWorkoutAfterSheet = false
+  /// Only touched on the main actor and in `deinit`, as in `WidgetSnapshotBridge`.
+  @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver:
+    (any NSObjectProtocol)?
 
-  init(liveActivity: WorkoutLiveActivityController = .makeDefault()) {
+  init(
+    liveActivity: WorkoutLiveActivityController = .makeDefault(),
+    watchRecording: WatchRecordingMarker = WatchRecordingMarker()
+  ) {
     self.liveActivity = liveActivity
+    self.watchRecording = watchRecording
     account.app = self
     watch.onWatchStarted = { [weak self] routineID in
       guard let self, self.pendingStart?.id == routineID,
@@ -128,6 +157,26 @@ final class AppModel {
       guard let self else { return }
       Task { await self.storeFinalWatchSummary(summary) }
     }
+    // The store is Complete-protected: a launch or a write refused while the
+    // iPhone was locked is tried again as soon as it unlocks.
+    protectedDataObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor [weak self] in await self?.protectedDataBecameAvailable() }
+    }
+  }
+
+  deinit {
+    if let protectedDataObserver {
+      NotificationCenter.default.removeObserver(protectedDataObserver)
+    }
+  }
+
+  /// Unlock, or a return to the foreground: finish what the lock held up.
+  func protectedDataBecameAvailable() async {
+    if waitingForProtectedData { await load() }
+    await retryUnsavedWatchSummary()
   }
 
   /// Cached when the routines change; views read it several times per render.
@@ -136,6 +185,15 @@ final class AppModel {
   static var now: Double { Date.now.timeIntervalSince1970 * 1_000 }
 
   func exercise(_ id: String) -> Exercise? { exercisesByID[id] }
+
+  #if DEBUG
+    /// Tests that commit engine changes without a launch supply the catalogue.
+    func useCatalogForTesting(_ catalog: [Exercise]) {
+      self.catalog = catalog
+      exercisesByID = Dictionary(
+        catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+  #endif
 
   private func rebuildHistory() {
     history = (workspace?.history ?? []).map { (session: $0, date: TrainingDate.date($0)) }
@@ -172,9 +230,24 @@ final class AppModel {
 
   func load() async {
     guard !loading, workspace == nil else { return }
+    if launched {
+      // Launch already ran. Only a store that failed to reopen afterwards (the
+      // guest store after a sign-out) is opened again here.
+      if loadFailure != nil, accountGate == nil { await reopenGuestStore() }
+      return
+    }
+    // Locked (a background launch from the Watch or a Lock Screen button):
+    // the Complete-protected store can't open yet. Wait for unlock rather than
+    // report a failure, which would also end the running Live Activity.
+    guard protectedDataAvailable() else {
+      waitingForProtectedData = true
+      return
+    }
+    waitingForProtectedData = false
     loading = true
     defer { loading = false }
     loadFailure = nil
+    launchRecovery = nil
     do {
       // Decoding the catalogue and opening SQLite took about half a second on
       // the main thread, blocking the first frame. Apple's launch guidance:
@@ -197,12 +270,57 @@ final class AppModel {
         startSync(profile: restored, store: payload.store, initial: false)
       }
       widgets.configure(directory: payload.directory, owner: widgetOwnerIdentity)
+      launched = true
       workspace = payload.workspace
       // WatchConnectivity activation isn't needed for the first frame.
     } catch {
+      // The iPhone locked while launch ran: the same wait as above.
+      guard protectedDataAvailable() else {
+        waitingForProtectedData = true
+        return
+      }
       widgets.publishUnavailable()
-      loadFailure =
-        "FORMA couldn't open the local training store. No existing data has been replaced. \(error.localizedDescription)"
+      if let failure = error as? StoreOpenFailure {
+        launchRecovery = StoreRecovery(store: failure.store, catalog: failure.catalog)
+      }
+      loadFailure = Self.launchFailureMessage(error)
+    }
+  }
+
+  /// "Try again" after the guest store failed to reopen once launch had run.
+  private func reopenGuestStore() async {
+    guard activeMember == nil, let store, let seedWorkspace else { return }
+    guard protectedDataAvailable() else { return }
+    loading = true
+    defer { loading = false }
+    do {
+      let opened = try await store.load(seed: seedWorkspace)
+      loadFailure = nil
+      workspace = opened
+    } catch {
+      loadFailure = Self.launchFailureMessage(error)
+    }
+  }
+
+  /// The launch failure screen's text: what happened in FORMA's words, never a
+  /// save message (nothing was being changed) or the system's own wording.
+  nonisolated static func launchFailureMessage(_ error: any Error) -> String {
+    let underlying = (error as? StoreOpenFailure)?.underlying ?? error
+    let kept = "Nothing on this iPhone has been replaced or deleted."
+    switch underlying {
+    case FormaError.corruptStore:
+      return
+        "Your saved training couldn't be read. The original is kept on this iPhone and has not been replaced with starter data."
+    case FormaError.unsupportedVersion, FormaError.unsupportedStoreSchema:
+      return
+        "Your saved training was written by a newer version of FORMA. Update FORMA from the App Store. \(kept)"
+    case let failure as AppFailure:
+      return failure.message
+    case is DecodingError:
+      return
+        "FORMA's built-in exercise list couldn't be read. Reinstall FORMA; your saved training has not been touched."
+    default:
+      return "FORMA couldn't open the training saved on this iPhone. \(kept) Try again."
     }
   }
 
@@ -213,24 +331,36 @@ final class AppModel {
     let catalog: [Exercise] = try resource("catalog", as: [Exercise].self)
     let seed: Workspace = try resource("seed-workspace", as: Workspace.self)
     let directory = try dataDirectory()
-    let guestStore = try WorkspaceStore(
-      url: directory.appendingPathComponent("workspace.sqlite"), catalog: catalog)
-    #if DEBUG
-      let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
-    #else
-      let testing = false
-    #endif
+    let guestURL = directory.appendingPathComponent("workspace.sqlite")
+    let guestStore: WorkspaceStore
+    do {
+      guestStore = try WorkspaceStore(url: guestURL, catalog: catalog)
+    } catch {
+      throw StoreOpenFailure(store: guestURL, catalog: catalog, underlying: error)
+    }
+    // A test launch never reads or writes the Keychain session.
+    let testing = LaunchIsolation.current.usesMemorySession
     let account = await AccountEnvironment.make(directory: directory, testing: testing)
     var store = guestStore
     var workspace: Workspace?
     if let account, let restored = account.restored {
       // Signed in at the last launch: open the member's own saved copy, offline.
-      let opened = try await openMemberStore(
-        directory: account.storage.directory, member: restored.id, catalog: catalog)
-      store = opened.store
-      workspace = opened.downloaded ? opened.workspace : nil
+      do {
+        let opened = try await openMemberStore(
+          directory: account.storage.directory, member: restored.id, catalog: catalog)
+        store = opened.store
+        workspace = opened.downloaded ? opened.workspace : nil
+      } catch {
+        let url = WorkspaceStore.memberStoreURL(
+          directory: account.storage.directory, memberReference: restored.id)
+        throw StoreOpenFailure(store: url, catalog: catalog, underlying: error)
+      }
     } else {
-      workspace = try await guestStore.load(seed: seed)
+      do {
+        workspace = try await guestStore.load(seed: seed)
+      } catch {
+        throw StoreOpenFailure(store: guestURL, catalog: catalog, underlying: error)
+      }
     }
     try protectFiles(in: directory)
     return LaunchPayload(
@@ -245,15 +375,16 @@ final class AppModel {
   nonisolated private static func dataDirectory() throws -> URL {
     let support = try FileManager.default.url(
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-    var directory = support.appendingPathComponent("FORMA", isDirectory: true)
+    let isolation = LaunchIsolation.current
+    var directory = support.appendingPathComponent(isolation.directoryName, isDirectory: true)
     #if DEBUG
-      if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
-        directory = support.appendingPathComponent("FORMA-UITests", isDirectory: true)
-        if ProcessInfo.processInfo.arguments.contains("--reset-workspace"),
-          FileManager.default.fileExists(atPath: directory.path)
-        {
-          try FileManager.default.removeItem(at: directory)
-        }
+      // Only the UI-test partition can be reset by an argument; the member's
+      // real training never can.
+      if isolation == .uiTests,
+        ProcessInfo.processInfo.arguments.contains("--reset-workspace"),
+        FileManager.default.fileExists(atPath: directory.path)
+      {
+        try FileManager.default.removeItem(at: directory)
       }
     #endif
     try FileManager.default.createDirectory(
@@ -274,10 +405,13 @@ final class AppModel {
     }
   }
 
+  /// `reportingFailure: false` is for background writes nobody asked for (the
+  /// Watch's final reading): they retry on their own rather than raise an alert.
   @discardableResult
   func commit(
     forActiveSession expectedSessionID: String? = nil,
     forOwnerEpoch expectedOwnerEpoch: String? = nil,
+    reportingFailure: Bool = true,
     _ change: (inout Workspace) throws -> Void
   ) async -> Bool {
     let owner = storeIdentity
@@ -319,6 +453,7 @@ final class AppModel {
         // older revision: show the current copy before anything else is saved.
         Task { await reloadWorkspaceFromStore() }
       }
+      guard reportingFailure else { return false }
       errorMessage = Self.failureMessage(
         "This change was not saved. Your last saved workout is intact.", error)
       haptic(.failed)
@@ -370,6 +505,14 @@ final class AppModel {
       }
     }) {
       receipt = nil
+      // Started while the Watch records (from its Start, or on this iPhone
+      // during a Watch-only recording): remember it, so Finish can still ask
+      // the Watch to stop if this app is relaunched and loses the session.
+      if watch.phase == .recording || watch.phase == .ending,
+        let id = workspace?.active?.id
+      {
+        watchRecording.remember(id)
+      }
       haptic(.started)
       presentWorkout()
     }
@@ -394,11 +537,14 @@ final class AppModel {
     }
   }
 
-  /// Discarding the FORMA workout discards the Watch recording too.
+  /// Discarding the FORMA workout discards the Watch recording too. A discard
+  /// the Watch didn't get is shown at the app root (`watch.unsentEnd`).
   func discardActive() async -> Bool {
     guard let id = workspace?.active?.id else { return false }
+    let expected = watchRecording.isRecording(id)
     guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
-    await watch.end(save: false)
+    await watch.end(save: false, recordingExpected: expected)
+    watchRecording.forget()
     return true
   }
 
@@ -416,6 +562,7 @@ final class AppModel {
     // The latest Watch reading goes in with the workout; the final one, sent
     // when the Watch stops, replaces it if it arrives later.
     let summary = watch.summary
+    let expected = watchRecording.isRecording(id)
     if await commit(
       forActiveSession: id,
       { value in
@@ -423,27 +570,57 @@ final class AppModel {
       })
     {
       receipt = workspace?.history.first { $0.id == id }
-      let recording = watch.phase == .recording || watch.phase == .ending
+      let recording = watch.phase == .recording || watch.phase == .ending || expected
       watchSummaryTarget = recording ? (id, storeIdentity) : nil
-      // The Watch ends its recording and saves it to Apple Health.
-      await watch.end(save: true)
+      unsavedWatchSummary = nil
+      // The Watch ends its recording and saves it to Apple Health. If it can't
+      // be told (out of range, or this app was relaunched and lost the
+      // session), `watch.unsentEnd` says so at the app root.
+      await watch.end(save: true, recordingExpected: expected)
+      watchRecording.forget()
     }
   }
 
   /// Stores the Watch's final reading on the workout it belongs to. Nothing is
   /// written when the workout is gone, the store changed, or nothing differs.
+  ///
+  /// The target is cleared only once the reading is saved. A failed save (the
+  /// iPhone locked, so the Complete-protected store is closed) keeps both, and
+  /// it is tried again on unlock or the next return to the app, without an
+  /// alert for a write the person never asked for.
   func storeFinalWatchSummary(_ summary: WorkoutWatchSummary) async {
     guard let target = watchSummaryTarget, target.owner == storeIdentity else { return }
-    watchSummaryTarget = nil
     guard let session = workspace?.history.first(where: { $0.id == target.sessionID }),
       session.watch != summary
-    else { return }
-    if await commit({ value in
-      value = try WorkoutEngine.attachWatchSummary(
-        summary, toFinished: target.sessionID, in: value)
-    }), receipt?.id == target.sessionID {
+    else {
+      // Gone, or already stored: nothing left to do for this workout.
+      if watchSummaryTarget?.sessionID == target.sessionID {
+        watchSummaryTarget = nil
+        unsavedWatchSummary = nil
+      }
+      return
+    }
+    unsavedWatchSummary = summary
+    let saved = await commit(
+      reportingFailure: false,
+      { value in
+        value = try WorkoutEngine.attachWatchSummary(
+          summary, toFinished: target.sessionID, in: value)
+      })
+    guard saved else { return }
+    if watchSummaryTarget?.sessionID == target.sessionID {
+      watchSummaryTarget = nil
+      unsavedWatchSummary = nil
+    }
+    if receipt?.id == target.sessionID {
       receipt = workspace?.history.first { $0.id == target.sessionID }
     }
+  }
+
+  /// A final Watch reading the lock kept out of the store, saved now.
+  func retryUnsavedWatchSummary() async {
+    guard let unsavedWatchSummary else { return }
+    await storeFinalWatchSummary(unsavedWatchSummary)
   }
 
   func exportData() throws -> Data {
@@ -467,6 +644,7 @@ final class AppModel {
       workoutPresented = false
       errorMessage = nil
       await watch.end(save: false)
+      watchRecording.forget()
     } catch {
       // The reset is one transaction, so a failure leaves everything in place.
       reportFailure(
@@ -501,6 +679,215 @@ final class AppModel {
       )
     }
   }
+}
+
+// MARK: - Recovering a store that won't open
+
+extension AppModel {
+  enum RecoveryExportResult {
+    case ready(RecoveryExport)
+    /// No readable copy exists to hand over (the store file itself is gone).
+    case nothingKept
+    case failed
+  }
+
+  /// Copies of what this iPhone kept for the store that failed to open, in a
+  /// fresh temporary folder for the share sheet. Nothing in the store changes.
+  func prepareRecoveryExport() async -> RecoveryExportResult {
+    guard let launchRecovery else { return .nothingKept }
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "FORMA-Recovery-\(UUID().uuidString)", isDirectory: true)
+    do {
+      let files = try await Self.recoveryCopies(launchRecovery, into: folder)
+      guard !files.isEmpty else {
+        try? FileManager.default.removeItem(at: folder)
+        return .nothingKept
+      }
+      return .ready(RecoveryExport(folder: folder, files: files))
+    } catch {
+      try? FileManager.default.removeItem(at: folder)
+      return .failed
+    }
+  }
+
+  /// "Start with empty training": the unreadable store is renamed and kept
+  /// beside the new one, never deleted, then launch runs again. A guest gets
+  /// the starter workspace; a member's copy downloads again from the account.
+  func startFresh() async {
+    guard let launchRecovery, !launched, !loading else { return }
+    do {
+      try await Self.setAside(launchRecovery.store)
+    } catch {
+      loadFailure =
+        "FORMA couldn't set the unreadable training aside, so nothing was changed. Try again."
+      return
+    }
+    self.launchRecovery = nil
+    await load()
+  }
+
+  @concurrent
+  nonisolated private static func recoveryCopies(
+    _ recovery: StoreRecovery, into folder: URL
+  ) async throws -> [URL] {
+    try await StoreRecovery.exportCopies(
+      of: recovery.store, catalog: recovery.catalog, into: folder)
+  }
+
+  @concurrent
+  nonisolated private static func setAside(_ store: URL) async throws {
+    try StoreRecovery.setAside(store, stamp: Int(Date.now.timeIntervalSince1970))
+  }
+}
+
+/// A store that couldn't be opened at launch, with what went wrong.
+struct StoreOpenFailure: Error {
+  let store: URL
+  let catalog: [Exercise]
+  let underlying: any Error
+}
+
+/// The store the launch failure screen can export and set aside.
+struct StoreRecovery: Sendable {
+  let store: URL
+  let catalog: [Exercise]
+
+  /// A signed-in member's saved copy, which downloads again from the account.
+  var isMemberCopy: Bool { store.lastPathComponent.hasPrefix("member-") }
+
+  /// Writes, into `folder`: the last good save as an ordinary FORMA backup (it
+  /// imports on the website), each preserved copy of a snapshot that couldn't
+  /// be read, and, only when neither exists, the database file itself. Opening
+  /// the store to read the last good save never replaces the training in it.
+  static func exportCopies(of store: URL, catalog: [Exercise], into folder: URL) async throws
+    -> [URL]
+  {
+    let files = FileManager.default
+    try files.createDirectory(
+      at: folder, withIntermediateDirectories: true,
+      attributes: [.protectionKey: FileProtectionType.complete])
+    var copies: [URL] = []
+    func write(_ data: Data, as name: String) throws {
+      let url = folder.appendingPathComponent(name)
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      copies.append(url)
+    }
+    if files.fileExists(atPath: store.path),
+      let opened = try? WorkspaceStore(url: store, catalog: catalog),
+      let previous = try? await opened.previousSnapshot(),
+      let data = try? WorkspaceExport.encode(previous)
+    {
+      try write(data, as: "FORMA last good save.json")
+    }
+    let directory = store.deletingLastPathComponent()
+    let prefix = store.lastPathComponent + ".recovery-"
+    let listed = (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))
+    let preserved = (listed ?? [])
+      .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "json" }
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    for (index, file) in preserved.enumerated() {
+      try write(Data(contentsOf: file), as: "FORMA unreadable save \(index + 1).json")
+    }
+    if copies.isEmpty {
+      for suffix in ["", "-wal"] where files.fileExists(atPath: store.path + suffix) {
+        try write(
+          Data(contentsOf: URL(fileURLWithPath: store.path + suffix)),
+          as: "FORMA training store.sqlite\(suffix)")
+      }
+    }
+    return copies
+  }
+
+  /// Renames the store, its SQLite side files and its preserved copies with an
+  /// `.unreadable-<stamp>` mark. They stay on this iPhone; a new store opened
+  /// at the same path no longer counts them as its own, so even Delete local
+  /// data later leaves them alone.
+  static func setAside(_ store: URL, stamp: Int) throws {
+    let files = FileManager.default
+    let directory = store.deletingLastPathComponent()
+    let name = store.lastPathComponent
+    let mark = ".unreadable-\(stamp)"
+    var moves: [(URL, URL)] = []
+    for suffix in ["", "-wal", "-shm"] where files.fileExists(atPath: store.path + suffix) {
+      moves.append(
+        (
+          URL(fileURLWithPath: store.path + suffix),
+          URL(fileURLWithPath: store.path + suffix + mark)
+        ))
+    }
+    let prefix = name + ".recovery-"
+    let listed = (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))
+    for file in listed ?? [] where file.lastPathComponent.hasPrefix(prefix) {
+      let rest = file.lastPathComponent.dropFirst(name.count)
+      moves.append((file, directory.appendingPathComponent(name + mark + rest)))
+    }
+    for (source, target) in moves { try files.moveItem(at: source, to: target) }
+  }
+}
+
+/// Files written for one share sheet. Deleted once the sheet closes.
+struct RecoveryExport: Identifiable {
+  let id = UUID()
+  let folder: URL
+  let files: [URL]
+
+  func discard() { try? FileManager.default.removeItem(at: folder) }
+}
+
+/// Which data a launch may touch. DEBUG builds keep test runs away from the
+/// member's real training and Keychain session: UI tests (`--ui-testing`) and
+/// hosted unit tests (FORMAAppTests, which launch this app without arguments)
+/// each get their own folder and an in-memory session (`usesMemorySession`,
+/// passed to `AccountEnvironment.make(directory:testing:)`). Release builds are
+/// always `.standard`.
+enum LaunchIsolation: Equatable, Sendable {
+  case standard, uiTests, hostedTests
+
+  static let current: LaunchIsolation = {
+    #if DEBUG
+      return resolve(
+        arguments: ProcessInfo.processInfo.arguments,
+        environment: ProcessInfo.processInfo.environment)
+    #else
+      return .standard
+    #endif
+  }()
+
+  static func resolve(arguments: [String], environment: [String: String]) -> LaunchIsolation {
+    if arguments.contains("--ui-testing") { return .uiTests }
+    // XCTest sets these in the host app it injects unit tests into.
+    let hosted = ["XCTestConfigurationFilePath", "XCTestBundlePath", "XCTestSessionIdentifier"]
+    if hosted.contains(where: { environment[$0] != nil }) { return .hostedTests }
+    return .standard
+  }
+
+  var directoryName: String {
+    switch self {
+    case .standard: "FORMA"
+    case .uiTests: "FORMA-UITests"
+    case .hostedTests: "FORMA-AppTests"
+    }
+  }
+
+  /// Test launches never read or write the Keychain session.
+  var usesMemorySession: Bool { self != .standard }
+}
+
+/// Which active workout the Apple Watch was recording. A session ID only, in
+/// the app's defaults rather than the Complete-protected store, so a relaunch
+/// can still tell that Finish should ask the Watch to stop.
+struct WatchRecordingMarker {
+  let defaults: UserDefaults
+  let key: String
+
+  init(defaults: UserDefaults = .standard, key: String = "watchRecordingSessionID") {
+    self.defaults = defaults
+    self.key = key
+  }
+
+  func remember(_ sessionID: String) { defaults.set(sessionID, forKey: key) }
+  func isRecording(_ sessionID: String) -> Bool { defaults.string(forKey: key) == sessionID }
+  func forget() { defaults.removeObject(forKey: key) }
 }
 
 extension AppModel {

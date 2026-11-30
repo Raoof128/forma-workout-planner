@@ -77,8 +77,10 @@ extension AppModel {
   }
 
   /// Waits (briefly) for the workspace when a button press launched the app.
+  /// Once launch has run, a missing workspace is the account gate's (a member
+  /// copy still downloading): waiting here must not run launch again.
   private func finishOpening() async {
-    if workspace == nil { await load() }
+    if workspace == nil, !launched { await load() }
     var waited = 0
     while workspace == nil, loading, waited < 100 {
       try? await Task.sleep(for: .milliseconds(100))

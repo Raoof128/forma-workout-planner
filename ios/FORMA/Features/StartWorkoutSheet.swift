@@ -62,7 +62,10 @@ struct StartWorkoutSheet: View {
       .navigationTitle("Start workout").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
+          // Like the swipe below: a start being saved would open the workout
+          // anyway after Cancel closed the sheet.
           Button("Cancel") { dismiss() }
+            .disabled(!Self.canDismiss(starting: starting, opening: opening))
         }
       }
     }
@@ -72,8 +75,15 @@ struct StartWorkoutSheet: View {
     .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     // A start in flight finishes before the sheet can be swiped away.
-    .interactiveDismissDisabled(starting || opening)
-    .onChange(of: model.errorMessage) { _, message in failure = message }
+    .interactiveDismissDisabled(!Self.canDismiss(starting: starting, opening: opening))
+    .onChange(of: model.errorMessage) { _, message in
+      // Shown here, and taken from the model so the root alert doesn't show
+      // the same failure again once the sheet closes.
+      if let shown = Self.inlineFailure(for: message) {
+        failure = shown
+        model.errorMessage = nil
+      }
+    }
     .onChange(of: model.watch.phase) { _, phase in
       if Self.shouldFocusStatus(phase: phase) { statusFocused = true }
     }
@@ -91,6 +101,23 @@ struct StartWorkoutSheet: View {
     .task(id: model.watch.notice) {
       if let notice = model.watch.notice { AccessibilityNotification.Announcement(notice).post() }
     }
+  }
+
+  /// Neither Cancel nor a swipe may close the sheet while a start or a Watch
+  /// open is in flight.
+  static func canDismiss(starting: Bool, opening: Bool) -> Bool { !starting && !opening }
+
+  /// The failure this sheet shows for an app-wide `errorMessage`, which it then
+  /// clears; nil when there is nothing to show (the message was cleared).
+  static func inlineFailure(for message: String?) -> String? {
+    guard let message, !message.isEmpty else { return nil }
+    return message
+  }
+
+  /// The Watch is already recording (started on the Watch first): the start
+  /// here logs sets alongside that recording instead of offering to open it.
+  static func watchAlreadyRecording(_ phase: WatchWorkoutCoordinator.Phase) -> Bool {
+    phase == .recording || phase == .ending
   }
 
   /// Waiting on the Watch replaces the Open button with an instruction for
@@ -146,8 +173,9 @@ struct StartWorkoutSheet: View {
         .disabled(model.watch.availability == .checking)
         .accessibilityIdentifier("watch-check-again")
       }
-      // With no Watch to wait for, starting here is the main action.
-      if model.watch.availability == .ready {
+      // With no Watch to wait for, or one already recording, starting here is
+      // the main action.
+      if model.watch.availability == .ready, !Self.watchAlreadyRecording(model.watch.phase) {
         startOnIPhone.buttonStyle(.bordered)
       } else {
         startOnIPhone.buttonStyle(PrimaryButtonStyle())
@@ -158,6 +186,7 @@ struct StartWorkoutSheet: View {
   private var startOnIPhone: some View {
     Button {
       starting = true
+      failure = nil
       model.errorMessage = nil
       Task {
         await model.start(routine)
@@ -166,7 +195,9 @@ struct StartWorkoutSheet: View {
     } label: {
       HStack(spacing: FormaSpacing.xs) {
         if starting { ProgressView() }
-        Text("Start on iPhone only")
+        Text(
+          Self.watchAlreadyRecording(model.watch.phase)
+            ? "Start and log sets here" : "Start on iPhone only")
       }
       .frame(maxWidth: .infinity, minHeight: 44)
     }
@@ -180,6 +211,18 @@ struct StartWorkoutSheet: View {
     if availability == .checking {
       ProgressView(availability.message)
         .accessibilityFocused($statusFocused)
+    } else if Self.watchAlreadyRecording(model.watch.phase) {
+      Label {
+        Text(
+          "Your Apple Watch is already recording a workout. Start here to log your sets; finishing ends the Watch recording too."
+        )
+        .fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: "applewatch.radiowaves.left.and.right")
+      }
+      .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+      .accessibilityIdentifier("watch-already-recording")
+      .accessibilityFocused($statusFocused)
     } else if case .waiting = model.watch.phase {
       VStack(alignment: .leading, spacing: FormaSpacing.sm) {
         // The instruction carries the meaning; at accessibility sizes the
