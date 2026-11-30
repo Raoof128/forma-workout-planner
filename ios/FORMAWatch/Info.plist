@@ -29,8 +29,8 @@
         <string>workout-processing</string>
     </array>
     <key>NSHealthShareUsageDescription</key>
-    <string>FORMA shows your heart rate and active energy during workouts you start.</string>
+    <string>FORMA shows your heart rate and active energy during workouts you start, and saves a summary (average and highest heart rate, active energy) with the workout in FORMA. If you're signed in, the summary syncs to your FORMA account.</string>
     <key>NSHealthUpdateUsageDescription</key>
-    <string>FORMA saves the workouts you record on Apple Watch, with their heart rate and active energy, to Apple Health.</string>
+    <string>When you allow it, FORMA saves the workouts you record with Apple Watch, with their heart rate and active energy, to Apple Health.</string>
 </dict>
 </plist>

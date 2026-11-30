@@ -1,8 +1,14 @@
-"""Validate the two embedded widget extensions, their privacy manifests and signed boundaries.
+"""Validate a built FORMA.app: its embedded extensions and Watch app, privacy manifests and signing.
 
 `FORMAWidgets.appex` holds the Training widget: App Group, Complete data protection.
 `FORMAWorkoutActivity.appex` holds the workout Live Activity: no App Group, no data protection,
 so the lock that hides the widget's data cannot hide the workout card (audit 2026-11-02 H2).
+`Watch/FORMAWatch.app` is the companion Watch app; it and the iPhone app carry HealthKit.
+Every bundle must share one version and build number, and the app and Watch app must ship their
+privacy manifests. Pass `--distribution` for an App Store or TestFlight build: then no bundle may
+carry `get-task-allow`. Failures are explicit exceptions, so `python3 -O` cannot skip a check.
+
+Usage: python3 scripts/check-ios-widget-bundle.py /path/FORMA.app [--distribution]
 """
 
 import json
@@ -12,6 +18,16 @@ import re
 import subprocess
 import sys
 from xml.parsers.expat import ExpatError
+
+
+class CheckFailure(Exception):
+    """A bundle property that a release build must have is missing or wrong."""
+
+
+def require(condition, message):
+    # Explicit, not `assert`: `python3 -O` strips assertions, which would pass a broken bundle.
+    if not condition:
+        raise CheckFailure(message)
 
 
 def read_plist(path):
@@ -36,8 +52,9 @@ def entitlements(bundle, expects_group=True):
         ["xcrun", "vtool", "-show-build", str(executable)],
         check=True, capture_output=True, text=True,
     ).stdout
-    if "IOSSIMULATOR" not in platform:
-        raise ValueError("A device binary must carry real signed App Group entitlements")
+    # vtool names IOSSIMULATOR or WATCHOSSIMULATOR for simulator builds.
+    if "SIMULATOR" not in platform:
+        raise ValueError(f"A device binary must carry real signed entitlements: {bundle.name}")
     # Xcode stores simulated entitlements in a Mach-O section, not the ad-hoc signature.
     section = subprocess.run(
         ["otool", "-s", "__TEXT", "__entitlements", str(executable)],
@@ -75,81 +92,75 @@ def check_link_contract(app_info):
     emitted = re.findall(r'components\.scheme = "([^"]+)"', route)
     parsed = re.findall(r'parts\.scheme == "([^"]+)"', route)
     host = re.findall(r'components\.host = "([^"]+)"', route)
-    assert emitted == ["forma"] and parsed == ["forma"], "WidgetRoute must emit and accept forma://"
-    assert host == ["widget"], "WidgetRoute host changed; update the app URL handling together"
-    assert emitted[0] in schemes, "App Info.plist CFBundleURLTypes no longer registers forma://"
+    require(emitted == ["forma"] and parsed == ["forma"], "WidgetRoute must emit and accept forma://")
+    require(host == ["widget"], "WidgetRoute host changed; update the app URL handling together")
+    require(emitted[0] in schemes, "App Info.plist CFBundleURLTypes no longer registers forma://")
 
 
 def check_widget_declaration(widget_info):
     """TrainingWidget keeps its six families and one kind; no extension declares Live Activity support."""
     declaration = source("FORMAWidgets/TrainingWidget.swift")
     block = re.search(r"supportedFamilies\(\[(.*?)\]\)", declaration, re.DOTALL)
-    assert block, "TrainingWidget no longer declares supportedFamilies"
+    require(block, "TrainingWidget no longer declares supportedFamilies")
     families = set(re.findall(r"\.(system\w+|accessory\w+)", block.group(1)))
-    assert families == FAMILIES, f"Supported widget families changed: {sorted(families)}"
-    assert len(re.findall(r"AppIntentConfiguration\(", declaration)) == 1, "TrainingWidget has one kind"
-    assert "@main" not in declaration, "@main moved to the WidgetBundle; TrainingWidget must not have it"
+    require(families == FAMILIES, f"Supported widget families changed: {sorted(families)}")
+    require(len(re.findall(r"AppIntentConfiguration\(", declaration)) == 1, "TrainingWidget has one kind")
+    require("@main" not in declaration, "@main moved to the WidgetBundle; TrainingWidget must not have it")
     kind = re.search(
         r'static let kind = "([^"]+)"', source("Sources/FORMASurfaces/TrainingSnapshot.swift"))
-    assert kind and kind.group(1) == "dev.raoufabedini.forma.training", "Widget kind changed"
+    require(kind and kind.group(1) == "dev.raoufabedini.forma.training", "Widget kind changed")
     # NSSupportsLiveActivities belongs to the host app (checked in `check_live_activity`), not the extension.
-    assert "NSSupportsLiveActivities" not in widget_info
+    require("NSSupportsLiveActivities" not in widget_info, 'Check failed: "NSSupportsLiveActivities" not in widget_info')
 
 
 def check_single_main(folder, bundle_file):
     for path in pathlib.Path(SOURCES, folder).glob("*.swift"):
         if path.name != bundle_file:
-            assert "@main" not in path.read_text(encoding="utf-8"), f"{path.name} must not declare @main"
+            require("@main" not in path.read_text(encoding="utf-8"), f"{path.name} must not declare @main")
 
 
 def check_live_activity(app_info):
     """The workout Live Activity lives in its own extension, local only, and taps open the workout."""
-    assert app_info.get("NSSupportsLiveActivities") is True, (
-        "The app Info.plist must set NSSupportsLiveActivities to true"
-    )
+    require(app_info.get("NSSupportsLiveActivities") is True, "The app Info.plist must set NSSupportsLiveActivities to true")
     # Frequent updates and push stay out: there is no server, and the app sends nothing per second.
-    assert "NSSupportsLiveActivitiesFrequentUpdates" not in app_info
+    require("NSSupportsLiveActivitiesFrequentUpdates" not in app_info, 'Check failed: "NSSupportsLiveActivitiesFrequentUpdates" not in app_info')
     training = source("FORMAWidgets/FORMAWidgetBundle.swift")
-    assert re.search(r":\s*WidgetBundle\b", training), "The widget extension no longer declares a WidgetBundle"
-    assert len(re.findall(r"@main\b", training)) == 1, "Exactly one @main entry point is expected"
-    assert "TrainingWidget()" in training, "The widget bundle no longer lists TrainingWidget()"
-    assert "WorkoutLiveActivity" not in training, (
-        "The Live Activity must stay out of the Complete-protected widget extension"
-    )
+    require(re.search(r":\s*WidgetBundle\b", training), "The widget extension no longer declares a WidgetBundle")
+    require(len(re.findall(r"@main\b", training)) == 1, "Exactly one @main entry point is expected")
+    require("TrainingWidget()" in training, "The widget bundle no longer lists TrainingWidget()")
+    require("WorkoutLiveActivity" not in training, "The Live Activity must stay out of the Complete-protected widget extension")
     check_single_main("FORMAWidgets", "FORMAWidgetBundle.swift")
-    assert not list(pathlib.Path(SOURCES, "FORMAWidgets").glob("WorkoutLiveActivity*.swift"))
+    require(not list(pathlib.Path(SOURCES, "FORMAWidgets").glob("WorkoutLiveActivity*.swift")), 'Check failed: not list(pathlib.Path(SOURCES, "FORMAWidgets").glob("WorkoutLiveActivity*.swift"))')
 
     bundle = source("FORMAWorkoutActivity/WorkoutActivityBundle.swift")
-    assert re.search(r":\s*WidgetBundle\b", bundle), "The activity extension no longer declares a WidgetBundle"
-    assert len(re.findall(r"@main\b", bundle)) == 1, "Exactly one @main entry point is expected"
+    require(re.search(r":\s*WidgetBundle\b", bundle), "The activity extension no longer declares a WidgetBundle")
+    require(len(re.findall(r"@main\b", bundle)) == 1, "Exactly one @main entry point is expected")
     for name in ("WorkoutLiveActivity()", "WorkoutLiveActivityWithSmallFamily()"):
-        assert name in bundle, f"The activity bundle no longer lists {name}"
-    assert "TrainingWidget" not in bundle, "The Training widget must stay in its protected extension"
+        require(name in bundle, f"The activity bundle no longer lists {name}")
+    require("TrainingWidget" not in bundle, "The Training widget must stay in its protected extension")
     check_single_main("FORMAWorkoutActivity", "WorkoutActivityBundle.swift")
     live = source("FORMAWorkoutActivity/WorkoutLiveActivity.swift")
-    assert "ActivityConfiguration(for: WorkoutActivityAttributes.self)" in live
+    require("ActivityConfiguration(for: WorkoutActivityAttributes.self)" in live, 'Check failed: "ActivityConfiguration(for: WorkoutActivityAttributes.self)" in live')
     # iOS 18 only: the compact family must stay behind an availability check on a 17.0 target.
-    assert re.search(r"@available\(iOS 18\.0, \*\)\s*struct WorkoutLiveActivityWithSmallFamily", live)
-    assert live.count("supplementalActivityFamilies") == 2  # the doc comment and the one call
+    require(re.search(r"@available\(iOS 18\.0, \*\)\s*struct WorkoutLiveActivityWithSmallFamily", live), 'Check failed: re.search(r"@available\\(iOS 18\\.0, \\*\\)\\s*struct WorkoutLiveActivityWithSmallFamily", live)')
+    require(live.count("supplementalActivityFamilies") == 2, 'Check failed: live.count("supplementalActivityFamilies") == 2')
     # One link per hierarchy (Lock Screen root and Dynamic Island), to the workout route that the
     # app checks against the active session and owner, not the widget-sharing `active` route.
-    assert live.count(".widgetURL(workoutLink(context.attributes))") == 2, (
-        "Both Live Activity hierarchies must link to the workout"
-    )
-    assert "WidgetRoute.workout(id: attributes.sessionID, epoch: attributes.ownerEpoch)" in live
+    require(live.count(".widgetURL(workoutLink(context.attributes))") == 2, "Both Live Activity hierarchies must link to the workout")
+    require("WidgetRoute.workout(id: attributes.sessionID, epoch: attributes.ownerEpoch)" in live, 'Check failed: "WidgetRoute.workout(id: attributes.sessionID, epoch: attributes.ownerEpoch)" in live')
     route = source("Sources/FORMASurfaces/WidgetRoute.swift")
-    assert 'components.path = "/workout"' in route and '"/workout"' in route.split("init?(url")[1]
+    require('components.path = "/workout"' in route and '"/workout"' in route.split("init?(url")[1], 'Check failed: \'components.path = "/workout"\' in route and \'"/workout"\' in route.split("init?(url")[1]')
     routing = source("FORMA/App/AppModel+WidgetRouting.swift")
-    assert "case .workout(let id, let epoch):" in routing, "The app no longer routes the workout link"
+    require("case .workout(let id, let epoch):" in routing, "The app no longer routes the workout link")
     # The activity extension reads nothing: no App Group container, no snapshot file.
     for folder in ("FORMAWorkoutActivity",):
         for file in (SOURCES / folder).glob("*.swift"):
             text = file.read_text(encoding="utf-8")
             for word in ("containerURL", "TrainingSnapshot", "UserDefaults(suiteName"):
-                assert word not in text, f"{file.name} reads storage ({word}); the extension must not"
+                require(word not in text, f"{file.name} reads storage ({word}); the extension must not")
     # The app starts activities locally: no push token.
     controller = source("FORMA/App/WorkoutLiveActivityController.swift")
-    assert "pushType: nil" in controller, "Live Activities must be local only (no push)"
+    require("pushType: nil" in controller, "Live Activities must be local only (no push)")
     # iOS 27 symbols only behind the compiler gate, so the iOS 26.2 SDK in CI still builds.
     for folder in ("WidgetPresentation", "FORMAWidgets", "FORMAWorkoutActivity", "FORMA/App"):
         for file in (SOURCES / folder).glob("*.swift"):
@@ -159,57 +170,173 @@ def check_live_activity(app_info):
             gated = "".join(re.findall(r"#if compiler\(>=6\.4\)(.*?)#endif", text, re.DOTALL))
             outside = text.count("isDynamicIslandLimitedInWidth") - gated.count(
                 "isDynamicIslandLimitedInWidth")
-            assert outside == 0, (
-                f"{file.name} uses an iOS 27 symbol outside `#if compiler(>=6.4)`; CI uses the iOS 26.2 SDK"
-            )
+            require(outside == 0, f"{file.name} uses an iOS 27 symbol outside `#if compiler(>=6.4)`; CI uses the iOS 26.2 SDK")
 
 
 # SnapshotReader uses the owned App Group file's modification time to back off locked reads.
 # contentModificationDateKey is a required-reason API; this container-local use is C617.1.
-WIDGET_API_REASONS = [{
+FILE_TIMESTAMP_REASONS = [{
     "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
     "NSPrivacyAccessedAPITypeReasons": ["C617.1"],
 }]
+WIDGET_API_REASONS = FILE_TIMESTAMP_REASONS
+# The app and the Live Activity statically link FORMASurfaces, but only the widget calls
+# SnapshotReader; a Release link dead-strips the timestamp read from the other two (checked on
+# 30 November 2026: no NSURLContentModificationDateKey reference in their Release binaries).
+# `--distribution` re-checks this from the symbols, so a future caller cannot slip through.
+APP_API_REASONS = []
+ACTIVITY_API_REASONS = []
+FILE_TIMESTAMP_SYMBOLS = ("_NSURLContentModificationDateKey", "contentModificationDate")
+
+APP_ID = "dev.raoufabedini.forma"
+WATCH_ID = "dev.raoufabedini.forma.watchkitapp"
+# What the iPhone app's manifest must declare: all linked to the member, App Functionality only,
+# never tracking. Keep in step with ios/docs/app-store-submission.md (App Privacy answers).
+APP_COLLECTED_TYPES = {
+    "NSPrivacyCollectedDataTypeEmailAddress",
+    "NSPrivacyCollectedDataTypeName",
+    "NSPrivacyCollectedDataTypeHealth",
+    "NSPrivacyCollectedDataTypeFitness",
+    "NSPrivacyCollectedDataTypeOtherUserContent",
+    "NSPrivacyCollectedDataTypeUserID",
+}
+APP_FUNCTIONALITY = ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
 
 
 def check_extension(appex, api_reasons=()):
     """Shared checks: a WidgetKit extension on the 17.0 floor, a privacy manifest declaring exactly
     the expected required-reason APIs, and no database or Health linkage."""
     info = read_plist(appex / "Info.plist")
-    assert info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
-    assert info["MinimumOSVersion"] == "17.0"
+    name = appex.name
+    require(info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension",
+            f"{name} is not a WidgetKit extension")
+    require(info["MinimumOSVersion"] == "17.0", f"{name} must keep the iOS 17.0 floor")
     privacy = read_plist(appex / "PrivacyInfo.xcprivacy")
-    assert privacy["NSPrivacyTracking"] is False
-    assert privacy["NSPrivacyCollectedDataTypes"] == []
-    assert privacy["NSPrivacyAccessedAPITypes"] == list(api_reasons)
+    require(privacy["NSPrivacyTracking"] is False, f"{name} privacy manifest must not declare tracking")
+    require(privacy["NSPrivacyCollectedDataTypes"] == [], f"{name} must declare no collected data")
+    require(privacy["NSPrivacyAccessedAPITypes"] == list(api_reasons),
+            f"{name} must declare exactly these required-reason APIs: {list(api_reasons)}")
     links = subprocess.run(
         ["otool", "-L", str(appex / info["CFBundleExecutable"])],
         check=True, capture_output=True, text=True,
     ).stdout
-    assert "libsqlite3" not in links and "HealthKit.framework" not in links
+    require("libsqlite3" not in links and "HealthKit.framework" not in links,
+            f"{name} must not link SQLite or HealthKit")
     return info
 
 
+def check_app_privacy(app):
+    """The iPhone app declares the account data it collects and the reasons for linked APIs."""
+    privacy = read_plist(app / "PrivacyInfo.xcprivacy")
+    require(privacy.get("NSPrivacyTracking") is False, "The app privacy manifest must not declare tracking")
+    require(privacy.get("NSPrivacyTrackingDomains") == [], "The app must declare no tracking domains")
+    collected = privacy.get("NSPrivacyCollectedDataTypes", [])
+    types = [entry.get("NSPrivacyCollectedDataType") for entry in collected]
+    require(len(types) == len(set(types)), f"Duplicate collected data types: {types}")
+    require(set(types) == APP_COLLECTED_TYPES,
+            f"App collected data types changed: {sorted(types)}; update the App Privacy answers too")
+    for entry in collected:
+        kind = entry.get("NSPrivacyCollectedDataType")
+        require(entry.get("NSPrivacyCollectedDataTypeLinked") is True, f"{kind} must be linked")
+        require(entry.get("NSPrivacyCollectedDataTypeTracking") is False, f"{kind} must not be tracking")
+        require(entry.get("NSPrivacyCollectedDataTypePurposes") == APP_FUNCTIONALITY,
+                f"{kind} must be for App Functionality only")
+    require(privacy.get("NSPrivacyAccessedAPITypes") == APP_API_REASONS,
+            f"The app must declare exactly these required-reason APIs: {APP_API_REASONS}")
+
+
+def check_watch(app, app_info):
+    """The companion Watch app is embedded, names this iPhone app and ships a privacy manifest."""
+    watch = app / "Watch/FORMAWatch.app"
+    require(watch.is_dir(), "The Watch app is not embedded at Watch/FORMAWatch.app")
+    info = read_plist(watch / "Info.plist")
+    require(info.get("CFBundleIdentifier") == WATCH_ID, f"Watch bundle ID must be {WATCH_ID}")
+    require(info.get("WKCompanionAppBundleIdentifier") == app_info.get("CFBundleIdentifier") == APP_ID,
+            f"WKCompanionAppBundleIdentifier must be the iPhone app's bundle ID, {APP_ID}")
+    require(info.get("WKApplication") is True, "The Watch app must be a single-target WKApplication")
+    for key in ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"):
+        require(str(info.get(key, "")).strip(), f"The Watch app needs a {key} purpose string")
+    privacy_path = watch / "PrivacyInfo.xcprivacy"
+    require(privacy_path.is_file(), "The Watch app must ship PrivacyInfo.xcprivacy")
+    privacy = read_plist(privacy_path)
+    require(privacy.get("NSPrivacyTracking") is False, "The Watch privacy manifest must not declare tracking")
+    require(privacy.get("NSPrivacyTrackingDomains") == [], "The Watch app must declare no tracking domains")
+    return watch, info
+
+
+def check_versions(bundles):
+    """App Store Connect rejects an upload whose embedded bundles disagree on version or build."""
+    versions = {
+        name: (info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"))
+        for name, info in bundles.items()
+    }
+    for name, (short, build) in versions.items():
+        require(short and build and "$(" not in short + build, f"{name} has an unresolved version: {short} ({build})")
+    require(len(set(versions.values())) == 1, f"Bundle versions and builds must match: {versions}")
+    return next(iter(versions.values()))
+
+
+def check_distribution(signed):
+    """A distribution build must not be debuggable."""
+    for name, values in signed.items():
+        require(values.get("get-task-allow") is not True,
+                f"{name} carries get-task-allow; this is not a distribution build")
+
+
+def check_timestamp_reasons(bundles):
+    """Every executable that references the file-timestamp API must declare C617.1 (ITMS-91053)."""
+    for bundle in bundles:
+        info = read_plist(bundle / "Info.plist")
+        symbols = subprocess.run(
+            ["nm", "-u", str(bundle / info["CFBundleExecutable"])],
+            check=True, capture_output=True, text=True,
+        ).stdout
+        if not any(symbol in symbols for symbol in FILE_TIMESTAMP_SYMBOLS):
+            continue
+        declared = read_plist(bundle / "PrivacyInfo.xcprivacy").get("NSPrivacyAccessedAPITypes", [])
+        require(all(reason in declared for reason in FILE_TIMESTAMP_REASONS),
+                f"{bundle.name} references the file-timestamp API but does not declare C617.1")
+
+
 def main():
-    if len(sys.argv) != 2:
-        raise ValueError("Usage: python3 scripts/check-ios-widget-bundle.py /path/FORMA.app")
-    app = pathlib.Path(sys.argv[1])
+    arguments = sys.argv[1:]
+    distribution = "--distribution" in arguments
+    paths = [argument for argument in arguments if argument != "--distribution"]
+    if len(paths) != 1 or len(arguments) - len(paths) > 1:
+        raise ValueError(
+            "Usage: python3 scripts/check-ios-widget-bundle.py /path/FORMA.app [--distribution]")
+    app = pathlib.Path(paths[0])
+    app_info = read_plist(app / "Info.plist")
+    require(app_info.get("CFBundleIdentifier") == APP_ID, f"App bundle ID must be {APP_ID}")
     widget = app / "PlugIns/FORMAWidgets.appex"
     activity = app / "PlugIns/FORMAWorkoutActivity.appex"
     info = check_extension(widget, WIDGET_API_REASONS)
-    activity_info = check_extension(activity)
-    assert info["CFBundleIdentifier"] == "dev.raoufabedini.forma.widgets"
-    assert activity_info["CFBundleIdentifier"] == "dev.raoufabedini.forma.workoutactivity"
-    check_link_contract(read_plist(app / "Info.plist"))
+    activity_info = check_extension(activity, ACTIVITY_API_REASONS)
+    require(info["CFBundleIdentifier"] == "dev.raoufabedini.forma.widgets",
+            "The widget extension bundle ID changed")
+    require(activity_info["CFBundleIdentifier"] == "dev.raoufabedini.forma.workoutactivity",
+            "The Live Activity extension bundle ID changed")
+    check_app_privacy(app)
+    watch, watch_info = check_watch(app, app_info)
+    version = check_versions({
+        "FORMA.app": app_info, "FORMAWatch.app": watch_info,
+        "FORMAWidgets.appex": info, "FORMAWorkoutActivity.appex": activity_info,
+    })
+    check_link_contract(app_info)
     check_widget_declaration(info)
     check_widget_declaration(activity_info)
-    check_live_activity(read_plist(app / "Info.plist"))
+    check_live_activity(app_info)
     group = "group.dev.raoufabedini.forma"
-    assert group in entitlements(app)["com.apple.security.application-groups"]
+    app_signed = entitlements(app)
+    require(group in app_signed["com.apple.security.application-groups"],
+            "The app must carry the shared App Group")
+    require(app_signed.get("com.apple.developer.healthkit") is True, "The app must carry HealthKit")
     signed = entitlements(widget)
-    assert signed["com.apple.security.application-groups"] == [group]
-    assert signed["com.apple.developer.default-data-protection"] == "NSFileProtectionComplete"
-    assert "com.apple.developer.healthkit" not in signed
+    require(signed["com.apple.security.application-groups"] == [group],
+            "The widget must carry only the shared App Group")
+    require(signed["com.apple.developer.default-data-protection"] == "NSFileProtectionComplete",
+            "The widget must use Complete data protection")
+    require("com.apple.developer.healthkit" not in signed, "The widget must not carry HealthKit")
     # The Live Activity must run while the iPhone is locked: no Complete protection, and with no
     # App Group it cannot read the widget's snapshot even if code to do so were added.
     activity_signed = entitlements(activity, expects_group=False)
@@ -218,11 +345,22 @@ def main():
         "com.apple.developer.default-data-protection",
         "com.apple.developer.healthkit",
     ):
-        assert key not in activity_signed, f"The Live Activity extension must not carry {key}"
+        require(key not in activity_signed, f"The Live Activity extension must not carry {key}")
+    watch_signed = entitlements(watch, expects_group=False)
+    require(watch_signed.get("com.apple.developer.healthkit") is True, "The Watch app must carry HealthKit")
+    if distribution:
+        check_timestamp_reasons([app, watch, widget, activity])
+        check_distribution({
+            "FORMA.app": app_signed, "FORMAWatch.app": watch_signed,
+            "FORMAWidgets.appex": signed, "FORMAWorkoutActivity.appex": activity_signed,
+        })
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     print(json.dumps({"extensions": [info["CFBundleIdentifier"], activity_info["CFBundleIdentifier"]],
+                      "watch_app": watch_info["CFBundleIdentifier"], "version": "%s (%s)" % version,
                       "minimum_iOS": "17.0", "protected_group": "widgets only",
                       "live_activity_unprotected": True, "no_database_or_health_link": True,
+                      "privacy_manifests": "app, Watch, widget, Live Activity",
+                      "distribution": "no get-task-allow; API reasons match symbols" if distribution else "not checked",
                       "embedded_signature": "verified", "link_scheme": "forma",
                       "families": sorted(FAMILIES), "live_activity": "local, own extension, linked"},
                      indent=2))
@@ -231,5 +369,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, AssertionError, ExpatError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, CheckFailure, ExpatError,
+            subprocess.CalledProcessError) as error:
         raise SystemExit(f"Widget bundle validation failed: {error}") from error
