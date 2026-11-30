@@ -548,15 +548,6 @@ final class AppModel {
     return true
   }
 
-  @discardableResult
-  func toggleSet(entry: Int, set: Int) async -> Bool {
-    guard let id = workspace?.active?.id else { return false }
-    return await commit(forActiveSession: id) { value in
-      value = try WorkoutEngine.toggleSet(
-        in: value, entryIndex: entry, setIndex: set, now: Self.now, catalog: catalog)
-    }
-  }
-
   func finish() async {
     guard let id = workspace?.active?.id else { return }
     // The latest Watch reading goes in with the workout; the final one, sent
