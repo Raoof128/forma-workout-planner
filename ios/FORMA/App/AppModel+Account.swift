@@ -341,23 +341,14 @@ extension AppModel {
       // The member's copy is only a cache of the account. Set the damaged file
       // aside (it is kept, not deleted) and download a fresh one. Its unsent
       // changes cannot be trusted or sent, so the member is told about them.
-      let unsent = await Self.unsentChanges(at: url, catalog: catalog)
+      // Read through a read-only connection: the file is evidence.
+      let unsent = WorkspaceStore.unsentChanges(inDamagedStoreAt: url)
       Self.setAside(url)
       opened = try await open()
       if unsent != false { SetAsideNotices.shared.record(member: member, certain: unsent == true) }
     }
     try protectFiles(in: directory)
     return opened
-  }
-
-  /// Whether a damaged member copy recorded changes that never reached the
-  /// account: its sync bookkeeping is a separate table from the damaged
-  /// snapshot, so it can often still be read. Nil when it cannot.
-  nonisolated private static func unsentChanges(at url: URL, catalog: [Exercise]) async -> Bool? {
-    guard let damaged = try? WorkspaceStore(url: url, catalog: catalog),
-      let metadata = try? await damaged.syncMetadata()
-    else { return nil }
-    return metadata.dirty || metadata.pending != nil
   }
 
   nonisolated private static func setAside(_ url: URL) {
@@ -388,21 +379,11 @@ extension AppModel {
     sync = engine
     syncStatus = .idle
     retryAttempt = 0
-    let backgrounded = UIApplication.didEnterBackgroundNotification
+    BackgroundObserver.install(for: self)
     syncObserver = Task { [weak self] in
-      await withTaskGroup(of: Void.self) { group in
-        // Going to the background sends anything still waiting, including a
-        // coalesced workout upload, while the app may still run.
-        group.addTask { [weak self] in
-          for await _ in NotificationCenter.default.notifications(named: backgrounded) {
-            await self?.sendBeforeSuspension(generation: generation)
-          }
-        }
-        for await status in await engine.statusUpdates() {
-          guard let self else { break }
-          self.syncStatusChanged(status, generation: generation)
-        }
-        group.cancelAll()
+      for await status in await engine.statusUpdates() {
+        guard let self else { return }
+        self.syncStatusChanged(status, generation: generation)
       }
     }
     let monitor = ConnectivityMonitor()
@@ -503,6 +484,8 @@ extension AppModel {
   func sendAfterCommit() {
     // A workout finished just now is after the clock Today counts up to.
     refreshTrainingClockIfBehindHistory()
+    // Workout saves skip the recovery copy; going to the background updates it.
+    BackgroundObserver.install(for: self)
     guard let sync else { return }
     let generation = syncGeneration
     // During a workout, each logged set would otherwise upload the whole
@@ -524,16 +507,25 @@ extension AppModel {
     }
   }
 
-  /// The app went to the background: send what is waiting now rather than
-  /// when the app next opens, within the time iOS allows.
-  func sendBeforeSuspension(generation: Int) async {
-    guard generation == syncGeneration, let sync,
-      let metadata = try? await sync.metadata(), metadata.dirty || metadata.pending != nil
-    else { return }
-    let allowance = BackgroundAllowance(name: "FORMA sync")
-    defer { allowance.end() }
-    let status = await sync.flush()
-    attempted(status, generation: generation)
+  /// The app went to the background. Runs synchronously inside the
+  /// notification, so the background time is requested before anything can
+  /// suspend the app; the work then runs under it and gives it back on every
+  /// path. It brings the recovery copy up to date (a workout's sets skip it),
+  /// then sends what is waiting now rather than when the app next opens.
+  func appDidEnterBackground() {
+    let allowance = BackgroundAllowance(name: "FORMA save")
+    let store = store
+    let sync = sync
+    let generation = syncGeneration
+    Task { [weak self] in
+      defer { allowance.end() }
+      try? await store?.refreshRecoverySnapshot()
+      guard let sync, let self, generation == self.syncGeneration,
+        let metadata = try? await sync.metadata(), metadata.dirty || metadata.pending != nil
+      else { return }
+      let status = await sync.flush()
+      self.attempted(status, generation: generation)
+    }
   }
 
   /// Fetches the account's copy and sends anything waiting.
@@ -567,8 +559,12 @@ extension AppModel {
   /// Today counts workouts completed up to `trainingNow`. One finished (or
   /// synced in) after the last tick would be left out until the next return to
   /// the app, so move the clock on when the newest workout is later than it.
+  /// A workout dated in the future (another device's clock ahead) never
+  /// triggers this, or every logged set would republish the widget.
   func refreshTrainingClockIfBehindHistory() {
-    guard let newest = history.first, TrainingDate.date(newest) > trainingNow else { return }
+    guard let newest = history.first else { return }
+    let completed = TrainingDate.date(newest)
+    guard completed > trainingNow, completed <= .now else { return }
     refreshTrainingClock()
   }
 
@@ -778,6 +774,23 @@ extension AppModel {
       )
     default:
       return status
+    }
+  }
+}
+
+/// One observer for the app's lifetime, installed on first need, for the
+/// member store and the guest store alike. The handler runs on the main queue
+/// inside the notification, before the app can be suspended.
+@MainActor
+private enum BackgroundObserver {
+  private static var token: (any NSObjectProtocol)?
+
+  static func install(for model: AppModel) {
+    guard token == nil else { return }
+    token = NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { [weak model] _ in
+      MainActor.assumeIsolated { model?.appDidEnterBackground() }
     }
   }
 }

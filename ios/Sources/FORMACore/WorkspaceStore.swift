@@ -18,6 +18,10 @@ public actor WorkspaceStore {
   /// writer, a damaged file) take the full path. The decoded value is kept with
   /// them, so a save can tell which parts of the workspace it changes.
   private var verified: (revision: Int, raw: Data, workspace: Workspace)?
+  /// True after a workout save left the recovery slot behind; false once a
+  /// save or `refreshRecoverySnapshot()` moved it on; nil when unknown (an
+  /// earlier connection may have left it behind).
+  private var recoveryBehind: Bool?
 
   /// Schema 1 is a pre-account guest store; 2 adds `sync_state`.
   private static let currentSchema = 2
@@ -127,12 +131,13 @@ public actor WorkspaceStore {
   /// Returns only after SQLite's COMMIT succeeds. Revision and a recoverable
   /// previous snapshot change in the same full-synchronous transaction.
   ///
-  /// The candidate is validated once, and the snapshot is written once. The
-  /// recovery slot (`previous_snapshot`) moves on only when something outside
-  /// the workout in progress changes: logging a set rewrites the snapshot but
-  /// not a second full copy of the history, and the slot keeps the commit from
-  /// before the latest change outside the workout, a known-good copy that the
-  /// workout's own saves never touch.
+  /// The candidate is validated once, and the snapshot is written once while a
+  /// workout is in progress: logging a set rewrites the snapshot but not a
+  /// second full copy of the history into the recovery slot
+  /// (`previous_snapshot`). The slot moves on with every other save, including
+  /// starting, finishing and discarding a workout, and
+  /// `refreshRecoverySnapshot()` brings it up to date when the app leaves the
+  /// screen, so a recovery copy still holds the workout's logged sets.
   ///
   /// `markingDirty` records "not yet captured for the account" in the same
   /// transaction, so a crash cannot leave a committed edit that sync never hears
@@ -174,6 +179,7 @@ public actor WorkspaceStore {
       if markingDirty { try database.execute("UPDATE sync_state SET dirty = 1 WHERE id = 1") }
       try database.execute("COMMIT")
       verified = (result.revision, raw, result)
+      recoveryBehind = keepsRecovery
       return result
     } catch {
       try? database.execute("ROLLBACK")
@@ -181,13 +187,71 @@ public actor WorkspaceStore {
     }
   }
 
-  /// True when `next` differs from `stored` at most in the workout in progress
-  /// (and the revision). Array comparisons hit the identity fast path when the
-  /// history was carried over unchanged, which is the set-logging case.
+  /// True when `next` is the same workout in progress as `stored`, and nothing
+  /// else differs (apart from the revision). Starting, finishing and
+  /// discarding a workout are not such saves. Array comparisons hit the
+  /// identity fast path when the history was carried over unchanged, which is
+  /// the set-logging case.
   static func onlyWorkoutChanged(from stored: Workspace, to next: Workspace) -> Bool {
-    stored.version == next.version && stored.profile == next.profile
+    guard let before = stored.active, let after = next.active, before.id == after.id else {
+      return false
+    }
+    return stored.version == next.version && stored.profile == next.profile
       && stored.schedule == next.schedule && stored.routines == next.routines
       && stored.history == next.history
+  }
+
+  /// Copies the current snapshot into the recovery slot when workout saves left
+  /// it behind (call it when the app leaves the screen). The snapshot is
+  /// verified first: damaged bytes are never copied over a good recovery copy.
+  /// Does nothing when the slot is already current.
+  public func refreshRecoverySnapshot() throws {
+    if recoveryBehind == false { return }
+    try inTransaction {
+      guard let record = try readRecord() else { return }
+      try verifyStored(record)
+      // Only workout saves skip the slot, and finishing or discarding moves it
+      // on, so without a workout in progress it cannot have been left behind.
+      if recoveryBehind == nil, verified?.workspace.active == nil { return }
+      try database.execute(
+        "UPDATE workspace SET previous_snapshot = snapshot WHERE id = 1 AND previous_snapshot IS NOT snapshot"
+      )
+    }
+    recoveryBehind = false
+  }
+
+  /// Whether a member copy that cannot be opened recorded changes the account
+  /// never received. Reads only its sync bookkeeping, through a read-only
+  /// connection, so the database and its log set aside as evidence are not
+  /// written to (no journal-mode change or schema upgrade; only the `-shm`
+  /// read marks every reader updates). Nil when that cannot be read.
+  public static func unsentChanges(inDamagedStoreAt url: URL) -> Bool? {
+    guard url.isFileURL, FileManager.default.fileExists(atPath: url.path) else { return nil }
+    var handle: OpaquePointer?
+    defer { if let handle { sqlite3_close_v2(handle) } }
+    guard
+      sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil)
+        == SQLITE_OK, let handle
+    else { return nil }
+    sqlite3_busy_timeout(handle, 1_000)
+    var statement: OpaquePointer?
+    defer { sqlite3_finalize(statement) }
+    guard
+      sqlite3_prepare_v2(
+        handle,
+        "SELECT s.dirty, s.captured_revision, s.pending_operation_id, w.revision FROM sync_state s LEFT JOIN workspace w ON w.id = 1 WHERE s.id = 1",
+        -1, &statement, nil) == SQLITE_OK,
+      sqlite3_step(statement) == SQLITE_ROW
+    else { return nil }
+    let flagged = sqlite3_column_int64(statement, 0) == 1
+    let pending = sqlite3_column_type(statement, 2) != SQLITE_NULL
+    var moved = false
+    if sqlite3_column_type(statement, 1) != SQLITE_NULL {
+      moved =
+        sqlite3_column_type(statement, 3) == SQLITE_NULL
+        || sqlite3_column_int64(statement, 1) != sqlite3_column_int64(statement, 3)
+    }
+    return flagged || pending || moved
   }
 
   /// Offers a known-good earlier commit as data for a recovery UI: the one
@@ -233,6 +297,7 @@ public actor WorkspaceStore {
       }
       try database.execute("COMMIT")
       verified = (result.revision, raw, result)
+      recoveryBehind = false
     } catch {
       try? database.execute("ROLLBACK")
       throw error
@@ -606,6 +671,7 @@ extension WorkspaceStore {
     }
     guard let replaced else { return nil }
     verified = (replaced.workspace.revision, replaced.raw, replaced.workspace)
+    recoveryBehind = false
     return replaced.workspace
   }
 
