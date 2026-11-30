@@ -35,6 +35,8 @@ final class WidgetSnapshotBridge {
       try FileManager.default.removeItem(at: $0)
     },
     reloadTimelines: @escaping () -> Void = {
+      // A hosted unit-test run must not make the real widget reload.
+      guard LaunchIsolation.current != .hostedTests else { return }
       WidgetCenter.shared.reloadTimelines(ofKind: TrainingSnapshot.kind)
     },
     notifications: NotificationCenter = .default
@@ -90,13 +92,24 @@ final class WidgetSnapshotBridge {
 
   private func prepareWriter() {
     guard writer == nil else { return }
-    if let group = FileManager.default.containerURL(
+    let group = FileManager.default.containerURL(
       forSecurityApplicationGroupIdentifier: TrainingSnapshot.group)
-    {
-      writer = SnapshotFileWriter(url: group.appendingPathComponent(TrainingSnapshot.filename))
+    if let url = Self.snapshotURL(group: group, isolation: .current) {
+      writer = SnapshotFileWriter(url: url)
     } else {
       publicationError = "Widgets are unavailable in this build. Your training is saved in the app."
     }
+  }
+
+  /// Where the widget snapshot is written. A hosted unit-test run writes to a
+  /// temporary file, never the App Group file the real widget reads.
+  nonisolated static func snapshotURL(group: URL?, isolation: LaunchIsolation) -> URL? {
+    if isolation == .hostedTests {
+      return FileManager.default.temporaryDirectory
+        .appendingPathComponent("FORMA-AppTests", isDirectory: true)
+        .appendingPathComponent(TrainingSnapshot.filename)
+    }
+    return group?.appendingPathComponent(TrainingSnapshot.filename)
   }
 
   /// A failed database launch must not advertise an old projection as current training.

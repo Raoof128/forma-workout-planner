@@ -46,6 +46,13 @@ struct FORMAApp: App {
           // Before anything else, so the app-switcher snapshot iOS takes on the
           // way out shows the cover, not the screen.
           PrivacyShield.shared.update(for: phase)
+          // The keyboard has its own window above the cover: put it away on
+          // the way to the background so typed text isn't in the snapshot.
+          // Not on `.inactive`, which also comes with Control Center.
+          if PrivacyShield.dismissesKeyboard(phase) {
+            UIApplication.shared.sendAction(
+              #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+          }
           if phase == .active {
             Task { await model.sceneBecameActive() }
             // A launch or Watch reading the lock held up (also on unlock).
@@ -554,6 +561,8 @@ private struct LaunchFailureView: View {
     Task {
       switch await model.prepareRecoveryExport() {
       case .ready(let ready):
+        // A copy prepared earlier whose sheet hasn't closed yet goes first.
+        shared?.discard()
         shared = ready
         export = ready
       case .nothingKept:
@@ -576,7 +585,7 @@ private struct LaunchFailureView: View {
 
   static func freshMessage(_ recovery: StoreRecovery) -> String {
     let kept =
-      "The copy that couldn’t be read stays on this iPhone, set aside and unchanged, but FORMA won’t show it. Export it first to keep it somewhere you can open."
+      "The copy that couldn’t be read stays on this iPhone, set aside and unchanged, but FORMA won’t show it, and Delete local data or removing the saved copy deletes it. Export it first to keep it somewhere you can open."
     return recovery.isMemberCopy
       ? "FORMA downloads your training again from your account. Changes not yet sent from this iPhone may be lost. \(kept)"
       : "FORMA starts again with the starter routines. \(kept)"
@@ -608,6 +617,7 @@ final class PrivacyShield {
   private var windows: [UIWindow] = []
 
   static func covers(_ phase: ScenePhase) -> Bool { phase != .active }
+  static func dismissesKeyboard(_ phase: ScenePhase) -> Bool { phase == .background }
 
   var isShowing: Bool { !windows.isEmpty }
 

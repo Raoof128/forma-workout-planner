@@ -330,9 +330,17 @@ final class WorkoutManager {
         // `.stopped` callback will come: finish the save now rather than show
         // Running, whose End could never complete. A discard chosen before the
         // quit isn't known, so the recording is kept, never thrown away.
+        // Collection that already ended is not ended again (that would fail
+        // the save, and every retry, the same way), and an open one ends when
+        // the recording stopped, not at this relaunch.
+        let stop = WatchRecovery.stopDate(
+          sessionEnd: session.endDate, collectionEnd: builder.endDate,
+          collectionStart: builder.startDate, elapsed: builder.elapsedTime, now: .now)
+        collectionEnded = builder.endDate != nil
+        stoppedAt = stop
         saveWhenStopped = true
         phase = .ending
-        await finish(at: session.endDate ?? .now, session: session)
+        await finish(at: stop, session: session)
         return
       }
       phase = action == .paused ? .paused : .running

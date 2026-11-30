@@ -98,6 +98,23 @@ enum WatchRecovery: Equatable, Sendable {
   /// It has already ended; there is nothing to reattach.
   case nothingToRecover
 
+  /// When a recovered, stopped recording stopped. In order: the session's own
+  /// end, the end its collection already had, then its start plus the active
+  /// time recorded (pauses aside, the closest known moment), and only failing
+  /// all of those the relaunch time. Never before the start, never after `now`.
+  static func stopDate(
+    sessionEnd: Date?, collectionEnd: Date?, collectionStart: Date?, elapsed: TimeInterval,
+    now: Date
+  ) -> Date {
+    let candidate =
+      sessionEnd ?? collectionEnd
+      ?? collectionStart.map { $0.addingTimeInterval(max(0, elapsed.isFinite ? elapsed : 0)) }
+      ?? now
+    var stop = min(candidate, now)
+    if let collectionStart { stop = max(stop, collectionStart) }
+    return stop
+  }
+
   static func action(for state: HKWorkoutSessionState) -> WatchRecovery {
     switch state {
     case .paused: .paused

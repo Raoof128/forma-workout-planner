@@ -80,21 +80,37 @@ final class WatchWorkoutCoordinator {
   /// Called once when the Watch starts the workout this iPhone asked for.
   var onWatchStarted: ((_ routineID: String) -> Void)?
   /// Called once per recording with the Watch's final reading, which can land
-  /// after the FORMA workout was finished with an earlier one.
-  var onRecordingEnded: ((_ summary: WorkoutWatchSummary) -> Void)?
+  /// after the FORMA workout was finished with an earlier one. `recordingStart`
+  /// says which recording it measured, so it lands only on that workout.
+  var onRecordingEnded: ((_ summary: WorkoutWatchSummary, _ recordingStart: Date) -> Void)?
   /// A Finish or Discard on this iPhone whose end request the Watch didn't
-  /// get, so the Watch may still be recording. Kept until the Watch reports an
-  /// end or the person starts over, and sent again when the Watch reconnects.
-  /// The app root shows it once the workout screen has closed.
+  /// get, so the Watch may still be recording. Tied to that recording: it is
+  /// sent again only if the same recording mirrors again, dropped when a
+  /// different one does (a Watch records one at a time) or when the Watch
+  /// reports an end, and kept across a new start. The app root shows it once
+  /// the workout screen has closed.
   private(set) var unsentEnd: UnsentEnd?
 
   struct UnsentEnd: Equatable {
-    /// Finish saves the recording; Discard throws it away.
-    var save: Bool
+    var pending: PendingWatchEnd
     var notice: String
     /// The person has seen the root alert. The end is still retried.
     var acknowledged = false
+    /// The mirrored session that refused it, while that instance is current.
+    var session: ObjectIdentifier?
+
+    /// Finish saves the recording; Discard throws it away.
+    var save: Bool { pending.save }
+    var recordingStart: Date? { pending.recordingStart }
   }
+
+  /// When the recording this iPhone follows started: from the mirrored
+  /// session, or from the Watch's snapshots once the session is gone.
+  var currentRecordingStart: Date? { mirrored?.startDate ?? metrics?.startedAt }
+
+  /// The Watch is recording and this iPhone can hear it. Not `.ending`: then
+  /// the Watch is only saving its previous recording.
+  var isFollowingLiveRecording: Bool { phase == .recording && mirrored != nil }
 
   /// What the Watch has recorded so far, as it would be stored on the finished
   /// workout. `nil` until a reading arrives for this recording.
@@ -278,9 +294,19 @@ final class WatchWorkoutCoordinator {
     }
     applyLinkRestored()
     startWatchdog()
-    // A Finish or Discard the Watch missed while away goes now.
-    if unsentEnd != nil, phase == .recording {
-      resend = Task { [weak self] in await self?.retryUnsentEnd() }
+    // A Finish or Discard the Watch missed goes now, but only to the
+    // recording it was meant for.
+    if let unsentEnd {
+      switch unsentEnd.pending.onFollow(recordingStart: session.startDate) {
+      case .resend where phase == .recording:
+        resend = Task { [weak self] in await self?.retryUnsentEnd() }
+      case .drop:
+        // A different recording: the old one ended on the Watch.
+        self.unsentEnd = nil
+        clearNotice(from: .command)
+      case .resend, .keep:
+        break
+      }
     }
   }
 
@@ -332,9 +358,10 @@ final class WatchWorkoutCoordinator {
     if let sent = snapshot.sentAt, let newest = metrics?.sentAt, sent < newest { return }
     let endedNow = snapshot.state == .ended && metrics?.state != .ended
     if metrics != snapshot { metrics = snapshot }
+    // The Watch has nothing recording any more, so nothing is owed to it.
     if snapshot.state == .ended { unsentEnd = nil }
     if endedNow, snapshot.discarded != true {
-      onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot))
+      onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot), snapshot.startedAt)
     }
     let wasLost = link.state == .lost
     // Fresh from when the Watch sent it, not when this iPhone got round to it.
@@ -415,33 +442,60 @@ final class WatchWorkoutCoordinator {
   /// `recordingExpected`: this FORMA workout was being recorded by the Watch,
   /// but this iPhone isn't following it (the app was relaunched and the Watch
   /// hasn't mirrored again). Nothing can be sent, and the person is told so.
-  func end(save: Bool, recordingExpected: Bool = false) async {
+  /// `expectedStart` is when that recording started, if known.
+  func end(save: Bool, recordingExpected: Bool = false, expectedStart: Date? = nil) async {
     switch phase {
     case .recording:
+      let recording = currentRecordingStart
+      let session = mirrored.map { ObjectIdentifier($0) }
+      // A Discard this recording missed still stands: a later Finish (for a
+      // new FORMA workout) must never save what the person threw away.
+      let save = save && !discardOwed(by: recording, session: session)
       phase = .ending
       if await send(.end(save: save)) {
         unsentEnd = nil
         return
       }
-      if phase == .ending { phase = .recording }
-      rememberUnsentEnd(save: save)
+      // The Watch may have ended while the send was in flight; then nothing is owed.
+      guard phase == .ending else { return }
+      phase = .recording
+      remember(PendingWatchEnd(recordingStart: recording, save: save), session: session)
     case .idle where recordingExpected:
       post(Self.failureNotice(for: .end, connected: false), from: .command)
-      rememberUnsentEnd(save: save)
+      remember(PendingWatchEnd(recordingStart: expectedStart, save: save), session: nil)
     default:
       return
     }
   }
 
-  private func rememberUnsentEnd(save: Bool) {
-    unsentEnd = UnsentEnd(
-      save: save, notice: notice ?? Self.failureNotice(for: .end, connected: mirrored != nil))
+  private func discardOwed(by recording: Date?, session: ObjectIdentifier?) -> Bool {
+    guard let unsentEnd, !unsentEnd.save else { return false }
+    return (session != nil && unsentEnd.session == session)
+      || WatchRecordingIdentity.matches(unsentEnd.recordingStart, recording)
   }
 
-  /// The root alert's Try again, and the resend after a reconnect.
+  private func remember(_ pending: PendingWatchEnd, session: ObjectIdentifier?) {
+    unsentEnd = UnsentEnd(
+      pending: pending,
+      notice: notice ?? Self.failureNotice(for: .end, connected: mirrored != nil),
+      session: session)
+  }
+
+  /// The root alert's Try again, and the resend after a reconnect. Sent only to
+  /// the recording it was meant for; otherwise the person is told again.
   func retryUnsentEnd() async {
     guard let unsentEnd else { return }
-    await end(save: unsentEnd.save, recordingExpected: true)
+    let sameSession = mirrored.map { ObjectIdentifier($0) == unsentEnd.session } ?? false
+    if phase == .recording,
+      sameSession
+        || WatchRecordingIdentity.matches(unsentEnd.recordingStart, currentRecordingStart)
+    {
+      await end(save: unsentEnd.save)
+    } else {
+      post(Self.failureNotice(for: .end, connected: false), from: .command)
+      self.unsentEnd?.notice = notice ?? unsentEnd.notice
+      self.unsentEnd?.acknowledged = false
+    }
   }
 
   /// The person read the root alert. The end is still sent on reconnect.
@@ -453,7 +507,8 @@ final class WatchWorkoutCoordinator {
   /// kept, with its live link and staleness watchdog, so a workout started on
   /// the Watch first can be logged here. One whose link is gone (it may have
   /// ended while out of range) is let go: following it again needs the Watch
-  /// to mirror again, which `follow` handles.
+  /// to mirror again, which `follow` handles. An unsent end is kept: it is
+  /// bound to its recording, and a Discard must still reach it.
   func reset() {
     switch phase {
     case .recording, .ending:
@@ -470,7 +525,6 @@ final class WatchWorkoutCoordinator {
     isReadingStale = false
     stopWatchdog()
     clearNotice()
-    unsentEnd = nil
   }
 
   /// What the person is told when the Watch didn't get a command. Pure, so the
@@ -618,6 +672,9 @@ private final class WatchBridge: NSObject, WCSessionDelegate, HKWorkoutSessionDe
 /// session can't be made off a device, so tests follow a stand-in. Sendable
 /// as `HKWorkoutSession` is: sending runs off the main actor.
 protocol MirroredWorkoutSession: AnyObject, Sendable {
+  /// When the Watch started this recording; the same for every instance a
+  /// reconnect delivers. Identifies the recording (`WatchRecordingIdentity`).
+  var startDate: Date? { get }
   func sendToRemoteWorkoutSession(data: Data) async throws
 }
 
@@ -628,6 +685,7 @@ extension HKWorkoutSession: MirroredWorkoutSession {}
 @MainActor
 final class ActivationWaiters {
   private var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
+  private var timeouts: [UUID: Task<Void, Never>] = [:]
 
   var count: Int { waiting.count }
 
@@ -640,8 +698,9 @@ final class ActivationWaiters {
         return
       }
       waiting[id] = continuation
-      Task { @MainActor [weak self] in
+      timeouts[id] = Task { @MainActor [weak self] in
         try? await Task.sleep(for: timeout)
+        guard !Task.isCancelled else { return }
         self?.resume(id)
       }
     }
@@ -650,10 +709,13 @@ final class ActivationWaiters {
   func resumeAll() {
     let all = waiting
     waiting = [:]
+    for timeout in timeouts.values { timeout.cancel() }
+    timeouts = [:]
     for continuation in all.values { continuation.resume() }
   }
 
   private func resume(_ id: UUID) {
+    timeouts.removeValue(forKey: id)?.cancel()
     waiting.removeValue(forKey: id)?.resume()
   }
 }
