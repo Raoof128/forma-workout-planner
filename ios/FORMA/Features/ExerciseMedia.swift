@@ -319,6 +319,10 @@ private struct ExerciseDemoClip: View {
 
   @ViewBuilder private var credit: some View {
     VStack(alignment: .leading, spacing: 4) {
+      // CC BY asks for the work's title where one is supplied, as the website shows it.
+      if !clip.title.isEmpty {
+        Text("“\(clip.title)”").font(.footnote)
+      }
       Text(clip.author.isEmpty ? (source?.name ?? "") : clip.author)
         .font(.footnote.weight(.semibold))
       if let source {
@@ -547,7 +551,7 @@ struct MediaCreditsView: View {
     List {
       Section("FORMA originals") {
         Text(
-          "The exercise illustrations, the animated demonstrations and the training photos are FORMA's own, made with AI assistance for FORMA and shared with the website. They show invented people, not real athletes."
+          "The exercise illustrations and the training photos are FORMA's own, made with AI assistance for FORMA and shared with the website. The animated demonstrations are drawn by FORMA's own animation code, not by AI. All of them show invented people, not real athletes."
         )
         Text("Animations are recorded frame for frame from the website's drawings.")
           .font(.footnote).foregroundStyle(FormaTheme.secondary)

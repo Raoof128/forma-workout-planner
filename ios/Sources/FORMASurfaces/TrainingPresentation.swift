@@ -116,11 +116,17 @@ public struct TrainingPresentation: Equatable, Sendable {
     return days[day]
   }
 
-  /// Monday-first weekday names and single-letter marks, in the reader's language.
-  public static func weekdayNames(locale: Locale = .autoupdatingCurrent) -> [String] {
+  /// The app's own language, the locale Today's week strip uses, so the widget never mixes a
+  /// device-language weekday into English copy ("Trained on lundi, mardi").
+  public static var appLocale: Locale {
+    Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+  }
+
+  /// Monday-first weekday names and single-letter marks, in the app's language.
+  public static func weekdayNames(locale: Locale = appLocale) -> [String] {
     ordered(calendar(locale).standaloneWeekdaySymbols)
   }
-  public static func weekdayInitials(locale: Locale = .autoupdatingCurrent) -> [String] {
+  public static func weekdayInitials(locale: Locale = appLocale) -> [String] {
     ordered(calendar(locale).veryShortStandaloneWeekdaySymbols)
   }
   private static func calendar(_ locale: Locale) -> Calendar {
@@ -133,7 +139,7 @@ public struct TrainingPresentation: Equatable, Sendable {
     Array(sundayFirst[1...]) + [sundayFirst[0]]
   }
 
-  public func trainedDaySummary(locale: Locale = .autoupdatingCurrent) -> String {
+  public func trainedDaySummary(locale: Locale = TrainingPresentation.appLocale) -> String {
     let names = Self.weekdayNames(locale: locale)
     let trained = (0..<7).filter(isTrained(day:)).map { names[$0] }
     return trained.isEmpty
