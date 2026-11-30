@@ -7402,7 +7402,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -10424,7 +10424,7 @@
     ],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never do breat",
+    "description": "Swim freestyle at a relaxed, steady pace without stopping — think conversation pace, not racing. Focus on smooth, even strokes rather than speed or breathing technique; this is just to get your body moving and your heart rate up. Water safety: practise in a supervised pool, stay in water you are comfortable in and within reach of the wall, and never swim alo",
     "aliases": [],
     "source": {
       "title": "wger",

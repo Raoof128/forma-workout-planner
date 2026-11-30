@@ -112,7 +112,7 @@ const privacy = {
         "A read-only token lets the tool read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests and weekly totals.",
         "A full-access token also lets the tool read your full training records, including workout notes, and change them: it can add, edit or delete routines, workouts, history and notes, profile details and your schedule.",
         "No token can see your email address or reach your password, sign-ins, two-step verification, other tokens or account deletion.",
-        "Apple Watch health measurements (heart rate and active energy summaries) are never shared through coach tokens, and a coach token cannot add, change or remove them.",
+        "Apple Watch health measurements (heart rate and active energy summaries) are never shared through coach tokens, and a coach token cannot add or change them. If a full-access token deletes a whole workout, that workout's summary is deleted with it.",
       ],
     },
     {
@@ -274,7 +274,7 @@ const terms = {
       p: "The FORMA name, design and software, and the exercise content we created ourselves, are owned by us or our licensors. You may use them only to use FORMA for your personal, non-commercial training.",
     },
     {
-      p: "Some exercise guides, demonstration videos and fonts in FORMA come from other people and are provided under their own licences, such as Creative Commons Attribution-ShareAlike, Creative Commons Attribution, or a public domain dedication, as credited with each item. You may use that material under its own licence. The restrictions in the paragraph above do not apply to it, and nothing in these terms limits the rights its licence gives you.",
+      p: "Some exercise guides, demonstration videos and fonts in FORMA come from other people and are provided under their own licences, or are in the public domain, as credited with each item. These include Creative Commons Attribution-ShareAlike, Creative Commons Attribution and CC0, the Unlicense, the SIL Open Font License (for fonts), and United States government works, which are in the public domain. You may use that material under its own licence. The restrictions in the paragraph above do not apply to it, and nothing in these terms limits the rights its licence gives you.",
     },
 
     { h: "Your rights under the Australian Consumer Law", id: "consumer-law" },

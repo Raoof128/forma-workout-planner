@@ -524,13 +524,14 @@ export default function Account({
   const [coachLabel, setCoachLabel] = useState("");
   const [coachScope, setCoachScope] = useState("read");
   const [coachAction, setCoachAction] = useState(null);
-  // A full-access token is created only after the member confirms, in a
-  // dialog, what it shares (the iPhone app asks the same question). Holds the
+  // Every coach token, read-only or full, is created only after the member
+  // confirms in a dialog what it shares with a third-party tool (App Review
+  // 5.1.2(i); the iPhone app asks the same question). Holds the
   // { label, scope } frozen at submit while the dialog is open.
-  const [confirmFullCoach, setConfirmFullCoach] = useState(null);
+  const [confirmCoach, setConfirmCoach] = useState(null);
   // The name and access fields stay as submitted while that request is
   // being confirmed, so the form always shows what will be created.
-  const coachRequestOpen = !!confirmFullCoach || stepUp?.action === "coach";
+  const coachRequestOpen = !!confirmCoach || stepUp?.action === "coach";
   // The plaintext token exists only here, until the member dismisses it.
   const [issuedCoachToken, setIssuedCoachToken] = useState(null);
   const [coachCopied, setCoachCopied] = useState(false);
@@ -760,12 +761,10 @@ export default function Account({
 
   function createCoachToken(event) {
     event.preventDefault();
-    if (coachAction || stepUp || confirmFullCoach) return;
+    if (coachAction || stepUp || confirmCoach) return;
     // Freeze what was chosen: the dialog and any step-up act on this request,
-    // never on the live form.
-    const request = { label: coachLabel, scope: coachScope };
-    if (request.scope === "full") setConfirmFullCoach(request);
-    else void mintCoachToken(request);
+    // never on the live form. Nothing is minted until the dialog's confirm.
+    setConfirmCoach({ label: coachLabel, scope: coachScope });
   }
 
   async function mintCoachToken(request) {
@@ -2245,12 +2244,21 @@ export default function Account({
                     <h3 id="coach-access-title">Coach access</h3>
                     <small>
                       Give a coaching tool or AI assistant its own token. A
-                      read-only token reads your routines, workouts and personal
-                      bests. A full-access token can also read and change
-                      everything in your training workspace except Apple Watch
-                      health measurements, which are never shared. No token can
-                      see your email or change your password, sign-ins, 2-step
-                      verification or account.
+                      read-only token reads a summary of your training: your
+                      display name, weekly goal and schedule, routines, workouts
+                      from a period the tool asks for (up to a year) with their
+                      notes, and personal bests. A full-access token can also
+                      read and change your workout plans, workout history and
+                      notes, profile and schedule. Apple Watch health
+                      measurements are never shared through coach tokens. The
+                      tool’s provider handles what it receives under its own
+                      terms, possibly outside Australia. No token can see your
+                      email or change your password, sign-ins, 2-step
+                      verification or account. See “Coach access” in the{" "}
+                      <a href="/#privacy" target="_blank" rel="noopener">
+                        Privacy Policy
+                      </a>
+                      .
                     </small>
                   </div>
                 </div>
@@ -2272,8 +2280,8 @@ export default function Account({
                     </strong>
                     <p>
                       {issuedCoachToken.record?.scope === "full"
-                        ? "This token can read and change your routines, workouts, history, profile and schedule. "
-                        : "This token can only read your training. "}
+                        ? "This token can read and change your routines, workouts, history and notes, profile and schedule, but never Apple Watch health measurements. "
+                        : "This token can only read a summary of your training, including workout notes, but never Apple Watch health measurements. "}
                       Store it like a password, for example in your coaching
                       tool’s secret settings. Never paste it into a chat. It
                       expires on {dateLabel(issuedCoachToken.record?.expiresAt)}
@@ -2356,39 +2364,60 @@ export default function Account({
                     <ArrowRight size={16} />
                   </BusyButton>
                 </form>
-                {confirmFullCoach && (
+                {confirmCoach && (
                   <Modal
-                    title="Create a full-access token?"
-                    onClose={() => setConfirmFullCoach(null)}
+                    title={
+                      confirmCoach.scope === "full"
+                        ? "Create a full-access token?"
+                        : "Create a read-only token?"
+                    }
+                    onClose={() => setConfirmCoach(null)}
                   >
                     <div className="modal-content">
-                      <p>
-                        Anyone holding this token can read and change your
-                        workout plans, workout history and notes, profile and
-                        schedule until it expires or you revoke it. The token is
-                        shown once.
-                      </p>
+                      {confirmCoach.scope === "full" ? (
+                        <p>
+                          Anyone holding this token can read and change your
+                          workout plans, workout history and notes, profile and
+                          schedule until it expires or you revoke it. The token
+                          is shown once.
+                        </p>
+                      ) : (
+                        <p>
+                          Anyone holding this token can read a summary of your
+                          training: your display name, weekly goal and schedule,
+                          routines, workouts from a period the tool asks for (up
+                          to a year) with their notes, and personal bests, until
+                          it expires or you revoke it. It cannot change
+                          anything. The token is shown once.
+                        </p>
+                      )}
                       <p>
                         Apple Watch health measurements (heart rate and active
                         energy) are never shared with a coach token.
+                      </p>
+                      <p>
+                        The tool’s provider handles what it receives under its
+                        own terms, possibly outside Australia.
                       </p>
                       <div className="modal-actions">
                         <Button
                           variant="secondary"
                           data-autofocus
-                          onClick={() => setConfirmFullCoach(null)}
+                          onClick={() => setConfirmCoach(null)}
                         >
                           Cancel
                         </Button>
                         <Button
                           variant="lime"
                           onClick={() => {
-                            const request = confirmFullCoach;
-                            setConfirmFullCoach(null);
+                            const request = confirmCoach;
+                            setConfirmCoach(null);
                             void mintCoachToken(request);
                           }}
                         >
-                          Create full-access token
+                          {confirmCoach.scope === "full"
+                            ? "Create full-access token"
+                            : "Create read-only token"}
                         </Button>
                       </div>
                     </div>
