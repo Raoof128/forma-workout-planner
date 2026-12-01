@@ -203,11 +203,16 @@ final class WorkoutManager {
     collectionEnded = false
     stoppedAt = nil
     let startDate = Date.now
+    // Names this recording in every snapshot and end request, so the iPhone
+    // never has to compare its clock with the Watch's to tell recordings apart.
+    let recordingID = UUID()
     offerConsumedAt = startDate
     do {
       session.startActivity(with: startDate)
       try await builder.beginCollection(at: startDate)
-      metrics = WatchMetrics(state: .running, startedAt: startDate, elapsed: 0)
+      await keep(recordingID, in: builder)
+      metrics = WatchMetrics(
+        state: .running, startedAt: startDate, elapsed: 0, recordingID: recordingID)
       lastSentKey = nil
       showMetrics()
       // HealthKit can report a failure while collection was starting; that
@@ -225,6 +230,34 @@ final class WorkoutManager {
       healthAccessDenied = Self.isAccessDenied(error)
       phase = .failed(Self.message(for: error, doing: .start))
     }
+  }
+
+  /// The builder keeps the recording's identifier, so a relaunch that restores
+  /// the session restores it too. HealthKit stores it on the saved workout as
+  /// its external identifier: a random value that says nothing about the person.
+  /// Best effort: without it, a restored recording is told apart by its start.
+  private func keep(_ recordingID: UUID, in builder: HKLiveWorkoutBuilder) async {
+    do {
+      try await builder.addMetadata([HKMetadataKeyExternalUUID: recordingID.uuidString])
+    } catch {
+      Self.log.error("Recording identifier not kept: \(error.localizedDescription, privacy: .private)")
+    }
+  }
+
+  /// The identifier `keep` stored with a restored recording, if it was kept.
+  private static func recordingID(in builder: HKLiveWorkoutBuilder) -> UUID? {
+    (builder.metadata[HKMetadataKeyExternalUUID] as? String).flatMap(UUID.init(uuidString:))
+  }
+
+  /// The latest sample or pause event a restored builder holds: a stop can't
+  /// be earlier than this.
+  private static func latestActivity(in builder: HKLiveWorkoutBuilder) -> Date? {
+    let dates = [
+      builder.statistics(for: heartRateType)?.endDate,
+      builder.statistics(for: activeEnergyType)?.endDate,
+      builder.workoutEvents.last?.dateInterval.end,
+    ]
+    return dates.compactMap { $0 }.max()
   }
 
   /// Nothing is open or starting, so Start may begin a new workout.
@@ -322,7 +355,8 @@ final class WorkoutManager {
       self.builder = builder
       metrics = WatchMetrics(
         state: action == .paused ? .paused : .running,
-        startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime)
+        startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime,
+        recordingID: Self.recordingID(in: builder))
       collectionEnded = false
       stoppedAt = nil
       if action == .finishStopped {
@@ -335,7 +369,8 @@ final class WorkoutManager {
         // the recording stopped, not at this relaunch.
         let stop = WatchRecovery.stopDate(
           sessionEnd: session.endDate, collectionEnd: builder.endDate,
-          collectionStart: builder.startDate, elapsed: builder.elapsedTime, now: .now)
+          collectionStart: builder.startDate, elapsed: builder.elapsedTime,
+          latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
         saveWhenStopped = true
@@ -600,7 +635,13 @@ final class WorkoutManager {
       switch message {
       case .pause: pause()
       case .resume: resume()
-      case .end(let save):
+      case .end(let save, let recording):
+        // A request meant for another recording (one this Watch already
+        // ended) never ends, or throws away, this one.
+        if let recording, let own = metrics?.recordingID, recording != own {
+          Self.log.notice("Ignored an end request for a different recording")
+          continue
+        }
         // Only when this request is the one that ended it: an End already
         // under way on the Watch keeps its own wording and save choice.
         if end(save: save) { endedFromPhone = true }

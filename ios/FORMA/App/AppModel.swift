@@ -127,13 +127,17 @@ final class AppModel {
   /// reading is stored, or when a different recording ends.
   @ObservationIgnored var watchSummaryTarget: WatchSummaryTarget?
   /// A final Watch reading whose save failed (the iPhone locked, or an I/O
-  /// error), with the recording it measured. Saved again when protected data
-  /// returns or the app is next active.
+  /// error), with the recording it measured and the session that delivered
+  /// it. Saved again when protected data returns or the app is next active.
   @ObservationIgnored private(set) var unsavedWatchSummary:
-    (summary: WorkoutWatchSummary, recordingStart: Date)?
+    (summary: WorkoutWatchSummary, recording: WatchRecordingKey, instance: UUID?)?
   /// Which active workout the Watch was recording, so Finish can still ask it
-  /// to stop after this app was relaunched and lost the mirrored session.
+  /// to stop after this app was relaunched and lost the mirrored session, and
+  /// any end the Watch never got.
   let watchRecording: WatchRecordingMarker
+  /// The mirrored session the marker's workout started alongside, so the
+  /// recording it names can be filled in once that session says which it is.
+  @ObservationIgnored private var markedInstance: UUID?
   private var presentWorkoutAfterSheet = false
   /// Only touched on the main actor and in `deinit`, as in `WidgetSnapshotBridge`.
   @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver:
@@ -156,9 +160,23 @@ final class AppModel {
         await self.start(routine)
       }
     }
-    watch.onRecordingEnded = { [weak self] summary, recordingStart in
+    watch.onRecordingEnded = { [weak self] summary, recording, instance in
       guard let self else { return }
-      Task { await self.storeFinalWatchSummary(summary, recordingStart: recordingStart) }
+      Task { await self.storeFinalWatchSummary(summary, recording: recording, instance: instance) }
+    }
+    watch.onRecordingIdentified = { [weak self] recording, instance in
+      guard let self, instance == self.markedInstance, let id = self.workspace?.active?.id,
+        self.watchRecording.isRecording(id), self.watchRecording.recording(for: id) == nil
+      else { return }
+      self.watchRecording.remember(id, recording: recording)
+    }
+    // A Finish or Discard the Watch never got outlives this app being
+    // terminated, so a later Finish can never save a discarded recording (RN2-02).
+    if let owed = watchRecording.unsentEnd {
+      watch.restoreUnsentEnd(owed.pending, acknowledged: owed.acknowledged)
+    }
+    watch.onUnsentEndChanged = { [weak self] pending, acknowledged in
+      self?.watchRecording.unsentEnd = pending.map { ($0, acknowledged) }
     }
     // The store is Complete-protected: a launch or a write refused while the
     // iPhone was locked is tried again as soon as it unlocks.
@@ -516,7 +534,9 @@ final class AppModel {
       // so Finish can still ask that recording to stop after a relaunch. Not
       // while the Watch is only saving an earlier recording (`.ending`).
       if watch.isFollowingLiveRecording, let id = workspace?.active?.id {
-        watchRecording.remember(id, recordingStart: watch.currentRecordingStart)
+        // Which recording, if the Watch has said yet; filled in when it does.
+        watchRecording.remember(id, recording: watch.followedRecording)
+        markedInstance = watch.followedInstance
       }
       haptic(.started)
       presentWorkout()
@@ -547,24 +567,27 @@ final class AppModel {
   func discardActive() async -> Bool {
     guard let id = workspace?.active?.id else { return false }
     let expected = watchRecording.isRecording(id)
-    let expectedStart = watchRecording.recordingStart(for: id)
+    let expectedRecording = watchRecording.recording(for: id)
     guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
-    await watch.end(save: false, recordingExpected: expected, expectedStart: expectedStart)
+    await watch.end(save: false, recordingExpected: expected, expectedRecording: expectedRecording)
+    // The workout is gone; an end the Watch didn't get stays in the marker.
     watchRecording.forget()
     return true
   }
 
   func finish() async {
     guard let id = workspace?.active?.id else { return }
-    // The latest Watch reading goes in with the workout; the final one, sent
-    // when the Watch stops, replaces it if it arrives later.
-    let summary = watch.summary
     let expected = watchRecording.isRecording(id)
-    let expectedStart = watchRecording.recordingStart(for: id)
-    // The recording this workout is followed by, if it is known which one.
-    let recordingStart =
-      watch.phase == .recording || watch.phase == .ending
-      ? watch.currentRecordingStart ?? expectedStart : expectedStart
+    let marked = watchRecording.recording(for: id)
+    // The recording this workout was logged alongside: the one it started
+    // with, or the one this iPhone is following live. Never one the Watch is
+    // only saving after an earlier workout (`.ending`, review RN2-04).
+    let live = watch.isFollowingLiveRecording
+    let recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
+    let instance = live ? watch.followedInstance : nil
+    // The latest Watch reading goes in with the workout, only when it is from
+    // that recording; the final one, sent when the Watch stops, replaces it.
+    let summary = watch.summary(of: recording)
     if await commit(
       forActiveSession: id,
       { value in
@@ -572,15 +595,18 @@ final class AppModel {
       })
     {
       receipt = workspace?.history.first { $0.id == id }
-      // Only a known recording's final reading may land on this workout.
-      watchSummaryTarget = recordingStart.map {
-        WatchSummaryTarget(sessionID: id, owner: storeIdentity, recordingStart: $0)
-      }
+      // Only this workout's recording's final reading may land on it.
+      watchSummaryTarget =
+        recording.isKnown || instance != nil
+        ? WatchSummaryTarget(
+          sessionID: id, owner: storeIdentity, recording: recording, instance: instance)
+        : nil
       unsavedWatchSummary = nil
       // The Watch ends its recording and saves it to Apple Health. If it can't
       // be told (out of range, or this app was relaunched and lost the
-      // session), `watch.unsentEnd` says so at the app root.
-      await watch.end(save: true, recordingExpected: expected, expectedStart: expectedStart)
+      // session), `watch.unsentEnd` says so at the app root, and the marker
+      // keeps it across a relaunch.
+      await watch.end(save: true, recordingExpected: expected, expectedRecording: marked)
       watchRecording.forget()
     }
   }
@@ -594,11 +620,19 @@ final class AppModel {
   /// alert for a write the person never asked for.
   ///
   /// The reading lands only on the workout its recording was followed by. A
-  /// different recording ending means this workout's own final reading is not
-  /// coming (that recording has ended too), so the target goes.
-  func storeFinalWatchSummary(_ summary: WorkoutWatchSummary, recordingStart: Date) async {
+  /// later recording ending means this workout's own final reading is not
+  /// coming (that recording has ended too), so the target goes; an earlier
+  /// recording's late reading leaves it waiting.
+  func storeFinalWatchSummary(
+    _ summary: WorkoutWatchSummary, recording: WatchRecordingKey, instance: UUID?
+  ) async {
     guard let target = watchSummaryTarget, target.owner == storeIdentity else { return }
-    guard target.accepts(recordingStart: recordingStart) else {
+    switch target.outcome(for: recording, instance: instance) {
+    case .store:
+      break
+    case .ignore:
+      return
+    case .superseded:
       watchSummaryTarget = nil
       unsavedWatchSummary = nil
       return
@@ -613,7 +647,7 @@ final class AppModel {
       }
       return
     }
-    unsavedWatchSummary = (summary, recordingStart)
+    unsavedWatchSummary = (summary, recording, instance)
     let saved = await commit(
       reportingFailure: false,
       { value in
@@ -634,7 +668,8 @@ final class AppModel {
   func retryUnsavedWatchSummary() async {
     guard let unsavedWatchSummary else { return }
     await storeFinalWatchSummary(
-      unsavedWatchSummary.summary, recordingStart: unsavedWatchSummary.recordingStart)
+      unsavedWatchSummary.summary, recording: unsavedWatchSummary.recording,
+      instance: unsavedWatchSummary.instance)
   }
 
   func exportData() throws -> Data {
@@ -879,14 +914,16 @@ enum LaunchIsolation: Equatable, Sendable {
   var usesMemorySession: Bool { self != .standard }
 }
 
-/// Which active workout the Apple Watch was recording, and when that
-/// recording started. An opaque session ID and a time only, in the app's
-/// defaults rather than the Complete-protected store, so a relaunch can still
-/// tell that Finish should ask that recording, and no other, to stop.
+/// Which active workout the Apple Watch was recording and which recording that
+/// is, and a Finish or Discard the Watch never got. Opaque identifiers, times
+/// and a yes or no only, in the app's defaults rather than the
+/// Complete-protected store, so a relaunch can still tell that Finish should
+/// ask that recording, and no other, to stop, and that a recording the person
+/// discarded must never be saved (review RN2-02).
 ///
-/// One key (`watchRecordingSessionID`), value `<session ID>` or
-/// `<session ID>\n<start, seconds since 1970>`. Hosted XCTest runs keep it in
-/// memory and never touch the app's real defaults.
+/// One key (`watchRecordingSessionID`), a `WatchRecordingRecord`. Values an
+/// earlier build wrote still read. Hosted XCTest runs keep it in memory and
+/// never touch the app's real defaults.
 @MainActor
 final class WatchRecordingMarker {
   private let defaults: UserDefaults?
@@ -923,23 +960,41 @@ final class WatchRecordingMarker {
     }
   }
 
-  private var parts: (id: String, start: Date?)? {
-    guard let value else { return nil }
-    let fields = value.split(separator: "\n", maxSplits: 1).map(String.init)
-    guard let id = fields.first, !id.isEmpty else { return nil }
-    let start = fields.count > 1 ? Double(fields[1]).map(Date.init(timeIntervalSince1970:)) : nil
-    return (id, start)
+  private var record: WatchRecordingRecord {
+    get { value.flatMap(WatchRecordingRecord.init(stored:)) ?? WatchRecordingRecord() }
+    set { value = newValue.stored() }
   }
 
-  func remember(_ sessionID: String, recordingStart: Date?) {
-    value = recordingStart.map { "\(sessionID)\n\($0.timeIntervalSince1970)" } ?? sessionID
+  /// `recording` nil: the Watch hasn't said which recording yet.
+  func remember(_ sessionID: String, recording: WatchRecordingKey?) {
+    record.session = sessionID
+    record.recording = recording?.isKnown == true ? recording : nil
   }
-  func isRecording(_ sessionID: String) -> Bool { parts?.id == sessionID }
-  func recordingStart(for sessionID: String) -> Date? {
-    guard let parts, parts.id == sessionID else { return nil }
-    return parts.start
+  func isRecording(_ sessionID: String) -> Bool { record.session == sessionID }
+  /// The recording `sessionID` was logged alongside, when it is known.
+  func recording(for sessionID: String) -> WatchRecordingKey? {
+    let record = record
+    guard record.session == sessionID else { return nil }
+    return record.recording
   }
-  func forget() { value = nil }
+  /// Forgets the workout. An end the Watch never got is kept.
+  func forget() {
+    record.session = nil
+    record.recording = nil
+  }
+
+  /// A Finish or Discard the Watch never got, and whether the person has read
+  /// the alert about it.
+  var unsentEnd: (pending: PendingWatchEnd, acknowledged: Bool)? {
+    get {
+      let record = record
+      return record.unsentEnd.map { ($0, record.unsentEndAcknowledged ?? false) }
+    }
+    set {
+      record.unsentEnd = newValue?.pending
+      record.unsentEndAcknowledged = newValue.map(\.acknowledged)
+    }
+  }
 }
 
 extension AppModel {

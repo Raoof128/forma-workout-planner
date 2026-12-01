@@ -40,10 +40,13 @@ enum WatchWorkoutMessage: Codable, Equatable, Sendable {
   /// Watch to iPhone while recording: on a change, at most every 2 seconds,
   /// and at least every 20 seconds as a heartbeat.
   case metrics(WatchMetrics)
-  /// iPhone to Watch.
+  /// iPhone to Watch. `recording` names the recording an end is meant for
+  /// (`WatchMetrics.recordingID`); a Watch recording a different one ignores
+  /// it. Optional both ways: an older iPhone or Watch build neither sends nor
+  /// reads it.
   case pause
   case resume
-  case end(save: Bool)
+  case end(save: Bool, recording: UUID? = nil)
 
   func encoded() throws -> Data { try JSONEncoder().encode(self) }
   static func decode(_ data: Data) -> WatchWorkoutMessage? {
@@ -72,6 +75,12 @@ struct WatchMetrics: Codable, Equatable, Sendable {
   /// after the iPhone app was suspended, so freshness is judged from this,
   /// not from arrival. Optional for snapshots from older Watch builds.
   var sentAt: Date?
+  /// A random identifier the Watch makes when this recording starts, the same
+  /// in every snapshot of it, so the iPhone can tell recordings apart without
+  /// comparing its clock or its mirrored copy of the session with the Watch.
+  /// Optional: older Watch builds don't send it, and a recording the Watch
+  /// restored after a relaunch may not have kept it; `startedAt` decides then.
+  var recordingID: UUID?
 }
 
 /// The Watch's view of whether the iPhone is following its workout. After a
@@ -100,16 +109,22 @@ enum WatchRecovery: Equatable, Sendable {
 
   /// When a recovered, stopped recording stopped. In order: the session's own
   /// end, the end its collection already had, then its start plus the active
-  /// time recorded (pauses aside, the closest known moment), and only failing
-  /// all of those the relaunch time. Never before the start, never after `now`.
+  /// time recorded, and only failing all of those the relaunch time. Never
+  /// before the start, never after `now`.
+  ///
+  /// Active time leaves out pauses, so start plus active time can fall before
+  /// the recording's last sample or pause event. `latestActivity` (the latest
+  /// of those the builder holds) is a floor for that estimate, so collection
+  /// never ends before data it already has (review RN2-09).
   static func stopDate(
     sessionEnd: Date?, collectionEnd: Date?, collectionStart: Date?, elapsed: TimeInterval,
-    now: Date
+    latestActivity: Date? = nil, now: Date
   ) -> Date {
-    let candidate =
-      sessionEnd ?? collectionEnd
-      ?? collectionStart.map { $0.addingTimeInterval(max(0, elapsed.isFinite ? elapsed : 0)) }
-      ?? now
+    let estimate = collectionStart.map { start in
+      let active = start.addingTimeInterval(max(0, elapsed.isFinite ? elapsed : 0))
+      return max(active, latestActivity ?? active)
+    }
+    let candidate = sessionEnd ?? collectionEnd ?? estimate ?? now
     var stop = min(candidate, now)
     if let collectionStart { stop = max(stop, collectionStart) }
     return stop

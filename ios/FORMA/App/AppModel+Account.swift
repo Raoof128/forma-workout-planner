@@ -217,21 +217,18 @@ extension AppModel {
     store = guestStore
     // No FORMA workout can be in progress here (`canSwitchAccount`), but the
     // Watch may still be recording one of its own. It belongs to the account
-    // that is leaving, so it is ended and saved to Apple Health rather than
-    // kept running into the guest space or thrown away; the member is told.
-    let endedWatchRecording = watch.phase == .recording
-    await watch.end(save: true)
+    // that is leaving, so the Watch is asked to end it and save it to Apple
+    // Health rather than keep it running into the guest space or throw it
+    // away; the member is told what was asked, and only that (review RN2-03).
+    let watchEnd = await watch.end(save: true)
     guard let guestStore, let seedWorkspace else { return false }
     do {
       workspace = try await guestStore.load(seed: seedWorkspace)
     } catch {
       loadFailure = Self.launchFailureMessage(error)
     }
-    if endedWatchRecording {
-      reportFailure(
-        "Apple Watch workout ended",
-        "Signing out ended the workout your Apple Watch was recording. It was saved to Apple Health."
-      )
+    if let message = Self.signOutWatchMessage(watchEnd) {
+      reportFailure("Apple Watch workout", message)
     }
     if removeLocalCopy, leaving != nil, accountEnvironment != nil,
       let metadata = try? await leavingSync?.metadata(), !metadata.dirty, metadata.pending == nil
@@ -321,6 +318,23 @@ extension AppModel {
     /// False until the first full fetch: the workspace is then only a
     /// placeholder, which the sync engine never uploads.
     let downloaded: Bool
+  }
+
+  /// What signing out tells the member about the Watch recording it asked to
+  /// end, or nil when there is nothing to say. Only what is known: a request
+  /// the Watch got is not a confirmed Health save, and one it didn't get is
+  /// reported by the "may still be recording" alert at the app root.
+  nonisolated static func signOutWatchMessage(
+    _ outcome: WatchWorkoutCoordinator.EndOutcome
+  ) -> String? {
+    switch outcome {
+    case .delivered(save: true):
+      "Signing out asked your Apple Watch to end the workout it was recording and save it to Apple Health."
+    case .delivered(save: false):
+      "Signing out asked your Apple Watch to end the workout it was recording. It won’t be saved to Apple Health, because you discarded it earlier."
+    case .nothingToEnd, .notDelivered, .endedOnWatch:
+      nil
+    }
   }
 
   @concurrent

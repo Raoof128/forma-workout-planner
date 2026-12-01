@@ -219,18 +219,20 @@ final class LaunchRecoveryTests: XCTestCase {
     return try WorkoutEngine.finish(workspace, now: AppModel.now, catalog: catalog, watch: nil)
   }
 
-  private let recording = Date(timeIntervalSince1970: 1_800_000_000)
+  private let recording = Date(timeIntervalSinceNow: -3_600)
+  private let recordingID = UUID()
+  private var recordingKey: WatchRecordingKey { WatchRecordingKey(id: recordingID, start: recording) }
 
   func testAFinalWatchReadingIsKeptUntilItSavesAndRaisesNoAlert() async throws {
     let model = model()
     let finished = try finishedWorkspace()
     model.workspace = finished
     model.watchSummaryTarget = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recordingStart: recording)
+      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
     let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
 
     // No store to write to, as when the iPhone is locked: nothing is lost.
-    await model.storeFinalWatchSummary(summary, recordingStart: recording)
+    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
     XCTAssertEqual(model.watchSummaryTarget?.sessionID, "done")
     XCTAssertEqual(model.unsavedWatchSummary?.summary, summary)
     XCTAssertNil(model.errorMessage, "A background write the person didn't ask for raises no alert")
@@ -255,10 +257,12 @@ final class LaunchRecoveryTests: XCTestCase {
     model.store = store
     model.workspace = try await store.load(seed: try finishedWorkspace())
     model.watchSummaryTarget = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recordingStart: recording)
+      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
 
     let later = WorkoutWatchSummary(elapsedSeconds: 1_800, averageHeartRate: 150)
-    await model.storeFinalWatchSummary(later, recordingStart: recording.addingTimeInterval(7_200))
+    await model.storeFinalWatchSummary(
+      later, recording: WatchRecordingKey(id: UUID(), start: recording.addingTimeInterval(1_800)),
+      instance: nil)
     XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
     XCTAssertNil(model.watchSummaryTarget, "Its own reading is not coming any more")
     XCTAssertNil(model.unsavedWatchSummary)
@@ -281,32 +285,111 @@ final class LaunchRecoveryTests: XCTestCase {
     model.useCatalogForTesting(catalog)
     model.store = store
     model.workspace = try await store.load(seed: workspace)
-    model.watchRecording.remember("watched", recordingStart: recording)
+    model.watchRecording.remember("watched", recording: recordingKey)
     XCTAssertEqual(model.watch.phase, .idle, "Relaunched: this iPhone isn't following the Watch")
 
     await model.finish()
     XCTAssertNil(model.workspace?.active)
     let unsent = try XCTUnwrap(model.watch.unsentEnd, "The person is told to end it on the Watch")
     XCTAssertTrue(unsent.save)
-    XCTAssertEqual(unsent.recordingStart, recording, "Owed to that recording only")
+    XCTAssertEqual(unsent.recording, recordingKey, "Owed to that recording only")
     XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
-    XCTAssertEqual(model.watchSummaryTarget?.recordingStart, recording)
+    XCTAssertEqual(model.watchSummaryTarget?.recording, recordingKey)
     XCTAssertFalse(model.watchRecording.isRecording("watched"))
+    XCTAssertEqual(
+      model.watchRecording.unsentEnd?.pending, unsent.pending,
+      "The workout is forgotten; the end the Watch didn't get is kept (RN2-02)")
+  }
+
+  /// RN2-02: a Discard the Watch never got outlives the app being terminated,
+  /// reaches its recording when it mirrors again, and a later Finish of that
+  /// recording never saves it.
+  func testAnUnsentDiscardOutlivesARelaunch() async throws {
+    let name = "forma-relaunch-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+    let before = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: defaults))
+    await before.watch.end(save: false, recordingExpected: true, expectedRecording: recordingKey)
+    XCTAssertEqual(before.watch.unsentEnd?.save, false)
+
+    // iOS terminated the app; this is the next launch.
+    let after = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: defaults))
+    let restored = try XCTUnwrap(after.watch.unsentEnd, "Still owed after the relaunch")
+    XCTAssertFalse(restored.save)
+    XCTAssertEqual(restored.recording, recordingKey)
+
+    // The recording mirrors again, and the person starts a FORMA workout
+    // alongside it; its Finish still discards, never saves.
+    let session = RecordingSession()
+    session.fails = true
+    after.watch.follow(session)
+    after.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: recording, elapsed: 60, recordingID: recordingID),
+      from: after.watch.followedInstance)
+    await after.watch.resend?.value
+    XCTAssertEqual(after.watch.unsentEnd?.save, false, "The resend failed: still owed")
+    session.fails = false
+    await after.watch.end(save: true)
+    XCTAssertEqual(session.sent, [.end(save: false, recording: recordingID)])
+    XCTAssertNil(after.watch.unsentEnd)
+    XCTAssertNil(WatchRecordingMarker(defaults: defaults).unsentEnd, "Nothing left to keep")
+  }
+
+  /// RN2-04: a FORMA workout finished while the Watch is only saving an earlier
+  /// recording takes neither that recording's reading nor its final one.
+  func testAFinishWhileTheWatchSavesAnEarlierRecordingTakesNoneOfItsNumbers() async throws {
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("ending.sqlite"), catalog: catalog)
+    let model = model()
+    var workspace = Workspace(
+      revision: 1,
+      active: WorkoutSession(
+        id: "phone", name: "Legs", startedAt: AppModel.now - 600_000,
+        exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])]))
+    workspace = try WorkoutEngine.toggleSet(
+      in: workspace, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: catalog)
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: workspace)
+    let earlier = RecordingSession()
+    model.watch.follow(earlier)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: recording, elapsed: 60, heartRate: 150, averageHeartRate: 140,
+        recordingID: recordingID),
+      from: model.watch.followedInstance)
+    model.watch.didChange(to: .stopped, from: earlier)
+    XCTAssertEqual(model.watch.phase, .ending)
+
+    await model.finish()
+    XCTAssertNil(model.workspace?.history.first { $0.id == "phone" }?.watch)
+    XCTAssertNil(model.watchSummaryTarget, "Not this workout's recording")
   }
 
   func testTheRecordingMarkerHoldsOneSessionAndItsRecording() {
     let marker = WatchRecordingMarker(defaults: nil)
     XCTAssertFalse(marker.isRecording("a"))
-    marker.remember("a", recordingStart: recording)
+    marker.remember("a", recording: recordingKey)
     XCTAssertTrue(marker.isRecording("a"))
-    XCTAssertEqual(marker.recordingStart(for: "a"), recording)
-    XCTAssertNil(marker.recordingStart(for: "b"))
+    XCTAssertEqual(marker.recording(for: "a"), recordingKey)
+    XCTAssertNil(marker.recording(for: "b"))
     XCTAssertFalse(marker.isRecording("b"))
-    marker.remember("c", recordingStart: nil)
+    marker.remember("c", recording: nil)
     XCTAssertTrue(marker.isRecording("c"))
-    XCTAssertNil(marker.recordingStart(for: "c"))
+    XCTAssertNil(marker.recording(for: "c"))
+    let owed = PendingWatchEnd(recording: recordingKey, save: false, requestedAt: .now)
+    marker.unsentEnd = (owed, false)
     marker.forget()
     XCTAssertFalse(marker.isRecording("c"))
+    XCTAssertEqual(marker.unsentEnd?.pending, owed, "Forgetting the workout keeps the end")
+    marker.unsentEnd = nil
+    XCTAssertNil(marker.unsentEnd)
   }
 
   /// The stored value is one key, readable by the format an earlier build wrote.
@@ -317,7 +400,9 @@ final class LaunchRecoveryTests: XCTestCase {
     defaults.set("old-session", forKey: "watchRecordingSessionID")
     let marker = WatchRecordingMarker(defaults: defaults)
     XCTAssertTrue(marker.isRecording("old-session"))
-    marker.remember("s", recordingStart: recording)
+    marker.remember("s", recording: recordingKey)
+    marker.unsentEnd = (PendingWatchEnd(recording: recordingKey, save: false, requestedAt: .now), true)
+    XCTAssertEqual(marker.unsentEnd?.acknowledged, true)
     let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("watchRecording") }
     XCTAssertEqual(keys, ["watchRecordingSessionID"])
   }
@@ -361,5 +446,16 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertEqual(StartWorkoutSheet.inlineFailure(for: "Not saved."), "Not saved.")
     XCTAssertNil(StartWorkoutSheet.inlineFailure(for: nil), "Clearing it shows nothing")
     XCTAssertNil(StartWorkoutSheet.inlineFailure(for: ""))
+  }
+}
+
+/// A mirrored session stand-in for these tests (the coordinator tests keep their own).
+private final class RecordingSession: MirroredWorkoutSession, @unchecked Sendable {
+  var fails = false
+  private(set) var sent: [WatchWorkoutMessage] = []
+
+  func sendToRemoteWorkoutSession(data: Data) async throws {
+    if fails { throw CocoaError(.featureUnsupported) }
+    if let message = WatchWorkoutMessage.decode(data) { sent.append(message) }
   }
 }

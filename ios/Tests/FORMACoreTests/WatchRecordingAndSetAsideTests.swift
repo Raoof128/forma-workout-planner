@@ -3,10 +3,13 @@ import XCTest
 
 @testable import FORMACore
 
-/// Review round 2 (RN-01..RN-04, RN-03, RN-08): Watch requests and readings are
-/// tied to the recording they belong to, and a set-aside store is removable.
+/// Review rounds 2 and 3 (RN-01..RN-04, RN2-01, RN2-02, RN2-07, RN2-11): Watch
+/// requests and readings are tied to the recording they belong to, as the
+/// Watch names it, and a set-aside store is removable.
 final class WatchRecordingIdentityTests: XCTestCase {
   private let start = Date(timeIntervalSince1970: 1_800_000_000)
+  private let one = UUID()
+  private let two = UUID()
 
   func testOneRecordingIsOneStartGiveOrTakeRounding() {
     XCTAssertTrue(WatchRecordingIdentity.matches(start, start.addingTimeInterval(0.6)))
@@ -15,24 +18,108 @@ final class WatchRecordingIdentityTests: XCTestCase {
     XCTAssertFalse(WatchRecordingIdentity.matches(nil, nil))
   }
 
-  /// RN-01: an old Discard must never reach a new recording.
-  func testAnUnsentEndGoesOnlyToItsOwnRecording() {
-    let discard = PendingWatchEnd(recordingStart: start, save: false)
-    XCTAssertEqual(discard.onFollow(recordingStart: start.addingTimeInterval(0.4)), .resend)
+  /// RN2-01: the Watch's own identifier decides, whatever the dates say.
+  func testTheWatchsIdentifierDecidesBeforeAnyDate() {
+    let recording = WatchRecordingKey(id: one, start: start)
     XCTAssertEqual(
-      discard.onFollow(recordingStart: start.addingTimeInterval(600)), .drop,
-      "A different recording: the old one has ended, and the new one is left alone")
-    XCTAssertEqual(discard.onFollow(recordingStart: nil), .keep, "Can't tell: never send")
-    let unknown = PendingWatchEnd(recordingStart: nil, save: true)
-    XCTAssertEqual(unknown.onFollow(recordingStart: start), .keep)
+      recording.relation(to: WatchRecordingKey(id: one, start: start.addingTimeInterval(30))), .same,
+      "One identifier is one recording, even if a start was reported differently")
+    XCTAssertEqual(
+      recording.relation(to: WatchRecordingKey(id: two, start: start)), .different,
+      "Two identifiers are two recordings, even with the same start")
+    // A Watch build that sends no identifier, or a recording restored without
+    // one: the Watch's start dates decide.
+    XCTAssertEqual(recording.relation(to: WatchRecordingKey(start: start.addingTimeInterval(0.4))), .same)
+    XCTAssertEqual(recording.relation(to: WatchRecordingKey(start: start.addingTimeInterval(600))), .different)
+    XCTAssertEqual(recording.relation(to: .unknown), .unknown)
+    XCTAssertEqual(WatchRecordingKey(id: one).relation(to: WatchRecordingKey(start: start)), .unknown)
   }
 
-  /// RN-02: a later recording's numbers never land on an earlier workout.
+  /// RN-01: an old Discard must never reach a new recording.
+  func testAnUnsentEndGoesOnlyToItsOwnRecording() {
+    let discard = PendingWatchEnd(
+      recording: WatchRecordingKey(id: one, start: start), save: false,
+      requestedAt: start.addingTimeInterval(900))
+    XCTAssertEqual(discard.onLive(WatchRecordingKey(id: one, start: start)), .resend)
+    XCTAssertEqual(
+      discard.onLive(WatchRecordingKey(id: two, start: start.addingTimeInterval(1_800))), .over,
+      "A different recording is live: the owed one has ended, and the new one is left alone")
+    XCTAssertEqual(discard.onLive(.unknown), .wait, "Can't tell: never send")
+  }
+
+  /// RN2-07: an end asked for before the Watch said which recording it was
+  /// belongs to the recording that was already running then, and to no later one.
+  func testAnEndWithNoIdentityBelongsToTheRecordingRunningWhenItWasAsked() {
+    let asked = start.addingTimeInterval(900)
+    let discard = PendingWatchEnd(recording: .unknown, save: false, requestedAt: asked)
+    XCTAssertEqual(discard.onLive(WatchRecordingKey(id: one, start: start)), .resend)
+    XCTAssertEqual(
+      discard.onLive(WatchRecordingKey(id: two, start: asked.addingTimeInterval(120))), .over,
+      "Started after the request: not the recording the person ended")
+    XCTAssertEqual(discard.isOwed(by: WatchRecordingKey(id: one, start: start)), true)
+  }
+
+  /// RN2-11: only the owed recording's end, or a later recording's, settles it.
+  func testOnlyTheOwedRecordingOrALaterOneEndingSettlesAnEnd() {
+    let owed = PendingWatchEnd(
+      recording: WatchRecordingKey(id: one, start: start), save: false,
+      requestedAt: start.addingTimeInterval(900))
+    XCTAssertEqual(owed.onEnded(WatchRecordingKey(id: one, start: start)), .over)
+    XCTAssertEqual(
+      owed.onEnded(WatchRecordingKey(id: two, start: start.addingTimeInterval(3_600))), .over,
+      "A later recording ended, so the owed one ended first")
+    XCTAssertEqual(
+      owed.onEnded(WatchRecordingKey(id: two, start: start.addingTimeInterval(-3_600))), .wait,
+      "A late report from an earlier recording says nothing about this one")
+  }
+
+  /// RN-02, RN2-01: a later recording's numbers never land on an earlier
+  /// workout, and a recording the Watch hadn't named yet is matched by the
+  /// session it was finished alongside.
   func testAFinalReadingBelongsOnlyToTheWorkoutItMeasured() {
-    let target = WatchSummaryTarget(sessionID: "done", owner: "guest", recordingStart: start)
-    XCTAssertTrue(target.accepts(recordingStart: start.addingTimeInterval(0.5)))
-    XCTAssertFalse(target.accepts(recordingStart: start.addingTimeInterval(3_600)))
-    XCTAssertFalse(target.accepts(recordingStart: nil))
+    let session = UUID()
+    let target = WatchSummaryTarget(
+      sessionID: "done", owner: "guest", recording: WatchRecordingKey(id: one, start: start),
+      instance: session)
+    XCTAssertEqual(target.outcome(for: WatchRecordingKey(id: one, start: start), instance: nil), .store)
+    XCTAssertEqual(
+      target.outcome(for: WatchRecordingKey(id: two, start: start.addingTimeInterval(3_600)), instance: nil),
+      .superseded)
+    XCTAssertEqual(
+      target.outcome(for: WatchRecordingKey(id: two, start: start.addingTimeInterval(-3_600)), instance: nil),
+      .ignore, "An earlier recording's late reading leaves this workout waiting for its own")
+
+    let unnamed = WatchSummaryTarget(
+      sessionID: "done", owner: "guest", recording: .unknown, instance: session)
+    XCTAssertEqual(unnamed.outcome(for: WatchRecordingKey(id: one, start: start), instance: session), .store)
+    XCTAssertEqual(
+      unnamed.outcome(for: WatchRecordingKey(id: one, start: start), instance: UUID()), .ignore)
+    XCTAssertEqual(unnamed.outcome(for: WatchRecordingKey(id: one, start: start), instance: nil), .ignore)
+  }
+
+  /// RN2-02: what the app keeps between launches, including an end the Watch
+  /// never got, reads back; values an earlier build wrote still read.
+  func testTheStoredRecordReadsBackAndReadsEarlierFormats() throws {
+    let record = WatchRecordingRecord(
+      session: "s", recording: WatchRecordingKey(id: one, start: start),
+      unsentEnd: PendingWatchEnd(
+        recording: WatchRecordingKey(id: one, start: start), save: false,
+        requestedAt: start.addingTimeInterval(60)),
+      unsentEndAcknowledged: true)
+    let stored = try XCTUnwrap(record.stored())
+    XCTAssertEqual(WatchRecordingRecord(stored: stored), record)
+
+    let endOnly = WatchRecordingRecord(
+      unsentEnd: PendingWatchEnd(recording: .unknown, save: true, requestedAt: start))
+    XCTAssertEqual(WatchRecordingRecord(stored: try XCTUnwrap(endOnly.stored())), endOnly)
+    XCTAssertNil(WatchRecordingRecord().stored(), "Nothing to keep is no value at all")
+
+    XCTAssertEqual(WatchRecordingRecord(stored: "old-session"), WatchRecordingRecord(session: "old-session"))
+    XCTAssertEqual(
+      WatchRecordingRecord(stored: "s\n\(start.timeIntervalSince1970)"),
+      WatchRecordingRecord(session: "s", recording: WatchRecordingKey(start: start)))
+    XCTAssertNil(WatchRecordingRecord(stored: ""))
+    XCTAssertNil(WatchRecordingRecord(stored: "{not json"))
   }
 }
 
