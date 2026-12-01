@@ -923,7 +923,13 @@ struct CoachAccessView: View {
     .onDisappear { issued = nil }
     .sheet(item: $stepUp, onDismiss: { stepUpRequest = nil }) { step in
       StepUpSheet(step: step) { password, code in
-        guard let request = stepUpRequest else { return }
+        // Not reachable in the normal order (the request is set before the
+        // sheet opens), but if it were, fail rather than close the sheet as
+        // though a token had been created.
+        guard let request = stepUpRequest else {
+          throw AccountFailure(
+            kind: .rejected, message: "Nothing was created. Close this and try again.")
+        }
         try await mint(request, password: password, code: code)
       }
     }
