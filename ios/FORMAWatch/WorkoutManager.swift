@@ -67,6 +67,8 @@ final class WorkoutManager {
   /// Where the FORMA workout on the iPhone stands. Nil until the iPhone says,
   /// so with an iPhone build that doesn't send it the sets page never shows.
   private(set) var setProgress: WatchSetProgress?
+  /// The iPhone can't read its training yet (not unlocked since it restarted).
+  private(set) var setsUnavailable: WatchSetProgress.Blocked?
   /// The set Complete was sent for, until the iPhone answers or gives up.
   private(set) var completingSet: WatchSetIdentity?
   /// Why the last Complete or Skip didn't go through, in a sentence.
@@ -752,6 +754,12 @@ final class WorkoutManager {
       case .cleared(let sentAt):
         guard isNewest(sentAt) else { continue }
         setProgress = nil
+        setsUnavailable = nil
+        armRestAlarm()
+      case .unavailable(let sentAt, let reason):
+        guard isNewest(sentAt) else { continue }
+        setProgress = nil
+        setsUnavailable = reason
         armRestAlarm()
       case .answer(let identity, let outcome): answered(identity, outcome)
       case .complete, .skipRest, .requestProgress: break
@@ -804,6 +812,7 @@ final class WorkoutManager {
   private func receivedSetProgress(_ progress: WatchSetProgress) {
     guard isNewest(progress.sentAt) else { return }
     if progress != setProgress { setProgress = progress }
+    if setsUnavailable != nil { setsUnavailable = nil }
     armRestAlarm()
   }
 
@@ -826,7 +835,10 @@ final class WorkoutManager {
     }
   }
 
+  /// Training files an earlier build left Complete-protected, with the iPhone locked.
   static let lockedMessage = "Unlock your iPhone to log sets."
+  /// The iPhone restarted and hasn't been unlocked since.
+  static let unlockOnceMessage = "Unlock your iPhone once to log sets from your Watch."
 
   /// A tap of the wrist when the iPhone's rest runs out, on the Watch's own
   /// clock, whichever page is showing and with the wrist down.
@@ -852,6 +864,7 @@ final class WorkoutManager {
   /// The recording ended or a new one began: nothing of the last workout's sets stays.
   private func clearSets() {
     setProgress = nil
+    setsUnavailable = nil
     completingSet = nil
     setNotice = nil
     setMessageSentAt = nil

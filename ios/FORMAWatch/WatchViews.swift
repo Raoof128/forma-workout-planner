@@ -240,9 +240,12 @@ private struct SessionView: View {
   /// The page to wake on: the sets while the iPhone's workout has a set or a
   /// rest to show, else the numbers.
   private var home: Page {
+    if manager.setsUnavailable != nil { return .sets }
     guard let progress = manager.setProgress else { return .metrics }
     return progress.set != nil || progress.rest != nil ? .sets : .metrics
   }
+
+  private var showsSets: Bool { manager.setProgress != nil || manager.setsUnavailable != nil }
 
   var body: some View {
     Group {
@@ -251,7 +254,7 @@ private struct SessionView: View {
       } else {
         TabView(selection: Binding(get: { page ?? home }, set: { page = $0 })) {
           ControlsPage().sessionBackground().tag(Page.controls)
-          if manager.setProgress != nil {
+          if showsSets {
             SetsPage().sessionBackground().tag(Page.sets)
           }
           MetricsPage().sessionBackground().tag(Page.metrics)
@@ -267,7 +270,7 @@ private struct SessionView: View {
     }
     // The sets page appears (the iPhone said where its workout stands) or goes:
     // open on it, unless the person has moved to the controls or Now Playing.
-    .onChange(of: manager.setProgress == nil) { _, _ in
+    .onChange(of: showsSets) { _, _ in
       if page == nil || page == .metrics || page == .sets { page = home }
     }
     // The iPhone confirmed a set ticked from here.
@@ -635,7 +638,18 @@ private struct SetsPage: View {
   @Environment(WorkoutManager.self) private var manager
 
   var body: some View {
-    if let progress = manager.setProgress {
+    if manager.setsUnavailable != nil, manager.setProgress == nil {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          Label("Sets", systemImage: "list.bullet").font(.headline)
+          Label(WorkoutManager.unlockOnceMessage, systemImage: "lock.fill")
+            .font(.footnote).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding(.horizontal)
+      }
+    } else if let progress = manager.setProgress {
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
           if let rest = progress.rest {

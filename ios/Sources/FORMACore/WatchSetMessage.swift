@@ -180,6 +180,9 @@ public enum WatchSetMessage: Equatable, Sendable {
   case progress(WatchSetProgress)
   /// iPhone to Watch: no FORMA workout follows this recording any more.
   case cleared(sentAt: Date)
+  /// iPhone to Watch: it can't read its training yet (not unlocked since it
+  /// restarted), so it can neither describe the workout nor log a set.
+  case unavailable(sentAt: Date, reason: WatchSetProgress.Blocked)
   /// Watch to iPhone: tick exactly this set.
   case complete(WatchSetIdentity)
   /// iPhone to Watch: what became of `complete` for this set.
@@ -200,6 +203,7 @@ public enum WatchSetMessage: Equatable, Sendable {
     var sessionID: String?
     var sentAt: Date?
     var outcome: String?
+    var reason: String?
   }
 
   public func encoded() throws -> Data {
@@ -211,6 +215,10 @@ public enum WatchSetMessage: Equatable, Sendable {
     case .cleared(let sentAt):
       envelope.kind = "cleared"
       envelope.sentAt = sentAt
+    case .unavailable(let sentAt, let reason):
+      envelope.kind = "unavailable"
+      envelope.sentAt = sentAt
+      envelope.reason = reason.rawValue
     case .complete(let identity):
       envelope.kind = "complete"
       envelope.identity = identity
@@ -245,6 +253,12 @@ public enum WatchSetMessage: Equatable, Sendable {
     case "cleared":
       guard let sentAt = envelope.sentAt, sentAt.timeIntervalSince1970.isFinite else { return nil }
       self = .cleared(sentAt: sentAt)
+    case "unavailable":
+      guard let sentAt = envelope.sentAt, sentAt.timeIntervalSince1970.isFinite else { return nil }
+      // A reason this build doesn't know still means nothing can be logged.
+      self = .unavailable(
+        sentAt: sentAt,
+        reason: envelope.reason.flatMap(WatchSetProgress.Blocked.init(rawValue:)) ?? .iPhoneLocked)
     case "complete":
       guard let identity = envelope.identity, identity.isValid else { return nil }
       self = .complete(identity)

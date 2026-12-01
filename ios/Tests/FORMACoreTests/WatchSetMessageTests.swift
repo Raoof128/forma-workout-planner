@@ -161,6 +161,7 @@ final class WatchSetMessageTests: XCTestCase {
         sessionID: "w", sentAt: now, exercise: "Squat", set: nil, rest: nil,
         blocked: .iPhoneLocked)),
       .cleared(sentAt: now),
+      .unavailable(sentAt: now, reason: .iPhoneLocked),
       .complete(identity),
       .answer(identity, .logged),
       .answer(identity, .alreadyLogged),
@@ -231,6 +232,7 @@ final class WatchSetMessageTests: XCTestCase {
   func testOlderBuildsAndTheExistingMessagesNeverMixUp() throws {
     let all: [WatchSetMessage] = [
       .progress(progress(session())), .cleared(sentAt: now),
+      .unavailable(sentAt: now, reason: .iPhoneLocked),
       .complete(WatchSetIdentity(session: session(), entryIndex: 0, setIndex: 1)),
       .answer(WatchSetIdentity(session: session(), entryIndex: 0, setIndex: 1), .logged),
       .skipRest(sessionID: "workout-1"), .requestProgress,

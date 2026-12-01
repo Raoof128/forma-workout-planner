@@ -143,6 +143,7 @@ final class WatchSetLoggingTests: XCTestCase {
     XCTAssertEqual(after.rest?.totalSeconds, 120, "The squat's own rest")
     XCTAssertNotNil(after.rest?.endsAt)
     XCTAssertNil(model.errorMessage)
+    XCTAssertEqual(model.hapticEvent?.kind, .started, "Felt on the iPhone as the rest begins")
   }
 
   func testTheSameTapTwiceTicksOneSet() async throws {
@@ -175,7 +176,56 @@ final class WatchSetLoggingTests: XCTestCase {
     XCTAssertNil(model.errorMessage, "A stale tap raises no alert on the iPhone")
   }
 
-  func testALockedIPhoneTicksNothingAndSaysWhy() async throws {
+  /// The store opens while locked after the first unlock, so locking alone
+  /// never blocks the Watch; files an earlier build left Complete-protected do.
+  func testLockingBlocksOnlyWhenTheStoreCantOpenWhileLocked() async throws {
+    let (model, session) = try await following()
+    try await settle { !session.progress.isEmpty }
+    model.storeOpensWhileLocked = { true }
+    model.protectedDataLocking = true
+    model.syncWatchSetProgress()
+    XCTAssertTrue(model.canSaveForWatch)
+    let identity = try XCTUnwrap(session.latest?.set?.identity)
+    await model.handleWatchSetRequest(.complete(identity), from: instance(model))
+    try await settle { !session.answers.isEmpty }
+    XCTAssertEqual(session.answers, [.logged], "A locked iPhone logs the set")
+
+    model.storeOpensWhileLocked = { false }
+    model.syncWatchSetProgress()
+    XCTAssertFalse(model.canSaveForWatch)
+    try await settle { session.latest?.blocked != nil }
+    XCTAssertEqual(session.latest?.blocked, .iPhoneLocked)
+  }
+
+  /// Before the iPhone's first unlock after a restart nothing can be read: the
+  /// Watch is told to unlock it once, and nothing is logged.
+  func testBeforeTheFirstUnlockTheWatchIsToldToUnlockOnce() async throws {
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: nil))
+    model.protectedDataAvailable = { false }
+    let session = SetSession()
+    model.watch.follow(session)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: recordingStart, elapsed: 60, recordingID: recordingID),
+      from: model.watch.followedInstance)
+    await model.handleWatchSetRequest(.requestProgress, from: instance(model))
+    XCTAssertTrue(model.waitingForProtectedData)
+    XCTAssertNil(model.workspace)
+    try await settle {
+      session.setMessages.contains { if case .unavailable = $0 { true } else { false } }
+    }
+    XCTAssertTrue(
+      session.setMessages.contains {
+        if case .unavailable(_, .iPhoneLocked) = $0 { true } else { false }
+      })
+    XCTAssertTrue(session.progress.isEmpty)
+  }
+
+  /// The training can't be written now (an earlier build's Complete files on
+  /// a locked iPhone): nothing is ticked and the Watch is told to unlock.
+  func testUnwritableTrainingTicksNothingAndSaysWhy() async throws {
     let (model, session) = try await following()
     try await settle { !session.progress.isEmpty }
     let identity = try XCTUnwrap(session.latest?.set?.identity)

@@ -25,9 +25,13 @@ extension AppModel {
     return active
   }
 
-  /// Whether this iPhone can save a set now. Its training data is
-  /// Complete-protected, so it can't be written while the iPhone is locked.
-  var canSaveForWatch: Bool { !protectedDataLocking && protectedDataAvailable() }
+  /// Whether this iPhone can save a set now. The training data is in
+  /// `StoreProtection.level`, so after the iPhone's first unlock it saves while
+  /// locked too. Only files an earlier build left Complete-protected (and not
+  /// yet moved) stop that once the iPhone locks.
+  var canSaveForWatch: Bool {
+    protectedDataLocking ? storeOpensWhileLocked() : protectedDataAvailable()
+  }
 
   /// What the Watch should show now, or nil for nothing.
   func currentWatchSetProgress(at date: Date = .now) -> WatchSetProgress? {
@@ -38,10 +42,22 @@ extension AppModel {
     }
   }
 
+  /// What the Watch's sets page should say now.
+  func currentWatchSetShare() -> WatchSetShare {
+    if let progress = currentWatchSetProgress() { return .progress(progress) }
+    // Launched while the training can't be read (the iPhone hasn't been
+    // unlocked since it restarted): nothing is known about the workout, and
+    // the Watch says to unlock the iPhone once.
+    if workspace == nil, waitingForProtectedData, watch.isFollowingLiveRecording {
+      return .unavailable(.iPhoneLocked)
+    }
+    return .none
+  }
+
   /// Brings the Watch in line with the workout. Cheap when nothing changed:
   /// the coordinator sends only a new description.
   func syncWatchSetProgress(force: Bool = false) {
-    watch.shareSetProgress(currentWatchSetProgress(), force: force)
+    watch.shareSetProgress(currentWatchSetShare(), force: force)
   }
 
   /// A request from the Watch's live session `instance`. Whatever happens,
@@ -49,13 +65,19 @@ extension AppModel {
   /// (a duplicate, or a set that changed here first) is corrected there.
   func handleWatchSetRequest(_ request: WatchSetMessage, from instance: UUID) async {
     guard instance == watch.followedInstance else { return }
+    // iOS may have launched FORMA in the background for this recording, with
+    // no window to open the training: open it now, as a Lock Screen button does.
+    if workspace == nil, !launched {
+      await load()
+      guard instance == watch.followedInstance else { return }
+    }
     switch request {
     case .complete(let identity):
       let outcome = await completeSetFromWatch(identity)
       watch.answerSet(identity, outcome, to: instance)
     case .skipRest(let sessionID):
       await skipRestFromWatch(sessionID)
-    case .requestProgress, .progress, .cleared, .answer:
+    case .requestProgress, .progress, .cleared, .answer, .unavailable:
       break
     }
     syncWatchSetProgress(force: true)
@@ -89,6 +111,11 @@ extension AppModel {
         ? .notSaved : outcomeOfStale(identity)
     }
     await syncRestReminder()
+    // Felt on the iPhone too when its screen is in front, as the rest begins
+    // (`FormaHaptic.started`: a rest began counting).
+    if let active = workspace?.active, WorkoutEngine.isResting(active, now: Self.now) {
+      haptic(.started)
+    }
     return .logged
   }
 

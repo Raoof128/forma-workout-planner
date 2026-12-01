@@ -532,7 +532,7 @@ final class WatchWorkoutCoordinator {
     for request in data.compactMap(WatchSetMessage.init(data:)) {
       switch request {
       case .complete, .skipRest, .requestProgress: onSetRequest?(request, instance)
-      case .progress, .cleared, .answer: break
+      case .progress, .cleared, .answer, .unavailable: break
       }
     }
   }
@@ -541,28 +541,26 @@ final class WatchWorkoutCoordinator {
 
   /// What the live session was last sent, so an unchanged description isn't
   /// sent again. Forgotten for a new session, which must hear it afresh.
-  @ObservationIgnored private var sentSetProgress: (instance: UUID, progress: WatchSetProgress?)?
+  @ObservationIgnored private var sentSetShare: (instance: UUID, share: WatchSetShare)?
 
-  /// Tells the Watch where the FORMA workout stands (`nil`: no workout here
-  /// follows its recording), over the live mirrored session only, and only
-  /// once that session has said which recording it is. Best effort: nothing
-  /// is posted when it fails, and it is sent again on the next change, when
-  /// the Watch asks, or when its recording mirrors again. `force` sends it
-  /// even when unchanged (the Watch asked, or just sent a request).
-  func shareSetProgress(_ progress: WatchSetProgress?, force: Bool = false) {
+  /// Tells the Watch where the FORMA workout stands, over the live mirrored
+  /// session only, and only once that session has said which recording it
+  /// is. Best effort: nothing is posted when it fails, and it is sent again on
+  /// the next change, when the Watch asks, or when its recording mirrors
+  /// again. `force` sends it even when unchanged (the Watch asked, or just
+  /// sent a request).
+  func shareSetProgress(_ share: WatchSetShare, force: Bool = false) {
     guard phase == .recording, let mirrored, let instance = followedInstance,
       followedRecording != nil
     else { return }
-    let previous = sentSetProgress?.instance == instance ? sentSetProgress?.progress : nil
-    if let progress, !force, progress.sameContent(as: previous) { return }
-    // Nothing is shown there to clear, unless the Watch asked.
-    if progress == nil, previous == nil, !force { return }
-    sentSetProgress = (instance, progress)
-    sendSet(progress.map(WatchSetMessage.progress) ?? .cleared(sentAt: .now), to: mirrored) {
+    let previous = sentSetShare?.instance == instance ? sentSetShare?.share : WatchSetShare.none
+    if !force, share.sameContent(as: previous ?? .none) { return }
+    sentSetShare = (instance, share)
+    sendSet(share.message(at: .now), to: mirrored) {
       [weak self] in
       // Not delivered: let the next chance send it, unchanged or not.
-      guard let self, self.sentSetProgress?.instance == instance else { return }
-      self.sentSetProgress = nil
+      guard let self, self.sentSetShare?.instance == instance else { return }
+      self.sentSetShare = nil
     }
   }
 
@@ -977,6 +975,33 @@ final class WatchWorkoutCoordinator {
       Self.log.error("Send failed: \(error.localizedDescription, privacy: .private)")
       if let command { post(Self.failureNotice(for: command, connected: true), from: .command) }
       return false
+    }
+  }
+}
+
+/// What the Watch's sets page is told.
+enum WatchSetShare: Equatable {
+  /// The workout following the Watch's recording, and where it stands.
+  case progress(WatchSetProgress)
+  /// This iPhone can't read its training at all (not unlocked since it
+  /// restarted), so it can't say or log anything yet.
+  case unavailable(WatchSetProgress.Blocked)
+  /// No workout here follows the recording.
+  case none
+
+  /// Equal but for when it was described.
+  func sameContent(as other: WatchSetShare) -> Bool {
+    switch (self, other) {
+    case (.progress(let mine), .progress(let theirs)): mine.sameContent(as: theirs)
+    default: self == other
+    }
+  }
+
+  func message(at date: Date) -> WatchSetMessage {
+    switch self {
+    case .progress(let progress): .progress(progress)
+    case .unavailable(let reason): .unavailable(sentAt: date, reason: reason)
+    case .none: .cleared(sentAt: date)
     }
   }
 }
