@@ -30,6 +30,9 @@ struct ExerciseLibraryView: View {
   private let capacity: (() -> Int)?
   /// Picker mode: exercises the routine already has, marked on their rows.
   private let routineExerciseIDs: Set<String>
+  /// Picker mode: told how many exercises are chosen whenever that changes,
+  /// so the sheet holding the picker can refuse a swipe-down while any are.
+  private let onChoicesChange: ((Int) -> Void)?
 
   @State private var query = ExerciseLibraryQuery()
   @State private var index: ExerciseLibraryIndex?
@@ -38,15 +41,18 @@ struct ExerciseLibraryView: View {
   /// Picker mode: chosen exercise IDs, in the order they were chosen.
   @State private var picked: [String] = []
   @State private var guideExercise: Exercise?
+  @State private var confirmingCancel = false
 
   init(
     onSelect: ((Exercise) -> Bool)? = nil, canAdd: @escaping () -> Bool = { true },
-    capacity: (() -> Int)? = nil, routineExerciseIDs: Set<String> = []
+    capacity: (() -> Int)? = nil, routineExerciseIDs: Set<String> = [],
+    onChoicesChange: ((Int) -> Void)? = nil
   ) {
     self.onSelect = onSelect
     self.canAdd = canAdd
     self.capacity = capacity
     self.routineExerciseIDs = routineExerciseIDs
+    self.onChoicesChange = onChoicesChange
   }
 
   private var isPicker: Bool { onSelect != nil }
@@ -98,6 +104,22 @@ struct ExerciseLibraryView: View {
     // Once something is chosen, leaving is an explicit Cancel or Add: a back
     // swipe would drop the choices without a word.
     .navigationBarBackButtonHidden(!picked.isEmpty)
+    // Nor may a swipe-down close the sheet around the picker. The editor also
+    // hears the count (`onChoicesChange`) and asks before discarding.
+    .interactiveDismissDisabled(!picked.isEmpty)
+    .onChange(of: picked.count) { _, count in onChoicesChange?(count) }
+    .confirmationDialog(
+      picked.count == 1 ? "Discard 1 chosen exercise?" : "Discard \(picked.count) chosen exercises?",
+      isPresented: $confirmingCancel, titleVisibility: .visible
+    ) {
+      Button("Discard choices", role: .destructive) {
+        picked = []
+        dismiss()
+      }
+      Button("Keep choosing", role: .cancel) {}
+    } message: {
+      Text("They have not been added to the routine.")
+    }
     .toolbar { if isPicker { pickerToolbar } }
     .navigationDestination(
       isPresented: Binding(get: { guideExercise != nil }, set: { if !$0 { guideExercise = nil } })
@@ -218,11 +240,8 @@ struct ExerciseLibraryView: View {
   private var pickerToolbar: some ToolbarContent {
     if !picked.isEmpty {
       ToolbarItem(placement: .cancellationAction) {
-        Button("Cancel") {
-          picked = []
-          dismiss()
-        }
-        .accessibilityHint("Returns to the routine without adding the chosen exercises.")
+        Button("Cancel") { confirmingCancel = true }
+        .accessibilityHint("Asks before returning to the routine without the chosen exercises.")
         .accessibilityIdentifier("exercise-picker-cancel")
       }
     }
@@ -231,6 +250,8 @@ struct ExerciseLibraryView: View {
         .modifier(ProminentConfirmation())
         .disabled(picked.isEmpty)
         .accessibilityLabel(picked.isEmpty ? "Add" : "Add \(exerciseCount(picked.count))")
+        // Voice Control matches what is on screen ("Add 3") as well as the label.
+        .accessibilityInputLabels(picked.isEmpty ? ["Add"] : ["Add \(picked.count)", "Add"])
         .accessibilityHint(picked.isEmpty ? "Choose exercises to add first." : "")
         .accessibilityIdentifier("exercise-picker-add")
     }
@@ -243,20 +264,21 @@ struct ExerciseLibraryView: View {
     if isPicker {
       pickerRow(exercise, isChosen: chosen.contains(exercise.id), full: full)
     } else {
+      // One element, named in full: "·" is not read as a pause.
       NavigationLink(value: TrainingRoute.guide(exercise.id)) {
-        // One spoken element; "·" is not read as a pause.
         ExerciseLibraryRow(exercise: exercise)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(Self.spokenName(exercise))
       }
+      .accessibilityLabel(Self.spokenName(exercise))
+      .accessibilityInputLabels([exercise.name, Self.spokenName(exercise)])
       .accessibilityHint("Opens its technique guide.")
       .accessibilityIdentifier("exercise-row-\(exercise.id)")
     }
   }
 
-  /// The row toggles the exercise; the trailing button opens its guide. To
-  /// VoiceOver the row is one element: name, muscle, equipment, whether it is
-  /// chosen and already in the routine, with the guide as a named action.
+  /// The row toggles the exercise; the trailing ⓘ opens its guide. Two
+  /// elements, each named, so Voice Control can reach both by name: the
+  /// toggle (name, muscle, equipment, Selected, "Already in this routine",
+  /// with the guide also as a VoiceOver action) and the guide button.
   private func pickerRow(_ exercise: Exercise, isChosen: Bool, full: Bool) -> some View {
     let inRoutine = routineExerciseIDs.contains(exercise.id)
     let stacked = textSize.isAccessibilitySize
@@ -277,6 +299,16 @@ struct ExerciseLibraryView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.borderless)
+      .accessibilityLabel(Self.spokenName(exercise))
+      .accessibilityInputLabels([exercise.name, Self.spokenName(exercise)])
+      .accessibilityValue(inRoutine ? "Already in this routine" : "")
+      .accessibilityAddTraits(isChosen ? .isSelected : [])
+      .accessibilityHint(
+        isChosen
+          ? "Removes it from your choices."
+          : full ? "This routine is full." : "Chooses it for this routine.")
+      .accessibilityAction(named: "Technique guide") { guideExercise = exercise }
+      .accessibilityIdentifier("exercise-row-\(exercise.id)")
       Button {
         guideExercise = exercise
       } label: {
@@ -289,16 +321,10 @@ struct ExerciseLibraryView: View {
       }
       .buttonStyle(.borderless)
       .foregroundStyle(FormaTheme.accent)
+      .accessibilityLabel("Technique guide for \(exercise.name)")
+      .accessibilityInputLabels(["Guide for \(exercise.name)", "Info \(exercise.name)"])
+      .accessibilityIdentifier("exercise-guide-\(exercise.id)")
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Self.spokenName(exercise))
-    .accessibilityValue(inRoutine ? "Already in this routine" : "")
-    .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
-    .accessibilityHint(
-      isChosen ? "Double-tap to deselect." : full ? "This routine is full." : "Double-tap to choose.")
-    .accessibilityAction { toggle(exercise) }
-    .accessibilityAction(named: "Technique guide") { guideExercise = exercise }
-    .accessibilityIdentifier("exercise-row-\(exercise.id)")
   }
 
   static func spokenName(_ exercise: Exercise) -> String {
@@ -310,14 +336,16 @@ struct ExerciseLibraryView: View {
   private func prepare() async {
     let catalog = model.catalog
     let built: ExerciseLibraryIndex
-    if let cached = ExerciseLibraryIndexCache.index, cached.catalogCount == catalog.count {
-      built = cached
+    // `==` on the same array storage returns at once; a reloaded catalogue,
+    // even one of the same size, rebuilds.
+    if let cached = ExerciseLibraryIndexCache.entry, cached.catalog == catalog {
+      built = cached.index
     } else {
       // Folding 1,411 names is quick, but the first frame should not wait on it.
       built = await Task.detached(priority: .userInitiated) {
         ExerciseLibraryIndex(catalog: catalog)
       }.value
-      ExerciseLibraryIndexCache.index = built
+      ExerciseLibraryIndexCache.entry = (catalog, built)
     }
     if Task.isCancelled { return }
     index = built
@@ -387,17 +415,22 @@ struct ExerciseLibraryView: View {
       ).post()
       return
     }
-    AccessibilityNotification.Announcement("Added \(exerciseCount(added)).").post()
+    let message = "Added \(exerciseCount(added))."
     picked = []
     dismiss()
+    // After the pop, so the screen change does not swallow it.
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(600))
+      AccessibilityNotification.Announcement(message).post()
+    }
   }
 }
 
-/// Kept between visits: the catalogue only changes on relaunch or a resource
-/// reload, which changes its size.
+/// Kept between visits, with the catalogue it was built from: the catalogue
+/// only changes on relaunch or a resource reload.
 @MainActor
 private enum ExerciseLibraryIndexCache {
-  static var index: ExerciseLibraryIndex?
+  static var entry: (catalog: [Exercise], index: ExerciseLibraryIndex)?
 }
 
 /// One exercise: its illustration, name, and muscle · equipment. Above the

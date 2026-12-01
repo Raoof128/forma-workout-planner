@@ -460,6 +460,9 @@ private struct RoutineEditorView: View {
   @State private var confirmingDiscard = false
   @State private var targetDrafts: [String: TargetInputDraft] = [:]
   @State private var lastChange: EditorUndo?
+  /// Exercises chosen in the open picker but not yet added: the draft is
+  /// unchanged until Add, yet a swipe-down would drop them.
+  @State private var pickerChoices = 0
 
   private static let failureID = "routine-editor-failure"
 
@@ -517,10 +520,12 @@ private struct RoutineEditorView: View {
           .accessibilityIdentifier("save-routine")
       }
     }
-    .interactiveDismissDisabled(changed || model.busy)
+    .interactiveDismissDisabled(changed || pickerChoices > 0 || model.busy)
     .background {
       // A refused swipe-down asks, as Cancel does (HIG Sheets).
       SheetDismissAttemptObserver {
+        // Choices still in the picker only hold the sheet: the picker on top
+        // offers its own Cancel and Add.
         if changed && !model.busy { confirmingDiscard = true }
       }
       .frame(width: 0, height: 0)
@@ -548,7 +553,8 @@ private struct RoutineEditorView: View {
         },
         canAdd: { draft.exercises.count < RoutineDraftRules.maxExercises },
         capacity: { RoutineDraftRules.maxExercises - draft.exercises.count },
-        routineExerciseIDs: Set(draft.exercises.map(\.exerciseId)))
+        routineExerciseIDs: Set(draft.exercises.map(\.exerciseId)),
+        onChoicesChange: { pickerChoices = $0 })
     }
   }
 

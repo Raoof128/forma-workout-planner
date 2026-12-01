@@ -68,8 +68,20 @@ final class ExercisePickerTests: XCTestCase {
     let again = row("bench", in: app)
     XCTAssertTrue(again.waitForExistence(timeout: 10))
     XCTAssertEqual(again.value as? String, "Already in this routine")
+    // The guide is its own named button, reachable by Voice Control.
+    XCTAssertTrue(app.buttons["exercise-guide-bench"].exists)
     again.tap()
+    XCTAssertTrue(again.isSelected)
     app.buttons["exercise-picker-cancel"].tap()
+    // Cancel asks first; "Keep choosing" keeps the choice.
+    let keep = app.buttons["Keep choosing"]
+    XCTAssertTrue(keep.waitForExistence(timeout: 10))
+    keep.tap()
+    XCTAssertTrue(again.isSelected)
+    app.buttons["exercise-picker-cancel"].tap()
+    let discardChoices = app.buttons["Discard choices"]
+    XCTAssertTrue(discardChoices.waitForExistence(timeout: 10))
+    discardChoices.tap()
     XCTAssertTrue(app.navigationBars["New routine"].waitForExistence(timeout: 10))
     XCTAssertEqual(
       app.staticTexts.matching(NSPredicate(format: "label == %@", "Barbell bench press")).count, 1,
@@ -103,21 +115,30 @@ final class ExercisePickerTests: XCTestCase {
 
     let chest = app.buttons["exercise-filter-muscle-Chest"]
     XCTAssertTrue(chest.waitForExistence(timeout: 10))
-    XCTAssertEqual(chest.value as? String, "Off")
+    XCTAssertFalse(isOn(chest))
     chest.tap()
-    XCTAssertEqual(chest.value as? String, "On")
+    XCTAssertTrue(isOn(chest))
     let barbell = app.buttons["exercise-filter-equipment-barbell"]
     XCTAssertTrue(barbell.exists)
     barbell.tap()
-    XCTAssertEqual(barbell.value as? String, "On")
+    XCTAssertTrue(isOn(barbell))
     XCTAssertTrue(row("bench", in: app).waitForExistence(timeout: 10))
 
     let clear = app.buttons["exercise-filters-clear"]
     XCTAssertTrue(clear.waitForExistence(timeout: 10))
     clear.tap()
-    XCTAssertEqual(chest.value as? String, "Off")
-    XCTAssertEqual(barbell.value as? String, "Off")
+    XCTAssertFalse(isOn(chest))
+    XCTAssertFalse(isOn(barbell))
     XCTAssertFalse(clear.exists)
+  }
+
+  /// A chip's state. Its accessibility value is "On" or "Off"; with the
+  /// toggle trait some iOS versions report a switch's "1" or "0" instead.
+  @MainActor
+  private func isOn(_ chip: XCUIElement) -> Bool {
+    let value = chip.value as? String
+    XCTAssertTrue(["On", "Off", "1", "0"].contains(value ?? ""), "chip value \(String(describing: value))")
+    return value == "On" || value == "1"
   }
 
   @MainActor
