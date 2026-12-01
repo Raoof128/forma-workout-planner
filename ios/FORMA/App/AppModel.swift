@@ -1020,6 +1020,13 @@ extension AppModel {
     return "\(summary) \(detail)"
   }
 
+  /// A copy of the training that couldn't be prepared for export: FORMA's own
+  /// explanation (the workspace is still opening), never a system error's
+  /// wording (OPUS-04 F8).
+  nonisolated static func exportFailureMessage(_ error: any Error) -> String {
+    ownWording(error) ?? "The copy couldn’t be prepared. Try again."
+  }
+
   /// The explanation of an error FORMA defines, or nil for a system error.
   nonisolated static func ownWording(_ error: any Error) -> String? {
     if let failure = error as? AppFailure { return failure.message }

@@ -123,7 +123,7 @@ struct TrainingDataView: View {
       defaultFilename: "forma-account-export"
     ) { result in
       if case .failure(let failure) = result {
-        error = "The export couldn’t be saved. \(failure.localizedDescription)"
+        error = AppModel.failureMessage("The export couldn’t be saved. Try again.", failure)
       } else {
         message = "Your account data export is ready."
       }
@@ -151,7 +151,7 @@ struct TrainingDataView: View {
       document = WorkspaceDocument(data: try model.exportData())
       exporting = true
     } catch {
-      self.error = error.localizedDescription
+      self.error = AppModel.exportFailureMessage(error)
     }
   }
 }
@@ -253,7 +253,7 @@ struct PhoneTrainingReview: View {
       case .success: copyReady = true
       case .failure(let failure):
         copyReady = false
-        error = "The copy couldn’t be saved. \(failure.localizedDescription)"
+        error = AppModel.failureMessage("The copy couldn’t be saved. Try again.", failure)
       }
     }
     .onChange(of: exporting) { _, presented in if !presented { document = nil } }
@@ -282,7 +282,7 @@ struct PhoneTrainingReview: View {
       savedCopyRevision = revision
       exporting = true
     } catch {
-      self.error = error.localizedDescription
+      self.error = AppModel.exportFailureMessage(error)
     }
   }
 
