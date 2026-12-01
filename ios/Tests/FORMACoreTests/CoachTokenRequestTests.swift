@@ -27,6 +27,22 @@ final class CoachTokenRequestTests: XCTestCase {
     XCTAssertEqual(frozen?.label.count, CoachTokenRequest.longestLabel)
   }
 
+  /// The server counts code points, not characters: a name of 30 family
+  /// emoji (7 scalars each) is 30 characters but 210 code points, which the
+  /// server would refuse. The bound keeps whole characters within 60 scalars.
+  func testTheNameIsBoundedInTheServersUnits() {
+    let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}"
+    XCTAssertEqual(family.unicodeScalars.count, 7)
+    let frozen = CoachTokenRequest.freeze(
+      label: String(repeating: family, count: 30), full: false)
+    XCTAssertEqual(frozen?.label, String(repeating: family, count: 8))
+    XCTAssertLessThanOrEqual(
+      frozen?.label.unicodeScalars.count ?? .max, CoachTokenRequest.longestLabel)
+    // A name that fits stays whole.
+    let fits = "Coach " + family
+    XCTAssertEqual(CoachTokenRequest.freeze(label: fits, full: true)?.label, fits)
+  }
+
   func testAFrozenRequestDoesNotFollowLaterEdits() {
     var label = "Read coach"
     var full = false

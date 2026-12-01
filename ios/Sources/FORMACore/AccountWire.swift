@@ -81,6 +81,9 @@ public struct TwoFactorEnrollment: Equatable, Sendable {
 /// party) and any password step-up act on this value, never on the live form,
 /// so editing the name or access meanwhile cannot change what is created.
 public struct CoachTokenRequest: Equatable, Sendable {
+  /// In Unicode scalars, the unit the server counts (`[...label].length` in
+  /// `normaliseCoachLabel`), not Swift characters: a family emoji is one
+  /// character but several scalars.
   public static let longestLabel = 60
 
   public let label: String
@@ -88,7 +91,14 @@ public struct CoachTokenRequest: Equatable, Sendable {
 
   /// The form at submit, or nil when the name is blank.
   public static func freeze(label: String, full: Bool) -> CoachTokenRequest? {
-    let name = String(label.trimmingCharacters(in: .whitespaces).prefix(longestLabel))
+    var name = ""
+    var scalars = 0
+    // Whole characters only, so a cut never leaves half an emoji behind.
+    for character in label.trimmingCharacters(in: .whitespaces) {
+      scalars += character.unicodeScalars.count
+      guard scalars <= longestLabel else { break }
+      name.append(character)
+    }
     guard !name.isEmpty else { return nil }
     return CoachTokenRequest(label: name, full: full)
   }
