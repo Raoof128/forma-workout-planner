@@ -718,7 +718,8 @@ final class WatchWorkoutCoordinator {
 
   /// Keeps an end the Watch didn't get. One already owed to the same recording
   /// or session is merged into it (a Discard stays a Discard); otherwise it is
-  /// added, and the oldest beyond `maximumUnsentEnds` is settled as ended.
+  /// added; beyond `maximumUnsentEnds` the oldest Finish is settled as ended
+  /// (the oldest Discard only when no Finish is left).
   /// `unchecked`: the session's first snapshot must still check it (a held
   /// Finish); otherwise the session that refused it isn't resent to.
   private func remember(_ pending: PendingWatchEnd, instance: UUID?, unchecked: Bool = false) {
@@ -741,7 +742,11 @@ final class WatchWorkoutCoordinator {
       UnsentEnd(
         pending: pending, notice: notice, instance: instance, checkedInstance: checkedInstance))
     if unsentEnds.count > Self.maximumUnsentEnds {
-      endedOnWatch(unsentEnds[0].pending, discarded: nil)
+      // Settle the oldest Finish first, so a Discard (which a held Finish may
+      // be waiting on) is kept; only when every end is a Discard does the
+      // oldest go, and then it is reported (review R4-02).
+      let victim = unsentEnds.first(where: { $0.save }) ?? unsentEnds[0]
+      endedOnWatch(victim.pending, discarded: nil)
     }
   }
 

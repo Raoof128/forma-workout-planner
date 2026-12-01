@@ -542,12 +542,31 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     }
     XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds)
     XCTAssertFalse(
-      coordinator.unsentEnds.contains { $0.recording.id == recordingB }, "The oldest is settled")
-    // Pushing the Discard out reports it.
+      coordinator.unsentEnds.contains { $0.recording.id == recordingB }, "The oldest Finish is settled")
+    // Over the limit again: a Finish goes, never the owed Discard (R4-02).
     await coordinator.end(
       save: true, recordingExpected: true,
       expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(3_000)))
-    XCTAssertFalse(coordinator.unsentEnds.contains { !$0.save })
+    XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds)
+    XCTAssertTrue(coordinator.unsentEnds.contains { $0.recording.id == recordingA && !$0.save })
+    XCTAssertNil(coordinator.endReport)
+  }
+
+  /// R4-02: only when every owed end is a Discard does the oldest go, and it is reported.
+  func testWhenOnlyDiscardsAreOwedTheOldestIsSettledAndReported() async {
+    let coordinator = WatchWorkoutCoordinator()
+    let first = UUID()
+    await coordinator.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: first, start: start))
+    for offset in 1...WatchWorkoutCoordinator.maximumUnsentEnds {
+      await coordinator.end(
+        save: false, recordingExpected: true,
+        expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(Double(offset) * 600)))
+    }
+    XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds)
+    XCTAssertFalse(coordinator.unsentEnds.contains { $0.recording.id == first })
+    XCTAssertTrue(coordinator.unsentEnds.allSatisfy { !$0.save })
     XCTAssertEqual(coordinator.endReport, WatchWorkoutCoordinator.unsentDiscardReport)
   }
 
