@@ -96,12 +96,16 @@ extension View {
     modifier(ControlForegroundStyle(level: level))
   }
 
-  /// iOS 26's bar also supplies the system scroll-edge treatment. The earlier
-  /// OS path reserves the same space and retains every control.
+  /// A bar pinned below a scroll view. Its controls carry their own surfaces,
+  /// so the system's bottom scroll-edge effect is hidden: on iOS 26 and later it
+  /// drew a grey band behind the bar, the width of the scroll content, rising
+  /// up under the text above the buttons (owner report, 1 December 2026). The
+  /// earlier OS path reserves the same space and retains every control.
   @ViewBuilder
   func formaBottomBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
     if #available(iOS 26.0, *) {
-      safeAreaBar(edge: .bottom, spacing: 0, content: content)
+      scrollEdgeEffectHidden(true, for: .bottom)
+        .safeAreaBar(edge: .bottom, spacing: 0, content: content)
     } else {
       safeAreaInset(edge: .bottom, spacing: 0, content: content)
     }

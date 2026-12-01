@@ -49,6 +49,9 @@ struct StartWorkoutSheet: View {
               .accessibilityIdentifier("start-failure")
           }
         }
+        // Full width, so the routine name lines up with the sheet's edge and
+        // the pinned actions rather than sitting in a narrow centred column.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(FormaSpacing.xl)
       }
       // Pinned, so the actions stay in reach at the medium detent and at the
