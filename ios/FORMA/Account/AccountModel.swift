@@ -548,23 +548,34 @@ final class AccountModel {
       try await settleLostDeletion(client, leaving: leaving, kind: .server)
       return
     }
+    // A 5xx can come from the edge (Worker, Access, Tunnel) while the API
+    // finishes the deletion, or from a hook that fails after it: the outcome
+    // is unknown, exactly as with a lost reply (RA3-02).
+    if (500..<600).contains(response.status) {
+      try await settleLostDeletion(client, leaving: leaving, kind: .server, cause: .serverError)
+      return
+    }
     guard (200..<300).contains(response.status) else {
       let failure = AccountWire.deletionFailure(
         status: response.status, body: response.body, retryAfter: response.retryAfter)
       if failure.endsSession {
         endingSession = false
         await sessionEnded(failure.signOutReason)
-      } else {
-        await settleSessionEndedMeanwhile()
+        throw failure
+      }
+      if await settleSessionEndedMeanwhile() {
+        throw AccountFailure(kind: failure.kind, message: Self.deletionSignedOutMeanwhileNotice)
       }
       throw failure
     }
     guard AccountWire.confirmsDeletion(response.body) else {
-      await settleSessionEndedMeanwhile()
+      // "Try again" cannot work once a held sign-out has run (RA3-06).
+      let signedOut = await settleSessionEndedMeanwhile()
       throw AccountFailure(
         kind: .invalidResponse,
-        message:
-          "FORMA didn’t confirm the deletion, so nothing was removed from this iPhone. Check your connection and try again."
+        message: signedOut
+          ? Self.deletionSignedOutMeanwhileNotice
+          : "FORMA didn’t confirm the deletion, so nothing was removed from this iPhone. Check your connection and try again."
       )
     }
     await finishDeletedAccount(client, leaving: leaving)
@@ -584,7 +595,8 @@ final class AccountModel {
   ///   sign-out the sync engine reported meanwhile still runs (RA2-04).
   /// Either way a later end of this session carries the deletion note.
   private func settleLostDeletion(
-    _ client: AccountClient, leaving: AccountProfile, kind: AccountFailure.Kind
+    _ client: AccountClient, leaving: AccountProfile, kind: AccountFailure.Kind,
+    cause: LostDeletionCause = .dropped
   ) async throws {
     let current: AccountProfile?
     do {
@@ -593,11 +605,14 @@ final class AccountModel {
       unconfirmedDeletionMember = leaving.id
       // The sync engine may have been told the session is over while this
       // request held `endingSession`; that sign-out is still owed (RA2-04).
-      await settleSessionEndedMeanwhile()
+      let signedOut = await settleSessionEndedMeanwhile()
       throw AccountFailure(
         kind: kind,
         message:
-          "The connection dropped before FORMA answered, so this iPhone can’t tell whether your account was deleted. Nothing was removed here. Check again when you’re online."
+          "\(cause.opening), so this iPhone can’t tell whether your account was deleted. Nothing was removed here. "
+          + (signedOut
+            ? "You’ve been signed out; sign in again to check."
+            : "Check again when you’re online.")
       )
     }
     guard let current else {
@@ -616,22 +631,50 @@ final class AccountModel {
     unconfirmedDeletionMember = leaving.id
     throw AccountFailure(
       kind: kind,
-      message: Self.lostDeletionStillSignedInNotice
+      message: cause == .dropped
+        ? Self.lostDeletionStillSignedInNotice
+        : "\(cause.opening). \(Self.stillSignedInTail)"
     )
   }
 
+  /// Why a deletion's outcome is unknown.
+  enum LostDeletionCause {
+    /// No answer arrived (timeout, dropped connection, cancellation).
+    case dropped
+    /// FORMA, or the edge in front of it, answered with a 5xx.
+    case serverError
+
+    var opening: String {
+      switch self {
+      case .dropped: "The connection dropped before FORMA answered"
+      case .serverError: "FORMA ran into a problem before it confirmed the deletion"
+      }
+    }
+  }
+
+  private static let stillSignedInTail =
+    "FORMA still shows you signed in, so nothing was removed from this iPhone, but the deletion may still be finishing. Try again in a moment; if the code no longer works, send yourself a new deletion email."
+
   /// A lost deletion reply while FORMA still shows this member signed in.
   static let lostDeletionStillSignedInNotice =
-    "The connection dropped before FORMA answered. FORMA still shows you signed in, so nothing was removed from this iPhone, but the deletion may still be finishing. Try again in a moment; if the code no longer works, send yourself a new deletion email."
+    "\(LostDeletionCause.dropped.opening). \(stillSignedInTail)"
+
+  /// A held sync sign-out ran while the deletion left the session in place:
+  /// the member is signed out, so "try again" cannot be the next step.
+  static let deletionSignedOutMeanwhileNotice =
+    "Your FORMA session ended while the deletion was being checked, so you’ve been signed out and nothing was removed from this iPhone. Sign in again to check whether your account still exists; if it does, finish the deletion again."
 
   /// The sync engine reported the session over while this deletion held
   /// `endingSession`, and the deletion left the session in place here: run the
   /// sign-out that report was owed instead of dropping it (RA2-04).
-  private func settleSessionEndedMeanwhile() async {
-    guard endedDuringOwnSignOut else { return }
+  /// True when it signed out.
+  @discardableResult
+  private func settleSessionEndedMeanwhile() async -> Bool {
+    guard endedDuringOwnSignOut else { return false }
     endedDuringOwnSignOut = false
     endingSession = false
     await sessionEnded(.sessionEnded)
+    return true
   }
 
   /// What the member is told when a lost deletion reply left the session gone

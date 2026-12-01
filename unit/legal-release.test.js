@@ -221,8 +221,18 @@ test("coach-access copy on the website and iPhone matches the Privacy Policy", a
     assert.match(copy, /including their notes/, name);
     assert.match(
       copy,
-      /workout plans, workout history and notes, profile and schedule/,
+      /workout plans, any workout in progress, workout history and notes, profile and schedule/,
       name,
+    );
+    // RL3-01: a full token reads and can replace the workout in progress
+    // (COACH_SECTIONS in server/workspace.ts), so both full-access texts
+    // name it.
+    assert.equal(
+      copy.split(
+        "workout plans, any workout in progress, workout history and notes, profile and schedule",
+      ).length - 1,
+      2,
+      `${name}: full-access intro and confirmation`,
     );
     assert.match(
       copy,

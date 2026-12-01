@@ -2250,13 +2250,13 @@ export default function Account({
                       period the tool asks for (up to one year) including their
                       notes, your personal bests, weekly totals and how many
                       workouts you have logged in total. A full-access token can
-                      also read and change your workout plans, workout history
-                      and notes, profile and schedule. Apple Watch health
-                      measurements are never shared through coach tokens. The
-                      tool’s provider handles what it receives under its own
-                      terms, possibly outside Australia. No token can see your
-                      email or change your password, sign-ins, 2-step
-                      verification or account. See “Coach access” in the{" "}
+                      also read and change your workout plans, any workout in
+                      progress, workout history and notes, profile and schedule.
+                      Apple Watch health measurements are never shared through
+                      coach tokens. The tool’s provider handles what it receives
+                      under its own terms, possibly outside Australia. No token
+                      can see your email or change your password, sign-ins,
+                      2-step verification or account. See “Coach access” in the{" "}
                       <a href="/#privacy" target="_blank" rel="noopener">
                         Privacy Policy
                       </a>
@@ -2379,9 +2379,9 @@ export default function Account({
                       {confirmCoach.scope === "full" ? (
                         <p>
                           Anyone holding this token can read and change your
-                          workout plans, workout history and notes, profile and
-                          schedule until it expires or you revoke it. The token
-                          is shown once.
+                          workout plans, any workout in progress, workout
+                          history and notes, profile and schedule until it
+                          expires or you revoke it. The token is shown once.
                         </p>
                       ) : (
                         <p>
