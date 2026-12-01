@@ -227,8 +227,11 @@ public enum WorkoutEngine {
     return entries[index].restSeconds ?? session.restSeconds
   }
 
+  /// Whole seconds of rest left, compared in whole milliseconds as the web does
+  /// (`Countdown.remainingSeconds`), so a deadline reached on a native clock
+  /// reads zero rather than a sub-millisecond "1".
   public static func remainingRest(_ session: WorkoutSession, now: Double) -> Double {
-    if let end = session.restEnd { return max(0, ceil((end - now) / 1_000)) }
+    if let end = session.restEnd { return Countdown.remainingSeconds(until: end, now: now) }
     return session.restPaused ?? 0
   }
 
