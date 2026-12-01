@@ -110,11 +110,13 @@ enum WorkoutClock {
 /// What Save & close and Finish were doing when a running hold interrupted.
 private enum HoldLeave { case close, finish }
 
-/// One set to delete, by position in the exercise it was in when asked.
+/// One set to delete: where it was when asked, and the set itself, which the
+/// delete checks is still there (sets have a position, not an identity).
 private struct SetDeletion: Equatable {
   let sessionID: String
   let entryID: String
   let index: Int
+  let set: LoggedSet
 }
 
 private func setCount(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
@@ -156,12 +158,17 @@ struct WorkoutView: View {
   /// and most saves finish within a frame or two; showing each of them (the
   /// buttons dimming, "Saving on this iPhone…") made the whole screen blink on
   /// every tick of a set. Controls dim and the status changes only once a save
-  /// has taken `busyDelay`; the actions themselves still refuse to run while
-  /// any save is in flight, as they did when they were disabled.
+  /// has taken `busyDelay`. A tap before then is not dropped: saves run one at
+  /// a time, so it waits for the one in flight and then runs (`savesSettled`,
+  /// and the queued commits of a tick, a delete or the rest controls, each of
+  /// which names the state the person saw so a repeat changes nothing).
   @State private var showsBusy = false
   private static let busyDelay: Duration = .milliseconds(400)
   /// A completed set waiting for its delete to be confirmed.
   @State private var setDeletion: SetDeletion?
+  /// Bumped by each set delete, so the rows (drawn by position) take a new
+  /// identity rather than animating the state of the set that moved in.
+  @State private var setLayoutGeneration = 0
   @FocusState private var focusedField: String?
 
   var body: some View {
@@ -298,7 +305,7 @@ struct WorkoutView: View {
               delete: WorkoutEngine.canRemoveSet(entry)
                 ? { requestDelete(session: session, entry: entry, set: index) } : nil
             )
-            .id(key)
+            .id(rowID(key))
           }
         }
         if let validation, validation.rowKey == nil {
@@ -521,7 +528,7 @@ struct WorkoutView: View {
         guard let new, new != old else { return }
         model.haptic(.warning)
         AccessibilityNotification.Announcement(new.message).post()
-        if let row = new.rowKey { reader.scrollTo(row, anchor: .center) }
+        if let row = new.rowKey { reader.scrollTo(rowID(row), anchor: .center) }
       }
       // A rest is a deadline: keep the screen on while one counts down, so the
       // dock stays readable between sets, and let it sleep again when the rest
@@ -639,6 +646,9 @@ struct WorkoutView: View {
   }
 
   private func draftKey(entry: SessionEntry, set: Int) -> String { "\(entry.id)-\(set)" }
+
+  /// A set row's view identity and scroll target.
+  private func rowID(_ key: String) -> String { "\(key)#\(setLayoutGeneration)" }
 
   /// The keyboard's previous/next action from the focused field, or nil at
   /// either end. Locked (completed, unedited) sets are skipped: their fields
@@ -813,11 +823,42 @@ struct WorkoutView: View {
     flag(error.localizedDescription, in: error as? SetDraftFailure)
   }
 
-  private func applyDrafts(_ submitted: [String: SetDraft], to value: inout Workspace) throws {
+  private func applyDrafts(
+    _ submitted: [String: SetDraft], typedAgainst layout: [String: Int], to value: inout Workspace
+  ) throws {
+    try Self.applyDrafts(submitted, typedAgainst: layout, locale: locale, to: &value)
+  }
+
+  /// How many sets each exercise of the active workout has. Drafts are keyed
+  /// by set position, so they are captured with the layout they were typed
+  /// against.
+  nonisolated static func setLayout(_ workspace: Workspace?) -> [String: Int] {
+    Dictionary(
+      (workspace?.active?.exercises ?? []).map { ($0.id, $0.sets.count) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
+  /// Writes the captured drafts onto `value`'s active workout, set by position.
+  ///
+  /// A save can wait behind another one, and deleting a set moves every set
+  /// after it up one. Drafts captured before that delete would then land on
+  /// the set that moved into their slot (a completed set's logged weight
+  /// silently replaced), so drafts typed against another layout are refused
+  /// and stay pending; the delete renumbers them, and the next save applies
+  /// them where they belong.
+  nonisolated static func applyDrafts(
+    _ submitted: [String: SetDraft], typedAgainst layout: [String: Int], locale: Locale,
+    to value: inout Workspace
+  ) throws {
     guard var session = value.active else { throw FormaError.noActiveWorkout }
+    guard submitted.isEmpty || setLayout(value) == layout else {
+      throw AppFailure(
+        "Your sets changed while this was saving, so your typed values were kept for you to check. Save again to keep them."
+      )
+    }
     for entry in session.exercises.indices {
       for set in session.exercises[entry].sets.indices {
-        let key = draftKey(entry: session.exercises[entry], set: set)
+        let key = "\(session.exercises[entry].id)-\(set)"
         // A text event started before a completion can arrive while SQLite is
         // saving. Its explicit pending draft must remain saveable afterwards;
         // value(from:) preserves the canonical completion flag.
@@ -838,13 +879,14 @@ struct WorkoutView: View {
 
   @discardableResult
   private func saveDrafts() async -> Bool {
-    guard !drafts.isEmpty else { return !model.busy }
+    guard !drafts.isEmpty else { return await savesSettled() }
     let submitted = drafts
+    let layout = Self.setLayout(model.workspace)
     do {
       guard var candidate = model.workspace, let sessionID = candidate.active?.id else {
         return false
       }
-      try applyDrafts(submitted, to: &candidate)
+      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
       // While another transaction is in flight it may still overwrite this
       // value. Queue the captured draft behind it before acknowledging anything.
       if !model.busy, candidate == model.workspace {
@@ -852,7 +894,9 @@ struct WorkoutView: View {
         validation = nil
         return true
       }
-      if await model.commit(forActiveSession: sessionID, { try applyDrafts(submitted, to: &$0) }) {
+      if await model.commit(
+        forActiveSession: sessionID, { try applyDrafts(submitted, typedAgainst: layout, to: &$0) })
+      {
         drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
         validation = drafts.isEmpty ? nil : newerEditsIssue
         // Programmatic dismissal is allowed even with interactive dismissal
@@ -863,20 +907,38 @@ struct WorkoutView: View {
     return false
   }
 
+  /// Waits for the saves in flight, so an action tapped during one (most
+  /// last a frame or two, and nothing looks busy for the first 400 ms) runs
+  /// right after it instead of being dropped without a word. Saves run one at
+  /// a time, so waiting is the same order the store would use. Gives up after
+  /// a few seconds; by then the screen has long shown that it is saving.
+  private func savesSettled() async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(3)
+    while model.busy, ContinuousClock.now < deadline {
+      do { try await Task.sleep(for: .milliseconds(25)) } catch { return false }
+    }
+    return !model.busy
+  }
+
   private var newerEditsIssue: DraftIssue {
     DraftIssue(message: "Newer edits are still unsaved. Choose Save edits to keep them.")
   }
 
   private func complete(sessionID: String, entryID: String, set: Int) async {
-    guard !model.busy else { return }
+    // A tap during another save is queued behind it, not ignored: the target is
+    // the state the person saw, so a second tap on the same set (or a Lock
+    // Screen completion that landed first) finds it already there and changes
+    // nothing.
     let submitted = drafts
+    let layout = Self.setLayout(model.workspace)
+    var changed = false
     do {
       guard var candidate = model.workspace, let session = candidate.active,
         session.id == sessionID,
         let entry = session.exercises.firstIndex(where: { $0.id == entryID }),
         session.exercises[entry].sets.indices.contains(set)
       else { return }
-      try applyDrafts(submitted, to: &candidate)
+      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
       let wasDone = session.exercises[entry].sets[set].done
       let rowKey = draftKey(entry: session.exercises[entry], set: set)
       // A set reopened to fix a value keeps the rest already running.
@@ -884,12 +946,18 @@ struct WorkoutView: View {
       let saved = await model.commit(forActiveSession: session.id) { value in
         guard let currentEntry = value.active?.exercises.firstIndex(where: { $0.id == entryID })
         else { throw AppFailure("This exercise has changed. Reopen it before editing its sets.") }
-        try applyDrafts(submitted, to: &value)
+        // The tap names a set by position; a delete that landed first moved it.
+        guard Self.setLayout(value)[entryID] == layout[entryID] else {
+          throw AppFailure("The sets moved before this one could be ticked. Tick it again.")
+        }
+        try applyDrafts(submitted, typedAgainst: layout, to: &value)
         // The state the person saw decides the target. A Live Activity or Dynamic Island
         // "Complete set" that landed first leaves the set done; this tap never undoes it.
+        let before = value.active?.exercises[currentEntry].sets[set].done
         value = try WorkoutEngine.setCompletion(
           in: value, entryIndex: currentEntry, setIndex: set, done: !wasDone, now: AppModel.now,
           catalog: model.catalog, rest: rest)
+        changed = before != value.active?.exercises[currentEntry].sets[set].done
       }
       if saved {
         drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
@@ -898,10 +966,11 @@ struct WorkoutView: View {
         // keyboard: fields are no longer disabled by `busy`.
         if drafts.isEmpty, focusedField?.hasPrefix(rowKey + "-") == true { focusedField = nil }
         validation = drafts.isEmpty ? nil : newerEditsIssue
-        if wasDone {
+        // A queued second tap that found the set already as wanted plays nothing.
+        if changed, wasDone {
           reopened.insert(rowKey)
           model.haptic(.undone)
-        } else {
+        } else if changed {
           reopened.remove(rowKey)
           feedback += 1
           announceRestStarted(set: set)
@@ -981,7 +1050,8 @@ struct WorkoutView: View {
       flag("Log or cancel the timer before deleting a set of this exercise.")
       return
     }
-    let deletion = SetDeletion(sessionID: session.id, entryID: entry.id, index: index)
+    let deletion = SetDeletion(
+      sessionID: session.id, entryID: entry.id, index: index, set: entry.sets[index])
     if entry.sets[index].done {
       setDeletion = deletion
     } else {
@@ -990,27 +1060,48 @@ struct WorkoutView: View {
   }
 
   /// Deletes the set, saving the drafts typed in the other sets with it. The
-  /// deleted set's own unsaved text goes with the set.
+  /// deleted set's own unsaved text goes with the set. A delete asked for
+  /// during another save waits behind it; it names the set it saw
+  /// (`expecting`), so a second tap, or a set that moved meanwhile, deletes
+  /// nothing and says so.
   private func deleteSet(_ deletion: SetDeletion) async {
-    guard !model.busy else { return }
     let rowKey = "\(deletion.entryID)-\(deletion.index)"
     var submitted = drafts
     submitted[rowKey] = nil
+    let layout = Self.setLayout(model.workspace)
     do {
       guard var candidate = model.workspace, candidate.active?.id == deletion.sessionID else {
         return
       }
-      try applyDrafts(submitted, to: &candidate)
+      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
     } catch {
       flag(error)
       return
     }
-    let saved = await model.commit(forActiveSession: deletion.sessionID) { value in
-      try applyDrafts(submitted, to: &value)
-      value = try WorkoutEngine.removeSet(
-        in: value, entryID: deletion.entryID, setIndex: deletion.index, catalog: model.catalog)
+    var refusal: Error?
+    let saved = await model.commit(forActiveSession: deletion.sessionID, reportingFailure: false) {
+      value in
+      do {
+        try applyDrafts(submitted, typedAgainst: layout, to: &value)
+        value = try WorkoutEngine.removeSet(
+          in: value, entryID: deletion.entryID, setIndex: deletion.index, expecting: deletion.set,
+          catalog: model.catalog)
+      } catch {
+        refusal = error
+        throw error
+      }
     }
-    guard saved else { return }
+    guard saved else {
+      // A refused delete is explained beside the sets; a failed save keeps
+      // the screen's usual banner.
+      if let refusal {
+        flag(refusal)
+      } else if model.errorMessage == nil {
+        model.errorMessage = "This set was not deleted. Your last saved workout is intact."
+        model.haptic(.failed)
+      }
+      return
+    }
     let remaining = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
     drafts = Self.renumbered(remaining, entryID: deletion.entryID, deleting: deletion.index)
     reopened = Set(
@@ -1023,6 +1114,9 @@ struct WorkoutView: View {
     {
       focusedField = nil
     }
+    // The rows are drawn by position. Without a new identity, every row whose
+    // set moved in with a different state would replay the tick animation.
+    setLayoutGeneration += 1
     validation = drafts.isEmpty ? nil : newerEditsIssue
     model.haptic(.decreased)
     AccessibilityNotification.Announcement("Set \(deletion.index + 1) deleted.").post()
@@ -1138,9 +1232,10 @@ struct WorkoutView: View {
       let attempt = holdLog.claim(holdID: timer.id, seconds: seconds)
     else { return }
     let submitted = drafts
+    let layout = Self.setLayout(model.workspace)
     var logged: (index: Int, count: Int)?
     let saved = await model.commit(forActiveSession: timer.sessionID) { value in
-      try applyDrafts(submitted, to: &value)
+      try applyDrafts(submitted, typedAgainst: layout, to: &value)
       let result = try WorkoutEngine.logHold(
         in: value, entryID: timer.entryID, startedOn: timer.setIndex, seconds: attempt.seconds,
         now: AppModel.now, catalog: model.catalog)
@@ -1530,6 +1625,7 @@ private struct FinishIdentity: ViewModifier {
 
 struct SetRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.formaMotion) private var motion
   @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 64.0
   let index: Int
   let entryIndex: Int
@@ -1709,28 +1805,35 @@ struct SetRow: View {
     }
   }
 
-  /// One glyph in both states, so completing is a colour change and nothing
-  /// else: the outlined box fills lime and the check turns ink. Swapping
-  /// "checkmark.circle" for "checkmark" with a replace effect ran on its own
-  /// clock beside the fill's spring, so the circle shrank away while the box
-  /// was already lime and the new check popped in late: two animations for
-  /// one tap.
+  /// An open set shows an empty square, as on the web; a done set a check on
+  /// lime. Both marks are always drawn and cross over in the row's one
+  /// animation (the check grows in at full motion), so nothing runs on its
+  /// own clock. Swapping "checkmark.circle" for "checkmark" with a replace
+  /// effect did: the circle shrank away while the box was already lime and the
+  /// new check popped in late, two animations for one tap.
   private var completionButton: some View {
     Button(action: complete) {
-      Image(systemName: "checkmark")
-        .font(.title3.weight(.semibold))
-        .foregroundStyle(set.done ? FormaTheme.ink : FormaTheme.accent)
-        .frame(width: 56, height: Self.boxHeight)
-        .contentShape(Rectangle())
-        .background(
-          set.done ? FormaTheme.lime : FormaTheme.canvas,
-          in: RoundedRectangle(cornerRadius: Self.boxRadius)
-        )
-        // Always present and faded, so the outline dissolves instead of popping.
-        .overlay {
-          RoundedRectangle(cornerRadius: Self.boxRadius).stroke(FormaTheme.fieldBorder)
-            .opacity(set.done ? 0 : 1)
-        }
+      ZStack {
+        RoundedRectangle(cornerRadius: 4).strokeBorder(FormaTheme.accent, lineWidth: 1.5)
+          .frame(width: 18, height: 18)
+          .opacity(set.done ? 0 : 1)
+        Image(systemName: "checkmark")
+          .font(.title3.weight(.semibold))
+          .foregroundStyle(FormaTheme.ink)
+          .opacity(set.done ? 1 : 0)
+          .scaleEffect(set.done || !motion.allowsSpatialMotion ? 1 : 0.6)
+      }
+      .frame(width: 56, height: Self.boxHeight)
+      .contentShape(Rectangle())
+      .background(
+        set.done ? FormaTheme.lime : FormaTheme.canvas,
+        in: RoundedRectangle(cornerRadius: Self.boxRadius)
+      )
+      // Always present and faded, so the outline dissolves instead of popping.
+      .overlay {
+        RoundedRectangle(cornerRadius: Self.boxRadius).stroke(FormaTheme.fieldBorder)
+          .opacity(set.done ? 0 : 1)
+      }
     }
     .buttonStyle(.plain).disabled(busy)
     .modifier(DeleteAction(number: index + 1, delete: delete))
@@ -1944,8 +2047,8 @@ struct RestDock: View {
         .formaControlSurface()
         .padding(.horizontal, 16).padding(.vertical, 8)
         // Dimmed only for a save slow enough to notice. Disabling it for every
-        // save blinked the whole dock on each tick of a set; the actions below
-        // still refuse to run while a save is in flight.
+        // save blinked the whole dock on each tick of a set; a tap before then
+        // queues behind the save in flight.
         .disabled(showsBusy)
         // A fade in place. The dock appears in the same moment the set fills,
         // often while the keyboard is going down: sliding it up from the bottom
@@ -2008,14 +2111,15 @@ struct RestDock: View {
     .font(font).foregroundStyle(FormaTheme.primary)
   }
 
+  /// Taps during a save queue behind it. The target is what the person saw,
+  /// so a second tap on Pause finds the rest already paused (pauseRest and
+  /// resumeRest change nothing in their own state) instead of resuming it.
   private func pauseOrResume(_ session: WorkoutSession) {
-    // A second tap during the first save would undo it (pause, then resume).
-    guard !model.busy else { return }
+    let resuming = session.restPaused != nil
     Task {
-      let resuming = session.restPaused != nil
       let saved = await model.commit(forActiveSession: session.id) { value in
         value =
-          value.active?.restPaused != nil
+          resuming
           ? try WorkoutEngine.resumeRest(in: value, now: AppModel.now)
           : try WorkoutEngine.pauseRest(in: value, now: AppModel.now)
       }
@@ -2024,7 +2128,6 @@ struct RestDock: View {
   }
 
   private func addFifteen(_ session: WorkoutSession) {
-    guard !model.busy else { return }
     Task {
       let saved = await model.commit(forActiveSession: session.id) {
         $0 = try WorkoutEngine.adjustRest(in: $0, by: 15, now: AppModel.now)
@@ -2034,7 +2137,6 @@ struct RestDock: View {
   }
 
   private func skip(_ session: WorkoutSession, haptic: Bool = true) {
-    guard !model.busy else { return }
     Task {
       let saved = await model.commit(forActiveSession: session.id) {
         $0 = try WorkoutEngine.skipRest(in: $0)

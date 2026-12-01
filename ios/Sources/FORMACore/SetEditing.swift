@@ -50,6 +50,10 @@ extension WorkoutEngine {
   /// set's previous value follow it, so a lifter types a weight once; a set
   /// already changed on purpose keeps its own value. Done sets never change,
   /// earlier sets never change, and RPE never fills.
+  ///
+  /// The workout screen edits text drafts, so it runs the same rule through
+  /// `SetFill.changes`; this canonical form is the parity reference the web's
+  /// unit cases are mirrored against.
   public static func updateSetValue(
     _ entry: SessionEntry, index: Int, field: SetField, value: Double?, fill: Bool
   ) -> SessionEntry {
@@ -79,15 +83,24 @@ extension WorkoutEngine {
   /// never left without a set, and the rest that is running is left alone. The
   /// screen asks before a completed set goes; this rule does not, so a confirmed
   /// delete is never refused here for being done.
+  ///
+  /// `expecting` is the set as the person saw it when they asked. Sets have no
+  /// identity of their own, only a position, so if the set now at `setIndex` is
+  /// a different one (the sets changed under a confirmation, or a second tap
+  /// queued behind the first delete), nothing is deleted.
   public static func removeSet(
-    in workspace: Workspace, entryID: String, setIndex: Int, catalog: [Exercise] = []
+    in workspace: Workspace, entryID: String, setIndex: Int, expecting: LoggedSet? = nil,
+    catalog: [Exercise] = []
   ) throws -> Workspace {
     guard var active = workspace.active else { throw FormaError.noActiveWorkout }
     guard let entry = active.exercises.firstIndex(where: { $0.id == entryID }) else {
       throw FormaError.invalid("This exercise has changed. Reopen it before deleting a set.")
     }
     guard active.exercises[entry].sets.indices.contains(setIndex) else {
-      throw FormaError.invalidIndex
+      throw FormaError.invalid("This set changed before it could be deleted, so it was kept.")
+    }
+    if let expecting, active.exercises[entry].sets[setIndex] != expecting {
+      throw FormaError.invalid("This set changed before it could be deleted, so it was kept.")
     }
     guard canRemoveSet(active.exercises[entry]) else {
       throw FormaError.invalid("An exercise keeps at least one set.")
@@ -144,11 +157,12 @@ public enum SetFill {
     return a.trimmingCharacters(in: .whitespaces) == b.trimmingCharacters(in: .whitespaces)
   }
 
-  /// The rows that change when row `index` becomes `edited`: that row itself,
-  /// and with `fill`, every later row that is not done and still shows the
-  /// value the edited row showed before, field by field. Text that is neither
-  /// blank nor a number (a stray character) stays in its own row. A done row
-  /// is never changed, not even the edited one.
+  /// The rows that change when row `index` becomes `edited`: always the edited
+  /// row itself (a late keystroke on a set completed meanwhile must stay
+  /// pending, so the caller keeps it), and with `fill`, every later row that is
+  /// not done and still shows the value the edited row showed before, field by
+  /// field. Text that is neither blank nor a number (a stray character) stays
+  /// in its own row. No other done row is ever changed.
   public static func changes(
     rows: [MeasurementDraft], done: [Bool], editing index: Int, to edited: MeasurementDraft,
     fill: Bool, locale: Locale = .current

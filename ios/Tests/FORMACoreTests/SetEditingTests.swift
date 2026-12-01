@@ -196,6 +196,29 @@ final class SetRemovalTests: XCTestCase {
       try WorkoutEngine.removeSet(in: Fixtures.workspace(), entryID: "bench", setIndex: 0))
   }
 
+  /// A delete names the set it saw. A second tap queued behind the first, or a
+  /// confirmation answered after the sets moved, deletes nothing.
+  func testADeleteOfASetThatHasSinceChangedIsRefused() throws {
+    var workspace = Fixtures.active(now: now)
+    let entryID = workspace.active!.exercises[0].id
+    workspace.active!.exercises[0].sets[2].weight = 70
+    let seen = workspace.active!.exercises[0].sets[2]
+    let once = try WorkoutEngine.removeSet(
+      in: workspace, entryID: entryID, setIndex: 2, expecting: seen, catalog: Fixtures.catalog)
+    XCTAssertEqual(once.active!.exercises[0].sets.count, 2)
+    XCTAssertThrowsError(
+      try WorkoutEngine.removeSet(
+        in: once, entryID: entryID, setIndex: 2, expecting: seen, catalog: Fixtures.catalog))
+
+    let first = workspace.active!.exercises[0].sets[0]
+    var moved = workspace
+    moved.active!.exercises[0].sets.insert(LoggedSet(weight: 99, reps: 1), at: 0)
+    XCTAssertThrowsError(
+      try WorkoutEngine.removeSet(
+        in: moved, entryID: entryID, setIndex: 0, expecting: first, catalog: Fixtures.catalog))
+    XCTAssertEqual(moved.active!.exercises[0].sets.count, 4)
+  }
+
   /// The web's "Remove set" takes the last set, only while it is open and not the only one.
   func testTheWebsRemoveSetRule() {
     var entry = SessionEntry(exerciseId: "bench", sets: [LoggedSet(), LoggedSet()])

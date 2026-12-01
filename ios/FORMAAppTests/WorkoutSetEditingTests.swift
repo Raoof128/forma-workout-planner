@@ -1,4 +1,5 @@
 import FORMACore
+import FORMASurfaces
 import XCTest
 
 @testable import FORMA
@@ -39,5 +40,98 @@ extension WorkoutSetRenumberingTests {
     XCTAssertEqual(WorkoutView.renumberedKey("bench-3", entryID: "bench", deleting: 1), "bench-2")
     XCTAssertEqual(WorkoutView.renumberedKey("bench-0", entryID: "bench", deleting: 1), "bench-0")
     XCTAssertEqual(WorkoutView.renumberedKey("row-3", entryID: "bench", deleting: 1), "row-3")
+  }
+}
+
+/// Review M1: drafts are keyed by set position. A draft save that waited
+/// behind a set delete must not write the deleted set's text onto the set that
+/// moved into its slot.
+@MainActor
+final class WorkoutDraftLayoutTests: XCTestCase {
+  private let english = Locale(identifier: "en_AU")
+
+  private func isolatedModel(_ session: WorkoutSession) async throws -> (AppModel, [Exercise]) {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    let catalog = [
+      Exercise(id: "squat", name: "Squat", muscle: "Legs", equipment: "Barbell", description: "")
+    ]
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("draft-layout.sqlite"), catalog: catalog)
+    let model = AppModel(liveActivity: WorkoutLiveActivityController(host: NoActivities()))
+    model.store = store
+    model.workspace = try await store.load(seed: Workspace(revision: 1, active: session))
+    return (model, catalog)
+  }
+
+  private var session: WorkoutSession {
+    WorkoutSession(
+      id: "layout-session", name: "Legs", startedAt: Date.now.timeIntervalSince1970 * 1_000,
+      exercises: [
+        SessionEntry(
+          exerciseId: "squat",
+          sets: [
+            LoggedSet(weight: 40, reps: 10),
+            LoggedSet(weight: 40, reps: 10),
+            LoggedSet(weight: 60, reps: 5, done: true),
+          ])
+      ])
+  }
+
+  func testADraftSaveQueuedBehindASetDeleteLeavesTheMovedSetAlone() async throws {
+    let (model, catalog) = try await isolatedModel(session)
+    // "12" typed into set 2, captured (with its layout) as saveDrafts captures it,
+    // while the delete of set 2 is already on its way to the store.
+    var typed = MeasurementDraft(session.exercises[0].sets[1], locale: english)
+    typed.reps = "12"
+    let submitted = ["squat-1": typed]
+    let layout = WorkoutView.setLayout(model.workspace)
+
+    // Saves run one at a time, so a save queued behind the delete runs its
+    // closure against the workspace the delete left behind.
+    let deleteFinished = await model.commit(forActiveSession: "layout-session") {
+      $0 = try WorkoutEngine.removeSet(in: $0, entryID: "squat", setIndex: 1, catalog: catalog)
+    }
+    let draftsSaved = await model.commit(forActiveSession: "layout-session") {
+      try WorkoutView.applyDrafts(submitted, typedAgainst: layout, locale: self.english, to: &$0)
+    }
+
+    XCTAssertTrue(deleteFinished)
+    XCTAssertFalse(draftsSaved, "drafts typed against three sets must not land on two")
+    let sets = try XCTUnwrap(model.workspace?.active?.exercises.first?.sets)
+    XCTAssertEqual(sets, [LoggedSet(weight: 40, reps: 10), LoggedSet(weight: 60, reps: 5, done: true)])
+    model.errorMessage = nil
+  }
+
+  /// Drafts renumbered by the delete, captured against the new layout, save.
+  func testDraftsCapturedAgainstTheCurrentLayoutSave() async throws {
+    let (model, _) = try await isolatedModel(session)
+    var typed = MeasurementDraft(session.exercises[0].sets[0], locale: english)
+    typed.weight = "45"
+    let layout = WorkoutView.setLayout(model.workspace)
+    let saved = await model.commit(forActiveSession: "layout-session") {
+      try WorkoutView.applyDrafts(
+        ["squat-0": typed], typedAgainst: layout, locale: self.english, to: &$0)
+    }
+    XCTAssertTrue(saved)
+    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.weight, 45)
+  }
+}
+
+/// Live Activities switched off, so these tests never put one on the Lock Screen.
+private struct NoActivities: WorkoutActivityHost {
+  var isForeground: Bool { true }
+  var areActivitiesEnabled: Bool { false }
+  func running() -> [RunningWorkoutActivity] { [] }
+  func request(sessionID: String, ownerEpoch: String, state: WorkoutActivityState, staleDate: Date)
+    throws -> RunningWorkoutActivity
+  {
+    throw CocoaError(.featureUnsupported)
+  }
+  func update(id: String, state: WorkoutActivityState, staleDate: Date) async {}
+  func end(id: String) async {}
+  func phases(of id: String) -> AsyncStream<RunningWorkoutActivity.Phase> {
+    AsyncStream { $0.finish() }
   }
 }
