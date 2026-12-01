@@ -1,10 +1,16 @@
 # Native privacy inventory
 
 Development scope: offline guest use plus optional FORMA account sign-in and
-sync, updated 30 November 2026 for the 1.0.0 (2) build (first recorded
-23 October 2026 for the offline guest slice). This is a source-level inventory and
-submission draft, not a final App Privacy declaration; the answers to enter are in
-[app-store-submission.md](app-store-submission.md#app-privacy-answers).
+sync, updated 1 December 2026 for the 1.0.0 (2) build at the end of the release
+gauntlet (first recorded 23 October 2026 for the offline guest slice). This is a
+source-level inventory and submission draft, not a final App Privacy declaration;
+the answers to enter are in
+[app-store-submission.md](app-store-submission.md#app-privacy-answers). The
+cross-platform reconciliation (website, account service and apps), the health data
+trace and the HealthKit review are in the release evidence:
+[privacy data inventory](../../docs/qa/release-readiness-2026-11-30/PRIVACY_DATA_INVENTORY.md),
+[health data flow](../../docs/qa/release-readiness-2026-11-30/HEALTH_DATA_FLOW.md) and
+[HealthKit compliance](../../docs/qa/release-readiness-2026-11-30/HEALTHKIT_COMPLIANCE.md).
 
 | Data or capability                                                                                          | Where it goes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Required evidence before distribution                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,6 +57,31 @@ submission draft, not a final App Privacy declaration; the answers to enter are 
 - **Nothing is logged** that contains workout content, notes, emails, passwords,
   cookies or tokens.
 
+## Open after the release gauntlet (1 December 2026)
+
+- **Not deployed.** The coach-token Watch exclusion, the hourly retention
+  housekeeping and Privacy Policy 1.5 exist on the release branch only. Until the API
+  is released (before the Worker that serves Policy 1.5), production's full-access
+  coach route still returns Watch summaries.
+- **Apple Health after deletion.** Workouts the Watch saved to Apple Health stay
+  there after a FORMA workout, the local copy or the account is deleted. The
+  deletion screens and the notice's "Deleting your account" section do not say so
+  (HealthKit compliance finding HK-G1; the fix is in progress on `release-fix/auth-r3`).
+- **Watch recording marker.** The marker is an opaque session ID and start time in
+  the app's `UserDefaults`, so unlike the training store it is in device backups and
+  not Complete-protected, and sign-out does not clear it (finish, discard and local
+  delete do). The notice and Policy 1.5 do not mention it (REVIEW-legal RL2-02,
+  owner: state it, or move it to a backup-excluded file and clear it on sign-out).
+- **Idle sessions.** An idle session's record (IP address, user agent) can live about
+  8 days, against the policy's "up to 7 days of inactivity"; the 30-day maximum
+  holds (open, pre-existing).
+- **Owner evidence still missing:** the backup bucket's lifecycle rule and location,
+  notice of Policy 1.4 and 1.5 to account holders, and whether to record consent time
+  and policy version on the server.
+- **Device checks:** Keychain accessibility, file protection on a locked iPhone,
+  Health permission denial and revocation, and the Lock Screen surfaces are not yet
+  verified on hardware (Apple Watch unavailable).
+
 ## Local protection and retention
 
 The app's workspace directory must be protected with `FileProtectionType.complete`
@@ -83,15 +114,14 @@ upload warning.
 
 Required-reason APIs, per target (source grep of `FORMA`, `FORMAWatch`,
 `FORMAWidgets`, `FORMAWorkoutActivity`, `Shared`, `Sources` and
-`WidgetPresentation`, then `nm -u` on an unsigned Release device build of
-1.0.0 (2) made on 30 November 2026 after the native-app merge):
+`WidgetPresentation`, then `nm -u` on an unsigned Release device build of 1.0.0 (2) made from `a397d62` on 1 December 2026 with Xcode 27.2):
 
-| Target               | API in use                                                                                                                                                                                          | Imported symbol                    | Declared                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
-| FORMA (iPhone app)   | `UserDefaults.standard`: `WatchRecordingMarker` (`FORMA/App/AppModel.swift`) keeps the active Watch recording's session ID so a relaunch can still stop the Watch. Only this app reads or writes it | `_OBJC_CLASS_$_NSUserDefaults`     | `NSPrivacyAccessedAPICategoryUserDefaults`, `CA92.1`  |
-| FORMAWidgets         | `SnapshotReader` reads `contentModificationDateKey` on its own App Group snapshot file                                                                                                              | `_NSURLContentModificationDateKey` | `NSPrivacyAccessedAPICategoryFileTimestamp`, `C617.1` |
-| FORMAWorkoutActivity | None. It links `FORMASurfaces`, but a Release link dead-strips the unreferenced timestamp read                                                                                                      | none                               | none                                                  |
-| FORMAWatch           | None                                                                                                                                                                                                | none                               | none                                                  |
+| Target               | API in use                                                                                                                                                                                                                                                                 | Imported symbol                                    | Declared                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| FORMA (iPhone app)   | `UserDefaults.standard`: `WatchRecordingMarker` (`FORMA/App/AppModel.swift`) keeps the active Watch recording's session ID and start time so a relaunch can still stop that recording and no other. Only this app reads or writes it; hosted XCTest runs keep it in memory | `_OBJC_CLASS_$_NSUserDefaults`                     | `NSPrivacyAccessedAPICategoryUserDefaults`, `CA92.1`  |
+| FORMAWidgets         | `SnapshotReader` reads `contentModificationDateKey` on its own App Group snapshot file                                                                                                                                                                                     | `URLResourceValues.contentModificationDate` getter | `NSPrivacyAccessedAPICategoryFileTimestamp`, `C617.1` |
+| FORMAWorkoutActivity | None. It links `FORMASurfaces`, but a Release link dead-strips the unreferenced timestamp read                                                                                                                                                                             | none                                               | none                                                  |
+| FORMAWatch           | None                                                                                                                                                                                                                                                                       | none                                               | none                                                  |
 
 No other required-reason symbol (file timestamp, system boot time, disk space,
 active keyboards) is imported by any of the four executables, and no
@@ -142,8 +172,11 @@ data cannot be hidden behind the presence of guest mode.
 - **Coach tokens.** Sharing with a coaching tool or AI assistant happens only when
   the member creates a token and gives it to that tool (Policy 1.5, "Coach
   access"). Apple Watch health measurements are never shared that way. Account deletion is available inside
-  the app (guideline 5.1.1(v)); it completes when the member confirms the emailed
-  link. This document does not submit any answer.
+  the app (guideline 5.1.1(v)): the member confirms their password and types DELETE,
+  then pastes the emailed link or code into "Finish deletion from email" (You,
+  Account, Privacy & account), or opens the link in a browser where they are signed
+  in. Local data is removed only on the account's exact "User deleted" reply. This
+  document does not submit any answer.
 
 The app shows `legal.json`'s `nativeGuestNotice`, generated by
 `scripts/build-ios-resources.mjs`; the bundled `native-privacy.md` is a

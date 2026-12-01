@@ -93,7 +93,7 @@ any time.
 | `DELETE /api/account/coach-tokens/:id`    | Member session                    | Revokes one of the caller's tokens by its 22-character ID; another member's ID is `404`.                                                                                               |
 | `GET /api/coach/workspace?days=28`        | Bearer token, any scope           | The owner's coach summary for the last `days` days (1–365, default 28), with `access` set to the token's scope.                                                                        |
 | `GET /api/coach/exercises?q=row&limit=25` | Bearer token, any scope           | Catalogue search: `{ total, exercises }`, each with `id`, `name`, `muscle`, `equipment`, `metric`, `logs` (the fields a set records), `perSideByDefault` and `side`. `limit` is 1–100. |
-| `GET /api/coach/workspace/data`           | Bearer token, `full` scope        | The whole workspace `{ data, revision, updatedAt }`, exactly as the member's app loads it.                                                                                             |
+| `GET /api/coach/workspace/data`           | Bearer token, `full` scope        | The whole workspace `{ data, revision, updatedAt }` as the member's app loads it, except that Apple Watch summaries (`watch` on history sessions) are removed.                         |
 | `PATCH /api/coach/workspace/data`         | Bearer token, `full` scope        | Replaces the named sections; see [coach edits](#coach-edits). Returns `{ revision, updatedAt, replayed }`.                                                                             |
 
 Tokens look like `forma_coach_` followed by 43 URL-safe characters (32 random

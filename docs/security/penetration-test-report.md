@@ -118,26 +118,26 @@ they have not had a third independent attack.
 
 ## Residual risk
 
-| ID   | Item                                                                                                                                  | Severity | Owner            |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------- |
-| R-01 | Backup archives are not signed; a writer to the backup store can substitute one.                                                      | Medium   | Owner            |
-| R-08 | Targeted lockout: a known address can be locked and its reset mail suppressed by sustained requests. Logged; operator can lift it.    | Medium   | Owner (accepted) |
-| R-10 | No breached-password blocklist (NIST SP 800-63B-4).                                                                                   | Medium   | Owner            |
-| R-14 | No security alerting or monitoring pipeline.                                                                                          | High     | Owner            |
-| R-17 | No isolated restore from a real off-host backup has been performed.                                                                   | Medium   | Owner            |
-| R-02 | Backups run as the database superuser.                                                                                                | Low      | Owner            |
-| R-03 | Application secrets in container environment variables.                                                                               | Low      | Owner            |
-| R-04 | API container has unrestricted egress.                                                                                                | Low      | Owner            |
-| R-06 | An unverified address can be pre-registered by someone else until the owner resets it.                                                | Low      | Accepted         |
-| R-07 | Changing email does not end other sessions.                                                                                           | Info     | Owner            |
-| R-11 | Better Auth's per-IP limiter is in memory and resets on restart.                                                                      | Low      | Owner            |
-| R-18 | Everything beyond the repository: Access policy, Tunnel ingress, DNS, Droplet firewall and host, secrets rotation, live CI.           | Unknown  | Owner            |
-| R-19 | Email link lifetimes exceed ASVS 5.0 V6.5.5 (verification and reset 1 hour, deletion 24 hours, against 10 minutes).                   | Low      | Owner            |
-| R-20 | Recovery codes are stored encrypted rather than hashed (V6.5.2); TOTP is optional (V6.3.3).                                           | Medium   | Owner            |
-| R-21 | One `AUTH_SECRET` signs cookies, derives references and encrypts TOTP secrets; no key-separation or rotation policy (V11).            | Low      | Owner            |
-| R-22 | Better Auth's scrypt cost (N=16384, r=16, p=1) is below OWASP's current minimum guidance (V11.4.2).                                   | Low      | Owner            |
-| R-23 | Session cookie uses the `__Secure-` prefix rather than `__Host-` (V3.3.3); host-only scoping relies on the Worker stripping `Domain`. | Low      | Owner            |
-| R-24 | Tunnel-to-API and API-to-database traffic is unencrypted on internal Docker networks (V12.3.3).                                       | Low      | Owner            |
+| ID   | Item                                                                                                                                                                                                 | Severity | Owner            |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------- |
+| R-01 | Backup archives are not signed; a writer to the backup store can substitute one.                                                                                                                     | Medium   | Owner            |
+| R-08 | Targeted lockout: a known address can be locked for 15 minutes, and permanently after 100 consecutive failures, with its reset mail suppressed, by sustained requests. Logged; operator can lift it. | Medium   | Owner (accepted) |
+| R-10 | No breached-password blocklist (NIST SP 800-63B-4).                                                                                                                                                  | Medium   | Owner            |
+| R-14 | No security alerting or monitoring pipeline.                                                                                                                                                         | High     | Owner            |
+| R-17 | No isolated restore from a real off-host backup has been performed.                                                                                                                                  | Medium   | Owner            |
+| R-02 | Backups run as the database superuser.                                                                                                                                                               | Low      | Owner            |
+| R-03 | Application secrets in container environment variables.                                                                                                                                              | Low      | Owner            |
+| R-04 | API container has unrestricted egress.                                                                                                                                                               | Low      | Owner            |
+| R-06 | An unverified address can be pre-registered by someone else until the owner resets it.                                                                                                               | Low      | Accepted         |
+| R-07 | Changing email does not end other sessions.                                                                                                                                                          | Info     | Owner            |
+| R-11 | Better Auth's per-IP limiter is in memory and resets on restart.                                                                                                                                     | Low      | Owner            |
+| R-18 | Everything beyond the repository: Access policy, Tunnel ingress, DNS, Droplet firewall and host, secrets rotation, live CI.                                                                          | Unknown  | Owner            |
+| R-19 | Email link lifetimes exceed ASVS 5.0 V6.5.5 (verification, reset and deletion 1 hour, against 10 minutes).                                                                                           | Low      | Owner            |
+| R-20 | Recovery codes are stored encrypted rather than hashed (V6.5.2); TOTP is optional (V6.3.3).                                                                                                          | Medium   | Owner            |
+| R-21 | One `AUTH_SECRET` signs cookies, derives references and encrypts TOTP secrets; no key-separation or rotation policy (V11).                                                                           | Low      | Owner            |
+| R-22 | Better Auth's scrypt cost (N=16384, r=16, p=1) is below OWASP's current minimum guidance (V11.4.2).                                                                                                  | Low      | Owner            |
+| R-23 | Session cookie uses the `__Secure-` prefix rather than `__Host-` (V3.3.3); host-only scoping relies on the Worker stripping `Domain`.                                                                | Low      | Owner            |
+| R-24 | Tunnel-to-API and API-to-database traffic is unencrypted on internal Docker networks (V12.3.3).                                                                                                      | Low      | Owner            |
 
 An independent human penetration test of the deployed staging environment is
 recommended before inviting real members.
