@@ -4,6 +4,14 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-01 — Native app round 7: the discard notice marks the reading
+
+- **Scope:** review round 6 (`REVIEW-r5`, "Round 6"): R6-01 (medium), R6-02, R6-04, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `6d3a03f` (fast-forward).
+- **Summary:** a Watch discard notice now marks the matching latest reading as discarded, and Finish attaches nothing, binds no target and never asks the Watch to save a recording reported discarded in this run. This closes the order "save fails on the Watch, Discard on the Watch, then Finish on the iPhone" (R6-01). A notice settles only owed ends that name that very recording (R6-02). The Watch holds a notice made before WatchConnectivity activation completes and sends it afterwards (R6-04). R6-03 stays documented with R5-05.
+- **Files:** `ios/FORMA/App/WatchWorkoutCoordinator.swift`, `ios/FORMA/App/AppModel.swift`, `ios/FORMAWatch/WorkoutManager.swift`, `ios/FORMAAppTests/LaunchRecoveryTests.swift`, `CHANGELOG.md`, `AGENT.md`.
+- **Verification:** `swift test --package-path ios` passed (FORMACoreTests 234, FORMASurfacesTests 45, 0 failures, 0 warnings); `xcodebuild build-for-testing` (FORMA, generic iOS) and `xcodebuild build` (FORMAWatch, generic watchOS) succeeded under `nice -n 19` with a private derived-data path. FORMAAppTests not run here (new: `testAFinishAfterTheWatchsDiscardNoticeAttachesNoSummary`, `testAStartOnlyNoticeNeverSettlesAnEndByGuess`).
+- **Follow-ups:** device checks D1 and D2 still stand. Not deployed; nothing pushed.
+
 ### Raouf: 2026-12-01 — Native app round 6: a Watch discard always reaches the iPhone
 
 - **Scope:** review round 5 (`REVIEW-r5`): R5-01 (medium), R5-02, R5-04 and R5-06, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `cfcb6ed` (fast-forward).
