@@ -117,6 +117,33 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     XCTAssertTrue(saved)
     XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.weight, 45)
   }
+
+  /// A set ticked on the Apple Watch (or the Lock Screen) while the iPhone's
+  /// workout screen holds unsaved text for it: the later draft save writes the
+  /// typed numbers onto the stored set and keeps its tick and its rest.
+  func testADraftSavedAfterAWatchTickKeepsTheTickAndTheRest() async throws {
+    let (model, catalog) = try await isolatedModel(session)
+    var typed = MeasurementDraft(session.exercises[0].sets[0], locale: english)
+    typed.reps = "12"
+    let submitted = ["squat-0": typed]
+    let layout = WorkoutView.setLayout(model.workspace)
+
+    let ticked = await model.commit(forActiveSession: "layout-session") {
+      $0 = try WorkoutEngine.setCompletion(
+        in: $0, entryIndex: 0, setIndex: 0, done: true, now: AppModel.now, catalog: catalog)
+    }
+    let restEnd = try XCTUnwrap(model.workspace?.active?.restEnd)
+    let draftsSaved = await model.commit(forActiveSession: "layout-session") {
+      try WorkoutView.applyDrafts(submitted, typedAgainst: layout, locale: self.english, to: &$0)
+    }
+
+    XCTAssertTrue(ticked)
+    XCTAssertTrue(draftsSaved)
+    let first = try XCTUnwrap(model.workspace?.active?.exercises.first?.sets.first)
+    XCTAssertTrue(first.done, "the Watch's tick survives the iPhone's draft")
+    XCTAssertEqual(first.reps, 12)
+    XCTAssertEqual(model.workspace?.active?.restEnd, restEnd)
+  }
 }
 
 /// Live Activities switched off, so these tests never put one on the Lock Screen.

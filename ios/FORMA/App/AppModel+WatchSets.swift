@@ -66,9 +66,11 @@ extension AppModel {
   func handleWatchSetRequest(_ request: WatchSetMessage, from instance: UUID) async {
     guard instance == watch.followedInstance else { return }
     // iOS may have launched FORMA in the background for this recording, with
-    // no window to open the training: open it now, as a Lock Screen button does.
-    if workspace == nil, !launched {
-      await load()
+    // no window to open the training: open it, or wait for the launch already
+    // running, as a Lock Screen button does. Answering before it has opened
+    // would tell the Watch its set changed when nothing did.
+    if workspace == nil {
+      await finishOpening()
       guard instance == watch.followedInstance else { return }
     }
     switch request {

@@ -21,6 +21,13 @@ enum StoreProtection {
 
   private static let log = Logger(subsystem: "dev.raoufabedini.forma", category: "storage")
 
+  /// A tiny file written with `level` once every item in the directory is in
+  /// `level`. Reading it is how the app tells, without touching SQLite's own
+  /// files, that its training opens on a locked iPhone: it can't be read
+  /// before the first unlock after a restart, and it is absent while any item
+  /// still has an earlier build's `complete` class.
+  static let probeName = ".protection-probe"
+
   /// Puts `directory`, and everything in it at any depth, in `level`. Files
   /// SQLite or Foundation create later inherit the directory's class. Existing
   /// installs made everything `complete`; this moves them on the next launch.
@@ -28,12 +35,17 @@ enum StoreProtection {
   /// Best effort and never fatal: a file that can't be changed (a `complete`
   /// file while the iPhone is locked) stays as it was, still protected, and is
   /// tried again at the next launch; the failure is logged without its path.
-  /// Returns whether every item is now in `level`.
+  /// No writer in the data directory uses a weaker class than `level` (they
+  /// inherit it or write with `writing`), so an item left unchanged is never
+  /// less protected than the rest. Writes the probe when every item is in
+  /// `level` and removes it otherwise. Returns whether every item is.
   @discardableResult
   static func apply(to directory: URL) -> Bool {
     let files = FileManager.default
+    let probe = directory.appendingPathComponent(probeName)
     var allApplied = true
-    for item in [directory] + contents(of: directory) {
+    // The probe (here or in a member folder) is rewritten below, never changed in place.
+    for item in [directory] + contents(of: directory) where item.lastPathComponent != probeName {
       do {
         if protection(of: item) != level {
           try files.setAttributes([.protectionKey: level], ofItemAtPath: item.path)
@@ -45,23 +57,32 @@ enum StoreProtection {
         )
       }
     }
+    if allApplied {
+      do {
+        try Data("1".utf8).write(to: probe, options: [.atomic, writing])
+      } catch {
+        allApplied = false
+        log.error("Protection probe not written: \(error.localizedDescription, privacy: .private)")
+      }
+    }
+    if !allApplied { try? files.removeItem(at: probe) }
     return allApplied
   }
 
-  /// Whether the training in `directory` can be opened and saved while the
-  /// iPhone is locked: no item is still `complete` (or `completeUnlessOpen`),
-  /// and every file can be read now, which also fails before the iPhone's
-  /// first unlock after a restart. False when the directory doesn't exist.
+  /// Whether the training in `directory` opens and saves on a locked iPhone:
+  /// the probe exists (every item was in `level` at the last pass) and reads
+  /// now (the iPhone has been unlocked since it restarted). False when there
+  /// is no probe, so an empty or unknown directory is never taken as open.
+  /// Reads one small file; never opens the store or its side files.
   static func opensWhileLocked(_ directory: URL) -> Bool {
-    guard FileManager.default.fileExists(atPath: directory.path) else { return false }
-    for item in [directory] + contents(of: directory) {
-      switch protection(of: item) {
-      case .complete?, .completeUnlessOpen?: return false
-      default: break
-      }
-      guard isDirectory(item) || readable(item) else { return false }
+    let probe = directory.appendingPathComponent(probeName)
+    guard let handle = try? FileHandle(forReadingFrom: probe) else { return false }
+    defer { try? handle.close() }
+    do {
+      return try handle.read(upToCount: 1)?.isEmpty == false
+    } catch {
+      return false
     }
-    return true
   }
 
   static func protection(of item: URL) -> FileProtectionType? {
@@ -73,25 +94,27 @@ enum StoreProtection {
   private static func contents(of directory: URL) -> [URL] {
     guard
       let enumerator = FileManager.default.enumerator(
-        at: directory, includingPropertiesForKeys: [.isDirectoryKey], options: [],
+        at: directory, includingPropertiesForKeys: nil, options: [],
         errorHandler: { _, _ in true })
     else { return [] }
     return enumerator.compactMap { $0 as? URL }
   }
+}
 
-  private static func isDirectory(_ item: URL) -> Bool {
-    (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+/// `StoreProtection.opensWhileLocked` for the app's data directory, read once
+/// and kept until the iPhone locks or unlocks or launch moves the files, so a
+/// Watch check on a locked iPhone doesn't read from disk each time.
+@MainActor
+final class LockedAccessProbe {
+  static let shared = LockedAccessProbe()
+  private var cached: Bool?
+
+  func opensWhileLocked() -> Bool {
+    if let cached { return cached }
+    let value = AppModel.dataDirectoryLocation().map(StoreProtection.opensWhileLocked) ?? false
+    cached = value
+    return value
   }
 
-  /// One byte read, or an empty file opened: refused when its class key is gone.
-  private static func readable(_ file: URL) -> Bool {
-    guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
-    defer { try? handle.close() }
-    do {
-      _ = try handle.read(upToCount: 1)
-      return true
-    } catch {
-      return false
-    }
-  }
+  func invalidate() { cached = nil }
 }

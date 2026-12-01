@@ -103,7 +103,8 @@ set (now `.alwaysAllowed`) is saved while the iPhone is locked. The data stays
 encrypted until the first unlock after a restart; before that the app opens
 nothing and the Watch says to unlock the iPhone once. Trade-off: on a locked
 iPhone that has been unlocked once since restarting, the training is readable by
-the app (and by an attacker with code execution in its sandbox), as for most
+the app, by an attacker with code execution in its sandbox, and by forensic
+extraction tools that can read an unlocked-once device's file system, as for most
 apps' data. The widget snapshot in the App Group and the widget extension keep
 `complete`, and exports keep `complete`. Verify actual attributes and behavior on
 a passcode-protected physical device; Linux package tests cannot establish iOS

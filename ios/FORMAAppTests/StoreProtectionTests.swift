@@ -54,6 +54,20 @@ final class StoreProtectionTests: XCTestCase {
     XCTAssertFalse(StoreProtection.opensWhileLocked(missing))
   }
 
+  /// Review L2: an existing directory that no pass has marked (empty, or an
+  /// earlier build's) is never taken as open while locked; a pass that moved
+  /// everything writes the probe in the same class.
+  func testOnlyAMarkedDirectoryOpensWhileLocked() throws {
+    let root = try directory()
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root), "no probe, nothing known")
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    let probe = root.appendingPathComponent(StoreProtection.probeName)
+    XCTAssertEqual(StoreProtection.protection(of: probe), StoreProtection.level)
+    XCTAssertTrue(StoreProtection.opensWhileLocked(root))
+    try FileManager.default.removeItem(at: probe)
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+  }
+
   func testFilesWrittenBesideTheStoreKeepTheNewClass() throws {
     let root = try directory()
     AppModel.protectFiles(in: root)

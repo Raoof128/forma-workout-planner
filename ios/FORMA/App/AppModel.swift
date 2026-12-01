@@ -61,16 +61,21 @@ final class AppModel {
   private(set) var waitingForProtectedData = false
   /// Whether the training store can be read and written now: the iPhone is
   /// unlocked, or it is locked after its first unlock and every training file
-  /// is in `StoreProtection.level` (`StoreProtection.opensWhileLocked`).
+  /// is in `StoreProtection.level` (the cached `LockedAccessProbe`).
   /// Replaced in tests.
   @ObservationIgnored var protectedDataAvailable: @MainActor () -> Bool = {
-    UIApplication.shared.isProtectedDataAvailable
-      || (AppModel.dataDirectoryLocation().map(StoreProtection.opensWhileLocked) ?? false)
+    UIApplication.shared.isProtectedDataAvailable || LockedAccessProbe.shared.opensWhileLocked()
   }
   /// Whether the training still opens once the iPhone has locked (asked while
   /// it is locking, when everything is still readable). Replaced in tests.
   @ObservationIgnored var storeOpensWhileLocked: @MainActor () -> Bool = {
-    AppModel.dataDirectoryLocation().map(StoreProtection.opensWhileLocked) ?? false
+    LockedAccessProbe.shared.opensWhileLocked()
+  }
+  /// Whether the iPhone is unlocked now, for a launch that failed: a failure
+  /// while locked waits for unlock and is judged again then, rather than
+  /// trusting the probe that let it start. Replaced in tests.
+  @ObservationIgnored var deviceUnlocked: @MainActor () -> Bool = {
+    UIApplication.shared.isProtectedDataAvailable
   }
   /// Launch has opened the stores once. Afterwards `load()` never runs it
   /// again: a member's copy that hasn't downloaded is the account gate's to
@@ -226,6 +231,7 @@ final class AppModel {
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor [weak self] in
+        LockedAccessProbe.shared.invalidate()
         self?.protectedDataLocking = true
         self?.syncWatchSetProgress()
       }
@@ -244,6 +250,7 @@ final class AppModel {
   /// Unlock, or a return to the foreground: finish what the lock held up.
   func protectedDataBecameAvailable() async {
     protectedDataLocking = false
+    LockedAccessProbe.shared.invalidate()
     // The Watch can log sets again.
     syncWatchSetProgress()
     // Sets saved while locked (from the Watch or the Lock Screen) couldn't
@@ -345,6 +352,8 @@ final class AppModel {
       // the main thread, blocking the first frame. Apple's launch guidance:
       // keep the main thread free to draw, and prepare data elsewhere.
       let payload = try await Self.prepareLaunch()
+      // Launch moved the files' protection and rewrote the probe.
+      LockedAccessProbe.shared.invalidate()
       preferencesURL = payload.directory.appendingPathComponent("presentation.json")
       loadPreferences()
       exercisesByID = payload.exercisesByID
@@ -366,8 +375,11 @@ final class AppModel {
       workspace = payload.workspace
       // WatchConnectivity activation isn't needed for the first frame.
     } catch {
-      // The iPhone locked while launch ran: the same wait as above.
-      guard protectedDataAvailable() else {
+      // Failed while the iPhone is locked (it locked while launch ran, or a
+      // locked launch the probe allowed couldn't open a file): the same wait
+      // as above, never the recovery screen. On unlock launch runs again, and
+      // a store that really can't be read is reported then.
+      guard deviceUnlocked() else {
         waitingForProtectedData = true
         syncWatchSetProgress()
         return
