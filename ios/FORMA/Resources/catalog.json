@@ -8503,7 +8503,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
@@ -8511,7 +8511,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -39494,7 +39494,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA"
     },
     "rawSource": {
       "title": "Free Exercise DB",
@@ -39502,7 +39502,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA"
     },
     "references": [],
     "aliases": [],
@@ -64496,7 +64496,7 @@
     "name": "Elliptical",
     "muscle": "Legs",
     "equipment": "Machine",
-    "description": "It improves muscle toning, strengthens the leg muscles (quads, glutes, calves), helps vascularisation and increases resistance. The elliptical is also very useful if you aim to lose weight. Teste",
+    "description": "It improves muscle toning, strengthens the leg muscles (quads, glutes, calves), helps vascularisation and increases resistance.",
     "metric": "duration_distance",
     "weight": 0,
     "perSide": false,
@@ -64520,7 +64520,7 @@
       "author": "clafal",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [
@@ -76931,7 +76931,7 @@
     "name": "Bodyweight Squat HD",
     "muscle": "Legs",
     "equipment": "Bodyweight",
-    "description": "Squat is a type of bodyweight exercise. It is one of the most popular exercises for strength and muscle growth. Squat is particularly effective for focusing on the muscles of the leg and hips. Squat are an easy exercise for beginners to do. It can help strengthen leg muscles, tighten hip muscles and burn calories to lose weight. It tightens the butt and legs",
+    "description": "Squat is a type of bodyweight exercise. It is one of the most popular exercises for strength and muscle growth. Squat is particularly effective for focusing on the muscles of the leg and hips. Squat are an easy exercise for beginners to do. It can help strengthen leg muscles, tighten hip muscles. It tightens the butt and legs",
     "metric": "load_reps",
     "weight": 0,
     "perSide": false,
@@ -76955,7 +76955,7 @@
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "references": [],
     "aliases": [

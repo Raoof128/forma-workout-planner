@@ -31,11 +31,11 @@
     },
     {
       "path": "src/catalog/exercises.json",
-      "sha256": "ead0c4fa0baad4bc13b5d7ef43f89a326c4f63a04a7115ca138bf7151603572e"
+      "sha256": "993fc160313cc11e0d7691c66549f2e1b49b27627268ea585c078a05374d9b55"
     },
     {
       "path": "src/catalog/machine-exercises.json",
-      "sha256": "fbe03d9e132e69178572ec73f3b1d8e10723574b43eee0d97a853987f552ff0b"
+      "sha256": "f71922d5ac974f48825274785019c5ee48acd3c74b2818a1bb0af63f4fa0abb9"
     },
     {
       "path": "src/catalog/curation.json",
@@ -59,7 +59,7 @@
     },
     {
       "path": "src/catalog/instructions.json",
-      "sha256": "4e2e3ad9c14ccc9e8c8c48a7064398783f4a13a079b1ee803e212866afd6d4af"
+      "sha256": "df077bab840676886ada6eee5706f646e9939783479de465a61ffc436c5e0f45"
     },
     {
       "path": "src/legal/content.js",
@@ -73,8 +73,8 @@
   "outputs": [
     {
       "path": "ios/FORMA/Resources/catalog.json",
-      "sha256": "7c8ffacfdd97585007b060420bd25e28541497643568b846ce705b7b79a693cc",
-      "bytes": 3683967
+      "sha256": "aeecf099e974b0abe5ca77927896b85c9c8749446e6e6fcab34c5a00b83abbb7",
+      "bytes": 3683814
     },
     {
       "path": "ios/FORMA/Resources/seed-workspace.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "ios/FORMA/Resources/catalogue-notices.json",
-      "sha256": "dd9696ce2a6162e99b0cac93adac4073c595c71b48312b1a20d7a0eb12c30190",
-      "bytes": 1431132
+      "sha256": "82b0a1f363371c5a223620434cb7f793b05120bc8aa9fe08d2da6787c594c3c6",
+      "bytes": 1431080
     },
     {
       "path": "ios/Fixtures/parity.json",

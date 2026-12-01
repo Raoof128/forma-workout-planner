@@ -3959,14 +3959,14 @@
     "secondaryMuscles": ["Calves", "Glutes", "Abs"],
     "category": "strength",
     "level": "Unspecified",
-    "description": "Squat is a type of bodyweight exercise. It is one of the most popular exercises for strength and muscle growth. Squat is particularly effective for focusing on the muscles of the leg and hips. Squat are an easy exercise for beginners to do. It can help strengthen leg muscles, tighten hip muscles and burn calories to lose weight. It tightens the butt and legs",
+    "description": "Squat is a type of bodyweight exercise. It is one of the most popular exercises for strength and muscle growth. Squat is particularly effective for focusing on the muscles of the leg and hips. Squat are an easy exercise for beginners to do. It can help strengthen leg muscles, tighten hip muscles. It tightens the butt and legs",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/1312/view/",
       "author": "hektkaso",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -7402,7 +7402,7 @@
       "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
       "license": "Unlicense",
       "licenseUrl": "https://unlicense.org/",
-      "modified": "Wording adapted by FORMA; wording adapted by FORMA"
+      "modified": "Wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "load_reps"
@@ -10654,14 +10654,14 @@
     "secondaryMuscles": ["Biceps", "Abs", "Triceps"],
     "category": "cardio",
     "level": "Unspecified",
-    "description": "It improves muscle toning, strengthens the leg muscles (quads, glutes, calves), helps vascularisation and increases resistance. The elliptical is also very useful if you aim to lose weight. Teste",
+    "description": "It improves muscle toning, strengthens the leg muscles (quads, glutes, calves), helps vascularisation and increases resistance.",
     "source": {
       "title": "wger",
       "url": "https://wger.de/en/exercise/962/view/",
       "author": "clafal",
       "license": "CC-BY-SA 4",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-      "modified": "HTML removed; taxonomy and measurement labels normalized"
+      "modified": "HTML removed; taxonomy and measurement labels normalized; wording adapted by FORMA"
     },
     "weight": 0,
     "metric": "duration_distance"
