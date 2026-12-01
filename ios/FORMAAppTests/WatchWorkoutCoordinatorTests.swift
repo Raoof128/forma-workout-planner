@@ -478,6 +478,79 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertNotNil(saved.endReport, "Ended on the Watch without the Discard: maybe saved")
   }
 
+  /// RN3-01: with a Discard owed, a Finish to a session that hasn't said which
+  /// recording it is waits for its first snapshot, and goes as a Discard when
+  /// that is the discarded recording.
+  func testAFinishBeforeTheFirstSnapshotNeverSavesADiscardedRecording() async {
+    let coordinator = WatchWorkoutCoordinator()
+    await coordinator.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingA, start: start))
+    let back = FakeMirroredSession()
+    coordinator.follow(back)
+    let outcome = await coordinator.end(save: true)
+    XCTAssertEqual(outcome, .held)
+    XCTAssertTrue(back.sent.isEmpty, "Nothing goes before the session says which recording it is")
+    XCTAssertEqual(coordinator.notice, WatchWorkoutCoordinator.heldNotice)
+
+    hear(coordinator, recording: recordingA)
+    await coordinator.resend?.value
+    XCTAssertEqual(back.sent, [.end(save: false, recording: recordingA)], "Discarded, not saved")
+    XCTAssertTrue(coordinator.unsentEnds.isEmpty)
+    XCTAssertNil(coordinator.endReport)
+
+    // The session turns out to be a different recording: the Discard's
+    // recording has ended (reported), and the Finish reaches this one.
+    let other = WatchWorkoutCoordinator()
+    await other.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingA, start: start))
+    let session = FakeMirroredSession()
+    other.follow(session)
+    await other.end(save: true)
+    hear(other, recording: recordingB, startedAt: start)
+    await other.resend?.value
+    XCTAssertEqual(session.sent, [.end(save: true, recording: recordingB)])
+    XCTAssertNotNil(other.endReport)
+    XCTAssertTrue(other.unsentEnds.isEmpty)
+  }
+
+  /// RN3-02: ends for different recordings are all kept, at most four; the
+  /// oldest beyond that is settled, and a Discard among them is reported.
+  func testSeveralUnsettledEndsAreKeptUpToALimit() async {
+    let coordinator = WatchWorkoutCoordinator()
+    await coordinator.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingA, start: start))
+    await coordinator.end(
+      save: true, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingB, start: start.addingTimeInterval(60)))
+    XCTAssertEqual(coordinator.unsentEnds.map(\.save), [false, true], "The Discard isn't overwritten")
+    // The same recording again merges, and a Discard stays a Discard.
+    await coordinator.end(
+      save: true, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingA, start: start))
+    XCTAssertEqual(coordinator.unsentEnds.count, 2)
+    XCTAssertEqual(coordinator.unsentEnd?.recording.id, recordingA)
+    XCTAssertEqual(coordinator.unsentEnd?.save, false)
+    XCTAssertNil(coordinator.endReport)
+
+    for offset in 1...3 {
+      await coordinator.end(
+        save: true, recordingExpected: true,
+        expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(Double(offset) * 600)))
+    }
+    XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds)
+    XCTAssertFalse(
+      coordinator.unsentEnds.contains { $0.recording.id == recordingB }, "The oldest is settled")
+    // Pushing the Discard out reports it.
+    await coordinator.end(
+      save: true, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(3_000)))
+    XCTAssertFalse(coordinator.unsentEnds.contains { !$0.save })
+    XCTAssertEqual(coordinator.endReport, WatchWorkoutCoordinator.unsentDiscardReport)
+  }
+
   /// RN2-06: while the start sheet waits, an earlier recording owed a Discard
   /// that mirrors again gets its Discard and is not taken for the new start.
   func testAnOldRecordingMirroringWhileWaitingIsNotTheNewStart() async {

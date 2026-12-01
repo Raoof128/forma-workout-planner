@@ -347,6 +347,52 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(WatchRecordingMarker(defaults: defaults).unsentEnd, "Nothing left to keep")
   }
 
+  /// RN3-03: a launch before the first unlock reads the app's defaults as
+  /// empty; the owed ends are read again once protected data is available.
+  func testOwedWatchEndsAreReadAgainAfterTheFirstUnlock() async throws {
+    let name = "forma-unlock-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: defaults))
+    XCTAssertNil(model.watch.unsentEnd, "Nothing readable at this launch")
+
+    // What the earlier run kept, readable now that the iPhone is unlocked.
+    let owed = PendingWatchEnd(recording: storedKey, save: false, requestedAt: recording)
+    WatchRecordingMarker(defaults: defaults).keepOwedState(
+      [OwedWatchEnd(pending: owed, acknowledged: true)], reportUnread: false)
+    await model.protectedDataBecameAvailable()
+    XCTAssertEqual(model.watch.unsentEnd?.pending, owed)
+    XCTAssertEqual(model.watch.unsentEnd?.acknowledged, true)
+  }
+
+  /// RN3-04: a report that a Discard never arrived is kept until it is read,
+  /// even if the app is terminated first.
+  func testAnUnreadDiscardReportOutlivesARelaunch() async throws {
+    let name = "forma-report-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+    let before = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: defaults))
+    await before.watch.end(save: false, recordingExpected: true, expectedRecording: recordingKey)
+    // The recording ends on the Watch without the Discard: maybe saved.
+    before.watch.apply(
+      metrics: WatchMetrics(
+        state: .ended, startedAt: recording, elapsed: 600, recordingID: recordingID))
+    XCTAssertNotNil(before.watch.endReport)
+    XCTAssertNil(before.watch.unsentEnd)
+
+    let after = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: defaults))
+    XCTAssertEqual(after.watch.endReport, WatchWorkoutCoordinator.unsentDiscardReport)
+    after.watch.acknowledgeEndReport()
+    XCTAssertFalse(WatchRecordingMarker(defaults: defaults).owedState.reportUnread)
+    XCTAssertNil(defaults.string(forKey: "watchRecordingSessionID"), "Nothing left to keep")
+  }
+
   /// RN2-04: a FORMA workout finished while the Watch is only saving an earlier
   /// recording takes neither that recording's reading nor its final one.
   func testAFinishWhileTheWatchSavesAnEarlierRecordingTakesNoneOfItsNumbers() async throws {

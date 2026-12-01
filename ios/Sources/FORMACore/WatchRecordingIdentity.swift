@@ -157,30 +157,85 @@ public struct WatchSummaryTarget: Equatable, Sendable {
   }
 }
 
+/// A Finish or Discard the Watch didn't get, as kept between launches, and
+/// whether the person has read the alert about it. It is still sent.
+public struct OwedWatchEnd: Codable, Equatable, Sendable {
+  public var pending: PendingWatchEnd
+  public var acknowledged: Bool
+
+  public init(pending: PendingWatchEnd, acknowledged: Bool) {
+    self.pending = pending
+    self.acknowledged = acknowledged
+  }
+}
+
 /// What the app keeps about the Watch between launches, in one defaults value:
 /// which active FORMA workout the Watch was recording and which recording that
-/// is, and a Finish or Discard the Watch never got.
+/// is, the Finish or Discard requests the Watch never got, and whether a
+/// report that a Discard never arrived is still unread.
 ///
 /// Written as JSON. An earlier build wrote `<session ID>` or
-/// `<session ID>\n<start, seconds since 1970>`; both still read.
+/// `<session ID>\n<start, seconds since 1970>`, and the first JSON form held
+/// one end as `unsentEnd`; all still read. Each field decodes on its own, so
+/// one unreadable field never loses the rest (review RN3-06).
 public struct WatchRecordingRecord: Codable, Equatable, Sendable {
   public var session: String?
   public var recording: WatchRecordingKey?
+  /// The single end the first JSON form kept. Read, never written.
   public var unsentEnd: PendingWatchEnd?
-  /// The person has read the alert about `unsentEnd`. It is still sent.
   public var unsentEndAcknowledged: Bool?
+  public var owedEnds: [OwedWatchEnd]?
+  /// A Discard that never reached its recording was reported, and the person
+  /// hasn't read it yet (review RN3-04).
+  public var discardReportUnread: Bool?
 
   public init(
-    session: String? = nil, recording: WatchRecordingKey? = nil,
-    unsentEnd: PendingWatchEnd? = nil, unsentEndAcknowledged: Bool? = nil
+    session: String? = nil, recording: WatchRecordingKey? = nil, ends: [OwedWatchEnd] = [],
+    discardReportUnread: Bool = false
   ) {
     self.session = session
     self.recording = recording
-    self.unsentEnd = unsentEnd
-    self.unsentEndAcknowledged = unsentEndAcknowledged
+    self.ends = ends
+    self.discardReportUnread = discardReportUnread ? true : nil
   }
 
-  public var isEmpty: Bool { session == nil && unsentEnd == nil }
+  enum CodingKeys: String, CodingKey {
+    case session, recording, unsentEnd, unsentEndAcknowledged, owedEnds, discardReportUnread
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    session = try? container.decodeIfPresent(String.self, forKey: .session)
+    recording = try? container.decodeIfPresent(WatchRecordingKey.self, forKey: .recording)
+    unsentEnd = try? container.decodeIfPresent(PendingWatchEnd.self, forKey: .unsentEnd)
+    unsentEndAcknowledged = try? container.decodeIfPresent(
+      Bool.self, forKey: .unsentEndAcknowledged)
+    owedEnds = (try? container.decodeIfPresent([Lenient<OwedWatchEnd>].self, forKey: .owedEnds))
+      .map { $0.compactMap(\.value) }
+    discardReportUnread = try? container.decodeIfPresent(Bool.self, forKey: .discardReportUnread)
+  }
+
+  /// One element that may not decode, without losing the others.
+  private struct Lenient<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
+  }
+
+  /// The ends the Watch never got, oldest first, from either JSON form.
+  public var ends: [OwedWatchEnd] {
+    get {
+      owedEnds
+        ?? unsentEnd.map { [OwedWatchEnd(pending: $0, acknowledged: unsentEndAcknowledged ?? false)] }
+        ?? []
+    }
+    set {
+      owedEnds = newValue.isEmpty ? nil : newValue
+      unsentEnd = nil
+      unsentEndAcknowledged = nil
+    }
+  }
+
+  public var isEmpty: Bool { session == nil && ends.isEmpty && discardReportUnread != true }
 
   /// Reads a stored value in any format FORMA has written; nil when unreadable.
   public init?(stored value: String) {
@@ -206,7 +261,12 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     guard !isEmpty else { return nil }
     var kept = self
     kept.recording = recording.map(Self.minimal)
-    kept.unsentEnd?.recording = Self.minimal(unsentEnd?.recording ?? .unknown)
+    kept.ends = ends.map { end in
+      var end = end
+      end.pending.recording = Self.minimal(end.pending.recording)
+      return end
+    }
+    if discardReportUnread != true { kept.discardReportUnread = nil }
     guard let data = try? JSONEncoder().encode(kept) else { return nil }
     return String(decoding: data, as: UTF8.self)
   }
