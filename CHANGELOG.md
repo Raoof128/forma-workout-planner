@@ -4,6 +4,16 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-01 — Native app round 6: a Watch discard always reaches the iPhone
+
+- **Scope:** review round 5 (`REVIEW-r5`): R5-01 (medium), R5-02, R5-04 and R5-06, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `cfcb6ed` (fast-forward).
+- **Summary:** whenever the Watch discards a recording it now also queues a `WatchDiscardNotice` with `WCSession.transferUserInfo`, which WatchConnectivity delivers even after the workout session has ended (the snapshot sent then was best effort). It names the recording's identifier only (its start only when the Watch gave it none). The iPhone settles that recording's owed ends as discarded and reports the discard once per recording through the same path as the snapshot, which removes any stored Watch summary. A failed Discard on the Watch is worded and offered as a Discard, and "Try saving again" clears the discarded flag (R5-02). A Finish added behind four owed Discards is kept one over the limit with its notice (R5-04). Behaviour note (R5-07): when the Watch discards a recording, Watch numbers shown on that workout's receipt disappear; the person is not separately told.
+- **Durable rules:** the notice is user info `{formaNotice: "recordingDiscarded", recordingID}` (or `recordingStart`); unknown `formaNotice` values and extra keys are ignored, so it can grow. Older builds ignore it both ways. `Sources/FORMACore/WatchDiscardNotice.swift` is compiled into the Watch target as well; keep it Foundation-only.
+- **Left documented:** R5-03 (a removal can be skipped while a final-reading commit is in flight), R5-05 (a sign-out or relaunch race loses a removal; a sync conflict resolved with the account's copy restores a removed summary, now noted in the privacy inventory).
+- **Files:** `ios/Sources/FORMACore/WatchDiscardNotice.swift` (new), `ios/Tests/FORMACoreTests/WatchDiscardNoticeTests.swift` (new), `ios/project.yml`, `ios/FORMAWatch/WorkoutManager.swift`, `ios/FORMAWatch/WatchViews.swift`, `ios/FORMA/App/WatchWorkoutCoordinator.swift`, `ios/FORMA/App/AppModel.swift`, `ios/FORMAAppTests/WatchWorkoutCoordinatorTests.swift`, `ios/FORMAAppTests/LaunchRecoveryTests.swift`, `ios/docs/privacy-inventory.md`, `CHANGELOG.md`, `AGENT.md`.
+- **Verification:** `swift test --package-path ios` passed (FORMACoreTests 234, FORMASurfacesTests 45, 0 failures, 0 warnings); `xcodegen generate`, `xcodebuild build-for-testing` (FORMA, generic iOS) and `xcodebuild build` (FORMAWatch, generic watchOS) succeeded under `nice -n 19` with a private derived-data path. FORMAAppTests not run here. Device check D1: Finish on the iPhone, make the Watch's Health save fail, tap "Discard recording" on the Watch, and confirm the workout loses its Watch summary on the iPhone and, after sync, on the web.
+- **Follow-ups:** not deployed; nothing pushed.
+
 ### Raouf: 2026-12-01 — Native app round 5: no numbers from a discarded Watch recording
 
 - **Scope:** OPUS-23 finding O23-02 (medium) and review nit R4-03, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `fe4184f` (no conflicts).
