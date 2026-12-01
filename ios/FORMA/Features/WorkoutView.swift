@@ -17,7 +17,7 @@ struct ActiveHold: Equatable {
 
   func remaining(at date: Date) -> Int {
     guard let endsAt else { return left }
-    return max(0, Int(ceil(endsAt.timeIntervalSince(date))))
+    return Countdown.remainingSeconds(until: endsAt, at: date)
   }
 }
 
@@ -110,6 +110,13 @@ enum WorkoutClock {
 /// What Save & close and Finish were doing when a running hold interrupted.
 private enum HoldLeave { case close, finish }
 
+/// One set to delete, by position in the exercise it was in when asked.
+private struct SetDeletion: Equatable {
+  let sessionID: String
+  let entryID: String
+  let index: Int
+}
+
 private func setCount(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
 private func secondCount(_ count: Int) -> String {
   count == 1 ? "1 second" : "\(count) seconds"
@@ -145,6 +152,16 @@ struct WorkoutView: View {
   @State private var reopened: Set<String> = []
   /// A rest is counting down, so the screen stays on for it.
   @State private var restCounting = false
+  /// A save has run long enough to be worth showing. Every action saves first,
+  /// and most saves finish within a frame or two; showing each of them (the
+  /// buttons dimming, "Saving on this iPhone…") made the whole screen blink on
+  /// every tick of a set. Controls dim and the status changes only once a save
+  /// has taken `busyDelay`; the actions themselves still refuse to run while
+  /// any save is in flight, as they did when they were disabled.
+  @State private var showsBusy = false
+  private static let busyDelay: Duration = .milliseconds(400)
+  /// A completed set waiting for its delete to be confirmed.
+  @State private var setDeletion: SetDeletion?
   @FocusState private var focusedField: String?
 
   var body: some View {
@@ -159,7 +176,7 @@ struct WorkoutView: View {
             .formaBottomBar {
               VStack(spacing: 0) {
                 SaveFailureBanner()
-                RestDock(compact: focusedField != nil)
+                RestDock(compact: focusedField != nil, showsBusy: showsBusy)
               }
             }
             .background(FormaTheme.canvas)
@@ -167,13 +184,14 @@ struct WorkoutView: View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(
               WorkoutToolbar(
-                busy: model.busy,
+                busy: showsBusy,
                 close: requestClose,
                 discard: { discardConfirmation = true },
                 finish: requestFinish,
                 saveDrafts: { Task { if await saveDrafts() { focusedField = nil } } },
                 previousField: focusStep(-1, in: session),
-                nextField: focusStep(1, in: session))),
+                nextField: focusStep(1, in: session),
+                fillSets: fillSetsBinding)),
             session: session),
           session: session, reader: reader)
       }
@@ -197,7 +215,7 @@ struct WorkoutView: View {
           Button(action: requestClose) {
             Text("Close and open link").frame(minHeight: 44).contentShape(Rectangle())
           }
-          .font(.footnote.weight(.semibold)).disabled(model.busy)
+          .font(.footnote.weight(.semibold)).disabled(showsBusy)
           .accessibilityIdentifier("widget-link-close")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,15 +286,17 @@ struct WorkoutView: View {
               set: set,
               draft: Binding(
                 get: { drafts[key] ?? SetDraft(set, locale: locale) },
-                set: { drafts[key] = $0 }),
+                set: { editDraft($0, set: index, of: entry) }),
               pendingChanges: drafts[key] != nil,
-              busy: model.busy,
+              busy: showsBusy,
               focusedField: $focusedField,
               key: key,
               issue: validation?.rowKey == key ? validation : nil,
               complete: {
                 Task { await complete(sessionID: session.id, entryID: entry.id, set: index) }
-              }
+              },
+              delete: WorkoutEngine.canRemoveSet(entry)
+                ? { requestDelete(session: session, entry: entry, set: index) } : nil
             )
             .id(key)
           }
@@ -288,23 +308,18 @@ struct WorkoutView: View {
             )
             .accessibilityIdentifier("workout-validation")
         }
-        HStack(spacing: 16) {
-          Button {
-            Task { await addSet() }
-          } label: {
-            Label("Add set", systemImage: "plus")
-              .frame(minHeight: 44).contentShape(Rectangle())
+        // Add, remove and notes share a row while they fit; at large text they
+        // stack, so "Remove set" never squeezes the others into truncation.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 16) {
+            setActions(session: session, entry: entry)
+            Spacer(minLength: 8)
+            notesButton
           }
-          .disabled(model.busy || entry.sets.count >= 100)
-          Spacer()
-          Button {
-            notesPresented = true
-          } label: {
-            Label("Notes", systemImage: "square.and.pencil")
-              .frame(minHeight: 44).contentShape(Rectangle())
+          VStack(alignment: .leading, spacing: 4) {
+            setActions(session: session, entry: entry)
+            notesButton
           }
-          .disabled(model.busy)
-          .accessibilityIdentifier("session-notes")
         }.font(.subheadline.weight(.semibold))
         VStack(spacing: 12) {
           if selectedExercise + 1 < session.exercises.count {
@@ -320,7 +335,7 @@ struct WorkoutView: View {
                 Spacer()
                 Image(systemName: "arrow.right")
               }
-            }.buttonStyle(PrimaryButtonStyle()).disabled(model.busy)
+            }.buttonStyle(PrimaryButtonStyle()).disabled(showsBusy)
           } else {
             Button {
               requestFinish()
@@ -331,7 +346,7 @@ struct WorkoutView: View {
                 Image(systemName: "flag.checkered")
               }
             }
-            .buttonStyle(PrimaryButtonStyle()).disabled(model.busy)
+            .buttonStyle(PrimaryButtonStyle()).disabled(showsBusy)
             .accessibilityIdentifier("finish-workout-bottom")
           }
           if selectedExercise > 0 {
@@ -345,12 +360,46 @@ struct WorkoutView: View {
               Label("Previous exercise", systemImage: "arrow.left")
                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.bordered).disabled(model.busy)
+            .buttonStyle(.bordered).disabled(showsBusy)
             .accessibilityIdentifier("previous-exercise")
           }
         }
       }
     }.padding(24)
+  }
+
+  @ViewBuilder private func setActions(session: WorkoutSession, entry: SessionEntry) -> some View {
+    Button {
+      Task { await addSet() }
+    } label: {
+      Label("Add set", systemImage: "plus")
+        .frame(minHeight: 44).contentShape(Rectangle())
+    }
+    .disabled(showsBusy || entry.sets.count >= 100)
+    // The web's "Remove set": the last set, while it is open and not the only
+    // one. Any other set is deleted from its own menu (touch and hold the set).
+    if let last = WorkoutEngine.removableLastSet(entry) {
+      Button {
+        requestDelete(session: session, entry: entry, set: last)
+      } label: {
+        Label("Remove set", systemImage: "minus")
+          .frame(minHeight: 44).contentShape(Rectangle())
+      }
+      .disabled(showsBusy)
+      .accessibilityLabel("Remove set \(last + 1)")
+      .accessibilityIdentifier("remove-set")
+    }
+  }
+
+  private var notesButton: some View {
+    Button {
+      notesPresented = true
+    } label: {
+      Label("Notes", systemImage: "square.and.pencil")
+        .frame(minHeight: 44).contentShape(Rectangle())
+    }
+    .disabled(showsBusy)
+    .accessibilityIdentifier("session-notes")
   }
 
   private func workoutDialogs(_ content: some View, session: WorkoutSession) -> some View {
@@ -398,6 +447,16 @@ struct WorkoutView: View {
       } message: {
         Text("The \(secondCount(heldSeconds)) held won't be logged.")
       }
+      .confirmationDialog(
+        setDeletion.map { "Delete set \($0.index + 1)?" } ?? "Delete set?",
+        isPresented: setDeletionBinding, titleVisibility: .visible, presenting: setDeletion
+      ) { deletion in
+        Button("Delete set", role: .destructive) { Task { await deleteSet(deletion) } }
+          .accessibilityIdentifier("delete-set-confirm")
+        Button("Keep set", role: .cancel) {}
+      } message: { _ in
+        Text("This set is completed. Its logged values leave this workout.")
+      }
       .sheet(item: $guide) { exercise in GuideSheet(exercise: exercise).protectWidgetNavigation()
       }
       .sheet(isPresented: $notesPresented) { SessionNotesView().protectWidgetNavigation() }
@@ -411,6 +470,14 @@ struct WorkoutView: View {
       // finishing the workout (CompletionSeal), so each pattern means one thing.
       .sensoryFeedback(.impact(weight: .light), trigger: feedback) { _, _ in
         model.hapticsEnabled
+      }
+      .task(id: model.busy) {
+        guard model.busy else {
+          showsBusy = false
+          return
+        }
+        try? await Task.sleep(for: Self.busyDelay)
+        if !Task.isCancelled, model.busy { showsBusy = true }
       }
       .onChange(of: scenePhase) { _, phase in
         // Canonical sets are already committed. Best effort for valid in-progress edits;
@@ -500,7 +567,7 @@ struct WorkoutView: View {
   /// points at a control that is off screen.
   @ViewBuilder private var saveStatus: some View {
     if drafts.isEmpty {
-      LocalSaveStatus(saving: model.busy)
+      LocalSaveStatus(saving: showsBusy)
     } else {
       HStack(spacing: 12) {
         Label("Unsaved edits", systemImage: "pencil.circle")
@@ -512,7 +579,7 @@ struct WorkoutView: View {
         } label: {
           Text("Save edits").frame(minHeight: 44).contentShape(Rectangle())
         }
-        .font(.footnote.weight(.semibold)).disabled(model.busy)
+        .font(.footnote.weight(.semibold)).disabled(showsBusy)
         .accessibilityIdentifier("save-workout-drafts-inline")
       }
     }
@@ -558,7 +625,7 @@ struct WorkoutView: View {
       .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: 14))
     }
     .id("exercise-selector")
-    .disabled(model.busy)
+    .disabled(showsBusy)
   }
 
   /// Saves the edits in flight, then shows another exercise. False when the
@@ -869,6 +936,128 @@ struct WorkoutView: View {
       value.active?.exercises[index].sets.append(next)
     }
     if added { model.haptic(.added) }
+  }
+
+  // MARK: Filling and deleting sets
+
+  /// The web's "Fill the remaining sets with what I type", stored on the
+  /// profile and on unless turned off (`fillSets` in `src/storage.js`).
+  private var fillSetsBinding: Binding<Bool> {
+    Binding(
+      get: { model.workspace?.profile.fillSets ?? true },
+      set: { fill in
+        Task {
+          let saved = await model.commit { $0.profile.fillSets = fill }
+          if saved { model.haptic(.selected) }
+        }
+      })
+  }
+
+  /// One keystroke in one set. With fill on, the later open sets that still
+  /// show what this set showed follow it on screen (`SetFill.changes`, the
+  /// web's `updateSetValue`); they save with the next save, as any draft does.
+  private func editDraft(_ draft: SetDraft, set index: Int, of entry: SessionEntry) {
+    let keys = entry.sets.indices.map { draftKey(entry: entry, set: $0) }
+    let rows = entry.sets.indices.map { drafts[keys[$0]] ?? SetDraft(entry.sets[$0], locale: locale) }
+    let changes = SetFill.changes(
+      rows: rows, done: entry.sets.map(\.done), editing: index, to: draft,
+      fill: model.workspace?.profile.fillSets ?? true, locale: locale)
+    // The edited row is always written: a late keystroke on a set that was
+    // completed meanwhile must stay pending, never be dropped.
+    drafts[keys[index]] = draft
+    for (position, row) in changes where position != index { drafts[keys[position]] = row }
+  }
+
+  private var setDeletionBinding: Binding<Bool> {
+    Binding(get: { setDeletion != nil }, set: { if !$0 { setDeletion = nil } })
+  }
+
+  /// A completed set is confirmed before it goes; an open one goes at once.
+  private func requestDelete(session: WorkoutSession, entry: SessionEntry, set index: Int) {
+    guard WorkoutEngine.canRemoveSet(entry), entry.sets.indices.contains(index) else { return }
+    // The timer logs into a set by position; moving the sets under it would
+    // log the hold into the wrong one.
+    if let hold, hold.sessionID == session.id, hold.entryID == entry.id {
+      flag("Log or cancel the timer before deleting a set of this exercise.")
+      return
+    }
+    let deletion = SetDeletion(sessionID: session.id, entryID: entry.id, index: index)
+    if entry.sets[index].done {
+      setDeletion = deletion
+    } else {
+      Task { await deleteSet(deletion) }
+    }
+  }
+
+  /// Deletes the set, saving the drafts typed in the other sets with it. The
+  /// deleted set's own unsaved text goes with the set.
+  private func deleteSet(_ deletion: SetDeletion) async {
+    guard !model.busy else { return }
+    let rowKey = "\(deletion.entryID)-\(deletion.index)"
+    var submitted = drafts
+    submitted[rowKey] = nil
+    do {
+      guard var candidate = model.workspace, candidate.active?.id == deletion.sessionID else {
+        return
+      }
+      try applyDrafts(submitted, to: &candidate)
+    } catch {
+      flag(error)
+      return
+    }
+    let saved = await model.commit(forActiveSession: deletion.sessionID) { value in
+      try applyDrafts(submitted, to: &value)
+      value = try WorkoutEngine.removeSet(
+        in: value, entryID: deletion.entryID, setIndex: deletion.index, catalog: model.catalog)
+    }
+    guard saved else { return }
+    let remaining = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+    drafts = Self.renumbered(remaining, entryID: deletion.entryID, deleting: deletion.index)
+    reopened = Set(
+      reopened.compactMap {
+        Self.renumberedKey($0, entryID: deletion.entryID, deleting: deletion.index)
+      })
+    // The fields of the deleted set and the ones after it have new keys.
+    if let focused = focusedField,
+      let row = Self.rowIndex(of: focused, entryID: deletion.entryID), row >= deletion.index
+    {
+      focusedField = nil
+    }
+    validation = drafts.isEmpty ? nil : newerEditsIssue
+    model.haptic(.decreased)
+    AccessibilityNotification.Announcement("Set \(deletion.index + 1) deleted.").post()
+  }
+
+  /// The set a row or field key ("<entry>-<set>" or "<entry>-<set>-<field>")
+  /// names under `entryID`. Used only to let go of the keyboard, so reading a
+  /// longer entry ID that starts with this one as a match costs nothing.
+  nonisolated static func rowIndex(of key: String, entryID: String) -> Int? {
+    let prefix = entryID + "-"
+    guard key.hasPrefix(prefix) else { return nil }
+    return Int(key.dropFirst(prefix.count).prefix { $0 != "-" })
+  }
+
+  /// Keys by set after set `index` of `entryID` is deleted: that set's entry
+  /// goes, later sets move up one, and other exercises are untouched. Only
+  /// "<entry>-<set>" keys are renumbered; an entry ID may itself contain dashes.
+  nonisolated static func renumbered<Value>(
+    _ values: [String: Value], entryID: String, deleting index: Int
+  ) -> [String: Value] {
+    var result: [String: Value] = [:]
+    for (key, value) in values {
+      if let moved = renumberedKey(key, entryID: entryID, deleting: index) { result[moved] = value }
+    }
+    return result
+  }
+
+  /// One key after the delete, or nil for the deleted set's own key.
+  nonisolated static func renumberedKey(_ key: String, entryID: String, deleting index: Int)
+    -> String?
+  {
+    let prefix = entryID + "-"
+    guard key.hasPrefix(prefix), let set = Int(key.dropFirst(prefix.count)) else { return key }
+    if set == index { return nil }
+    return set > index ? "\(prefix)\(set - 1)" : key
   }
 
   private func holdTimer(session: WorkoutSession, entry: SessionEntry, exercise: Exercise)
@@ -1242,6 +1431,8 @@ private struct WorkoutToolbar: ViewModifier {
   /// Move the keyboard to the field before or after this one, nil at either end.
   let previousField: (() -> Void)?
   let nextField: (() -> Void)?
+  /// The web's fill preference, saved on the profile.
+  let fillSets: Binding<Bool>
 
   func body(content: Content) -> some View {
     if #available(iOS 26.0, *) {
@@ -1288,6 +1479,10 @@ private struct WorkoutToolbar: ViewModifier {
 
   private func actions(symbol: String) -> some View {
     Menu {
+      Toggle(isOn: fillSets) {
+        Label("Fill the remaining sets with what I type", systemImage: "arrow.down.to.line")
+      }
+      .accessibilityIdentifier("fill-sets")
       Button("Discard workout", systemImage: "trash", role: .destructive, action: discard)
     } label: {
       Image(systemName: symbol)
@@ -1335,7 +1530,6 @@ private struct FinishIdentity: ViewModifier {
 
 struct SetRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.formaMotion) private var motion
   @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 64.0
   let index: Int
   let entryIndex: Int
@@ -1350,6 +1544,8 @@ struct SetRow: View {
   /// Why this set can't be saved, shown under it with the field marked.
   var issue: DraftIssue?
   let complete: () -> Void
+  /// Deletes this set; nil while it is the exercise's only one.
+  var delete: (() -> Void)? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -1379,11 +1575,42 @@ struct SetRow: View {
       }
     }
     .padding(14).background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+    // The one animation of a set turning complete (or open again): the fill,
+    // the check's colour, the outline and the set number change together in
+    // one transaction, keyed to the committed value, so nothing runs ahead of
+    // the save or lands a beat after the rest. Same frames in both states, so
+    // the row never moves. Off at "Off", a fade at minimal.
+    .formaAnimation(FormaMotion.state, value: set.done)
+    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))
+    // Touch and hold a set to delete it. The workout screen is a scroll view,
+    // not a List, so there is no system swipe; the visible "Remove set" under
+    // the sets and VoiceOver's action cover the same ground.
+    .contextMenu {
+      if let delete {
+        Button("Delete set \(index + 1)", systemImage: "trash", role: .destructive, action: delete)
+          .accessibilityIdentifier("delete-set-\(entryIndex)-\(index)")
+      }
+    }
     // One summary per set, then its fields and the complete control inside it.
     .accessibilityElement(children: .contain)
     .accessibilityLabel(
       "Set \(index + 1), \(MeasurementText.spokenSummary(set, exercise: exercise)), "
         + (set.done ? "done" : "not done"))
+  }
+
+  /// VoiceOver reaches the row through its fields and its complete button, so
+  /// each carries the delete action; the container itself takes no focus.
+  private struct DeleteAction: ViewModifier {
+    let number: Int
+    let delete: (() -> Void)?
+
+    func body(content: Content) -> some View {
+      if let delete {
+        content.accessibilityAction(named: "Delete set \(number)", delete)
+      } else {
+        content
+      }
+    }
   }
 
   private var stackedRow: some View {
@@ -1482,16 +1709,16 @@ struct SetRow: View {
     }
   }
 
-  /// The symbol replaces itself at full motion and cross-fades at minimal.
-  private var symbolTransition: ContentTransition {
-    motion.allowsSpatialMotion ? .symbolEffect(.replace) : .opacity
-  }
-
+  /// One glyph in both states, so completing is a colour change and nothing
+  /// else: the outlined box fills lime and the check turns ink. Swapping
+  /// "checkmark.circle" for "checkmark" with a replace effect ran on its own
+  /// clock beside the fill's spring, so the circle shrank away while the box
+  /// was already lime and the new check popped in late: two animations for
+  /// one tap.
   private var completionButton: some View {
     Button(action: complete) {
-      Image(systemName: set.done ? "checkmark" : "checkmark.circle")
+      Image(systemName: "checkmark")
         .font(.title3.weight(.semibold))
-        .contentTransition(symbolTransition)
         .foregroundStyle(set.done ? FormaTheme.ink : FormaTheme.accent)
         .frame(width: 56, height: Self.boxHeight)
         .contentShape(Rectangle())
@@ -1504,12 +1731,9 @@ struct SetRow: View {
           RoundedRectangle(cornerRadius: Self.boxRadius).stroke(FormaTheme.fieldBorder)
             .opacity(set.done ? 0 : 1)
         }
-        // Keyed to the committed value: `done` only flips after the durable save,
-        // so the fill and symbol never run ahead of the truth. Same frame in
-        // both states, so neighbouring fields never move.
-        .formaAnimation(FormaMotion.state, value: set.done)
     }
     .buttonStyle(.plain).disabled(busy)
+    .modifier(DeleteAction(number: index + 1, delete: delete))
     .accessibilityLabel("\(set.done ? "Undo" : "Complete") set \(index + 1)")
     .accessibilityValue(set.done ? "Completed" : "Not completed")
     .accessibilityHint(
@@ -1543,6 +1767,7 @@ struct SetRow: View {
         // up cannot lose or double a write. Only the completion button gates.
         .disabled(set.done && !pendingChanges)
         .accessibilityLabel("Set \(index + 1), \(label)")
+        .modifier(DeleteAction(number: index + 1, delete: delete))
         .accessibilityIdentifier("set-value-\(entryIndex)-\(index)-\(name)")
     }.frame(minWidth: minimumColumnWidth, maxWidth: .infinity)
   }
@@ -1570,8 +1795,12 @@ struct ElapsedTime: View {
   }
 }
 
-/// One entry per second from now until `end`, then a final entry exactly at
-/// `end` so the dock lands on zero; no entries after that.
+/// Now, then each whole second before `end` (so the digits turn exactly when a
+/// second is used up), `end` itself, and one last entry just past it
+/// (`Countdown.nextTick`). That last entry is what lands the display on zero:
+/// the final entry used to be `end` itself, so a redraw that read the clock a
+/// hair before the deadline showed "0:01" with nothing scheduled after it, and
+/// the rest dock stayed there.
 private struct CountdownSchedule: TimelineSchedule {
   let end: Date
 
@@ -1581,7 +1810,7 @@ private struct CountdownSchedule: TimelineSchedule {
 
     mutating func next() -> Date? {
       guard let current = cursor else { return nil }
-      cursor = current >= end ? nil : Swift.min(current.addingTimeInterval(1), end)
+      cursor = Countdown.nextTick(after: current, end: end)
       return current
     }
   }
@@ -1686,6 +1915,8 @@ struct RestDock: View {
   /// once per rest, so the haptic cannot fire again on a re-render.
   @State private var restCue = 0
   var compact = false
+  /// A save has been running long enough to show (`WorkoutView.showsBusy`).
+  var showsBusy = false
 
   var body: some View {
     let session = model.workspace?.active
@@ -1712,8 +1943,15 @@ struct RestDock: View {
         .padding(.horizontal, 16).padding(.vertical, 12)
         .formaControlSurface()
         .padding(.horizontal, 16).padding(.vertical, 8)
-        .disabled(model.busy)
-        .transition(motion.transition(.move(edge: .bottom).combined(with: .opacity)))
+        // Dimmed only for a save slow enough to notice. Disabling it for every
+        // save blinked the whole dock on each tick of a set; the actions below
+        // still refuse to run while a save is in flight.
+        .disabled(showsBusy)
+        // A fade in place. The dock appears in the same moment the set fills,
+        // often while the keyboard is going down: sliding it up from the bottom
+        // edge while the bar itself rode down with the keyboard was a second,
+        // opposing movement for one tap.
+        .transition(motion.transition(.opacity))
       }
     }
     .animation(motion.animation(FormaMotion.reveal), value: visible)
@@ -1771,6 +2009,8 @@ struct RestDock: View {
   }
 
   private func pauseOrResume(_ session: WorkoutSession) {
+    // A second tap during the first save would undo it (pause, then resume).
+    guard !model.busy else { return }
     Task {
       let resuming = session.restPaused != nil
       let saved = await model.commit(forActiveSession: session.id) { value in
@@ -1784,6 +2024,7 @@ struct RestDock: View {
   }
 
   private func addFifteen(_ session: WorkoutSession) {
+    guard !model.busy else { return }
     Task {
       let saved = await model.commit(forActiveSession: session.id) {
         $0 = try WorkoutEngine.adjustRest(in: $0, by: 15, now: AppModel.now)
@@ -1793,6 +2034,7 @@ struct RestDock: View {
   }
 
   private func skip(_ session: WorkoutSession, haptic: Bool = true) {
+    guard !model.busy else { return }
     Task {
       let saved = await model.commit(forActiveSession: session.id) {
         $0 = try WorkoutEngine.skipRest(in: $0)
