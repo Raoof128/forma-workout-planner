@@ -24,14 +24,20 @@ public enum EquipmentFamily: String, CaseIterable, Hashable, Identifiable, Senda
 
   /// The groups a catalogue `equipment` value belongs to. A combination
   /// belongs to each of its parts' groups ("Barbell + Band" is both).
-  /// Benches, incline benches and Roman chairs only support another piece of
-  /// equipment, so they add no group; anything left with none is `other`.
+  /// Benches, pull-up bars, mats and Roman chairs only hold the body or another
+  /// piece of equipment: with a load they add no group ("Bench + Dumbbell" is
+  /// Dumbbell), on their own the movement is bodyweight (bench dips, pull-ups).
+  /// Anything else unrecognised ("Specialty equipment", balls, rollers) is `other`.
   public static func families(of equipment: String) -> Set<EquipmentFamily> {
     var found = Set<EquipmentFamily>()
+    var accessoryOnly = false
+    var unrecognised = false
     for part in equipment.lowercased().split(separator: "+") {
       let item = part.trimmingCharacters(in: .whitespaces)
-      if item.contains("bodyweight") || item == "pull-up bar" || item == "gym mat" {
+      if item.contains("bodyweight") {
         found.insert(.bodyweight)
+      } else if ["bench", "incline bench", "pull-up bar", "gym mat", "roman chair"].contains(item) {
+        accessoryOnly = true
       } else if item.contains("cable") {
         found.insert(.cable)
       } else if item.contains("dumbbell") {
@@ -48,9 +54,11 @@ public enum EquipmentFamily: String, CaseIterable, Hashable, Identifiable, Senda
         || item.contains("stepper") || item.contains("bike")
       {
         found.insert(.machine)
+      } else {
+        unrecognised = true
       }
     }
-    if found.isEmpty { found.insert(.other) }
+    if found.isEmpty { found.insert(accessoryOnly && !unrecognised ? .bodyweight : .other) }
     return found
   }
 
@@ -98,6 +106,9 @@ public struct ExerciseLibraryIndex: Sendable {
   private let foldedNames: [[UInt8]]
   private let wordStarts: [[Int]]
   private let positions: [String: Int]
+  /// Retired IDs whose catalogue entry names a selectable replacement
+  /// (`canonicalId`), so old workouts still count toward Recent.
+  private let replacements: [String: Int]
 
   private static let muscleOrder = [
     "Chest", "Back", "Shoulders", "Arms", "Core", "Legs", "Full body",
@@ -136,6 +147,13 @@ public struct ExerciseLibraryIndex: Sendable {
     foldedNames = names
     wordStarts = starts
     self.positions = positions
+    var replacements = [String: Int]()
+    for exercise in catalog where !exercise.selectable && positions[exercise.id] == nil {
+      if exercise.canonicalId != exercise.id, let position = positions[exercise.canonicalId] {
+        replacements[exercise.id] = position
+      }
+    }
+    self.replacements = replacements
     equipmentFamilies = EquipmentFamily.allCases.filter(present.contains)
     let found = Set(selectable.map(\.muscle))
     let known = Self.muscleOrder.filter(found.contains)
@@ -152,10 +170,11 @@ public struct ExerciseLibraryIndex: Sendable {
   /// in the name, muscle, equipment or an alias; case and accents ignored),
   /// ranked so a name that reads like the query comes first:
   ///
-  /// 0. the query starts one of the name's words ("bench" in "Barbell bench press"),
-  /// 1. the query appears inside the name,
-  /// 2. every word appears in the name, apart,
-  /// 3. a word only matched the muscle, equipment or an alias.
+  /// 0. the query is the whole name,
+  /// 1. the query starts one of the name's words ("bench" in "Barbell bench press"),
+  /// 2. the query appears inside the name,
+  /// 3. every word appears in the name, apart,
+  /// 4. a word only matched the muscle, equipment or an alias.
   ///
   /// Ties keep catalogue order, so FORMA's own movements lead.
   public func results(for query: ExerciseLibraryQuery) -> [Exercise] {
@@ -182,7 +201,9 @@ public struct ExerciseLibraryIndex: Sendable {
 
   /// Exercises the member has used, most recent first: those in finished
   /// workouts (pass `history` newest first), then those in their routines, in
-  /// routine order. Each appears once; retired or unknown IDs are skipped.
+  /// routine order. Each appears once. A retired ID counts as its catalogue
+  /// replacement (`canonicalId`) when it has a selectable one; otherwise, like
+  /// an unknown ID, it is skipped. Never returns a non-selectable exercise.
   public func recent(history: [WorkoutSession], routines: [Routine], limit: Int = 8)
     -> [Exercise]
   {
@@ -190,7 +211,9 @@ public struct ExerciseLibraryIndex: Sendable {
     var seen = Set<String>()
     var found = [Exercise]()
     func take(_ id: String) -> Bool {
-      if let position = positions[id], seen.insert(id).inserted {
+      if let position = positions[id] ?? replacements[id],
+        seen.insert(exercises[position].id).inserted
+      {
         found.append(exercises[position])
       }
       return found.count >= limit
@@ -211,19 +234,20 @@ public struct ExerciseLibraryIndex: Sendable {
   private func tier(_ position: Int, words: [[UInt8]]) -> Int {
     let name = foldedNames[position]
     let phrase = words.flatMap { $0 }
+    if name == phrase { return 0 }
     return name.withUnsafeBufferPointer { haystack in
       if let first = phrase.first {
         for start in wordStarts[position] where haystack[start] == first {
           if haystack.count - start >= phrase.count
             && haystack[start..<(start + phrase.count)].elementsEqual(phrase)
           {
-            return 0
+            return 1
           }
         }
       }
-      if Exercise.contains(haystack, phrase) { return 1 }
-      if words.allSatisfy({ Exercise.contains(haystack, $0) }) { return 2 }
-      return 3
+      if Exercise.contains(haystack, phrase) { return 2 }
+      if words.allSatisfy({ Exercise.contains(haystack, $0) }) { return 3 }
+      return 4
     }
   }
 }

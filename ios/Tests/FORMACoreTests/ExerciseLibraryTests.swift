@@ -44,7 +44,13 @@ final class ExerciseLibraryTests: XCTestCase {
       EquipmentFamily.families(of: "Pull-up bar + none (bodyweight exercise)"), [.bodyweight])
     XCTAssertEqual(EquipmentFamily.families(of: "Kettlebell"), [.kettlebell])
     XCTAssertEqual(EquipmentFamily.families(of: "Specialty equipment"), [.other])
-    XCTAssertEqual(EquipmentFamily.families(of: "Bench"), [.other])
+    // A bench, bar or mat on its own carries the body; beside a load it adds nothing.
+    XCTAssertEqual(EquipmentFamily.families(of: "Bench"), [.bodyweight])
+    XCTAssertEqual(EquipmentFamily.families(of: "Bench + Incline bench"), [.bodyweight])
+    XCTAssertEqual(EquipmentFamily.families(of: "Pull-up bar"), [.bodyweight])
+    XCTAssertEqual(
+      EquipmentFamily.families(of: "Barbell + Dumbbell + Pull-up bar"), [.barbell, .dumbbell])
+    XCTAssertEqual(EquipmentFamily.families(of: "Bench + Medicine ball"), [.other])
     XCTAssertEqual(EquipmentFamily.families(of: ""), [.other])
   }
 
@@ -114,9 +120,21 @@ final class ExerciseLibraryTests: XCTestCase {
       index.results(for: ExerciseLibraryQuery(text: "bench press")).map(\.id),
       ["bench", "dips", "close", "incline"])
     // Ties keep catalogue order: a name start is no better than a word start.
+    // The whole name, though, comes first.
     XCTAssertEqual(
       index.results(for: ExerciseLibraryQuery(text: "bench")).map(\.id),
       ["incline", "bench", "dips", "close", "fly"])
+  }
+
+  func testAWholeNameMatchLeads() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("incline", "Push-up on a bench"),
+      exercise("pushup", "Push-up"),
+      exercise("wide", "Push-up wide"),
+    ])
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "push up")).map(\.id),
+      ["pushup", "incline", "wide"])
   }
 
   func testRankingIgnoresCaseAccentsAndPunctuation() {
@@ -197,5 +215,44 @@ final class ExerciseLibraryTests: XCTestCase {
       index.recent(history: history, routines: routines, limit: 2).map(\.id), ["c", "a"])
     XCTAssertEqual(index.recent(history: [], routines: [], limit: 8).map(\.id), [])
     XCTAssertEqual(index.recent(history: history, routines: routines, limit: 0).map(\.id), [])
+  }
+
+  func testRecentCountsARetiredIDAsItsReplacementOnce() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("bench", "Barbell bench press"),
+      Exercise(
+        id: "old-bench", name: "Bench press", muscle: "Chest", equipment: "Barbell",
+        description: "", selectable: false, canonicalId: "bench"),
+      Exercise(
+        id: "gone", name: "Gone", muscle: "Chest", equipment: "Barbell", description: "",
+        selectable: false, canonicalId: "also-gone"),
+      exercise("row", "Row"),
+    ])
+    let history = [
+      WorkoutSession(
+        name: "Old", startedAt: 1,
+        exercises: [
+          SessionEntry(exerciseId: "old-bench"), SessionEntry(exerciseId: "gone"),
+          SessionEntry(exerciseId: "bench"), SessionEntry(exerciseId: "row"),
+        ])
+    ]
+    let recent = index.recent(history: history, routines: [])
+    XCTAssertEqual(recent.map(\.id), ["bench", "row"])
+    XCTAssertTrue(recent.allSatisfy(\.selectable))
+    XCTAssertNil(index.exercise(id: "old-bench"), "a retired ID is never offered by itself")
+  }
+
+  func testBundledRetiredIDsResolveOnlyToSelectableReplacements() throws {
+    let catalog = try catalog()
+    let index = ExerciseLibraryIndex(catalog: catalog)
+    let retired = catalog.filter { !$0.selectable }
+    let session = WorkoutSession(
+      name: "All", startedAt: 1, exercises: retired.map { SessionEntry(exerciseId: $0.id) })
+    let recent = index.recent(history: [session], routines: [], limit: 10_000)
+    let selectable = Set(catalog.filter(\.selectable).map(\.id))
+    XCTAssertFalse(recent.isEmpty)
+    XCTAssertTrue(recent.allSatisfy { selectable.contains($0.id) })
+    let expected = Set(retired.map(\.canonicalId).filter(selectable.contains))
+    XCTAssertEqual(Set(recent.map(\.id)), expected)
   }
 }
