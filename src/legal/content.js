@@ -6,12 +6,12 @@
 
 const CONTACT = "raoof.r12@gmail.com";
 const OPERATOR = "Raouf Abedini";
-const EFFECTIVE = "30 November 2026";
+const EFFECTIVE = "1 December 2026";
 
 const privacy = {
   title: "Privacy Policy",
   version: "1.5",
-  effective: "30 November 2026",
+  effective: "1 December 2026",
   summary:
     "FORMA is a workout planner on the web, iPhone and Apple Watch. Without an account your training data stays on your device and is never sent to us. If you create an account, we store only what is needed to run it: your name, email, sign-in records and your workout data. We share your training with a coaching tool or AI assistant only if you create a coach token for it, and never share Apple Watch health measurements that way. We do not sell your information, show ads, or use analytics or tracking.",
   blocks: [

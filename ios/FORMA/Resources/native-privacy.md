@@ -1,6 +1,6 @@
 # Privacy on this iPhone
 
-Version 1.1 · 30 November 2026
+Version 1.1 · 1 December 2026
 
 FORMA for iPhone is a workout planner that works on its own and can
 optionally sign in to a FORMA account. Without an account it keeps your training

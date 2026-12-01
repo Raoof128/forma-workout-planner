@@ -234,7 +234,7 @@ function nativeLegal() {
     nativeGuestNotice: {
       title: "FORMA on iPhone and Apple Watch: your data",
       version: "1.1",
-      effective: "30 November 2026",
+      effective: "1 December 2026",
       status: "native-app-notice",
       summary:
         "FORMA keeps your training records on your device. If you choose to sign in to a FORMA account, your name, email address and workout records are also sent to, and stored in, that account so they match the website. With your permission, a workout you start on Apple Watch records heart rate and energy to Apple Health, and a short summary of them is saved with that workout. Your training is shared with a coaching tool or AI assistant only if you create a coach token for it, and Apple Watch health measurements are never shared that way. It includes no analytics or advertising.",

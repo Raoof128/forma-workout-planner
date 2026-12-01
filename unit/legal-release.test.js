@@ -12,7 +12,7 @@ const plistString = (plist, key) =>
 test("Privacy Policy 1.5 discloses coach access and keeps Watch health data out of it", () => {
   const { privacy } = legalDocuments;
   assert.equal(privacy.version, "1.5");
-  assert.equal(privacy.effective, "30 November 2026");
+  assert.equal(privacy.effective, "1 December 2026");
   const body = text(privacy);
   const section = privacy.blocks.find((block) => block.id === "coach-access");
   assert.ok(section, "a Coach access section");
@@ -93,7 +93,7 @@ test("the native notice quotes the current policy versions and describes coach a
   assert.match(notice, /never shared through coach tokens/);
   assert.match(notice, /Live Activity/);
   const markdown = await read("ios/FORMA/Resources/native-privacy.md");
-  assert.match(markdown, /Version 1\.1 · 30 November 2026/);
+  assert.match(markdown, /Version 1\.1 · 1 December 2026/);
   assert.match(markdown, /### Coach access/);
   assert.match(markdown, /never shared through coach tokens/);
   assert.match(markdown, /Privacy Policy \(version 1\.5\)/);
