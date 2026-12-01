@@ -123,6 +123,10 @@ private struct StartView: View {
           startActions
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      // The system's horizontal margins, so text and buttons clear the
+      // display's rounded corners (owner report on the Ultra 3, 1 December 2026).
+      .scenePadding(.horizontal)
     }
     .confirmationDialog("Discard this failed recording?", isPresented: $confirmingDiscard) {
       Button("Discard recording", role: .destructive) { manager.discardFailedRecording() }
@@ -298,6 +302,7 @@ private struct MetricsPage: View {
         ConnectionRow()
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .scenePadding(.horizontal)
     }
   }
 }
@@ -587,6 +592,7 @@ private struct ControlsPage: View {
           .disabled(manager.reconnecting)
         }
       }
+      .scenePadding(.horizontal)
     }
     .confirmationDialog("Discard this recording?", isPresented: $confirmingDiscard) {
       Button("Discard recording", role: .destructive) { manager.end(save: false) }
@@ -649,6 +655,8 @@ private struct SummaryView: View {
           )
           .font(.footnote).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding(.horizontal)
       }
       // Done sits in the bottom toolbar, so it never scrolls out of reach and
       // watchOS draws it as a system control (Liquid Glass on watchOS 26).
