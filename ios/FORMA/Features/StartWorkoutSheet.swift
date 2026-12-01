@@ -21,6 +21,14 @@ struct StartWorkoutSheet: View {
   /// The tapped button disappears in every outcome of Open on Watch and Check
   /// again, so VoiceOver is moved to the sentence that says what happened.
   @AccessibilityFocusState private var statusFocused: Bool
+  /// The sheet opens just tall enough for its content: the routine, the Watch
+  /// status and both actions. At a fixed half height the pinned actions covered
+  /// the status line until the sheet was pulled up (owner report, 1 December 2026).
+  @State private var contentHeight: CGFloat = 0
+  /// The scroll view's top and bottom insets: the navigation bar above, and the
+  /// pinned actions plus the home indicator below.
+  @State private var chromeHeight: CGFloat = 0
+  @State private var detent: PresentationDetent = .medium
 
   var body: some View {
     NavigationStack {
@@ -53,7 +61,11 @@ struct StartWorkoutSheet: View {
         // the pinned actions rather than sitting in a narrow centred column.
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(FormaSpacing.xl)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
       }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+      } action: { chromeHeight = $0 }
       // Pinned, so the actions stay in reach at the medium detent and at the
       // largest text sizes however long the copy above them grows.
       .formaBottomBar {
@@ -72,10 +84,16 @@ struct StartWorkoutSheet: View {
         }
       }
     }
-    // One decision and two buttons: half height keeps Today in view, and on
-    // iOS 26 a partial sheet takes the inset Liquid Glass appearance. Large
-    // remains for accessibility text sizes and the longer waiting copy.
-    .presentationDetents([.medium, .large])
+    // One decision and two buttons: a sheet just tall enough for them keeps
+    // Today in view, and on iOS 26 a partial sheet takes the inset Liquid Glass
+    // appearance. Large remains for accessibility text sizes.
+    .presentationDetents([fittedDetent, .large], selection: $detent)
+    .onChange(of: fittedDetent) { old, new in
+      // Follow the content while the sheet is at its fitted height (the
+      // waiting instruction is taller than the ready line); a sheet the person
+      // pulled to full height stays there.
+      if detent == old { detent = new }
+    }
     .presentationDragIndicator(.visible)
     // A start in flight finishes before the sheet can be swiped away.
     .interactiveDismissDisabled(!Self.canDismiss(starting: starting, opening: opening))
@@ -96,6 +114,16 @@ struct StartWorkoutSheet: View {
     .task(id: model.watch.notice) {
       if let notice = model.watch.notice { AccessibilityNotification.Announcement(notice).post() }
     }
+  }
+
+  /// Half height until the content is measured, then exactly its height.
+  private var fittedDetent: PresentationDetent {
+    Self.fittedDetent(content: contentHeight, chrome: chromeHeight)
+  }
+
+  static func fittedDetent(content: CGFloat, chrome: CGFloat) -> PresentationDetent {
+    guard content > 0, chrome > 0 else { return .medium }
+    return .height((content + chrome).rounded(.up))
   }
 
   /// Neither Cancel nor a swipe may close the sheet while a start or a Watch

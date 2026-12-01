@@ -83,4 +83,14 @@ final class TodayStartPresentationTests: XCTestCase {
     XCTAssertEqual(countPhrase(1, "exercise"), "1 exercise")
     XCTAssertEqual(countPhrase(6, "exercise"), "6 exercises")
   }
+
+  // MARK: - Start sheet height (owner report, 1 December 2026)
+
+  /// The sheet opens just tall enough for the routine, the Watch status and
+  /// both actions, so the pinned actions never cover the status line.
+  func testTheStartSheetFitsItsContent() {
+    XCTAssertEqual(StartWorkoutSheet.fittedDetent(content: 0, chrome: 0), .medium)
+    XCTAssertEqual(StartWorkoutSheet.fittedDetent(content: 220, chrome: 0), .medium)
+    XCTAssertEqual(StartWorkoutSheet.fittedDetent(content: 220.4, chrome: 230), .height(451))
+  }
 }
