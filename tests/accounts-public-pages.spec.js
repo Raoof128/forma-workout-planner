@@ -130,7 +130,11 @@ test("a deletion link opened without a session asks the member to sign in", asyn
       name: "Sign in to finish deleting your account",
     }),
   ).toBeVisible();
-  await expect(page.getByText("Nothing has been deleted yet.")).toBeVisible();
+  // RA3-01: the page cannot know the account was not deleted elsewhere.
+  await expect(
+    page.getByText(/this link works only in a browser that is signed in/),
+  ).toBeVisible();
+  await expect(page.getByText(/Nothing has been deleted/)).toHaveCount(0);
   await expect(page.getByText(/FAILED_TO_GET_USER_INFO|not_found/)).toHaveCount(
     0,
   );
@@ -316,6 +320,18 @@ test("a signed-in deletion page keeps its token out of history and never overcla
     await expect(page.getByText(/Nothing has been deleted/)).toHaveCount(0);
     expect(page.url()).not.toContain(token);
     expect(page.url()).not.toContain(newer);
+
+    // RA3-01: opening the same emailed link again in this tab keeps the
+    // unknown outcome instead of saying nothing was deleted.
+    await page.evaluate((value) => {
+      window.location.hash = `delete-account?token=${value}`;
+    }, newer);
+    await expect(
+      page.getByRole("heading", {
+        name: "FORMA couldn’t confirm the deletion",
+      }),
+    ).toBeVisible();
+    await expect(page.getByText(/Nothing has been deleted/)).toHaveCount(0);
   } finally {
     await context.close();
   }

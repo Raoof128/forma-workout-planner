@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "./UI";
 import Loading from "./Loading.jsx";
 import {
@@ -173,7 +167,9 @@ const currentHash = () => window.location.hash;
 // which is exactly when "the outcome is unknown" must not be forgotten. It is
 // cleared as soon as the member leaves the page, and never reaches the
 // address, history or storage.
-const deletionMemory = { token: null, unconfirmed: false };
+// `seen` is the last link token this page took in, so a remount (or a newer
+// link) is told apart from the same link coming back.
+const deletionMemory = { token: null, unconfirmed: false, seen: null };
 
 /**
  * Opened from the deletion email. Deletion needs the requesting member's own
@@ -208,24 +204,40 @@ export function AccountDeletion({ account, onNavigate }) {
   const token = linkToken ?? heldToken;
   const title = "Finish deleting your account";
   const authenticated = account.status === "authenticated";
-  const seenToken = useRef(linkToken);
+  const signedOut =
+    !authenticated &&
+    account.status !== "loading" &&
+    account.status !== "error";
 
   useEffect(() => {
-    if (!linkToken) return;
-    if (linkToken !== seenToken.current) {
-      // A newer emailed link opened in this tab: start fresh instead of
-      // showing the last link's outcome on it.
-      seenToken.current = linkToken;
+    if (!linkToken) {
+      // Signed out with the token held in memory (the member signed out in
+      // another tab): put it back so the page's "come back with Back" works.
+      if (signedOut && heldToken && !unconfirmed)
+        restoreDeletionToken(heldToken);
+      return;
+    }
+    if (linkToken !== deletionMemory.seen) {
+      // A newer emailed link opened in this tab: drop the last link's message.
+      // An unknown outcome stays: if an earlier attempt may have deleted the
+      // account, no later link can show that it did not (RA3-01).
+      deletionMemory.seen = linkToken;
       setError("");
       setSpent(false);
-      setUnconfirmed(false);
     }
     // Signed out, the link stays so the member can sign in and come back
     // with Back. Signed in, it moves to memory now, before any way off.
     if (GUEST_BUILD || !authenticated) return;
     setHeldToken(linkToken);
     forgetDeletionToken();
-  }, [linkToken, authenticated, setHeldToken, setUnconfirmed]);
+  }, [
+    linkToken,
+    authenticated,
+    signedOut,
+    heldToken,
+    unconfirmed,
+    setHeldToken,
+  ]);
 
   // Leaving the page (app navigation, Back) drops what it held. A remount
   // while the address still shows this page (a sign-out) keeps it.
@@ -234,6 +246,7 @@ export function AccountDeletion({ account, onNavigate }) {
       if (pageFromHash(window.location.hash) === "delete-account") return;
       deletionMemory.token = null;
       deletionMemory.unconfirmed = false;
+      deletionMemory.seen = null;
     },
     [],
   );
@@ -260,12 +273,7 @@ export function AccountDeletion({ account, onNavigate }) {
         </p>
       </Page>
     );
-  if (
-    unconfirmed &&
-    !authenticated &&
-    account.status !== "loading" &&
-    account.status !== "error"
-  )
+  if (unconfirmed && signedOut)
     return (
       <Page
         eyebrow="FORMA · ACCOUNT"
@@ -307,7 +315,7 @@ export function AccountDeletion({ account, onNavigate }) {
         <p role="alert">
           {unconfirmed
             ? "FORMA could not check whether this browser is signed in, so this page can’t tell yet whether your account was deleted. Check your connection and try again."
-            : "FORMA could not check whether this browser is signed in. Nothing has been deleted. Check your connection and try again."}
+            : "FORMA could not check whether this browser is signed in. Check your connection and try again."}
         </p>
         <div className="public-page-actions">
           <Button variant="lime" onClick={() => account.refresh()}>
@@ -321,7 +329,7 @@ export function AccountDeletion({ account, onNavigate }) {
       <Page
         eyebrow="FORMA · ACCOUNT"
         title="Sign in to finish deleting your account"
-        summary="Nothing has been deleted yet. For your security, this link works only in a browser that is signed in to the account it was sent to."
+        summary="For your security, this link works only in a browser that is signed in to the account it was sent to."
       >
         <ol>
           <li>Sign in to FORMA in this browser.</li>
