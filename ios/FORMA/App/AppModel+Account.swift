@@ -1,6 +1,7 @@
 import FORMACore
 import Foundation
 import UIKit
+import os
 
 // Accounts and sync, on top of the local-first store.
 //
@@ -343,21 +344,23 @@ extension AppModel {
       // changes cannot be trusted or sent, so the member is told about them.
       // Read through a read-only connection: the file is evidence.
       let unsent = WorkspaceStore.unsentChanges(inDamagedStoreAt: url)
-      Self.setAside(url)
+      // All or nothing, side files first: a new store must never open beside
+      // the old store's write-ahead log. If the rename fails, everything stays
+      // where it was and opening fails as it did, rather than opening a new
+      // store beside half of the old one (review RN2-08). The damaged-store
+      // error is what the person is shown, not the rename's.
+      do {
+        try StoreSetAside.setAside(url, stamp: Int(Date.now.timeIntervalSince1970))
+      } catch let setAsideError {
+        Logger(subsystem: "dev.raoufabedini.forma", category: "storage").error(
+          "Member copy set-aside failed: \(setAsideError.localizedDescription, privacy: .private)")
+        throw error
+      }
       opened = try await open()
       if unsent != false { SetAsideNotices.shared.record(member: member, certain: unsent == true) }
     }
     try protectFiles(in: directory)
     return opened
-  }
-
-  nonisolated private static func setAside(_ url: URL) {
-    let stamp = Int(Date.now.timeIntervalSince1970)
-    for suffix in ["", "-wal", "-shm"] {
-      let source = URL(fileURLWithPath: url.path + suffix)
-      let target = URL(fileURLWithPath: url.path + suffix + ".unreadable-\(stamp)")
-      try? FileManager.default.moveItem(at: source, to: target)
-    }
   }
 
   nonisolated static func removeMemberFiles(directory: URL, member: String) {

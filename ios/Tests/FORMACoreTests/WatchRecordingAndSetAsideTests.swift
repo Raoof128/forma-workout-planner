@@ -69,6 +69,28 @@ final class StoreSetAsideTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: store.path + ".unreadable-42"))
   }
 
+  /// RN2-10: the last move fails after both side files moved, and both moves
+  /// are undone.
+  func testAFailedLastMoveUndoesTheMovesBeforeIt() throws {
+    let directory = try directory()
+    let store = directory.appendingPathComponent("workspace.sqlite")
+    for suffix in ["", "-wal", "-shm"] {
+      try Data("old\(suffix)".utf8).write(to: URL(fileURLWithPath: store.path + suffix))
+    }
+    try Data("blocker".utf8).write(to: URL(fileURLWithPath: store.path + ".unreadable-42"))
+
+    XCTAssertThrowsError(try StoreSetAside.setAside(store, stamp: 42))
+    for suffix in ["", "-wal", "-shm"] {
+      XCTAssertEqual(
+        try Data(contentsOf: URL(fileURLWithPath: store.path + suffix)), Data("old\(suffix)".utf8),
+        "\(suffix) is back where it was")
+    }
+    XCTAssertEqual(
+      try names(in: directory),
+      ["workspace.sqlite", "workspace.sqlite-wal", "workspace.sqlite-shm", "workspace.sqlite.unreadable-42"],
+      "No side file is left set aside")
+  }
+
   /// RN-03: removing the store removes everything set aside with it, preserved
   /// snapshot copies included.
   func testRemovingTheStoreLeavesNoSetAsideCopy() throws {
