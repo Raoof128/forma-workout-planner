@@ -76,6 +76,22 @@ extension WorkoutEngine {
     return entry.sets.count - 1
   }
 
+  /// Whether a delete asked for as "set `setIndex` of `setCount`" still names
+  /// the set the person saw. Sets have a position, not an identity, and planned
+  /// sets are often identical, so a second delete queued behind the first
+  /// cannot tell them apart by value; the exercise's set count can. False when
+  /// the count has changed (a delete or an add landed first) or the set is
+  /// gone: the caller then does nothing, quietly. A missing exercise is not
+  /// stale here; `removeSet` reports it.
+  public static func deletionStillApplies(
+    in workspace: Workspace, entryID: String, setIndex: Int, setCount: Int
+  ) -> Bool {
+    guard let entry = workspace.active?.exercises.first(where: { $0.id == entryID }) else {
+      return true
+    }
+    return entry.sets.count == setCount && entry.sets.indices.contains(setIndex)
+  }
+
   /// Whether any one set of this exercise may be deleted: it keeps at least one.
   public static func canRemoveSet(_ entry: SessionEntry) -> Bool { entry.sets.count > 1 }
 

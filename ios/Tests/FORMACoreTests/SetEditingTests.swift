@@ -219,6 +219,25 @@ final class SetRemovalTests: XCTestCase {
     XCTAssertEqual(moved.active!.exercises[0].sets.count, 4)
   }
 
+  /// Two queued deletes of "set 1 of 3" among identical planned sets: the
+  /// first applies; the second sees 2 sets and is stale, so only one set goes.
+  func testASecondQueuedDeleteOfIdenticalSetsIsStale() throws {
+    let workspace = Fixtures.active(now: now)
+    let entryID = workspace.active!.exercises[0].id
+    let seen = workspace.active!.exercises[0].sets[0]
+    XCTAssertEqual(workspace.active!.exercises[0].sets[1], seen, "identical planned sets")
+    XCTAssertTrue(
+      WorkoutEngine.deletionStillApplies(in: workspace, entryID: entryID, setIndex: 0, setCount: 3))
+    let once = try WorkoutEngine.removeSet(
+      in: workspace, entryID: entryID, setIndex: 0, expecting: seen, catalog: Fixtures.catalog)
+    XCTAssertFalse(
+      WorkoutEngine.deletionStillApplies(in: once, entryID: entryID, setIndex: 0, setCount: 3))
+    XCTAssertFalse(
+      WorkoutEngine.deletionStillApplies(in: once, entryID: entryID, setIndex: 2, setCount: 3))
+    XCTAssertTrue(
+      WorkoutEngine.deletionStillApplies(in: once, entryID: "gone", setIndex: 0, setCount: 3))
+  }
+
   /// The web's "Remove set" takes the last set, only while it is open and not the only one.
   func testTheWebsRemoveSetRule() {
     var entry = SessionEntry(exerciseId: "bench", sets: [LoggedSet(), LoggedSet()])

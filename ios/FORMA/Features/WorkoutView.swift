@@ -117,6 +117,8 @@ private struct SetDeletion: Equatable {
   let entryID: String
   let index: Int
   let set: LoggedSet
+  /// How many sets the exercise had: identical planned sets differ only in this.
+  let count: Int
 }
 
 private func setCount(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
@@ -1051,7 +1053,8 @@ struct WorkoutView: View {
       return
     }
     let deletion = SetDeletion(
-      sessionID: session.id, entryID: entry.id, index: index, set: entry.sets[index])
+      sessionID: session.id, entryID: entry.id, index: index, set: entry.sets[index],
+      count: entry.sets.count)
     if entry.sets[index].done {
       setDeletion = deletion
     } else {
@@ -1082,9 +1085,12 @@ struct WorkoutView: View {
     var alreadyGone = false
     let saved = await model.commit(forActiveSession: deletion.sessionID, reportingFailure: false) {
       value in
-      // A second "Remove set" queued behind the first finds its set already
-      // gone: there is nothing left to do, and nothing worth saying.
-      if Self.setIsGone(in: value, entryID: deletion.entryID, index: deletion.index) {
+      // A second delete queued behind the first (a double tap on "Remove
+      // set", say) finds the exercise's sets already changed: there is
+      // nothing left to do, and nothing worth saying.
+      if !WorkoutEngine.deletionStillApplies(
+        in: value, entryID: deletion.entryID, setIndex: deletion.index, setCount: deletion.count)
+      {
         alreadyGone = true
         throw CancellationError()
       }
@@ -1129,15 +1135,6 @@ struct WorkoutView: View {
     validation = drafts.isEmpty ? nil : newerEditsIssue
     model.haptic(.decreased)
     AccessibilityNotification.Announcement("Set \(deletion.index + 1) deleted.").post()
-  }
-
-  /// The exercise is still there but has no set at `index` any more: a delete
-  /// for it has already happened.
-  nonisolated static func setIsGone(in workspace: Workspace, entryID: String, index: Int) -> Bool {
-    guard let entry = workspace.active?.exercises.first(where: { $0.id == entryID }) else {
-      return false
-    }
-    return !entry.sets.indices.contains(index)
   }
 
   /// The set a row or field key ("<entry>-<set>" or "<entry>-<set>-<field>")
