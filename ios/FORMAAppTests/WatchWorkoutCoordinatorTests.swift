@@ -227,6 +227,38 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertNil(discarding.summary)
   }
 
+  /// OPUS-23 O23-02: a final reading sent when the Watch's Health save failed,
+  /// then a Discard on the Watch: the discard is reported even though the
+  /// recording's end already was, so its numbers can be removed.
+  func testADiscardAfterAnEarlierFinalReadingIsStillReported() {
+    let coordinator = WatchWorkoutCoordinator()
+    var ended: [WatchRecordingKey] = []
+    var discarded: [WatchRecordingKey] = []
+    coordinator.onRecordingEnded = { _, recording, _ in ended.append(recording) }
+    coordinator.onRecordingDiscarded = { recording, _ in discarded.append(recording) }
+    var final = WatchMetrics(state: .ended, startedAt: start, elapsed: 600, recordingID: recordingA)
+    final.sentAt = start.addingTimeInterval(600)
+    coordinator.apply(metrics: final)
+    var thrownAway = final
+    thrownAway.discarded = true
+    thrownAway.sentAt = start.addingTimeInterval(700)
+    coordinator.apply(metrics: thrownAway)
+    coordinator.apply(metrics: thrownAway)
+    let key = WatchRecordingKey(id: recordingA, start: start)
+    XCTAssertEqual(ended, [key], "Reported once, as before")
+    XCTAssertEqual(discarded, [key], "The discard is reported once")
+
+    // A recording discarded at its end reports the discard and no reading.
+    let direct = WatchWorkoutCoordinator()
+    var directEnded = 0
+    var directDiscarded = 0
+    direct.onRecordingEnded = { _, _, _ in directEnded += 1 }
+    direct.onRecordingDiscarded = { _, _ in directDiscarded += 1 }
+    direct.apply(metrics: thrownAway)
+    XCTAssertEqual(directEnded, 0)
+    XCTAssertEqual(directDiscarded, 1)
+  }
+
   func testOlderWatchSnapshotsWithoutNewFieldsStillDecode() throws {
     let json = Data(
       #"{"metrics":{"_0":{"state":"running","startedAt":0,"elapsed":5,"heartRate":90}}}"#.utf8)

@@ -117,6 +117,21 @@ final class WatchSummaryTests: XCTestCase {
         WorkoutWatchSummary(elapsedSeconds: -1), toFinished: id, in: workspace))
   }
 
+  /// OPUS-23 O23-02: a recording discarded on the Watch leaves no summary on
+  /// its workout, and nothing else changes.
+  func testADiscardedRecordingsSummaryIsRemoved() throws {
+    let workspace = try finished(watch: WorkoutWatchSummary(elapsedSeconds: 50, averageHeartRate: 120))
+    let id = workspace.history[0].id
+    let removed = WorkoutEngine.removeWatchSummary(fromFinished: id, in: workspace)
+    XCTAssertNil(removed.history[0].watch)
+    var expected = workspace
+    expected.history[0].watch = nil
+    XCTAssertEqual(removed, expected)
+    try removed.validate(catalog: Fixtures.catalog)
+    XCTAssertEqual(WorkoutEngine.removeWatchSummary(fromFinished: "gone", in: workspace), workspace)
+    XCTAssertEqual(WorkoutEngine.removeWatchSummary(fromFinished: id, in: removed), removed)
+  }
+
   private struct Corpus: Decodable {
     var watchSummaries: [Boundary]
   }

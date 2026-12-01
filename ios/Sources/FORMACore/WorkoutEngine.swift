@@ -138,6 +138,20 @@ public enum WorkoutEngine {
     return result
   }
 
+  /// Removes the Apple Watch summary from a finished workout: its recording
+  /// was discarded on the Watch, so none of its numbers may stay (OPUS-23
+  /// O23-02). A workout that is gone, or has no summary, is left as it is.
+  public static func removeWatchSummary(fromFinished sessionID: String, in workspace: Workspace)
+    -> Workspace
+  {
+    guard let index = workspace.history.firstIndex(where: { $0.id == sessionID }),
+      workspace.history[index].watch != nil
+    else { return workspace }
+    var result = workspace
+    result.history[index].watch = nil
+    return result
+  }
+
   public static func completedSets(_ session: WorkoutSession) -> Int {
     session.exercises.reduce(0) { $0 + $1.sets.filter(\.done).count }
   }
