@@ -21,18 +21,18 @@ extension Exercise {
   /// Splits on whitespace and folds each word. The result is empty only for a
   /// query with no words; a word with no indexable letters folds to "" and
   /// (as before) matches nothing.
-  private static func foldedWords(of query: String) -> [[UInt8]] {
+  static func foldedWords(of query: String) -> [[UInt8]] {
     query.split(whereSeparator: \.isWhitespace).map { Array(fold(String($0)).utf8) }
   }
 
-  private func matches(foldedWords words: [[UInt8]]) -> Bool {
+  func matches(foldedWords words: [[UInt8]]) -> Bool {
     var key = searchKey
     return key.withUTF8 { haystack in words.allSatisfy { Self.contains(haystack, $0) } }
   }
 
   /// Substring test over the folded key's ASCII bytes. An empty needle (a word
   /// with no letters or digits, such as an emoji) matches nothing, as it always has.
-  private static func contains(_ haystack: UnsafeBufferPointer<UInt8>, _ needle: [UInt8]) -> Bool {
+  static func contains(_ haystack: UnsafeBufferPointer<UInt8>, _ needle: [UInt8]) -> Bool {
     guard let first = needle.first, needle.count <= haystack.count else { return false }
     let last = haystack.count - needle.count
     var start = 0

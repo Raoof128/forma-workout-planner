@@ -109,7 +109,9 @@ final class ScreenshotTourTests: XCTestCase {
     XCTAssertTrue(search.waitForExistence(timeout: 10))
     search.tap()
     search.typeText("Barbell bench press")
-    let result = app.staticTexts["Barbell bench press"].firstMatch
+    // A row is one element (name, muscle, equipment), so it is found by its ID.
+    let result = app.descendants(matching: .any).matching(identifier: "exercise-row-bench")
+      .firstMatch
     XCTAssertTrue(result.waitForExistence(timeout: 10))
     capture(app, "11-library-search")
     result.tap()
