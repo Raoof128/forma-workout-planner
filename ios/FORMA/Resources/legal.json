@@ -168,7 +168,7 @@
         ]
       },
       {
-        "p": "When you delete your account we immediately delete your account, sessions, sign-in methods and workout data from our live systems. Copies inside backups are deleted when those backups expire."
+        "p": "When you delete your account we immediately delete your account, sessions, sign-in methods and workout data from our live systems. Copies inside backups are deleted when those backups expire. Deleting your account does not delete backup files you have already exported or downloaded, or workouts your Apple Watch has already saved to Apple Health: those stay in Apple Health until you delete them in the Health app."
       },
       {
         "h": "Access and correction",
@@ -434,7 +434,7 @@
         "id": "delete-account"
       },
       {
-        "p": "You can request account deletion in the app under You, Account, Privacy and account. FORMA emails a confirmation link, and your account and active workout data are removed when you confirm. Operational backups follow the service retention schedule. Deleting an account does not delete exported files, or the training recorded on this iPhone without an account."
+        "p": "You can request account deletion in the app under You, Account, Privacy and account. FORMA emails a confirmation link, and your account and active workout data are removed when you confirm. Operational backups follow the service retention schedule. Deleting an account does not delete backup files you already exported, workouts your Apple Watch already saved to Apple Health (delete those in the Health app), or the training recorded on this iPhone without an account."
       },
       {
         "h": "Widgets you control",

@@ -28,6 +28,14 @@ const deletedItems = [
   "Your coach tokens",
 ];
 
+// What deleting the account leaves alone (App Review 5.1.1(v): say plainly
+// what stays). Same list in the Privacy Policy and the iPhone app.
+const keptItems = [
+  "Backup files you already exported or downloaded",
+  "Workouts your Apple Watch already saved to Apple Health: delete them in the Health app on your iPhone if you want them gone",
+  "Training kept in this browser without an account",
+];
+
 /** Privacy, Terms and Support, shown under each of those pages. */
 export function PublicPageLinks({ page, onNavigate }) {
   const link = (target, label) => (
@@ -137,9 +145,14 @@ export function AccountDeleted({ onNavigate }) {
       </ul>
       <p>
         Copies inside encrypted backups are deleted when those backups expire,
-        within 35 days. Training kept in this browser without an account, and
-        any backup file you exported, are not affected.
+        within 35 days.
       </p>
+      <h2>What was not deleted</h2>
+      <ul>
+        {keptItems.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       <div className="public-page-actions">
         <Button variant="lime" onClick={() => onNavigate("overview")}>
           Continue to FORMA
@@ -377,10 +390,13 @@ export function AccountDeletion({ account, onNavigate }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <p>
-        Copies inside encrypted backups are deleted within 35 days. Training
-        kept in this browser without an account is not affected.
-      </p>
+      <p>Copies inside encrypted backups are deleted within 35 days.</p>
+      <h2>What will not be deleted</h2>
+      <ul>
+        {keptItems.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       {error && (
         <p className="public-page-error" role="alert">
           {error}

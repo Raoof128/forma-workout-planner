@@ -194,7 +194,7 @@ private struct DeleteAccountSheet: View {
             Text("What will be deleted")
           } footer: {
             Text(
-              "Copies in backups are removed within 35 days. The training on this iPhone isn’t changed by this step. When you finish the deletion in this app, FORMA removes this account’s saved copy from the iPhone if everything was already sent; otherwise you can remove it from the Account section. Training you keep without an account stays."
+              "Copies in backups are removed within 35 days. The training on this iPhone isn’t changed by this step. When you finish the deletion in this app, FORMA removes this account’s saved copy from the iPhone if everything was already sent; otherwise you can remove it from the Account section. \(DeletionConsequences.kept)"
             )
           }
           Section {
@@ -281,6 +281,10 @@ private enum DeletionConsequences {
     "Your cloud routines, workouts, history and weekly goal",
     "Your coach tokens",
   ]
+
+  /// What deletion leaves alone, as the Privacy Policy and the website say.
+  static let kept =
+    "Not deleted: backup files you already exported, workouts your Apple Watch already saved to Apple Health (delete those in the Health app), and training you keep without an account."
 }
 
 /// Finishes a deletion with the link or code from the email, using this

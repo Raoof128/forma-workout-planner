@@ -238,3 +238,31 @@ test("coach-access copy on the website and iPhone matches the Privacy Policy", a
     );
   }
 });
+
+// App Review 5.1.1(v): deletion says plainly what it leaves alone. Workouts
+// the Watch saved to Apple Health and backup files already exported survive
+// a FORMA account deletion, on every surface that explains deletion.
+test("account deletion says Apple Health workouts and exported backups stay", async () => {
+  const deletion = legalDocuments.privacy.blocks
+    .map((block) => block.p ?? "")
+    .find((text) => text.startsWith("When you delete your account"));
+  const notice = JSON.parse(
+    await read("ios/FORMA/Resources/legal.json"),
+  ).nativeGuestNotice.blocks.find(
+    (block, index, blocks) => blocks[index - 1]?.id === "delete-account",
+  )?.p;
+  const surfaces = [
+    ["Privacy Policy", deletion],
+    ["native notice", notice],
+    ["native-privacy.md", await read("ios/FORMA/Resources/native-privacy.md")],
+    ["website", await read("src/components/PublicPages.jsx")],
+    ["iPhone", await read("ios/FORMA/Account/AccountPrivacyView.swift")],
+  ];
+  for (const [name, source] of surfaces) {
+    assert.ok(source, name);
+    const copy = source.replace(/\s+/g, " ");
+    assert.match(copy, /already saved to Apple Health/, name);
+    assert.match(copy, /delete (?:them|those) in the Health app/, name);
+    assert.match(copy, /backup files you (?:have )?already exported/i, name);
+  }
+});

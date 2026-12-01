@@ -154,7 +154,7 @@ const privacy = {
       ],
     },
     {
-      p: "When you delete your account we immediately delete your account, sessions, sign-in methods and workout data from our live systems. Copies inside backups are deleted when those backups expire.",
+      p: "When you delete your account we immediately delete your account, sessions, sign-in methods and workout data from our live systems. Copies inside backups are deleted when those backups expire. Deleting your account does not delete backup files you have already exported or downloaded, or workouts your Apple Watch has already saved to Apple Health: those stay in Apple Health until you delete them in the Health app.",
     },
 
     { h: "Access and correction", id: "access" },
