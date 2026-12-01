@@ -34,3 +34,22 @@ d770a6cb47c4c48fb1334f1d7804cd9564c0b732:docs/audits/forma-runtime-quality-2026-
 8218b80d394ddd3d637567b0bbeefd5a642cd39b:docs/qa/frontend-audit-2026-11-05/evidence/final-live-postflight.json:generic-api-key:5
 # Container image tag (`forma-api:<release>-<commit>`) in the 1.0 release record, not credential material.
 1a25bd9df8bbc3f3df2190f8aa241ccc6e3e942c:docs/qa/app-store-1.0-2026-11-13/README.md:generic-api-key:15
+# Synthetic 32-character account-deletion token used as a test fixture (iOS, unit,
+# server and Playwright tests, 30 November to 1 December 2026), not a credential.
+# Exact historical findings only; do not allowlist the rule or the test paths.
+0f26cb7595f5d2b022a8cb39ffe3805349142c6d:unit/public-pages.test.js:generic-api-key:91
+27f959a5802d817c3d2309552b4edbaca24dd2be:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:505
+27f959a5802d817c3d2309552b4edbaca24dd2be:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:534
+2bb18b8bfe38b59369ba4825ff1d40b7ebe049d0:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:628
+2bb18b8bfe38b59369ba4825ff1d40b7ebe049d0:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:649
+616c2c9607e20f5ab3982bc7651ad5ba87a440d4:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:446
+616c2c9607e20f5ab3982bc7651ad5ba87a440d4:ios/Tests/FORMACoreTests/AccountDeletionWireTests.swift:generic-api-key:10
+649c75f88e8db9600f9c9231333af5334638b717:unit/public-pages.test.js:generic-api-key:12
+9155cc3bd0744007f19efdb2dd190f44eea1f615:server/tests/deletion-email.test.ts:generic-api-key:11
+e1467773fe1712f515f0114491cfcca0cdd8523a:tests/accounts-public-pages.spec.js:generic-api-key:234
+e1467773fe1712f515f0114491cfcca0cdd8523a:unit/public-pages.test.js:generic-api-key:150
+e7ac7deaa0ae2c0483127278f79f553248b1b02b:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:659
+e7ac7deaa0ae2c0483127278f79f553248b1b02b:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:690
+e7ac7deaa0ae2c0483127278f79f553248b1b02b:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:713
+fd262fd023ee67511cd037f8435793980083ce99:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:507
+fd262fd023ee67511cd037f8435793980083ce99:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:561
