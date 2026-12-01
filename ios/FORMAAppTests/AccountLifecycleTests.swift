@@ -70,6 +70,11 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
     client?.urlProtocol(self, didLoad: Data(body.utf8))
     client?.urlProtocolDidFinishLoading(self)
   }
+
+  /// The held request never gets its answer.
+  func fail(_ error: URLError) {
+    client?.urlProtocol(self, didFailWithError: error)
+  }
 }
 
 @MainActor
@@ -569,8 +574,9 @@ final class AccountLifecycleTests: XCTestCase {
       "the member's saved copy is kept")
   }
 
-  /// RA-03: a lost answer while the same member is still signed in means
-  /// nothing was deleted, so nothing here changes.
+  /// RA-03: a lost answer while the same member is still signed in removes
+  /// nothing here. RA2-03: it does not claim the account still exists either,
+  /// because the deletion may still be finishing at the account.
   func testALostDeletionReplyKeepsEverythingWhenTheMemberStillExists() async throws {
     let (environment, storage, directory) = try await deletionEnvironment()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -590,7 +596,9 @@ final class AccountLifecycleTests: XCTestCase {
       XCTFail("A lost answer with the account still there is not a deletion")
     } catch let failure as AccountFailure {
       XCTAssertEqual(failure.kind, .offline)
-      XCTAssertTrue(failure.message.contains("still exists"))
+      XCTAssertEqual(failure.message, AccountModel.lostDeletionStillSignedInNotice)
+      XCTAssertFalse(failure.message.contains("still exists"))
+      XCTAssertTrue(failure.message.contains("may still be finishing"))
     }
     XCTAssertEqual(account.phase, .signedIn(first))
     XCTAssertNil(account.notice)
@@ -598,6 +606,77 @@ final class AccountLifecycleTests: XCTestCase {
     XCTAssertNotNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
     let header = await environment.jar.header()
     XCTAssertEqual(header, "forma.session_token=first")
+  }
+
+  /// RA2-03: the deletion was requested on the website, so this iPhone has no
+  /// request on record. After a lost answer that still saw the member, the
+  /// session's later end may be the deletion finishing, and its note points
+  /// at the removal step anyway.
+  func testALaterSessionEndAfterALostDeletionReplyCarriesTheDeletionNote() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let stillHere = sessionBody(name: "First")
+    HeldAccountRequest.state.withLock { state in
+      state.failure = { request in
+        request.url?.path == "/api/auth/delete-user" ? URLError(.timedOut) : nil
+      }
+      state.response = { _ in (stillHere, nil) }
+    }
+
+    _ = try? await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+    XCTAssertEqual(account.phase, .signedIn(first))
+    XCTAssertNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+
+    await account.sessionEnded(.sessionEnded)
+    XCTAssertEqual(account.phase, .signedOut)
+    let notice = try XCTUnwrap(account.notice)
+    XCTAssertTrue(notice.hasSuffix(AccountModel.unconfirmedDeletionNote), notice)
+    XCTAssertFalse(notice.contains("was deleted"))
+  }
+
+  /// RA2-04: the deletion's answer is lost, the follow-up check fails too, and
+  /// meanwhile the sync engine was told the session is over. That sign-out
+  /// was swallowed while the deletion owned the session; it now still runs.
+  func testASessionEndReportedDuringALostDeletionStillSignsOut() async throws {
+    let (environment, storage, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let started = holdNextRequest()
+    let deleting = Task {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+    }
+    await fulfillment(of: [started], timeout: 5)
+    HeldAccountRequest.state.withLock { state in
+      state.started = nil
+      state.failure = { request in
+        request.url?.path == "/api/auth/get-session" ? URLError(.notConnectedToInternet) : nil
+      }
+    }
+
+    // The sync engine's 401, while the deletion holds the session.
+    await account.sessionEnded(.sessionEnded)
+    XCTAssertEqual(account.phase, .signedIn(first), "swallowed for now")
+    let pending = try XCTUnwrap(HeldAccountRequest.state.withLock { $0.pending })
+    pending.fail(URLError(.networkConnectionLost))
+
+    do {
+      try await deleting.value
+      XCTFail("An unanswered deletion is not a deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertTrue(failure.message.contains("can’t tell whether your account was deleted"))
+    }
+    let paths = HeldAccountRequest.state.withLock { $0.requests.compactMap(\.url?.path) }
+    XCTAssertEqual(paths, ["/api/auth/delete-user", "/api/auth/get-session"])
+    XCTAssertEqual(account.phase, .signedOut)
+    let notice = try XCTUnwrap(account.notice)
+    XCTAssertTrue(notice.hasSuffix(AccountModel.unconfirmedDeletionNote), notice)
+    XCTAssertFalse(account.busy)
+    XCTAssertNil(AccountDeletionLedger.requestedAt(member: first.id, in: storage.directory))
+    let header = await environment.jar.header()
+    XCTAssertNil(header, "signed out on this iPhone")
   }
 
   /// M-2: while the member's own sign-out is in flight, the sync engine's

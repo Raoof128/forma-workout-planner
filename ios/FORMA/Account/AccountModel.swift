@@ -170,6 +170,12 @@ final class AccountModel {
   @ObservationIgnored private var endingSession = false
   /// The account said the session was over while `endingSession` was set.
   @ObservationIgnored private var endedDuringOwnSignOut = false
+  /// A deletion from this iPhone whose answer was lost while the session
+  /// stayed in place here (the check failed, or still saw the member: the
+  /// deletion may still have been finishing). A later end of that session may
+  /// be the deletion itself, so its note says so even when the request was
+  /// made on the website and is not in this iPhone's ledger (RA2-03).
+  @ObservationIgnored private var unconfirmedDeletionMember: String?
   @ObservationIgnored weak var app: AppModel?
 
   var profile: AccountProfile? {
@@ -389,6 +395,7 @@ final class AccountModel {
       confirmed = await client.signOut()
     }
     phase = .signedOut
+    unconfirmedDeletionMember = nil
     var parts: [String] = []
     if !confirmed {
       parts.append(
@@ -427,6 +434,7 @@ final class AccountModel {
       await client.endLocalSession()
     }
     phase = .signedOut
+    unconfirmedDeletionMember = nil
     notice = nil
     await app?.accountDidSignOut(removeLocalCopy: false)
     await app?.refreshSavedAccountCopy()
@@ -445,9 +453,11 @@ final class AccountModel {
     // happened (the link may never be used): keep the saved copy and say so.
     let deletionPending =
       reason == .sessionEnded
-      && storage.map {
-        AccountDeletionLedger.requestedAt(member: leaving.id, in: $0.directory) != nil
-      } == true
+      && (unconfirmedDeletionMember == leaving.id
+        || storage.map {
+          AccountDeletionLedger.requestedAt(member: leaving.id, in: $0.directory) != nil
+        } == true)
+    unconfirmedDeletionMember = nil
     let hadWorkout = app?.workoutPresented == true || app?.workspace?.active != nil
     sessionGeneration &+= 1
     // Never clear a busy flag another action set.
@@ -544,10 +554,13 @@ final class AccountModel {
       if failure.endsSession {
         endingSession = false
         await sessionEnded(failure.signOutReason)
+      } else {
+        await settleSessionEndedMeanwhile()
       }
       throw failure
     }
     guard AccountWire.confirmsDeletion(response.body) else {
+      await settleSessionEndedMeanwhile()
       throw AccountFailure(
         kind: .invalidResponse,
         message:
@@ -564,8 +577,12 @@ final class AccountModel {
   ///   can also have expired or been revoked elsewhere). Sign out here, keep
   ///   this iPhone's copy, and say the outcome could not be confirmed. Only an
   ///   exact "User deleted" answer ever removes local data.
-  /// - The same member: nothing was deleted; nothing changes.
-  /// - Anything else: nothing changes; the outcome is unknown.
+  /// - The same member: nothing was removed here and the session stays, but
+  ///   the deletion may still be finishing at the account, so the copy does
+  ///   not say the account still exists (RA2-03).
+  /// - The check fails: nothing changes here; the outcome is unknown. A
+  ///   sign-out the sync engine reported meanwhile still runs (RA2-04).
+  /// Either way a later end of this session carries the deletion note.
   private func settleLostDeletion(
     _ client: AccountClient, leaving: AccountProfile, kind: AccountFailure.Kind
   ) async throws {
@@ -573,6 +590,10 @@ final class AccountModel {
     do {
       current = try await client.getSession()
     } catch {
+      unconfirmedDeletionMember = leaving.id
+      // The sync engine may have been told the session is over while this
+      // request held `endingSession`; that sign-out is still owed (RA2-04).
+      await settleSessionEndedMeanwhile()
       throw AccountFailure(
         kind: kind,
         message:
@@ -590,11 +611,27 @@ final class AccountModel {
         kind: .accountChanged,
         message: "This session no longer matches your account. Sign in again.")
     }
+    // Still signed in is not proof the account survives: a dropped request
+    // can still be running at the account when this check arrives (RA2-03).
+    unconfirmedDeletionMember = leaving.id
     throw AccountFailure(
       kind: kind,
-      message:
-        "The connection dropped before FORMA answered. Your account still exists and nothing was removed. Try again; if the code no longer works, send yourself a new deletion email."
+      message: Self.lostDeletionStillSignedInNotice
     )
+  }
+
+  /// A lost deletion reply while FORMA still shows this member signed in.
+  static let lostDeletionStillSignedInNotice =
+    "The connection dropped before FORMA answered. FORMA still shows you signed in, so nothing was removed from this iPhone, but the deletion may still be finishing. Try again in a moment; if the code no longer works, send yourself a new deletion email."
+
+  /// The sync engine reported the session over while this deletion held
+  /// `endingSession`, and the deletion left the session in place here: run the
+  /// sign-out that report was owed instead of dropping it (RA2-04).
+  private func settleSessionEndedMeanwhile() async {
+    guard endedDuringOwnSignOut else { return }
+    endedDuringOwnSignOut = false
+    endingSession = false
+    await sessionEnded(.sessionEnded)
   }
 
   /// What the member is told when a lost deletion reply left the session gone
@@ -607,6 +644,7 @@ final class AccountModel {
   private func signOutUnconfirmedDeletion(_ client: AccountClient) async {
     sessionGeneration &+= 1
     phase = .signedOut
+    unconfirmedDeletionMember = nil
     await client.endLocalSession()
     _ = await app?.accountDidSignOut(removeLocalCopy: false)
     // The request stays on record: it may still be outstanding.
@@ -621,6 +659,7 @@ final class AccountModel {
   private func finishDeletedAccount(_ client: AccountClient, leaving: AccountProfile) async {
     sessionGeneration &+= 1
     phase = .signedOut
+    unconfirmedDeletionMember = nil
     await client.endLocalSession()
     let removed = await app?.accountDidSignOut(removeLocalCopy: true) ?? false
     if let storage { AccountDeletionLedger.clear(member: leaving.id, in: storage.directory) }
