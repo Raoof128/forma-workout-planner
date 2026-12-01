@@ -31,6 +31,8 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
     var response: (@Sendable (URLRequest) -> (body: String, cookie: String?))?
     /// A request this answers with an error never gets a reply (a lost answer).
     var failure: (@Sendable (URLRequest) -> URLError?)?
+    /// The HTTP status of a `response` answer; 200 when unset.
+    var status: (@Sendable (URLRequest) -> Int)?
   }
 
   static let state = OSAllocatedUnfairLock(initialState: State())
@@ -39,17 +41,17 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
   override func startLoading() {
-    let (started, immediate, response, failure) = Self.state.withLock { state in
+    let (started, immediate, response, failure, status) = Self.state.withLock { state in
       state.pending = self
       state.requests.append(request)
-      return (state.started, state.immediate, state.response, state.failure)
+      return (state.started, state.immediate, state.response, state.failure, state.status)
     }
     started?.fulfill()
     if let error = failure?(request) {
       client?.urlProtocol(self, didFailWithError: error)
     } else if let response {
       let reply = response(request)
-      complete(body: reply.body, cookie: reply.cookie)
+      complete(body: reply.body, cookie: reply.cookie, status: status?(request) ?? 200)
     } else if immediate {
       complete(body: "null")
     }
@@ -57,10 +59,10 @@ private final class HeldAccountRequest: URLProtocol, @unchecked Sendable {
 
   override func stopLoading() {}
 
-  func complete(body: String, cookie: String? = nil) {
+  func complete(body: String, cookie: String? = nil, status: Int = 200) {
     guard let url = request.url,
       let response = HTTPURLResponse(
-        url: url, statusCode: 200, httpVersion: nil,
+        url: url, statusCode: status, httpVersion: nil,
         headerFields: cookie.map { ["Set-Cookie": $0] })
     else {
       client?.urlProtocol(self, didFailWithError: URLError(.badURL))
@@ -634,6 +636,97 @@ final class AccountLifecycleTests: XCTestCase {
     let notice = try XCTUnwrap(account.notice)
     XCTAssertTrue(notice.hasSuffix(AccountModel.unconfirmedDeletionNote), notice)
     XCTAssertFalse(notice.contains("was deleted"))
+  }
+
+  /// RA3-02: a 5xx from delete-user (the edge timed out, or a hook failed
+  /// after the delete) is an unknown outcome, like a lost reply: the app asks
+  /// who the session belongs to, and a gone session signs out with the
+  /// "couldn't confirm" notice and the copy kept.
+  func testADeletionAnsweredWithA5xxIsSettledLikeALostReply() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    HeldAccountRequest.state.withLock { state in
+      state.status = { request in request.url?.path == "/api/auth/delete-user" ? 502 : 200 }
+      state.response = { request in
+        request.url?.path == "/api/auth/delete-user"
+          ? (#"{"message":"Bad gateway"}"#, nil) : ("null", nil)
+      }
+    }
+
+    do {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+      XCTFail("A 5xx is not a confirmed deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .server)
+      XCTAssertEqual(failure.message, AccountModel.unconfirmedDeletionSignOutNotice)
+    }
+    let paths = HeldAccountRequest.state.withLock { $0.requests.compactMap(\.url?.path) }
+    XCTAssertEqual(paths, ["/api/auth/delete-user", "/api/auth/get-session"])
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertEqual(account.notice, AccountModel.unconfirmedDeletionSignOutNotice)
+    XCTAssertFalse(account.busy)
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
+  }
+
+  /// RA3-02: a 5xx while the session still belongs to the member keeps
+  /// everything and says the deletion may still be finishing.
+  func testADeletionAnsweredWithA5xxWhileStillSignedInSaysItCannotTell() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let stillHere = sessionBody(name: "First")
+    HeldAccountRequest.state.withLock { state in
+      state.status = { request in request.url?.path == "/api/auth/delete-user" ? 504 : 200 }
+      state.response = { request in
+        request.url?.path == "/api/auth/delete-user" ? ("{}", nil) : (stillHere, nil)
+      }
+    }
+
+    do {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+      XCTFail("A 5xx is not a confirmed deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .server)
+      XCTAssertTrue(failure.message.hasPrefix("FORMA ran into a problem"), failure.message)
+      XCTAssertTrue(failure.message.contains("may still be finishing"))
+      XCTAssertFalse(failure.message.contains("still exists"))
+    }
+    XCTAssertEqual(account.phase, .signedIn(first))
+    await account.sessionEnded(.sessionEnded)
+    XCTAssertTrue(try XCTUnwrap(account.notice).hasSuffix(AccountModel.unconfirmedDeletionNote))
+  }
+
+  /// RA3-06: a 2xx that does not confirm the deletion, with a sync sign-out
+  /// held meanwhile. The member is signed out, so the message says to sign
+  /// in again rather than "try again".
+  func testAnUnconfirmedAnswerAfterAHeldSignOutDoesNotSayTryAgain() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let started = holdNextRequest()
+    let deleting = Task {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+    }
+    await fulfillment(of: [started], timeout: 5)
+    HeldAccountRequest.state.withLock { $0.started = nil }
+
+    await account.sessionEnded(.sessionEnded)
+    try release(body: #"{"success":true,"message":"Something else"}"#)
+
+    do {
+      try await deleting.value
+      XCTFail("An unconfirming answer is not a deletion")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.message, AccountModel.deletionSignedOutMeanwhileNotice)
+      XCTAssertFalse(failure.message.contains("try again"))
+    }
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertFalse(account.busy)
   }
 
   /// RA2-04: the deletion's answer is lost, the follow-up check fails too, and
