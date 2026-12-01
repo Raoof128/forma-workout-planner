@@ -26,8 +26,11 @@ final class WidgetSnapshotBridge {
   @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
   init(
+    // The consent file is in the app's data directory, with the training's
+    // protection (`StoreProtection`), so a launch on a locked iPhone reads it.
+    // The snapshot in the App Group keeps Complete protection.
     writeConsent: @escaping (Data, URL) throws -> Void = {
-      try $0.write(to: $1, options: [.atomic, .completeFileProtection])
+      try $0.write(to: $1, options: [.atomic, StoreProtection.writing])
     },
     removeConsent: @escaping (URL) throws -> Void = {
       let values = try $0.resourceValues(forKeys: [.isRegularFileKey])

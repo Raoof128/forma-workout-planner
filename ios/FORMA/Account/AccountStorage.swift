@@ -75,7 +75,7 @@ enum AccountDeletionLedger {
       return
     }
     guard let data = try? JSONEncoder().encode(table) else { return }
-    try? data.write(to: location, options: [.atomic, .completeFileProtection])
+    try? data.write(to: location, options: [.atomic, StoreProtection.writing])
   }
 
   static func record(member: String, in directory: URL, now: Date = .now) {

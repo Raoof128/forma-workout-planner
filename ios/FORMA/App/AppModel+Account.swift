@@ -378,7 +378,7 @@ extension AppModel {
       opened = try await open()
       if unsent != false { SetAsideNotices.shared.record(member: member, certain: unsent == true) }
     }
-    try protectFiles(in: directory)
+    protectFiles(in: directory)
     return opened
   }
 

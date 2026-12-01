@@ -125,7 +125,7 @@ enum PhoneTrainingLedger {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601
     let destination = url(in: directory)
-    try encoder.encode(record).write(to: destination, options: [.atomic, .completeFileProtection])
+    try encoder.encode(record).write(to: destination, options: [.atomic, StoreProtection.writing])
     // Complete the local file flush before allowing the account mutation.
     let file = try FileHandle(forWritingTo: destination)
     do {
