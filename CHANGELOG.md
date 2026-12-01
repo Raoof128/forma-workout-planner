@@ -4,6 +4,15 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-01 — Native app review round 4: held Finish, several owed ends
+
+- **Scope:** the round-3 review of the native app (`REVIEW-native-app-r3`: RN3-01 to RN3-06) and its note on `AccountClient`, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `600157b` (no conflicts).
+- **Summary:** a Finish sent to a re-mirrored session before its first snapshot, while a Discard is owed, is held until the session names its recording and then goes as a Discard if it is the discarded one (RN3-01). Owed ends are a list, at most four, merged per recording with a Discard winning; the oldest beyond four is settled and reported if it was a Discard (RN3-02). The owed state is read again when protected data becomes available (RN3-03), an unread "Check Apple Health" report is kept with it (RN3-04), Finish takes the live session's token only when it may be the marker's recording (RN3-05), and the stored record decodes field by field (RN3-06). Account connection failures no longer show the system's `URLError` wording.
+- **Durable rules:** the marker key `watchRecordingSessionID` now writes `owedEnds` (a list) and `discardReportUnread`; the first JSON form's single `unsentEnd` still reads. Never send `save: true` to a session that hasn't named its recording while a Discard is owed elsewhere.
+- **Files:** `ios/Sources/FORMACore/WatchRecordingIdentity.swift`, `ios/FORMA/App/WatchWorkoutCoordinator.swift`, `ios/FORMA/App/AppModel.swift`, `ios/FORMA/App/AppModel+Account.swift`, `ios/FORMA/Account/AccountClient.swift`, `ios/Tests/FORMACoreTests/WatchRecordingAndSetAsideTests.swift`, `ios/FORMAAppTests/WatchWorkoutCoordinatorTests.swift`, `ios/FORMAAppTests/LaunchRecoveryTests.swift`, `ios/FORMAAppTests/RootFailureTests.swift`, `ios/docs/privacy-inventory.md`, `CHANGELOG.md`, `AGENT.md`.
+- **Verification:** `swift test --package-path ios` passed (FORMACoreTests 231, FORMASurfacesTests 45, 0 failures, 0 warnings). `xcodebuild build-for-testing` (FORMA, generic iOS) and `xcodebuild build` (FORMAWatch, generic watchOS), both under `nice -n 10` with a private derived-data path, succeeded. FORMAAppTests were not run here (device run by the orchestrator).
+- **Follow-ups:** the device checks from round 3 still stand; add one for a Finish during the first seconds after a reconnect with a Discard owed. Not deployed; nothing pushed.
+
 ### Raouf: 2026-12-01 — Native app review round 3: the Watch names its recordings
 
 - **Scope:** fix round 3 of the native iPhone and Apple Watch review (`REVIEW-native-app-r2`: RN2-01 to RN2-11) and the sync review's RS2-01, on branch `release-fix/native-app-r3` from `a397d62`. Account, coach-token, web and server files were not touched.

@@ -172,11 +172,9 @@ final class AppModel {
     }
     // A Finish or Discard the Watch never got outlives this app being
     // terminated, so a later Finish can never save a discarded recording (RN2-02).
-    if let owed = watchRecording.unsentEnd {
-      watch.restoreUnsentEnd(owed.pending, acknowledged: owed.acknowledged)
-    }
-    watch.onUnsentEndChanged = { [weak self] pending, acknowledged in
-      self?.watchRecording.unsentEnd = pending.map { ($0, acknowledged) }
+    restoreOwedWatchState()
+    watch.onOwedStateChanged = { [weak self] ends, reportUnread in
+      self?.watchRecording.keepOwedState(ends, reportUnread: reportUnread)
     }
     // The store is Complete-protected: a launch or a write refused while the
     // iPhone was locked is tried again as soon as it unlocks.
@@ -197,7 +195,19 @@ final class AppModel {
   /// Unlock, or a return to the foreground: finish what the lock held up.
   func protectedDataBecameAvailable() async {
     if waitingForProtectedData { await load() }
+    // A launch before the first unlock (a background launch to follow the
+    // Watch after a restart) reads the app's defaults as empty: read the owed
+    // Watch ends again now that they can be read (review RN3-03).
+    restoreOwedWatchState()
     await retryUnsavedWatchSummary()
+  }
+
+  /// Hands the Watch ends kept from an earlier run, and an unread report, to
+  /// the coordinator, which ignores ends when it already holds some.
+  func restoreOwedWatchState() {
+    let owed = watchRecording.owedState
+    guard !owed.ends.isEmpty || owed.reportUnread else { return }
+    watch.restoreOwedState(owed.ends, reportUnread: owed.reportUnread)
   }
 
   /// Cached when the routines change; views read it several times per render.
@@ -584,7 +594,11 @@ final class AppModel {
     // only saving after an earlier workout (`.ending`, review RN2-04).
     let live = watch.isFollowingLiveRecording
     let recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
-    let instance = live ? watch.followedInstance : nil
+    // The live session only when it may be the marker's recording, so its
+    // final reading can never land on a workout logged with another (RN3-05).
+    let liveMayBeMarked =
+      marked.map { $0.relation(to: watch.followedRecording ?? .unknown) != .different } ?? true
+    let instance = live && liveMayBeMarked ? watch.followedInstance : nil
     // The latest Watch reading goes in with the workout, only when it is from
     // that recording; the final one, sent when the Watch stops, replaces it.
     let summary = watch.summary(of: recording)
@@ -983,17 +997,24 @@ final class WatchRecordingMarker {
     record.recording = nil
   }
 
-  /// A Finish or Discard the Watch never got, and whether the person has read
-  /// the alert about it.
+  /// The Finish or Discard requests the Watch never got (oldest first), and
+  /// whether a report that a Discard never arrived is unread.
+  var owedState: (ends: [OwedWatchEnd], reportUnread: Bool) {
+    let record = record
+    return (record.ends, record.discardReportUnread == true)
+  }
+
+  func keepOwedState(_ ends: [OwedWatchEnd], reportUnread: Bool) {
+    var record = record
+    record.ends = ends
+    record.discardReportUnread = reportUnread ? true : nil
+    self.record = record
+  }
+
+  /// The latest end the Watch never got. Setting it replaces them all (tests).
   var unsentEnd: (pending: PendingWatchEnd, acknowledged: Bool)? {
-    get {
-      let record = record
-      return record.unsentEnd.map { ($0, record.unsentEndAcknowledged ?? false) }
-    }
-    set {
-      record.unsentEnd = newValue?.pending
-      record.unsentEndAcknowledged = newValue.map(\.acknowledged)
-    }
+    get { record.ends.last.map { ($0.pending, $0.acknowledged) } }
+    set { record.ends = newValue.map { [OwedWatchEnd(pending: $0.pending, acknowledged: $0.acknowledged)] } ?? [] }
   }
 }
 

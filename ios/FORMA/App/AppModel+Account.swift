@@ -337,7 +337,7 @@ extension AppModel {
       "Signing out asked your Apple Watch to end the workout it was recording and save it to Apple Health."
     case .delivered(save: false):
       "Signing out asked your Apple Watch to end the workout it was recording. It won’t be saved to Apple Health, because you discarded it earlier."
-    case .nothingToEnd, .notDelivered, .endedOnWatch:
+    case .nothingToEnd, .notDelivered, .endedOnWatch, .held:
       nil
     }
   }

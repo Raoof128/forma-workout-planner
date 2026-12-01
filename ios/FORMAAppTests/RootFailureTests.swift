@@ -40,6 +40,19 @@ final class RootFailureTests: XCTestCase {
       "The file couldn’t be saved. Try again.")
   }
 
+  /// A connection failure on an account screen is described in FORMA's words,
+  /// never the system's (round-3 review note on `AccountClient`).
+  func testAccountConnectionFailuresUseFormasWords() {
+    let secure = AccountClient.transportMessage(for: .serverCertificateUntrusted)
+    XCTAssertTrue(secure.contains("secure connection"), secure)
+    let other = AccountClient.transportMessage(for: .badServerResponse)
+    XCTAssertEqual(other, "FORMA couldn’t reach your account. Check your connection and try again.")
+    for text in [secure, other] {
+      XCTAssertFalse(text.contains("NSURLError"), text)
+      XCTAssertFalse(text.contains("certificate"), text)
+    }
+  }
+
   func testAReportedTitleBelongsOnlyToItsOwnMessage() {
     let model = AppModel()
     XCTAssertNil(model.errorTitle, "No failure, no title")

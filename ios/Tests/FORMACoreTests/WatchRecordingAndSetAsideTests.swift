@@ -100,28 +100,35 @@ final class WatchRecordingIdentityTests: XCTestCase {
   /// RN2-02: what the app keeps between launches, including an end the Watch
   /// never got, reads back; values an earlier build wrote still read.
   func testTheStoredRecordReadsBackAndReadsEarlierFormats() throws {
-    let record = WatchRecordingRecord(
-      session: "s", recording: WatchRecordingKey(id: one, start: start),
-      unsentEnd: PendingWatchEnd(
+    let discard = OwedWatchEnd(
+      pending: PendingWatchEnd(
         recording: WatchRecordingKey(id: one, start: start), save: false,
         requestedAt: start.addingTimeInterval(60)),
-      unsentEndAcknowledged: true)
+      acknowledged: true)
+    let finish = OwedWatchEnd(
+      pending: PendingWatchEnd(recording: .unknown, save: true, requestedAt: start),
+      acknowledged: false)
+    let record = WatchRecordingRecord(
+      session: "s", recording: WatchRecordingKey(id: one, start: start), ends: [discard, finish],
+      discardReportUnread: true)
     let stored = try XCTUnwrap(record.stored())
     // RL2-02: only the Watch's identifier is kept for a recording that has one.
-    var minimal = record
-    minimal.recording = WatchRecordingKey(id: one)
-    minimal.unsentEnd?.recording = WatchRecordingKey(id: one)
-    XCTAssertEqual(WatchRecordingRecord(stored: stored), minimal)
+    var minimalDiscard = discard
+    minimalDiscard.pending.recording = WatchRecordingKey(id: one)
+    let read = try XCTUnwrap(WatchRecordingRecord(stored: stored))
+    XCTAssertEqual(read.session, "s")
+    XCTAssertEqual(read.recording, WatchRecordingKey(id: one))
+    XCTAssertEqual(read.ends, [minimalDiscard, finish], "RN3-02: every owed end, oldest first")
+    XCTAssertEqual(read.discardReportUnread, true, "RN3-04: an unread report is kept")
     XCTAssertFalse(stored.contains("\"start\""), stored)
     let noIdentifier = WatchRecordingRecord(session: "s", recording: WatchRecordingKey(start: start))
     XCTAssertEqual(
       WatchRecordingRecord(stored: try XCTUnwrap(noIdentifier.stored())), noIdentifier,
       "A recording from a Watch that sends no identifier keeps its start")
 
-    let endOnly = WatchRecordingRecord(
-      unsentEnd: PendingWatchEnd(recording: .unknown, save: true, requestedAt: start))
-    XCTAssertEqual(WatchRecordingRecord(stored: try XCTUnwrap(endOnly.stored())), endOnly)
     XCTAssertNil(WatchRecordingRecord().stored(), "Nothing to keep is no value at all")
+    XCTAssertNotNil(
+      WatchRecordingRecord(discardReportUnread: true).stored(), "An unread report alone is kept")
 
     XCTAssertEqual(WatchRecordingRecord(stored: "old-session"), WatchRecordingRecord(session: "old-session"))
     XCTAssertEqual(
@@ -129,6 +136,26 @@ final class WatchRecordingIdentityTests: XCTestCase {
       WatchRecordingRecord(session: "s", recording: WatchRecordingKey(start: start)))
     XCTAssertNil(WatchRecordingRecord(stored: ""))
     XCTAssertNil(WatchRecordingRecord(stored: "{not json"))
+  }
+
+  /// The first JSON form kept one end as `unsentEnd`; it still reads, and one
+  /// unreadable field or end never loses the rest (RN3-06).
+  func testAnEarlierOrPartlyUnreadableRecordKeepsWhatItCan() throws {
+    let pending = PendingWatchEnd(
+      recording: WatchRecordingKey(id: one), save: false, requestedAt: start)
+    let encoder = JSONEncoder()
+    let pendingJSON = String(decoding: try encoder.encode(pending), as: UTF8.self)
+    let first = try XCTUnwrap(
+      WatchRecordingRecord(
+        stored: #"{"session":"s","unsentEnd":"# + pendingJSON + #","unsentEndAcknowledged":true}"#))
+    XCTAssertEqual(first.ends, [OwedWatchEnd(pending: pending, acknowledged: true)])
+
+    let partly = try XCTUnwrap(
+      WatchRecordingRecord(
+        stored: #"{"session":42,"owedEnds":[{"pending":"#
+          + pendingJSON + #","acknowledged":false},{"pending":{"save":"no"}}]}"#))
+    XCTAssertNil(partly.session, "The unreadable field alone is lost")
+    XCTAssertEqual(partly.ends, [OwedWatchEnd(pending: pending, acknowledged: false)])
   }
 }
 

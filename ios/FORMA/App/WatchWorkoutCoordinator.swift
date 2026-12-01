@@ -88,24 +88,26 @@ final class WatchWorkoutCoordinator {
     ((_ summary: WorkoutWatchSummary, _ recording: WatchRecordingKey, _ instance: UUID?) -> Void)?
   /// Called when the mirrored session `instance` first says which recording it is.
   var onRecordingIdentified: ((_ recording: WatchRecordingKey, _ instance: UUID) -> Void)?
-  /// Called whenever `unsentEnd` changes, so the app can keep it across being
-  /// terminated (review RN2-02).
-  var onUnsentEndChanged: ((_ pending: PendingWatchEnd?, _ acknowledged: Bool) -> Void)?
-  /// A Finish or Discard on this iPhone whose end request the Watch didn't
-  /// get, so the Watch may still be recording. Tied to that recording: it is
-  /// sent again only once that recording says it is live again, settled when
-  /// that recording or a later one ends or a different one is live (a Watch
-  /// records one at a time), and kept across a new start and a relaunch. The
-  /// app root shows it once the workout screen has closed.
-  private(set) var unsentEnd: UnsentEnd? {
+  /// Called whenever what must outlive the app changes: the ends the Watch
+  /// didn't get (review RN2-02, RN3-02) and whether a report is unread (RN3-04).
+  var onOwedStateChanged: ((_ ends: [OwedWatchEnd], _ reportUnread: Bool) -> Void)?
+  /// Finish or Discard requests on this iPhone whose end the Watch didn't
+  /// get, so the Watch may still be recording; oldest first. Each is tied to
+  /// its recording: sent again only once that recording says it is live
+  /// again, settled when that recording or a later one ends or a different one
+  /// is live (a Watch records one at a time), and kept across a new start and
+  /// a relaunch. Several can be unsettled at once (review RN3-02); the oldest
+  /// beyond `maximumUnsentEnds` is settled as ended. The app root shows the
+  /// latest once the workout screen has closed.
+  private(set) var unsentEnds: [UnsentEnd] = [] {
     didSet {
-      guard
-        unsentEnd?.pending != oldValue?.pending
-          || unsentEnd?.acknowledged != oldValue?.acknowledged
-      else { return }
-      onUnsentEndChanged?(unsentEnd?.pending, unsentEnd?.acknowledged ?? false)
+      guard unsentEnds.map(\.owed) != oldValue.map(\.owed) else { return }
+      persistOwedState()
     }
   }
+  /// The latest end the Watch didn't get, which the root alert describes.
+  var unsentEnd: UnsentEnd? { unsentEnds.last }
+  static let maximumUnsentEnds = 4
 
   struct UnsentEnd: Equatable {
     var pending: PendingWatchEnd
@@ -121,12 +123,23 @@ final class WatchWorkoutCoordinator {
     /// Finish saves the recording; Discard throws it away.
     var save: Bool { pending.save }
     var recording: WatchRecordingKey { pending.recording }
+    var owed: OwedWatchEnd { OwedWatchEnd(pending: pending, acknowledged: acknowledged) }
   }
 
   /// Something the person should know about a Watch request that can no
   /// longer be sent: a Discard whose recording ended on the Watch first, which
-  /// may have been saved to Apple Health. Shown once at the app root.
-  private(set) var endReport: String?
+  /// may have been saved to Apple Health. Shown once at the app root, and kept
+  /// across a relaunch until it is read (review RN3-04).
+  private(set) var endReport: String? {
+    didSet {
+      guard (endReport != nil) != (oldValue != nil) else { return }
+      persistOwedState()
+    }
+  }
+
+  private func persistOwedState() {
+    onOwedStateChanged?(unsentEnds.map(\.owed), endReport != nil)
+  }
 
   /// Which recording the mirrored session belongs to, as its own snapshots
   /// say (review RN2-01). Nil from a new session until its first snapshot.
@@ -352,7 +365,7 @@ final class WatchWorkoutCoordinator {
     if startAwaitingIdentity != nil {
       // Still waiting for the mirrored recording to say which one it is.
     } else if case .waiting(let routineID, let routineName) = phase, first {
-      if unsentEnd == nil {
+      if unsentEnds.isEmpty {
         watchStarted(routineID)
       } else {
         // An earlier recording owed an end may be the one mirroring, not the
@@ -374,50 +387,68 @@ final class WatchWorkoutCoordinator {
     onWatchStarted?(routineID)
   }
 
-  /// The mirrored session said which recording it is (a live snapshot).
+  /// The mirrored session said which recording it is (a live snapshot). Each
+  /// owed end is checked against it once.
   private func identified(_ recording: WatchRecordingKey) {
     let instance = followedInstance
-    if let unsentEnd, unsentEnd.checkedInstance != instance {
-      self.unsentEnd?.checkedInstance = instance
-      switch unsentEnd.pending.onLive(recording) {
+    var owedHere = false
+    for index in unsentEnds.indices.reversed() where unsentEnds[index].checkedInstance != instance {
+      unsentEnds[index].checkedInstance = instance
+      let end = unsentEnds[index]
+      switch end.pending.onLive(recording) {
       case .resend:
-        // The recording it was meant for is back: send it now. An end that
-        // didn't know its recording takes the one the Watch named.
-        if !unsentEnd.recording.isKnown { self.unsentEnd?.pending.recording = recording }
-        resend = Task { [weak self] in await self?.deliverUnsentEnd() }
+        // The recording it was meant for is back. An end that didn't know its
+        // recording takes the one the Watch named.
+        if !end.recording.isKnown { unsentEnds[index].pending.recording = recording }
+        owedHere = true
       case .over:
-        endedOnWatch(unsentEnd.pending, discarded: nil)
+        endedOnWatch(end.pending, discarded: nil)
       case .wait:
         break
       }
     }
-    if let waiting = startAwaitingIdentity, unsentEnd?.pending.isOwed(by: recording) != true {
+    if owedHere { resend = Task { [weak self] in await self?.deliverUnsentEnd() } }
+    if let waiting = startAwaitingIdentity,
+      !unsentEnds.contains(where: { $0.pending.isOwed(by: recording) == true })
+    {
       // Not a recording owed an end: it is the start the person asked for.
       watchStarted(waiting.routineID)
     }
   }
 
-  /// Sends the owed end to the recording now mirroring, which said it is the
-  /// one the end was meant for.
+  /// Sends what is owed to the recording now mirroring, which said it is the
+  /// one those ends were meant for: one request, a Discard if any of them is.
   private func deliverUnsentEnd() async {
-    guard let pending = unsentEnd?.pending else { return }
+    let owed = unsentEnds.filter {
+      owes($0, recording: followedRecording, instance: followedInstance)
+    }
+    guard !owed.isEmpty else { return }
+    let save = owed.allSatisfy(\.save)
     if case .waiting = phase {
       // Followed only to end it; the person's own start is still to come.
-      if await send(.end(save: pending.save, recording: followedRecording?.id)) {
-        if unsentEnd?.pending == pending { unsentEnd = nil }
-      } else {
-        unsentEnd?.notice = notice ?? Self.failureNotice(for: .end, connected: mirrored != nil)
+      let recording = followedRecording
+      let instance = followedInstance
+      if await send(.end(save: save, recording: recording?.id)) {
+        settleDelivered(recording: recording, instance: instance)
+      } else if !unsentEnds.isEmpty {
+        unsentEnds[unsentEnds.count - 1].notice =
+          notice ?? Self.failureNotice(for: .end, connected: mirrored != nil)
       }
     } else if phase == .recording {
-      await end(save: pending.save)
+      await end(save: save)
     }
+  }
+
+  /// The Watch got an end for this recording: nothing is owed to it any more.
+  private func settleDelivered(recording: WatchRecordingKey?, instance: UUID?) {
+    unsentEnds.removeAll { owes($0, recording: recording, instance: instance) }
   }
 
   /// The recording an end was owed to has ended on the Watch, so it can't be
   /// sent any more. A Discard it never got is reported, unless the Watch said
   /// it threw the recording away: the Watch may have saved it.
   private func endedOnWatch(_ pending: PendingWatchEnd, discarded: Bool?) {
-    if unsentEnd?.pending == pending { unsentEnd = nil }
+    unsentEnds.removeAll { $0.pending == pending }
     clearNotice(from: .command)
     if !pending.save, discarded != true { endReport = Self.unsentDiscardReport }
   }
@@ -463,7 +494,7 @@ final class WatchWorkoutCoordinator {
       // The recording this iPhone followed has ended, so nothing owed can be
       // sent: it was either that recording, or one that ended before that one
       // started (a Watch records one at a time).
-      if let pending = unsentEnd?.pending { endedOnWatch(pending, discarded: nil) }
+      for end in unsentEnds { endedOnWatch(end.pending, discarded: nil) }
       if case .waiting(_, let routineName) = phase, startAwaitingIdentity != nil {
         // That was an earlier recording; the person's start is still to come.
         offerRoutine(routineName)
@@ -503,9 +534,9 @@ final class WatchWorkoutCoordinator {
     if snapshot.state == .ended {
       // Only the owed recording's own end, or a later recording's, settles
       // what is owed (review RN2-11).
-      if let pending = unsentEnd?.pending, pending.onEnded(recording) == .over {
-        let own = pending.isOwed(by: recording) == true
-        endedOnWatch(pending, discarded: own ? snapshot.discarded == true : nil)
+      for end in unsentEnds where end.pending.onEnded(recording) == .over {
+        let own = end.pending.isOwed(by: recording) == true
+        endedOnWatch(end.pending, discarded: own ? snapshot.discarded == true : nil)
       }
     } else if fromFollowed {
       identified(recording)
@@ -596,6 +627,9 @@ final class WatchWorkoutCoordinator {
     case notDelivered
     /// The Watch ended the recording while the request was on its way.
     case endedOnWatch
+    /// Held: a Discard is owed to a recording this session hasn't named yet,
+    /// so a Finish waits for it to say which recording it is (review RN3-01).
+    case held
   }
 
   /// Ask the Watch to end its recording. Command delivery is not a Health save
@@ -615,14 +649,24 @@ final class WatchWorkoutCoordinator {
     case .recording:
       let recording = followedRecording
       let instance = followedInstance
+      if save, recording == nil,
+        unsentEnds.contains(where: { !$0.save && !($0.instance != nil && $0.instance == instance) })
+      {
+        // A Discard is owed to a recording this session hasn't named yet. It
+        // may be this one, so the Finish waits for the session's first
+        // snapshot and goes as a Discard if it is (review RN3-01).
+        post(Self.heldNotice, from: .command)
+        remember(
+          PendingWatchEnd(recording: .unknown, save: true, requestedAt: .now), instance: instance,
+          unchecked: true)
+        return .held
+      }
       // A Discard this recording missed still stands: a later Finish (for a
       // new FORMA workout) must never save what the person threw away.
       let save = save && !discardOwed(by: recording, instance: instance)
       phase = .ending
       if await send(.end(save: save, recording: recording?.id)) {
-        if let unsentEnd, owes(unsentEnd, recording: recording, instance: instance) {
-          self.unsentEnd = nil
-        }
+        settleDelivered(recording: recording, instance: instance)
         return .delivered(save: save)
       }
       // The Watch may have ended while the send was in flight; then nothing is owed.
@@ -649,7 +693,10 @@ final class WatchWorkoutCoordinator {
     }
   }
 
-  /// Whether the owed `unsentEnd` is for this recording or mirrored session.
+  static let heldNotice =
+    "Your Apple Watch hasn’t said which workout it’s recording yet. FORMA sends the end request as soon as it does."
+
+  /// Whether `unsentEnd` is owed to this recording or mirrored session.
   private func owes(_ unsentEnd: UnsentEnd, recording: WatchRecordingKey?, instance: UUID?)
     -> Bool
   {
@@ -659,53 +706,80 @@ final class WatchWorkoutCoordinator {
   }
 
   private func discardOwed(by recording: WatchRecordingKey?, instance: UUID?) -> Bool {
-    guard let unsentEnd, !unsentEnd.save else { return false }
-    return owes(unsentEnd, recording: recording, instance: instance)
+    unsentEnds.contains { !$0.save && owes($0, recording: recording, instance: instance) }
   }
 
   /// A request asked again for the same recording keeps the time it was first
   /// asked, which is what places a recording the Watch hadn't named.
   private func requestedAt(recording: WatchRecordingKey?, instance: UUID?) -> Date {
-    guard let unsentEnd, owes(unsentEnd, recording: recording, instance: instance) else {
-      return .now
+    unsentEnds.filter { owes($0, recording: recording, instance: instance) }
+      .map(\.pending.requestedAt).min() ?? .now
+  }
+
+  /// Keeps an end the Watch didn't get. One already owed to the same recording
+  /// or session is merged into it (a Discard stays a Discard); otherwise it is
+  /// added, and the oldest beyond `maximumUnsentEnds` is settled as ended.
+  /// `unchecked`: the session's first snapshot must still check it (a held
+  /// Finish); otherwise the session that refused it isn't resent to.
+  private func remember(_ pending: PendingWatchEnd, instance: UUID?, unchecked: Bool = false) {
+    let checkedInstance = unchecked ? nil : instance
+    let notice = notice ?? Self.failureNotice(for: .end, connected: mirrored != nil)
+    let known = pending.recording.isKnown ? pending.recording : nil
+    if let index = unsentEnds.lastIndex(where: { owes($0, recording: known, instance: instance) }) {
+      var merged = unsentEnds.remove(at: index)
+      merged.pending.save = merged.save && pending.save
+      merged.pending.requestedAt = min(merged.pending.requestedAt, pending.requestedAt)
+      if !merged.recording.isKnown { merged.pending.recording = pending.recording }
+      merged.instance = instance ?? merged.instance
+      merged.checkedInstance = checkedInstance
+      merged.notice = notice
+      merged.acknowledged = false
+      unsentEnds.append(merged)
+      return
     }
-    return unsentEnd.pending.requestedAt
+    unsentEnds.append(
+      UnsentEnd(
+        pending: pending, notice: notice, instance: instance, checkedInstance: checkedInstance))
+    if unsentEnds.count > Self.maximumUnsentEnds {
+      endedOnWatch(unsentEnds[0].pending, discarded: nil)
+    }
   }
 
-  private func remember(_ pending: PendingWatchEnd, instance: UUID?) {
-    unsentEnd = UnsentEnd(
-      pending: pending,
-      notice: notice ?? Self.failureNotice(for: .end, connected: mirrored != nil),
-      instance: instance, checkedInstance: instance)
-  }
-
-  /// An end the Watch didn't get before this app was last closed (RN2-02). It
-  /// waits, as before, for its recording to mirror again.
-  func restoreUnsentEnd(_ pending: PendingWatchEnd, acknowledged: Bool) {
-    guard unsentEnd == nil else { return }
-    unsentEnd = UnsentEnd(
-      pending: pending, notice: Self.failureNotice(for: .end, connected: false),
-      acknowledged: acknowledged)
+  /// Ends the Watch didn't get before this app was last closed, and an unread
+  /// report (RN2-02, RN3-04). They wait, as before, for their recordings to
+  /// mirror again. Nothing is restored over ends already held in this run.
+  func restoreOwedState(_ ends: [OwedWatchEnd], reportUnread: Bool) {
+    if unsentEnds.isEmpty {
+      unsentEnds = ends.suffix(Self.maximumUnsentEnds).map {
+        UnsentEnd(
+          pending: $0.pending, notice: Self.failureNotice(for: .end, connected: false),
+          acknowledged: $0.acknowledged)
+      }
+    }
+    if reportUnread, endReport == nil { endReport = Self.unsentDiscardReport }
   }
 
   /// The root alert's Try again, and the resend after a reconnect. Sent only to
   /// the recording it was meant for; otherwise the person is told again.
   func retryUnsentEnd() async {
-    guard let unsentEnd else { return }
+    guard !unsentEnds.isEmpty else { return }
     if phase == .recording,
-      owes(unsentEnd, recording: followedRecording, instance: followedInstance)
+      unsentEnds.contains(where: {
+        owes($0, recording: followedRecording, instance: followedInstance)
+      })
     {
-      await end(save: unsentEnd.save)
+      await deliverUnsentEnd()
     } else {
       post(Self.failureNotice(for: .end, connected: false), from: .command)
-      self.unsentEnd?.notice = notice ?? unsentEnd.notice
-      self.unsentEnd?.acknowledged = false
+      let last = unsentEnds.count - 1
+      unsentEnds[last].notice = notice ?? unsentEnds[last].notice
+      unsentEnds[last].acknowledged = false
     }
   }
 
   /// The person read the root alert. The end is still sent on reconnect.
   func acknowledgeUnsentEnd() {
-    unsentEnd?.acknowledged = true
+    for index in unsentEnds.indices { unsentEnds[index].acknowledged = true }
   }
 
   /// Called before a new start. A recording this iPhone can still hear is
