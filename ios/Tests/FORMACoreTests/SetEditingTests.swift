@@ -231,6 +231,29 @@ final class SetRemovalTests: XCTestCase {
   }
 }
 
+final class QueuedRestControlTests: XCTestCase {
+  private let now = 1_792_700_000_000.0
+
+  /// Resume tapped on a paused rest, saved after a Skip that landed first.
+  func testAResumeQueuedBehindASkipChangesNothing() throws {
+    var workspace = try WorkoutEngine.toggleSet(
+      in: Fixtures.active(now: now), entryIndex: 0, setIndex: 0, now: now,
+      catalog: Fixtures.catalog)
+    workspace = try WorkoutEngine.pauseRest(in: workspace, now: now + 10_000)
+    let paused = workspace
+    let resumed = try WorkoutEngine.resumePausedRest(in: paused, now: now + 20_000)
+    XCTAssertEqual(resumed.active?.restEnd, now + 20_000 + 80_000)
+    XCTAssertNil(resumed.active?.restPaused)
+
+    let skipped = try WorkoutEngine.skipRest(in: paused)
+    let queued = try WorkoutEngine.resumePausedRest(in: skipped, now: now + 20_000)
+    XCTAssertEqual(queued, skipped)
+    XCTAssertNil(queued.active?.restEnd)
+    // A second Resume behind the first keeps the running deadline.
+    XCTAssertEqual(try WorkoutEngine.resumePausedRest(in: resumed, now: now + 25_000), resumed)
+  }
+}
+
 final class CountdownTests: XCTestCase {
   private let now = 1_792_700_000_000.0
 

@@ -135,3 +135,16 @@ private struct NoActivities: WorkoutActivityHost {
     AsyncStream { $0.finish() }
   }
 }
+
+extension WorkoutSetRenumberingTests {
+  /// A second "Remove set" queued behind the first finds its set gone and is a
+  /// quiet no-op; a missing exercise is still reported.
+  func testASetAlreadyDeletedIsRecognisedAsGone() {
+    let entry = SessionEntry(exerciseId: "bench", sets: [LoggedSet(), LoggedSet()])
+    let workspace = Workspace(
+      revision: 1, active: WorkoutSession(name: "Push", startedAt: 0, exercises: [entry]))
+    XCTAssertTrue(WorkoutView.setIsGone(in: workspace, entryID: "bench", index: 2))
+    XCTAssertFalse(WorkoutView.setIsGone(in: workspace, entryID: "bench", index: 1))
+    XCTAssertFalse(WorkoutView.setIsGone(in: workspace, entryID: "row", index: 5))
+  }
+}

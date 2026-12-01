@@ -1079,8 +1079,15 @@ struct WorkoutView: View {
       return
     }
     var refusal: Error?
+    var alreadyGone = false
     let saved = await model.commit(forActiveSession: deletion.sessionID, reportingFailure: false) {
       value in
+      // A second "Remove set" queued behind the first finds its set already
+      // gone: there is nothing left to do, and nothing worth saying.
+      if Self.setIsGone(in: value, entryID: deletion.entryID, index: deletion.index) {
+        alreadyGone = true
+        throw CancellationError()
+      }
       do {
         try applyDrafts(submitted, typedAgainst: layout, to: &value)
         value = try WorkoutEngine.removeSet(
@@ -1094,7 +1101,9 @@ struct WorkoutView: View {
     guard saved else {
       // A refused delete is explained beside the sets; a failed save keeps
       // the screen's usual banner.
-      if let refusal {
+      if alreadyGone {
+        return
+      } else if let refusal {
         flag(refusal)
       } else if model.errorMessage == nil {
         model.errorMessage = "This set was not deleted. Your last saved workout is intact."
@@ -1120,6 +1129,15 @@ struct WorkoutView: View {
     validation = drafts.isEmpty ? nil : newerEditsIssue
     model.haptic(.decreased)
     AccessibilityNotification.Announcement("Set \(deletion.index + 1) deleted.").post()
+  }
+
+  /// The exercise is still there but has no set at `index` any more: a delete
+  /// for it has already happened.
+  nonisolated static func setIsGone(in workspace: Workspace, entryID: String, index: Int) -> Bool {
+    guard let entry = workspace.active?.exercises.first(where: { $0.id == entryID }) else {
+      return false
+    }
+    return !entry.sets.indices.contains(index)
   }
 
   /// The set a row or field key ("<entry>-<set>" or "<entry>-<set>-<field>")
@@ -2117,13 +2135,16 @@ struct RestDock: View {
   private func pauseOrResume(_ session: WorkoutSession) {
     let resuming = session.restPaused != nil
     Task {
+      var changed = false
       let saved = await model.commit(forActiveSession: session.id) { value in
+        let before = value
         value =
           resuming
-          ? try WorkoutEngine.resumeRest(in: value, now: AppModel.now)
+          ? try WorkoutEngine.resumePausedRest(in: value, now: AppModel.now)
           : try WorkoutEngine.pauseRest(in: value, now: AppModel.now)
+        changed = value != before
       }
-      if saved { model.haptic(resuming ? .started : .stopped) }
+      if saved, changed { model.haptic(resuming ? .started : .stopped) }
     }
   }
 

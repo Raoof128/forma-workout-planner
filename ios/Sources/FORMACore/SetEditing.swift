@@ -113,6 +113,20 @@ extension WorkoutEngine {
   }
 }
 
+extension WorkoutEngine {
+  /// Resume, for a control that showed a paused rest. A tap can wait behind
+  /// another save; if that save skipped or resumed the rest, nothing changes.
+  /// (`resumeRest` itself starts a fresh default rest when none is paused,
+  /// which is right for Play after Skip but not for a Resume queued behind a
+  /// Skip.)
+  public static func resumePausedRest(in workspace: Workspace, now: Double) throws -> Workspace {
+    guard workspace.active?.restPaused != nil, workspace.active?.restEnd == nil else {
+      return workspace
+    }
+    return try resumeRest(in: workspace, now: now)
+  }
+}
+
 /// The native logger's text fields by name, as `SetRow.fieldNames` lists them.
 extension MeasurementDraft {
   public static let fieldNames = ["weight", "reps", "left", "right", "seconds", "distance"]
