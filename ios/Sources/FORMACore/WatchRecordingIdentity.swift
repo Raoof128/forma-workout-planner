@@ -197,9 +197,21 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     self.init(session: id, recording: start.map { WatchRecordingKey(start: $0) })
   }
 
-  /// The value to store, or nil when there is nothing to keep.
+  /// The value to store, or nil when there is nothing to keep. Kept minimal
+  /// (legal review RL2-02): the app's defaults are in device backups, so a
+  /// recording is kept by the Watch's random identifier alone, and its start
+  /// time only when the Watch gave it no identifier (an older Watch build).
+  /// No measurement is ever kept here.
   public func stored() -> String? {
-    guard !isEmpty, let data = try? JSONEncoder().encode(self) else { return nil }
+    guard !isEmpty else { return nil }
+    var kept = self
+    kept.recording = recording.map(Self.minimal)
+    kept.unsentEnd?.recording = Self.minimal(unsentEnd?.recording ?? .unknown)
+    guard let data = try? JSONEncoder().encode(kept) else { return nil }
     return String(decoding: data, as: UTF8.self)
+  }
+
+  static func minimal(_ recording: WatchRecordingKey) -> WatchRecordingKey {
+    recording.id == nil ? recording : WatchRecordingKey(id: recording.id)
   }
 }

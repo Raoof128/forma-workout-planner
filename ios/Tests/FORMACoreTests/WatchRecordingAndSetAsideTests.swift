@@ -107,7 +107,16 @@ final class WatchRecordingIdentityTests: XCTestCase {
         requestedAt: start.addingTimeInterval(60)),
       unsentEndAcknowledged: true)
     let stored = try XCTUnwrap(record.stored())
-    XCTAssertEqual(WatchRecordingRecord(stored: stored), record)
+    // RL2-02: only the Watch's identifier is kept for a recording that has one.
+    var minimal = record
+    minimal.recording = WatchRecordingKey(id: one)
+    minimal.unsentEnd?.recording = WatchRecordingKey(id: one)
+    XCTAssertEqual(WatchRecordingRecord(stored: stored), minimal)
+    XCTAssertFalse(stored.contains("\"start\""), stored)
+    let noIdentifier = WatchRecordingRecord(session: "s", recording: WatchRecordingKey(start: start))
+    XCTAssertEqual(
+      WatchRecordingRecord(stored: try XCTUnwrap(noIdentifier.stored())), noIdentifier,
+      "A recording from a Watch that sends no identifier keeps its start")
 
     let endOnly = WatchRecordingRecord(
       unsentEnd: PendingWatchEnd(recording: .unknown, save: true, requestedAt: start))

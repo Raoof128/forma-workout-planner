@@ -195,15 +195,20 @@ final class LaunchRecoveryTests: XCTestCase {
     let url = directory.appendingPathComponent("workspace.sqlite")
     do {
       let store = try WorkspaceStore(url: url, catalog: catalog)
-      let first = try await store.load(seed: Workspace(revision: 1))
+      let first = try await store.load(
+        seed: Workspace(revision: 1, profile: Profile(name: "Before the edit", goal: 4)))
+      // An edit is saved at the revision it was made from (the store advances
+      // it), so the seed becomes the previous, last good save.
       var next = first
-      next.revision += 1
+      next.profile.name = "After the edit"
       _ = try await store.save(next, expectedRevision: first.revision)
     }
     let copies = try await StoreRecovery.exportCopies(
       of: url, catalog: catalog, into: directory.appendingPathComponent("export"))
     XCTAssertEqual(copies.map(\.lastPathComponent), ["FORMA last good save.json"])
-    XCTAssertFalse(try Data(contentsOf: copies[0]).isEmpty)
+    let exported = String(decoding: try Data(contentsOf: copies[0]), as: UTF8.self)
+    XCTAssertTrue(exported.contains("Before the edit"), "The save before the latest one")
+    XCTAssertFalse(exported.contains("After the edit"))
   }
 
   // MARK: - The Watch's final reading (OPUS-03 L-3, OPUS-10 O10-03)
@@ -222,6 +227,8 @@ final class LaunchRecoveryTests: XCTestCase {
   private let recording = Date(timeIntervalSinceNow: -3_600)
   private let recordingID = UUID()
   private var recordingKey: WatchRecordingKey { WatchRecordingKey(id: recordingID, start: recording) }
+  /// What the marker keeps of it: the identifier alone (RL2-02).
+  private var storedKey: WatchRecordingKey { WatchRecordingKey(id: recordingID) }
 
   func testAFinalWatchReadingIsKeptUntilItSavesAndRaisesNoAlert() async throws {
     let model = model()
@@ -292,9 +299,9 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.workspace?.active)
     let unsent = try XCTUnwrap(model.watch.unsentEnd, "The person is told to end it on the Watch")
     XCTAssertTrue(unsent.save)
-    XCTAssertEqual(unsent.recording, recordingKey, "Owed to that recording only")
+    XCTAssertEqual(unsent.recording, storedKey, "Owed to that recording only")
     XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
-    XCTAssertEqual(model.watchSummaryTarget?.recording, recordingKey)
+    XCTAssertEqual(model.watchSummaryTarget?.recording, storedKey)
     XCTAssertFalse(model.watchRecording.isRecording("watched"))
     XCTAssertEqual(
       model.watchRecording.unsentEnd?.pending, unsent.pending,
@@ -320,7 +327,7 @@ final class LaunchRecoveryTests: XCTestCase {
       watchRecording: WatchRecordingMarker(defaults: defaults))
     let restored = try XCTUnwrap(after.watch.unsentEnd, "Still owed after the relaunch")
     XCTAssertFalse(restored.save)
-    XCTAssertEqual(restored.recording, recordingKey)
+    XCTAssertEqual(restored.recording, storedKey)
 
     // The recording mirrors again, and the person starts a FORMA workout
     // alongside it; its Finish still discards, never saves.
@@ -372,12 +379,27 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.watchSummaryTarget, "Not this workout's recording")
   }
 
+  /// RL2-02: signing out forgets the departing member's workout marker, and
+  /// keeps an end the Watch never got, so a discarded recording is still
+  /// discarded when it reconnects.
+  func testSigningOutForgetsTheWorkoutMarkerButNotAnOwedEnd() async {
+    let model = model()
+    model.watchRecording.remember("members-workout", recording: recordingKey)
+    await model.watch.end(save: false, recordingExpected: true, expectedRecording: recordingKey)
+    XCTAssertNotNil(model.watchRecording.unsentEnd)
+
+    await model.accountDidSignOut(removeLocalCopy: false)
+    XCTAssertFalse(model.watchRecording.isRecording("members-workout"))
+    XCTAssertEqual(model.watchRecording.unsentEnd?.pending.save, false)
+    XCTAssertEqual(model.watch.unsentEnd?.save, false)
+  }
+
   func testTheRecordingMarkerHoldsOneSessionAndItsRecording() {
     let marker = WatchRecordingMarker(defaults: nil)
     XCTAssertFalse(marker.isRecording("a"))
     marker.remember("a", recording: recordingKey)
     XCTAssertTrue(marker.isRecording("a"))
-    XCTAssertEqual(marker.recording(for: "a"), recordingKey)
+    XCTAssertEqual(marker.recording(for: "a"), storedKey)
     XCTAssertNil(marker.recording(for: "b"))
     XCTAssertFalse(marker.isRecording("b"))
     marker.remember("c", recording: nil)
@@ -387,7 +409,8 @@ final class LaunchRecoveryTests: XCTestCase {
     marker.unsentEnd = (owed, false)
     marker.forget()
     XCTAssertFalse(marker.isRecording("c"))
-    XCTAssertEqual(marker.unsentEnd?.pending, owed, "Forgetting the workout keeps the end")
+    XCTAssertEqual(marker.unsentEnd?.pending.recording, storedKey)
+    XCTAssertEqual(marker.unsentEnd?.pending.save, false, "Forgetting the workout keeps the end")
     marker.unsentEnd = nil
     XCTAssertNil(marker.unsentEnd)
   }

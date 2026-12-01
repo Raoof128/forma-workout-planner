@@ -28,6 +28,25 @@ final class WorkspaceStoreTests: XCTestCase, @unchecked Sendable {
     XCTAssertEqual(restored.active!.restEnd, 92_000)
   }
 
+  /// The scenario the hosted last-good-save export test drives: an edit saved
+  /// at the revision it was made from leaves the seed as the previous save,
+  /// and that previous save exports as an ordinary backup.
+  func testAnEditLeavesTheSaveBeforeItAsThePreviousSnapshot() async throws {
+    let url = try temporaryURL()
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let first = try await store.load(
+      seed: Workspace(revision: 1, profile: Profile(name: "Before the edit", goal: 4)))
+    var next = first
+    next.profile.name = "After the edit"
+    _ = try await store.save(next, expectedRevision: first.revision)
+    let snapshot = try await store.previousSnapshot()
+    let previous = try XCTUnwrap(snapshot)
+    XCTAssertEqual(previous.profile.name, "Before the edit")
+    let exported = String(decoding: try WorkspaceExport.encode(previous), as: UTF8.self)
+    XCTAssertTrue(exported.contains("Before the edit"))
+    XCTAssertFalse(exported.contains("After the edit"))
+  }
+
   func testTwoWritersCannotSilentlyOverwriteSameRevision() async throws {
     let url = try temporaryURL()
     let first = try WorkspaceStore(url: url, catalog: Fixtures.catalog)

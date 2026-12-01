@@ -221,6 +221,11 @@ extension AppModel {
     // Health rather than keep it running into the guest space or throw it
     // away; the member is told what was asked, and only that (review RN2-03).
     let watchEnd = await watch.end(save: true)
+    // The departing member's workout marker goes (legal review RL2-02). An end
+    // the Watch didn't get stays: it names only a Watch recording on this
+    // device, and a recording the person discarded must still be discarded,
+    // never saved, whoever is signed in when it reconnects.
+    watchRecording.forget()
     guard let guestStore, let seedWorkspace else { return false }
     do {
       workspace = try await guestStore.load(seed: seedWorkspace)
