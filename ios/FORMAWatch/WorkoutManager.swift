@@ -652,6 +652,15 @@ final class WorkoutManager {
       phase = .failed(Self.message(for: error, doing: .start))
       return
     }
+    if phase == .ending, !saveWhenStopped {
+      // The session failed while a Discard was ending: offer Discard again,
+      // never a save, and tell the iPhone it is discarded (review R7-03).
+      failedDiscard = true
+      metrics?.discarded = true
+      announceDiscard()
+      phase = .failed(Self.message(for: error, doing: .discard))
+      return
+    }
     phase = .failed(Self.message(for: error, doing: .record))
   }
 

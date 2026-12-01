@@ -58,6 +58,14 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### Raouf: 2026-12-01 — Native app round 8: a session failure while discarding
+
+- **Scope:** review round 7 (`REVIEW-r5`, "Round 7"): R7-03 and R7-01, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `8ac88d5`. Last change before freeze.
+- **Summary:** a Watch session failure while a Discard is ending now sets `failedDiscard`: the Watch offers only "Discard recording" with the discard wording, marks the reading discarded and queues the discard notice, never "Try saving again" (R7-03). A comment at `wasDiscarded` records why the 1 s start-only tolerance is safe (R7-01). R7-02 (held notices are memory-only on the Watch) stays documented.
+- **Files:** `ios/FORMAWatch/WorkoutManager.swift`, `ios/FORMA/App/WatchWorkoutCoordinator.swift`, `CHANGELOG.md`, `AGENT.md`.
+- **Verification:** `swift test --package-path ios` passed (FORMACoreTests 234, FORMASurfacesTests 45, 0 failures, 0 warnings); `xcodebuild build-for-testing` (FORMA, generic iOS) and `xcodebuild build` (FORMAWatch, generic watchOS) succeeded under `nice -n 19` with a private derived-data path. No automated test for the Watch path (watchOS code); FORMAAppTests not run here.
+- **Follow-ups:** not deployed; nothing pushed.
+
 ### Raouf: 2026-12-01 — Native app round 7: the discard notice marks the reading
 
 - **Scope:** review round 6 (`REVIEW-r5`, "Round 6"): R6-01 (medium), R6-02, R6-04, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `6d3a03f` (fast-forward).
