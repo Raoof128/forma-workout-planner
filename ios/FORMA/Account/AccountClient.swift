@@ -1,5 +1,6 @@
 import FORMACore
 import Foundation
+import os
 
 /// Where the account lives. The origin is a build setting
 /// (`FORMA_ACCOUNT_ORIGIN` in project.yml, surfaced through Info.plist) so a
@@ -159,8 +160,26 @@ actor AccountClient {
       case .cancelled:
         throw CancellationError()
       default:
-        throw TransportFailure.other(error.localizedDescription)
+        // The system's wording is for developers: the person gets FORMA's.
+        Logger(subsystem: "dev.raoufabedini.forma", category: "account").error(
+          "Request failed: \(error.localizedDescription, privacy: .private)")
+        throw TransportFailure.other(Self.transportMessage(for: error.code))
       }
+    }
+  }
+
+  /// FORMA's words for a connection that failed in a way not covered as
+  /// offline: never the system's own text, which can name certificates,
+  /// domains and error codes.
+  nonisolated static func transportMessage(for code: URLError.Code) -> String {
+    switch code {
+    case .secureConnectionFailed, .serverCertificateHasBadDate, .serverCertificateUntrusted,
+      .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+      .clientCertificateRejected, .clientCertificateRequired,
+      .appTransportSecurityRequiresSecureConnection:
+      "FORMA couldn’t make a secure connection to your account. Check that this iPhone’s date and time are right and that your network allows it, then try again."
+    default:
+      "FORMA couldn’t reach your account. Check your connection and try again."
     }
   }
 
