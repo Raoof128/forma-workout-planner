@@ -607,16 +607,23 @@ final class AppModel {
     // with, or the one this iPhone is following live. Never one the Watch is
     // only saving after an earlier workout (`.ending`, review RN2-04).
     let live = watch.isFollowingLiveRecording
-    let recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
+    var recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
     // The live session only when it may be the marker's recording, so its
     // final reading can never land on a workout logged with another (RN3-05).
     // A workout started alongside a known recording is matched by that
     // recording alone (review R4-03): a final reading whose recording can't be
     // compared with it is not stored, rather than risk another recording's.
-    let instance = live && marked == nil ? watch.followedInstance : nil
+    var instance = live && marked == nil ? watch.followedInstance : nil
     // The latest Watch reading goes in with the workout, only when it is from
     // that recording; the final one, sent when the Watch stops, replaces it.
-    let summary = watch.summary(of: recording)
+    var summary = watch.summary(of: recording)
+    if recording.isKnown, watch.wasDiscarded(recording) {
+      // Discarded on the Watch already: none of its numbers, now or later
+      // (review R6-01).
+      summary = nil
+      recording = .unknown
+      instance = nil
+    }
     if await commit(
       forActiveSession: id,
       { value in

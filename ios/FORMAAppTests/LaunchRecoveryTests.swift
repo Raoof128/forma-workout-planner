@@ -331,6 +331,77 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
   }
 
+  /// R6-01: End and Save on the Watch fails, the person discards there, the
+  /// discard notice arrives before any workout is bound, then Finish on the
+  /// iPhone: the workout keeps none of that recording's numbers.
+  func testAFinishAfterTheWatchsDiscardNoticeAttachesNoSummary() async throws {
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("notice-first.sqlite"), catalog: catalog)
+    let model = model()
+    var workspace = Workspace(
+      revision: 1,
+      active: WorkoutSession(
+        id: "watched", name: "Legs", startedAt: AppModel.now - 600_000,
+        exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])]))
+    workspace = try WorkoutEngine.toggleSet(
+      in: workspace, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: catalog)
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: workspace)
+    model.watchRecording.remember("watched", recording: recordingKey)
+    var reported: [WorkoutWatchSummary] = []
+    model.watch.onRecordingEnded = { summary, _, _ in reported.append(summary) }
+
+    let session = RecordingSession()
+    model.watch.follow(session)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: recording, elapsed: 60, heartRate: 150, averageHeartRate: 140,
+        recordingID: recordingID),
+      from: model.watch.followedInstance)
+    // The Watch's save failed: its final reading says ended, not discarded.
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .ended, startedAt: recording, elapsed: 600, averageHeartRate: 140,
+        recordingID: recordingID),
+      from: model.watch.followedInstance)
+    XCTAssertEqual(reported.count, 1)
+    // "Discard recording" on the Watch; only the queued notice arrives.
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
+    XCTAssertNil(model.watch.summary(of: recordingKey))
+
+    await model.finish()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertNil(model.workspace?.history.first { $0.id == "watched" }?.watch)
+    XCTAssertNil(model.watchSummaryTarget, "Nothing from a discarded recording is waited for")
+    XCTAssertEqual(
+      session.sent, [.end(save: false, recording: recordingID)],
+      "Finish never asks the Watch to save a recording it discarded")
+  }
+
+  /// R6-02: a notice naming a recording only by its start settles ends for
+  /// that very recording, never an end that didn't know its recording.
+  func testAStartOnlyNoticeNeverSettlesAnEndByGuess() async throws {
+    let model = model()
+    await model.watch.end(save: false, recordingExpected: true, expectedRecording: nil)
+    XCTAssertEqual(model.watch.unsentEnds.count, 1)
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: nil, start: recording)))
+    XCTAssertEqual(model.watch.unsentEnds.count, 1, "Left to that recording's own snapshots")
+
+    // A recording that started after that first request, named by its start.
+    let later = Date.now.addingTimeInterval(60)
+    await model.watch.end(
+      save: false, recordingExpected: true, expectedRecording: WatchRecordingKey(start: later))
+    XCTAssertEqual(model.watch.unsentEnds.count, 2)
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: nil, start: later)))
+    XCTAssertEqual(model.watch.unsentEnds.count, 1, "The end for that start is settled")
+    XCTAssertFalse(model.watch.unsentEnds[0].recording.isKnown)
+  }
+
   // MARK: - Finish after this app lost the Watch's session (OPUS-05 W-05)
 
   func testFinishAfterARelaunchTellsThePersonTheWatchMayStillRecord() async throws {
