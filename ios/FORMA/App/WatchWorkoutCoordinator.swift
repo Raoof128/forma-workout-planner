@@ -101,8 +101,9 @@ final class WatchWorkoutCoordinator {
   /// again, settled when that recording or a later one ends or a different one
   /// is live (a Watch records one at a time), and kept across a new start and
   /// a relaunch. Several can be unsettled at once (review RN3-02); the oldest
-  /// beyond `maximumUnsentEnds` is settled as ended. The app root shows the
-  /// latest once the workout screen has closed.
+  /// beyond `maximumUnsentEnds` is settled as ended, except a just-added
+  /// Finish behind four Discards, which is kept one over (review R5-04). The
+  /// app root shows the latest once the workout screen has closed.
   private(set) var unsentEnds: [UnsentEnd] = [] {
     didSet {
       guard unsentEnds.map(\.owed) != oldValue.map(\.owed) else { return }
@@ -451,14 +452,37 @@ final class WatchWorkoutCoordinator {
   /// The recording an end was owed to has ended on the Watch, so it can't be
   /// sent any more. A Discard it never got is reported, unless the Watch said
   /// it threw the recording away: the Watch may have saved it.
-  private func endedOnWatch(_ pending: PendingWatchEnd, discarded: Bool?) {
+  private func endedOnWatch(
+    _ pending: PendingWatchEnd, discarded: Bool?, clearingNotice: Bool = true
+  ) {
     unsentEnds.removeAll { $0.pending == pending }
-    clearNotice(from: .command)
+    if clearingNotice { clearNotice(from: .command) }
     if !pending.save, discarded != true { endReport = Self.unsentDiscardReport }
   }
 
   static let unsentDiscardReport =
     "Your Apple Watch ended the workout you discarded before it got the discard, so it may be saved in Apple Health. If it is, you can delete it in the Health app."
+
+  /// Recordings already reported discarded, newest last, so the snapshot and
+  /// the WatchConnectivity notice for one recording report it once.
+  @ObservationIgnored private var reportedDiscards: [WatchRecordingKey] = []
+
+  private func reportDiscard(_ recording: WatchRecordingKey, instance: UUID?) {
+    guard !reportedDiscards.contains(where: { $0.relation(to: recording) == .same }) else { return }
+    reportedDiscards = Array((reportedDiscards + [recording]).suffix(8))
+    onRecordingDiscarded?(recording, instance)
+  }
+
+  /// The Watch's queued note that it discarded a recording (review R5-01).
+  /// It arrives even after the mirrored session has ended. The recording's
+  /// owed ends are settled as discarded, and the discard is reported once.
+  func receivedDiscardNotice(_ notice: WatchDiscardNotice) {
+    let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
+    for end in unsentEnds where end.pending.isOwed(by: recording) == true {
+      endedOnWatch(end.pending, discarded: true)
+    }
+    reportDiscard(recording, instance: nil)
+  }
 
   /// The person read `endReport`.
   func acknowledgeEndReport() { endReport = nil }
@@ -551,7 +575,7 @@ final class WatchWorkoutCoordinator {
     if endedNow, snapshot.discarded != true {
       onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot), recording, instance)
     }
-    if discardedNow { onRecordingDiscarded?(recording, instance) }
+    if discardedNow { reportDiscard(recording, instance: instance) }
     let wasLost = link.state == .lost
     // Fresh from when the Watch sent it, not when this iPhone got round to it.
     link.metricsReceived(at: min(snapshot.sentAt ?? date, date))
@@ -727,7 +751,8 @@ final class WatchWorkoutCoordinator {
   /// Keeps an end the Watch didn't get. One already owed to the same recording
   /// or session is merged into it (a Discard stays a Discard); otherwise it is
   /// added; beyond `maximumUnsentEnds` the oldest Finish is settled as ended
-  /// (the oldest Discard only when no Finish is left).
+  /// (the oldest Discard only when no Finish is left, and never the end just
+  /// added).
   /// `unchecked`: the session's first snapshot must still check it (a held
   /// Finish); otherwise the session that refused it isn't resent to.
   private func remember(_ pending: PendingWatchEnd, instance: UUID?, unchecked: Bool = false) {
@@ -752,9 +777,16 @@ final class WatchWorkoutCoordinator {
     if unsentEnds.count > Self.maximumUnsentEnds {
       // Settle the oldest Finish first, so a Discard (which a held Finish may
       // be waiting on) is kept; only when every end is a Discard does the
-      // oldest go, and then it is reported (review R4-02).
-      let victim = unsentEnds.first(where: { $0.save }) ?? unsentEnds[0]
-      endedOnWatch(victim.pending, discarded: nil)
+      // oldest go, and then it is reported (review R4-02). The end just added
+      // is never the one settled: when it is the only Finish, it is kept one
+      // over the limit, so its notice stays and it is still sent (R5-04).
+      while unsentEnds.count > Self.maximumUnsentEnds {
+        let older = unsentEnds.dropLast()
+        guard let victim = older.first(where: { $0.save }) ?? (pending.save ? nil : older.first)
+        else { break }
+        // The notice just posted is about the new end, so it stays (R4-04).
+        endedOnWatch(victim.pending, discarded: nil, clearingNotice: false)
+      }
     }
   }
 
@@ -763,7 +795,7 @@ final class WatchWorkoutCoordinator {
   /// mirror again. Nothing is restored over ends already held in this run.
   func restoreOwedState(_ ends: [OwedWatchEnd], reportUnread: Bool) {
     if unsentEnds.isEmpty {
-      unsentEnds = ends.suffix(Self.maximumUnsentEnds).map {
+      unsentEnds = ends.suffix(Self.maximumUnsentEnds + 1).map {
         UnsentEnd(
           pending: $0.pending, notice: Self.failureNotice(for: .end, connected: false),
           acknowledged: $0.acknowledged)
@@ -940,6 +972,12 @@ private final class WatchBridge: NSObject, WCSessionDelegate, HKWorkoutSessionDe
 
   func sessionWatchStateDidChange(_ session: WCSession) {
     Task { @MainActor in owner?.watchStateChanged() }
+  }
+
+  /// Queued user info from the Watch; only a discard notice is read.
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    guard let notice = WatchDiscardNotice(userInfo: userInfo) else { return }
+    Task { @MainActor in owner?.receivedDiscardNotice(notice) }
   }
 
   func workoutSession(

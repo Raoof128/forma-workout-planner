@@ -306,6 +306,31 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.unremovedWatchSummary)
   }
 
+  /// R5-01: the Watch's queued discard notice, arriving after the session
+  /// has ended, still removes the stored summary from the workout.
+  func testTheWatchsDiscardNoticeRemovesTheStoredSummary() async throws {
+    let directory = try temporaryDirectory()
+    let store = try WorkspaceStore(
+      url: directory.appendingPathComponent("notice.sqlite"), catalog: catalog)
+    let model = model()
+    model.store = store
+    model.workspace = try await store.load(seed: try finishedWorkspace())
+    let target = WatchSummaryTarget(
+      sessionID: "done", owner: model.storeIdentity, recording: storedKey, instance: nil)
+    model.watchSummaryTarget = target
+    model.lastWatchSummaryTarget = target
+    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
+    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
+    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
+
+    let notice = try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil))
+    model.watch.receivedDiscardNotice(notice)
+    for _ in 0..<200 where model.workspace?.history.first(where: { $0.id == "done" })?.watch != nil {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
+  }
+
   // MARK: - Finish after this app lost the Watch's session (OPUS-05 W-05)
 
   func testFinishAfterARelaunchTellsThePersonTheWatchMayStillRecord() async throws {

@@ -49,6 +49,9 @@ final class WorkoutManager {
   private(set) var activeEnergyOff = false
   /// Reattaching to the running workout failed; the person can retry or dismiss.
   private(set) var recoveryFailed = false
+  /// The failed end was a Discard: the person is offered Discard again, never
+  /// a save they didn't ask for (review R5-02).
+  private(set) var failedDiscard = false
   /// The iPhone asked for the end (its Finish or Discard), so the FORMA workout
   /// is already finished there. Ending here leaves it for the iPhone to finish.
   private(set) var endedFromPhone = false
@@ -435,6 +438,9 @@ final class WorkoutManager {
   func retrySave() {
     guard hasFailedRecording, !savingRecording, let session else { return }
     saveWhenStopped = true
+    // A save now: the recording is no longer one the person discarded.
+    failedDiscard = false
+    metrics?.discarded = nil
     phase = .ending
     switch session.state {
     case .running, .paused:
@@ -462,8 +468,11 @@ final class WorkoutManager {
     metrics?.state = .ended
     metrics?.discarded = true
     // Best effort: the failed save already ended the session and sent its
-    // final reading, so the iPhone may not hear this one.
+    // final reading, so the iPhone may not hear this one. The notice below
+    // is queued by WatchConnectivity and does reach it (review R5-01).
     send(force: true)
+    announceDiscard()
+    failedDiscard = false
     heartbeatTask?.cancel()
     self.session = nil
     builder = nil
@@ -478,7 +487,18 @@ final class WorkoutManager {
 
   // MARK: - Wording
 
-  private enum Action { case start, restore, save, record }
+  private enum Action { case start, restore, save, discard, record }
+
+  /// Tells the iPhone, on a channel that outlives the workout session, that
+  /// this recording was discarded, so it keeps none of its numbers (review
+  /// R5-01). Only the recording's identifier, or its start without one.
+  private func announceDiscard() {
+    guard WCSession.isSupported(), let metrics,
+      let notice = WatchDiscardNotice(
+        recordingID: metrics.recordingID, start: metrics.startedAt)
+    else { return }
+    WCSession.default.transferUserInfo(notice.userInfo)
+  }
 
   static let startFailedMessage = "The workout couldn't start. Try again."
 
@@ -509,6 +529,8 @@ final class WorkoutManager {
     case .restore: "Your workout couldn't be restored. Try again."
     case .save:
       "Your workout couldn't be saved to Health. Your recording is kept. Try saving again."
+    case .discard:
+      "Your recording couldn't be discarded yet. Discard it again."
     case .record: "Recording stopped unexpectedly. Try saving what was recorded."
     }
   }
@@ -563,12 +585,16 @@ final class WorkoutManager {
     } catch {
       Self.log.error("Save failed: \(error.localizedDescription, privacy: .private)")
       healthAccessDenied = Self.isAccessDenied(error)
-      phase = .failed(Self.message(for: error, doing: .save))
+      failedDiscard = !saveWhenStopped
+      phase = .failed(Self.message(for: error, doing: saveWhenStopped ? .save : .discard))
       metrics?.state = .ended
       // What the person asked for, even though Health didn't take it: a
       // recording they discarded must never leave numbers on the iPhone
       // (OPUS-23 O23-02). A later "Discard recording" here says so again.
-      if !saveWhenStopped { metrics?.discarded = true }
+      if !saveWhenStopped {
+        metrics?.discarded = true
+        announceDiscard()
+      }
       await sendFinal(on: session)
       if session.state != .ended { session.end() }
       // Keep the failed builder reachable until the user retries or explicitly
@@ -578,7 +604,11 @@ final class WorkoutManager {
     }
     metrics?.state = .ended
     metrics?.elapsed = builder.elapsedTime
-    if !saveWhenStopped { metrics?.discarded = true }
+    failedDiscard = false
+    if !saveWhenStopped {
+      metrics?.discarded = true
+      announceDiscard()
+    }
     // The iPhone stops listening once the mirrored session ends, so the final
     // reading must be delivered first, not queued behind `end()`.
     await sendFinal(on: session)

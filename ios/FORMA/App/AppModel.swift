@@ -694,7 +694,6 @@ final class AppModel {
     }
   }
 
-  /// A final Watch reading the lock kept out of the store, saved now.
   /// The Watch says a recording was discarded. A workout bound to it keeps
   /// none of its numbers: a final reading still to come is not stored, and a
   /// summary already stored (the reading at Finish, or a final one sent when
@@ -731,6 +730,7 @@ final class AppModel {
     }
   }
 
+  /// A final Watch reading the lock kept out of the store, saved now.
   func retryUnsavedWatchSummary() async {
     guard let unsavedWatchSummary else { return }
     await storeFinalWatchSummary(

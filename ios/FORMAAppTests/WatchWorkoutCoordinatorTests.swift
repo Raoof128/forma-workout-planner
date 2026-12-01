@@ -602,6 +602,68 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertEqual(coordinator.endReport, WatchWorkoutCoordinator.unsentDiscardReport)
   }
 
+  /// R5-04: a new Finish behind four owed Discards is kept, one over the
+  /// limit, with its notice; no Discard is settled for it.
+  func testANewFinishBehindFourDiscardsIsKept() async {
+    let coordinator = WatchWorkoutCoordinator()
+    for offset in 0..<WatchWorkoutCoordinator.maximumUnsentEnds {
+      await coordinator.end(
+        save: false, recordingExpected: true,
+        expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(Double(offset) * 600)))
+    }
+    let finish = UUID()
+    await coordinator.end(
+      save: true, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: finish, start: start.addingTimeInterval(3_600)))
+    XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds + 1)
+    XCTAssertEqual(coordinator.unsentEnd?.recording.id, finish)
+    XCTAssertEqual(coordinator.unsentEnds.filter { !$0.save }.count, 4, "No Discard is given up")
+    XCTAssertNil(coordinator.endReport)
+    XCTAssertNotNil(coordinator.notice, "The person is still told the Watch may be recording")
+
+    // The next end brings it back to the limit, settling that Finish first.
+    await coordinator.end(
+      save: true, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: UUID(), start: start.addingTimeInterval(4_200)))
+    XCTAssertEqual(coordinator.unsentEnds.count, WatchWorkoutCoordinator.maximumUnsentEnds + 1)
+    XCTAssertFalse(coordinator.unsentEnds.contains { $0.recording.id == finish })
+  }
+
+  /// R5-01: the Watch's queued discard notice settles that recording's owed
+  /// ends without a report, and the discard is reported once, whichever of
+  /// the notice and the snapshot arrives first.
+  func testADiscardNoticeFromTheWatchIsReportedOnce() async {
+    let coordinator = WatchWorkoutCoordinator()
+    var discarded: [WatchRecordingKey] = []
+    coordinator.onRecordingDiscarded = { recording, _ in discarded.append(recording) }
+    await coordinator.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingA, start: start))
+    let notice = try? XCTUnwrap(WatchDiscardNotice(recordingID: recordingA, start: start))
+    guard let notice else { return XCTFail("A notice with an identifier") }
+    coordinator.receivedDiscardNotice(notice)
+    XCTAssertEqual(discarded, [WatchRecordingKey(id: recordingA)])
+    XCTAssertTrue(coordinator.unsentEnds.isEmpty, "Its owed Discard is settled")
+    XCTAssertNil(coordinator.endReport, "The Watch did discard it: nothing to report")
+
+    coordinator.receivedDiscardNotice(notice)
+    coordinator.apply(
+      metrics: WatchMetrics(
+        state: .ended, startedAt: start, elapsed: 60, discarded: true, recordingID: recordingA))
+    XCTAssertEqual(discarded.count, 1, "Once per recording")
+
+    let other = WatchWorkoutCoordinator()
+    var otherDiscarded = 0
+    other.onRecordingDiscarded = { _, _ in otherDiscarded += 1 }
+    other.apply(
+      metrics: WatchMetrics(
+        state: .ended, startedAt: start, elapsed: 60, discarded: true, recordingID: recordingB))
+    if let late = WatchDiscardNotice(recordingID: recordingB, start: nil) {
+      other.receivedDiscardNotice(late)
+    }
+    XCTAssertEqual(otherDiscarded, 1, "The notice after the snapshot reports nothing more")
+  }
+
   /// RN2-06: while the start sheet waits, an earlier recording owed a Discard
   /// that mirrors again gets its Discard and is not taken for the new start.
   func testAnOldRecordingMirroringWhileWaitingIsNotTheNewStart() async {
