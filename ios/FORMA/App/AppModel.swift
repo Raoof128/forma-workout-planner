@@ -26,6 +26,8 @@ final class AppModel {
       // The one place the Lock Screen activity follows the workout: every start, set, rest
       // change, finish, discard, reset and sign-out passes through this observer.
       syncLiveActivity(workspaceClosed: oldValue != nil && workspace == nil)
+      // And the Apple Watch's set page, when it follows this workout.
+      syncWatchSetProgress()
     }
   }
   /// True once a workspace has loaded. Read by the root view instead of
@@ -144,10 +146,15 @@ final class AppModel {
   let watchRecording: WatchRecordingMarker
   /// The mirrored session the marker's workout started alongside, so the
   /// recording it names can be filled in once that session says which it is.
-  @ObservationIgnored private var markedInstance: UUID?
+  @ObservationIgnored private(set) var markedInstance: UUID?
+  /// The iPhone is locking: its protected training data is about to close,
+  /// so the Watch is told it can't log a set until unlock.
+  @ObservationIgnored var protectedDataLocking = false
   private var presentWorkoutAfterSheet = false
   /// Only touched on the main actor and in `deinit`, as in `WidgetSnapshotBridge`.
   @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver:
+    (any NSObjectProtocol)?
+  @ObservationIgnored nonisolated(unsafe) private var protectedDataLockObserver:
     (any NSObjectProtocol)?
 
   init(
@@ -176,10 +183,17 @@ final class AppModel {
       Task { await self.removeDiscardedWatchSummary(recording: recording, instance: instance) }
     }
     watch.onRecordingIdentified = { [weak self] recording, instance in
-      guard let self, instance == self.markedInstance, let id = self.workspace?.active?.id,
+      guard let self else { return }
+      // The session is now known: the Watch can be told which set is next.
+      defer { self.syncWatchSetProgress(force: true) }
+      guard instance == self.markedInstance, let id = self.workspace?.active?.id,
         self.watchRecording.isRecording(id), self.watchRecording.recording(for: id) == nil
       else { return }
       self.watchRecording.remember(id, recording: recording)
+    }
+    watch.onSetRequest = { [weak self] request, instance in
+      guard let self else { return }
+      Task { await self.handleWatchSetRequest(request, from: instance) }
     }
     // A Finish or Discard the Watch never got outlives this app being
     // terminated, so a later Finish can never save a discarded recording (RN2-02).
@@ -195,16 +209,31 @@ final class AppModel {
     ) { [weak self] _ in
       Task { @MainActor [weak self] in await self?.protectedDataBecameAvailable() }
     }
+    protectedDataLockObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor [weak self] in
+        self?.protectedDataLocking = true
+        self?.syncWatchSetProgress()
+      }
+    }
   }
 
   deinit {
     if let protectedDataObserver {
       NotificationCenter.default.removeObserver(protectedDataObserver)
     }
+    if let protectedDataLockObserver {
+      NotificationCenter.default.removeObserver(protectedDataLockObserver)
+    }
   }
 
   /// Unlock, or a return to the foreground: finish what the lock held up.
   func protectedDataBecameAvailable() async {
+    protectedDataLocking = false
+    // The Watch can log sets again.
+    syncWatchSetProgress()
     if waitingForProtectedData { await load() }
     // A launch before the first unlock (a background launch to follow the
     // Watch after a restart) reads the app's defaults as empty: read the owed
@@ -561,6 +590,8 @@ final class AppModel {
         // Which recording, if the Watch has said yet; filled in when it does.
         watchRecording.remember(id, recording: watch.followedRecording)
         markedInstance = watch.followedInstance
+        // The Watch now shows this workout's first set.
+        syncWatchSetProgress()
       }
       haptic(.started)
       presentWorkout()
