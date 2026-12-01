@@ -1,0 +1,201 @@
+import XCTest
+
+@testable import FORMACore
+
+final class ExerciseLibraryTests: XCTestCase {
+  private static let bundledCatalog: [Exercise] = {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("FORMA/Resources/catalog.json")
+    guard let data = try? Data(contentsOf: url),
+      let catalog = try? JSONDecoder().decode([Exercise].self, from: data)
+    else { return [] }
+    return catalog
+  }()
+
+  private func catalog() throws -> [Exercise] {
+    let catalog = Self.bundledCatalog
+    try XCTSkipIf(catalog.isEmpty, "bundled catalogue missing")
+    return catalog
+  }
+
+  private func exercise(
+    _ id: String, _ name: String, muscle: String = "Chest", equipment: String = "Barbell",
+    selectable: Bool = true, aliases: [String] = []
+  ) -> Exercise {
+    Exercise(
+      id: id, name: name, muscle: muscle, equipment: equipment, description: "",
+      selectable: selectable, aliases: aliases)
+  }
+
+  // MARK: Equipment groups
+
+  func testEquipmentGroupsCombinationsAndMachines() {
+    XCTAssertEqual(EquipmentFamily.families(of: "Barbell"), [.barbell])
+    XCTAssertEqual(EquipmentFamily.families(of: "Barbell + Band"), [.barbell, .band])
+    XCTAssertEqual(EquipmentFamily.families(of: "Bench + Dumbbell"), [.dumbbell])
+    XCTAssertEqual(EquipmentFamily.families(of: "EZ bar"), [.barbell])
+    XCTAssertEqual(EquipmentFamily.families(of: "Dumbbell + SZ-Bar"), [.dumbbell, .barbell])
+    XCTAssertEqual(EquipmentFamily.families(of: "Cable machine + Incline bench"), [.cable])
+    XCTAssertEqual(EquipmentFamily.families(of: "Smith machine"), [.machine])
+    XCTAssertEqual(EquipmentFamily.families(of: "Assisted dip / chin station"), [.machine])
+    XCTAssertEqual(EquipmentFamily.families(of: "Resistance band"), [.band])
+    XCTAssertEqual(
+      EquipmentFamily.families(of: "Pull-up bar + none (bodyweight exercise)"), [.bodyweight])
+    XCTAssertEqual(EquipmentFamily.families(of: "Kettlebell"), [.kettlebell])
+    XCTAssertEqual(EquipmentFamily.families(of: "Specialty equipment"), [.other])
+    XCTAssertEqual(EquipmentFamily.families(of: "Bench"), [.other])
+    XCTAssertEqual(EquipmentFamily.families(of: ""), [.other])
+  }
+
+  func testEveryBundledEquipmentValueHasAGroup() throws {
+    let index = ExerciseLibraryIndex(catalog: try catalog())
+    for family in EquipmentFamily.allCases {
+      XCTAssertTrue(index.equipmentFamilies.contains(family), family.rawValue)
+    }
+    // Choosing every group shows the whole selectable catalogue.
+    let all = index.results(for: ExerciseLibraryQuery(equipment: Set(EquipmentFamily.allCases)))
+    XCTAssertEqual(all.map(\.id), index.exercises.map(\.id))
+  }
+
+  // MARK: Index
+
+  func testIndexHoldsOnlySelectableExercisesInCatalogueOrder() throws {
+    let catalog = try catalog()
+    let index = ExerciseLibraryIndex(catalog: catalog)
+    XCTAssertEqual(index.exercises.map(\.id), catalog.filter(\.selectable).map(\.id))
+    XCTAssertEqual(index.catalogCount, catalog.count)
+    XCTAssertEqual(
+      index.muscles, ["Chest", "Back", "Shoulders", "Arms", "Core", "Legs", "Full body"])
+    let retired = try XCTUnwrap(catalog.first { !$0.selectable })
+    XCTAssertNil(index.exercise(id: retired.id))
+    XCTAssertFalse(
+      index.results(for: ExerciseLibraryQuery(text: retired.name)).contains { !$0.selectable })
+  }
+
+  func testUnknownMusclesFollowTheKnownOnesAlphabetically() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("a", "A", muscle: "Neck"), exercise("b", "B", muscle: "Legs"),
+      exercise("c", "C", muscle: "Hips"), exercise("d", "D", muscle: "Chest"),
+    ])
+    XCTAssertEqual(index.muscles, ["Chest", "Legs", "Hips", "Neck"])
+  }
+
+  // MARK: Results
+
+  func testEmptyQueryIsTheWholeSelectableCatalogueInOrder() throws {
+    let index = ExerciseLibraryIndex(catalog: try catalog())
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery()).map(\.id), index.exercises.map(\.id))
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "  \n")).map(\.id), index.exercises.map(\.id))
+  }
+
+  func testTextResultsHoldExactlyWhatSearchMatches() throws {
+    let index = ExerciseLibraryIndex(catalog: try catalog())
+    for text in ["press", "Dumbbell chest", "DEVELOPPE", "bar-bell row", "zzzz", "💪", "a b c", "legs"]
+    {
+      let ranked = index.results(for: ExerciseLibraryQuery(text: text)).map(\.id)
+      XCTAssertEqual(
+        Set(ranked), Set(Exercise.filter(index.exercises, matching: text).map(\.id)), text)
+      XCTAssertEqual(ranked.count, Set(ranked).count, "no duplicates for \(text)")
+    }
+  }
+
+  func testRankingPutsNamesThatReadLikeTheQueryFirst() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("fly", "Cable fly", aliases: ["Bench fly"]),  // alias only
+      exercise("incline", "Incline press on a bench"),  // words apart
+      exercise("close", "Declinebench press"),  // inside a word
+      exercise("bench", "Barbell bench press"),  // starts a word
+      exercise("dips", "Bench press dips"),  // starts the name
+    ])
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "bench press")).map(\.id),
+      ["bench", "dips", "close", "incline"])
+    // Ties keep catalogue order: a name start is no better than a word start.
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "bench")).map(\.id),
+      ["incline", "bench", "dips", "close", "fly"])
+  }
+
+  func testRankingIgnoresCaseAccentsAndPunctuation() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("other", "Floor press", aliases: ["Développé au sol"]),
+      exercise("dev", "Développé couché"),
+    ])
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "DEVELOPPE")).map(\.id), ["dev", "other"])
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "developpe-couche")).map(\.id), ["dev"])
+  }
+
+  func testTheBundledBenchPressLeadsItsSearch() throws {
+    let index = ExerciseLibraryIndex(catalog: try catalog())
+    XCTAssertEqual(
+      index.results(for: ExerciseLibraryQuery(text: "barbell bench press")).first?.id, "bench")
+    XCTAssertEqual(index.results(for: ExerciseLibraryQuery(text: "bench press")).first?.id, "bench")
+    XCTAssertEqual(index.results(for: ExerciseLibraryQuery(text: "Bench")).first?.id, "bench")
+  }
+
+  func testFiltersAnyWithinAKindAndAllAcrossKinds() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("a", "Bench press", muscle: "Chest", equipment: "Barbell"),
+      exercise("b", "Row", muscle: "Back", equipment: "Barbell"),
+      exercise("c", "Fly", muscle: "Chest", equipment: "Dumbbell"),
+      exercise("d", "Squat", muscle: "Legs", equipment: "Barbell + Band"),
+      exercise("e", "Plank", muscle: "Core", equipment: "Bodyweight"),
+    ])
+    func ids(_ query: ExerciseLibraryQuery) -> [String] { index.results(for: query).map(\.id) }
+    XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest"])), ["a", "c"])
+    XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest", "Back"])), ["a", "b", "c"])
+    XCTAssertEqual(ids(ExerciseLibraryQuery(equipment: [.band])), ["d"])
+    XCTAssertEqual(ids(ExerciseLibraryQuery(equipment: [.barbell, .bodyweight])), ["a", "b", "d", "e"])
+    XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest"], equipment: [.barbell])), ["a"])
+    XCTAssertEqual(
+      ids(ExerciseLibraryQuery(text: "row", muscles: ["Chest", "Back"], equipment: [.barbell])),
+      ["b"])
+    XCTAssertEqual(ids(ExerciseLibraryQuery(text: "row", muscles: ["Chest"])), [])
+    XCTAssertTrue(ExerciseLibraryQuery(muscles: ["Chest"]).hasFilters)
+    XCTAssertFalse(ExerciseLibraryQuery(text: " ").hasText)
+  }
+
+  func testRankingAFullCatalogueQueryIsFast() throws {
+    let index = ExerciseLibraryIndex(catalog: try catalog())
+    let start = Date()
+    for text in ["p", "pr", "pre", "pres", "press", "press d", "press du", "press dum"] {
+      _ = index.results(for: ExerciseLibraryQuery(text: text, muscles: ["Chest", "Shoulders"]))
+    }
+    // Eight keystrokes over 1,411 exercises; a generous bound for a debug build.
+    XCTAssertLessThan(Date().timeIntervalSince(start), 0.5)
+  }
+
+  // MARK: Recent
+
+  func testRecentListsHistoryThenRoutinesOnceEachSkippingRetired() {
+    let index = ExerciseLibraryIndex(catalog: [
+      exercise("a", "A"), exercise("b", "B"), exercise("c", "C"), exercise("d", "D"),
+      exercise("old", "Old", selectable: false),
+    ])
+    let history = [
+      WorkoutSession(
+        name: "Newest", startedAt: 2,
+        exercises: [SessionEntry(exerciseId: "c"), SessionEntry(exerciseId: "old")]),
+      WorkoutSession(
+        name: "Older", startedAt: 1,
+        exercises: [SessionEntry(exerciseId: "a"), SessionEntry(exerciseId: "c")]),
+    ]
+    let routines = [
+      Routine(name: "Archived", archivedAt: 5, exercises: [Prescription(exerciseId: "d")]),
+      Routine(
+        name: "Plan",
+        exercises: [Prescription(exerciseId: "missing"), Prescription(exerciseId: "b")]),
+    ]
+    XCTAssertEqual(
+      index.recent(history: history, routines: routines).map(\.id), ["c", "a", "b"])
+    XCTAssertEqual(
+      index.recent(history: history, routines: routines, limit: 2).map(\.id), ["c", "a"])
+    XCTAssertEqual(index.recent(history: [], routines: [], limit: 8).map(\.id), [])
+    XCTAssertEqual(index.recent(history: history, routines: routines, limit: 0).map(\.id), [])
+  }
+}
