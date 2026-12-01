@@ -2,11 +2,11 @@
 
 How to archive, export and validate the App Store build of FORMA 1.0.0 (2) for
 iPhone, with its embedded Apple Watch app, Training widget and workout Live
-Activity. Written on 1 December 2026 against branch
-`release/app-store-hardening-2026-11-30` at `a397d62`, using Xcode 27.2 (27B52).
-No archive, export, validation or upload was run for this record, and nothing was
-sent to Apple. The commands are adapted from the OPUS-21 audit and checked against
-`ios/project.yml` and `scripts/check-ios-widget-bundle.py` on this branch.
+Activity, and what was done for build 2. Written on 1 December 2026 against
+branch `release/app-store-hardening-2026-11-30` and updated on 2 December 2026.
+Build 1.0.0 (2) is `ea417f8`, built with Xcode 27.2 (27B52). The commands are
+adapted from the OPUS-21 audit and checked against `ios/project.yml` and
+`scripts/check-ios-widget-bundle.py` on this branch.
 
 Related records: [submission checklist](SUBMISSION_CHECKLIST.md),
 [deployment plan](DEPLOYMENT_AND_ROLLBACK.md), the
@@ -15,41 +15,51 @@ Related records: [submission checklist](SUBMISSION_CHECKLIST.md),
 
 ## Verdict
 
-**BLOCKED.** The configuration is ready in source, but the signed archive, the App
-Store export and Apple's validation have not been produced, for three external
-reasons:
+**Build 1.0.0 (2) is archived, distribution-signed, checked and uploaded. It is
+not submitted.**
 
-1. **No Apple Distribution identity in the local keychain.**
-   `security find-identity -v -p codesigning` on 1 December 2026 lists one valid
-   identity, an Apple Development certificate. OPUS-21 found App Store provisioning
-   profiles for all four bundle IDs that name an Apple Distribution certificate for
-   team `3L5A4R7JNY` (valid to November 2027), so the export depends on Xcode's
-   cloud-managed distribution signing: `-allowProvisioningUpdates` with the owner's
-   signed-in Xcode account (Admin or Account Holder), or an App Store Connect API
-   key with cloud-signing access. Agents must not import, create or revoke
-   certificates.
-2. **No App Store Connect record.** Validation and upload need the app record,
-   which only the owner can create, and the bundle IDs become permanent then.
-3. **Owner-only steps.** Validation contacts Apple; the brief and the owner's
-   standing instruction reserve it, and any upload, for an explicit owner yes.
+- **Archive:** a Release archive of `ea417f8` (ARCHIVE SUCCEEDED).
+- **Export:** exported for App Store Connect with Apple Distribution signing,
+  created by automatic signing through the owner's Xcode account (EXPORT
+  SUCCEEDED).
+- **Checks on the exported app:**
+  - `check-ios-widget-bundle.py --distribution` passed (rc 0).
+  - `nm -u`: the app uses `NSUserDefaults` only; the widget, the Live Activity
+    and the Watch app use no required-reason API.
+  - The orchestrator reports that codesign verification passed. That step is
+    not in the saved check file.
+- **Upload:** to App Store Connect on 1 December 2026 at 17:57 AEDT, as build
+  1.0.0 (2). Result: "Upload succeeded"; the build was processing when this
+  record was written.
+- **Evidence:** `archive/distribution-checks.txt` and `archive/upload.log`, kept
+  outside the repository with the other release artefacts.
+- **Not done yet:** TestFlight install and an internal test of the distribution
+  build.
 
-On 1 December 2026 the orchestrator built `a397d62` in Release for
-`generic/platform=iOS` and checked it (see [Gates](#gates)); evidence is kept
-outside the repository with the release artefacts. That build is development
-signed, so it proves the Release compile, the embedding and the required-reason
-symbols, but it is not the distribution archive.
+Earlier Release builds (development signed):
+
+- `a397d62`, built and checked in Release (see [Gates](#gates)).
+- `5e55a3c` (with the owner's grey-band fix), built in Release, then installed
+  and launched on the iPhone Air (`device/rel3/`).
+- The watchOS target built (`xcodebuild build -scheme FORMAWatch`, generic
+  watchOS) in every native review round through round 8 (implementer report).
+
+**Build 2 will be replaced by build 1.0.0 (3).** It carries owner-reported fixes
+(see the [final go/no-go](FINAL_GO_NO_GO.md)). Build 3 must repeat every step
+here: archive, export, `--distribution` check, `nm -u` and upload, each with a
+new build number.
 
 ## Release configuration (source)
 
 | Item                  | Value                                                                                           | State   | Evidence                                                                         |
 | --------------------- | ----------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
 | Version and build     | `MARKETING_VERSION` 1.0.0, `CURRENT_PROJECT_VERSION` 2, project-wide                            | PASS    | `ios/project.yml`                                                                |
-| Build number unique   | Build 1 was exported on 13 November 2026 and never uploaded; 2 is new                           | PASS    | `docs/qa/app-store-1.0-2026-11-13/README.md`; no App Store Connect record exists |
+| Build number unique   | Build 1 was exported on 13 November 2026 and never uploaded; 2 was uploaded on 1 December 2026; the next upload needs 3 | PASS    | `docs/qa/app-store-1.0-2026-11-13/README.md`; `archive/upload.log` |
 | Team                  | `DEVELOPMENT_TEAM` `3L5A4R7JNY`, automatic signing on every target                              | PASS    | `ios/project.yml`                                                                |
-| Bundle IDs            | `dev.raoufabedini.forma`, `.watchkitapp`, `.widgets`, `.workoutactivity`                        | PASS    | `ios/project.yml`; owner confirms they are final before the record is created    |
+| Bundle IDs            | `dev.raoufabedini.forma`, `.watchkitapp`, `.widgets`, `.workoutactivity`                        | PASS    | `ios/project.yml`; now permanent: the App Store Connect record uses `dev.raoufabedini.forma` |
 | Device family         | iPhone only (`TARGETED_DEVICE_FAMILY` `1`); Watch `4`                                           | PASS    | `ios/project.yml`                                                                |
 | Deployment targets    | iOS 17.0, watchOS 10.0                                                                          | PASS    | `ios/project.yml`                                                                |
-| Orientation           | Portrait and both landscapes are declared                                                       | BLOCKED | Owner decision on portrait-only; `ios/FORMA/Info.plist` declares all three today |
+| Orientation           | Portrait and both landscapes are declared                                                       | NOT RUN | Owner decision on portrait-only still open; build 2 shipped with all three declared in `ios/FORMA/Info.plist` |
 | Archive configuration | Scheme `FORMA` archives Release; Watch app and both extensions are embedded with `SKIP_INSTALL` | PASS    | `ios/project.yml` (`schemes.FORMA.archive.config: Release`); OPUS-21 R21-09      |
 | Release settings      | `-O`, whole module, no testability, dSYMs, stripped, no coverage, no `DEBUG` condition          | PASS    | OPUS-21 R21-08 (generated settings, 30 November 2026)                            |
 | Debug hooks           | `--ui-testing`, workspace reset, hosted-XCTest isolation and staging headers are `#if DEBUG`    | PASS    | Source review in the gauntlet; Release compile on 30 November                    |
@@ -60,19 +70,21 @@ symbols, but it is not the distribution archive.
 
 ## Gates
 
-| Step                                                            | Owner | State   | Evidence or reason                                                                                                                                            |
-| --------------------------------------------------------------- | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Release build compiles, 30 November integration commit          | Agent | PASS    | Unsigned Release device build of 1.0.0 (2), used for the `nm -u` record in the privacy inventory                                                              |
-| Release build compiles on `a397d62` (iPhone, Watch, extensions) | Agent | PASS    | Orchestrator, 1 December 2026: `generic/platform=iOS`, Xcode 27.2, BUILD SUCCEEDED; 1.0.0 (2), iOS 17.0, watchOS 10.0, `UIDeviceFamily` [1]                   |
-| Required-reason symbols per executable on `a397d62` (`nm -u`)   | Agent | PASS    | FORMA: `NSUserDefaults` only (`CA92.1`); FORMAWidgets: `URLResourceValues.contentModificationDate` only (`C617.1`); FORMAWorkoutActivity and FORMAWatch: none |
-| `check-ios-widget-bundle.py` on the development-signed app      | Agent | PASS    | Embedded Watch app, both extensions, version parity, four privacy manifests, signature verified; `--distribution` correctly refuses it (`get-task-allow`)     |
-| Distribution-signed archive of the final commit                 | Owner | BLOCKED | Distribution signing needs the owner's Xcode account session or an API key                                                                                    |
-| `check-ios-widget-bundle.py --distribution` on the exported app | Agent | BLOCKED | Needs the export                                                                                                                                              |
-| Per-bundle `codesign`, entitlements and `lipo` on the export    | Agent | BLOCKED | Needs the export                                                                                                                                              |
-| App Store Connect export (`app-store-connect`, export only)     | Owner | BLOCKED | No Apple Distribution identity locally; needs the owner's live Xcode account session or an API key                                                            |
-| Inspect the exported IPA                                        | Agent | BLOCKED | Needs the export                                                                                                                                              |
-| Apple validation (Organizer Validate App or `altool`)           | Owner | BLOCKED | No App Store Connect record; contacts Apple                                                                                                                   |
-| Upload                                                          | Owner | BLOCKED | Same; separate explicit owner yes                                                                                                                             |
+| Step                                                             | Owner | State         | Evidence or reason                                                                                                                                            |
+| ---------------------------------------------------------------- | ----- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release build compiles, 30 November integration commit           | Agent | PASS          | Unsigned Release device build of 1.0.0 (2), used for the `nm -u` record in the privacy inventory                                                              |
+| Release build compiles on `a397d62` (iPhone, Watch, extensions)  | Agent | PASS          | Orchestrator, 1 December 2026: `generic/platform=iOS`, Xcode 27.2, BUILD SUCCEEDED; 1.0.0 (2), iOS 17.0, watchOS 10.0, `UIDeviceFamily` [1]                   |
+| Required-reason symbols per executable on `a397d62` (`nm -u`)    | Agent | PASS          | FORMA: `NSUserDefaults` only (`CA92.1`); FORMAWidgets: `URLResourceValues.contentModificationDate` only (`C617.1`); FORMAWorkoutActivity and FORMAWatch: none |
+| Release build of `5e55a3c`, installed and launched on the iPhone Air | Agent | PASS          | Build, install and launch log (`device/rel3/`), kept outside the repository                                                                                  |
+| `check-ios-widget-bundle.py` on the development-signed app       | Agent | PASS          | Embedded Watch app, both extensions, version parity, four privacy manifests, signature verified; `--distribution` correctly refuses it (`get-task-allow`)     |
+| Distribution-signed archive of `ea417f8`                         | Agent | PASS          | ARCHIVE SUCCEEDED (`archive/archive.log`)                                                                                                                    |
+| App Store Connect export (`app-store-connect`)                   | Owner | PASS          | Apple Distribution signing through automatic signing and the owner's Xcode account; EXPORT SUCCEEDED (`archive/export.log`)                                 |
+| `check-ios-widget-bundle.py --distribution` on the exported app  | Agent | PASS          | rc 0 (`archive/distribution-checks.txt`)                                                                                                                     |
+| Required-reason symbols on the export (`nm -u`)                  | Agent | PASS          | FORMA: `NSUserDefaults` only (`CA92.1`); FORMAWidgets, FORMAWorkoutActivity and FORMAWatch: none. The widget manifest still declares `C617.1`; declaring a reason the binary no longer needs is harmless |
+| Per-bundle `codesign` on the export                              | Agent | PASS (reported) | The orchestrator reports codesign verification OK; it is not in the saved check file                                                                       |
+| Apple validation and upload                                      | Owner | PASS          | Uploaded on 1 December 2026 at 17:57 AEDT as 1.0.0 (2): "Upload succeeded" (`archive/upload.log`); App Store Connect validates on upload. Processing outcome not recorded here |
+| TestFlight install and internal test                             | Owner | NOT RUN       | Next, on build 3                                                                                                                                             |
+| Build 1.0.0 (3): archive, export, checks and upload              | Agent | NOT RUN       | Build 3 replaces build 2; repeat every row above                                                                                                             |
 
 ## Commands
 
@@ -233,7 +245,8 @@ No bundle may carry `com.apple.developer.healthkit.access` for health records or
 
 ## Not done
 
-- No distribution-signed archive, export, IPA inspection, validation or upload.
-- No device install of the 1.0.0 (2) Release build.
+- No TestFlight install or internal test of the distribution build.
+- Build 1.0.0 (3) has not been archived or uploaded.
+- Nothing was submitted to App Review.
 - CI never builds Release or archives (OPUS-21 R21-03); the archive step above is
   the only Release-signing check.

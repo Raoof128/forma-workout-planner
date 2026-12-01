@@ -3,8 +3,11 @@
 This report covers launch, set logging, storage, sync traffic, widgets, the Watch
 and app size for the iPhone and Apple Watch release. It separates the defects fixed
 by code from the measurements that do not exist yet. Date: 1 December 2026
-(Australia/Sydney). Tree: branch `release/app-store-hardening-2026-11-30`, code at
-`030ca7e`; `a397d62` adds docs only. Sources: `reports/OPUS-19.md` (audit),
+(Australia/Sydney). Tree: branch `release/app-store-hardening-2026-11-30`; written
+against code at `030ca7e`, and checked again for the final native tree `fb065e1`.
+Rounds 3 to 8 changed Watch identity, owed-end and discard handling and account
+deletion; no store, sync-scheduling or widget source file changed (a `git diff
+--stat` from `030ca7e` to `fb065e1`). Sources: `reports/OPUS-19.md` (audit),
 `reports/IMPL-sync.md`, `reports/REVIEW-sync.md`, `reports/IMPL-native-engine.md`
 and `ios/docs/verification.md`. Evidence paths are explained in the
 [test matrix](TEST_MATRIX.md).
@@ -37,16 +40,16 @@ s) are not performance measurements and are not used here.
 
 ## Gates
 
-| Budget (OPUS-19, owner proposals)                                                                                   | State   | Note                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| B-1 Cold launch: first frame ≤ 400 ms median; interactive Today ≤ 1.0 s (seed) and ≤ 1.5 s (2,000 sessions)         | NOT RUN | `App Launch` template on a signed Release build                                         |
-| B-2 Set logging: no main-thread hang; commit p95 ≤ 50 ms (seed), ≤ 150 ms (2,000 sessions); ≤ 1 MiB written per set | NOT RUN | No signposts on the commit path yet (P-04)                                              |
-| B-3 History of 2,000 sessions: Progress ≤ 300 ms; hitch ratio < 5 ms/s; ≤ 150 MB resident                           | NOT RUN | Needs a synthetic 2,000-session workspace on the device                                 |
-| B-4 Network per 25-set workout, signed in: ≤ 2 MiB; nothing on an unchanged foreground                              | NOT RUN | Expected to pass after the sync change; not measured                                    |
-| B-5 Download ≤ 45 MB and installed ≤ 80 MB (iPhone Air)                                                             | NOT RUN | Needs an archive and the App Thinning Size Report                                       |
-| B-6 Watch energy: 60-minute workout ≤ 1.2× Apple's Workout app; phone wake cadence ≥ 15 s                           | BLOCKED | Watch unavailable; the phone side fails by code today (P-11)                            |
-| B-7 Widgets: ≤ 1 reload per visible change, ≤ 10 budgeted reloads a day                                             | NOT RUN | P-05 makes this likely to fail; not measured                                            |
-| Existing XCTest metrics (`NativePerformanceTests`, `WidgetProjectionPerformanceTests`)                              | NOT RUN | No checked-in baseline (`.xcbaseline`); the launch metric uses an empty Debug workspace |
+| Budget (OPUS-19, owner proposals)                                                                                   | State   | Note                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-1 Cold launch: first frame ≤ 400 ms median; interactive Today ≤ 1.0 s (seed) and ≤ 1.5 s (2,000 sessions)         | NOT RUN | `App Launch` template on a signed Release build                                                                                                                                                           |
+| B-2 Set logging: no main-thread hang; commit p95 ≤ 50 ms (seed), ≤ 150 ms (2,000 sessions); ≤ 1 MiB written per set | NOT RUN | No signposts on the commit path yet (P-04)                                                                                                                                                                |
+| B-3 History of 2,000 sessions: Progress ≤ 300 ms; hitch ratio < 5 ms/s; ≤ 150 MB resident                           | NOT RUN | Needs a synthetic 2,000-session workspace on the device                                                                                                                                                   |
+| B-4 Network per 25-set workout, signed in: ≤ 2 MiB; nothing on an unchanged foreground                              | NOT RUN | Expected to pass after the sync change; not measured                                                                                                                                                      |
+| B-5 Download ≤ 45 MB and installed ≤ 80 MB (iPhone Air)                                                             | NOT RUN | Needs an archive and the App Thinning Size Report                                                                                                                                                         |
+| B-6 Watch energy: 60-minute workout ≤ 1.2× Apple's Workout app; phone wake cadence ≥ 15 s                           | BLOCKED | Watch unavailable; the phone side fails by code today (P-11)                                                                                                                                              |
+| B-7 Widgets: ≤ 1 reload per visible change, ≤ 10 budgeted reloads a day                                             | NOT RUN | P-05 makes this likely to fail; not measured                                                                                                                                                              |
+| Existing XCTest metrics (`NativePerformanceTests`, `WidgetProjectionPerformanceTests`)                              | NOT RUN | Both ran and passed on the iPhone Air in Debug at `fb065e1` (2/2 and 1/1), but there is no checked-in baseline (`.xcbaseline`) and the launch metric uses an empty Debug workspace, so they set no budget |
 
 ## Fixed or mitigated in this gauntlet
 

@@ -1,14 +1,14 @@
 # Deployment and rollback: back end for FORMA 1.0.0 (2)
 
-Release plan for the production API and Worker changes that FORMA 1.0.0 (2) relies
-on, and the rollback for each layer and for the app. Written on 1 December 2026
-against branch `release/app-store-hardening-2026-11-30` at `a397d62` (base
-`origin/main` `7663873`). **Nothing has been deployed.** Every production step
-below needs an explicit owner yes, given for that step; agents hand the owner the
-command instead of running it. Facts about the live hosts (current image tag,
-Worker version, whether staging still exists) were not checked for this record,
-because the session was not allowed to contact production; each is marked where
-it matters.
+Release plan and record for the production API and Worker changes that FORMA
+1.0.0 (2) relies on, and the rollback for each layer and for the app. Written on
+1 December 2026 against branch `release/app-store-hardening-2026-11-30` (base
+`origin/main` `7663873`) and updated on 2 December 2026. **The production API and
+Worker were released on 1 December 2026, with the owner's authorisation**, from
+`ea417f8` (build 1.0.0 (2)); see [Production release, 1 December 2026](#production-release-1-december-2026).
+The plan below is kept for the next release (RA-07, and build 1.0.0 (3) if it
+needs back-end changes). Every production step needs an explicit owner yes, given
+for that step.
 
 Related records: [submission checklist](SUBMISSION_CHECKLIST.md),
 [signing and release](SIGNING_AND_RELEASE.md), the general
@@ -18,16 +18,16 @@ the previous [1.0 back-end release](../app-store-1.0-2026-11-13/README.md) and t
 
 ## Status
 
-| Step                                                   | State   | Reason                                                                    |
-| ------------------------------------------------------ | ------- | ------------------------------------------------------------------------- |
-| Migrations are additive and non-destructive            | PASS    | No migration file changed; see [Data compatibility](#data-compatibility)  |
-| Full test gauntlet on the release commit               | NOT RUN | Re-run in progress on 1 December; results go in the ledger                |
-| Fresh-agent re-review of the round-2 fixes             | NOT RUN | Open in the ledger for native-app, auth, legal and sync                   |
-| Owner decision on Policy 1.5 notice and effective date | BLOCKED | Owner and counsel                                                         |
-| API release to production                              | BLOCKED | Needs owner approval                                                      |
-| Worker release to production                           | BLOCKED | Needs owner approval; follows the API                                     |
-| Removal of the legacy deletion route (RA-07)           | NOT RUN | Code change and a second API release, at least one hour after the first   |
-| App release                                            | BLOCKED | After all of the above; see [signing and release](SIGNING_AND_RELEASE.md) |
+| Step                                                   | State   | Reason                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Migrations are additive and non-destructive            | PASS    | No migration file changed; the production migration ran as a no-op. See [Data compatibility](#data-compatibility) |
+| Full test gauntlet on the release commit               | PASS    | `final3` on `78fe747` (web-identical to `ea417f8` apart from the legal dates): every non-browser step rc 0; `test:browser` 558/561, with the 3 webkit load stalls passing on a serial re-run; `test:browser:production` 175/175 on `ea417f8`; `test:accounts` 235/235; `test:accounts:production` 234/235, with the 1 failure passing on re-run ([test matrix](TEST_MATRIX.md)) |
+| Fresh-agent re-review of the round-2 fixes             | PASS    | Native-app round 8 approve; auth rounds 2 to 5, legal rounds 2 and 3 and sync round 2 approve with nits ([ledger](AGENT_EXECUTION_LEDGER.md)) |
+| Owner decision on Policy 1.5 notice and effective date | PASS    | Policy 1.5 and Terms 1.1 take effect on 1 December 2026 (`ea417f8`); the live bundle carries that date |
+| API release to production                              | PASS    | 1 December 2026, `forma-api:app-store-20261201-ea417f8` |
+| Worker release to production                           | PASS    | 1 December 2026, version `37768273-900a-4f69-9509-b1cb9033f063` |
+| Removal of the legacy deletion route (RA-07)           | NOT RUN | Now due (the new API has been live for more than an hour); still open. Code change and a second API release |
+| App release                                            | NOT RUN | Build 1.0.0 (2) is uploaded, not submitted; build 1.0.0 (3) will replace it. See [signing and release](SIGNING_AND_RELEASE.md) |
 
 ## What reaches production
 
@@ -50,7 +50,10 @@ the previous [1.0 back-end release](../app-store-1.0-2026-11-13/README.md) and t
 - Privacy Policy 1.5 and Terms 1.1; legal and `#support` pages that render even
   when the session check fails; `#delete-account` and `#account-deleted` pages;
   the coach-token confirmation dialog; 61 guide source credits and 20 guide
-  descriptions edited.
+  descriptions edited; the deletion page no longer says nothing was deleted after
+  an unknown outcome (R4-01, `8ac88d5`), and the deletion page drops its held
+  token when the address leaves it, on every engine (auth round 5, `8a3183e`);
+  Policy 1.5 and Terms 1.1 effective 1 December 2026 (`ea417f8`).
 
 ## Data compatibility
 
@@ -91,18 +94,21 @@ health-data boundary and the legal text, not by the protocol:
 
 ### Staging
 
-`CLAUDE.md` says staging comes before production. `AGENT.md` (1 December entry)
-says staging was retired on 18 November 2026, recorded on the owner's uncommitted
-branch, not on this one. The owner confirms which is true. If staging still runs,
-do every step there first. If not, production is the first environment, and the
-pre-release backup and the previous image are the safety net.
+Staging was retired on 18 November 2026 (recorded in `AGENT.md`); this is the
+owner's decision. `CLAUDE.md` still says "staging before production"; that line is
+out of date and is the owner's to correct. Production is therefore the first
+environment for this release, and the pre-release backup and the previous image are
+the safety net.
 
 ### Privacy Policy 1.5 effective date
 
-`src/legal/content.js` says Policy 1.5 and Terms 1.1 are effective
-30 November 2026. They are not published, so that date is not true. The policy
-promises account holders notice of significant changes before they take effect,
-and the Terms promise 14 days' notice of changes that materially affect members.
+Done for this release: `ea417f8` sets Policy 1.5 and Terms 1.1 to take effect on
+1 December 2026, the date of the production release, in all three places below,
+and build 1.0.0 (2) was archived from that commit. The policy promises account
+holders notice of significant changes before they take effect, and the Terms
+promise 14 days' notice of changes that materially affect members; whether the
+notice given meets those promises is a counsel item. Keep these rules for any
+later change:
 
 The date is in three places, and all must agree:
 
@@ -144,6 +150,32 @@ commit; release the API and Worker on that day; release the app after it.
 
 Keep the production API and Worker stable for the whole review: no other release
 while FORMA is in review unless it fixes an outage.
+
+## Production release, 1 December 2026
+
+Run by the orchestrator with the owner's authorisation, using
+`docs/qa/holds-timer/api-release.sh`. Evidence (`api/release.log`,
+`api/worker-deploy.log`, `api/probes.txt`) is kept outside the repository.
+
+| Item                     | Result                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Source                   | `ea417f8` (build 1.0.0 (2))                                                                                                               |
+| API image                | `forma-api:app-store-20261201-ea417f8`, `linux/amd64`; archive SHA-256 `2f946b67…9058`, verified on the host                              |
+| Backup before            | Encrypted, signed, off-host, `forma-production-20261201T064432Z` (06:44:32Z)                                                              |
+| Migration                | No-op                                                                                                                                     |
+| Previous image           | `app-store-20261113-191b4a7`, kept on the host for rollback                                                                               |
+| API after the switch     | Healthy; `/readyz` 200 `{"status":"ready"}`; `/healthz` 200; housekeeping 0 failures; 0 API error lines                                   |
+| Backup after             | Encrypted, signed, off-host, `forma-production-20261201T064452Z`                                                                          |
+| Row counts               | Unchanged                                                                                                                                 |
+| Other containers         | Unchanged                                                                                                                                 |
+| Worker                   | Version `37768273-900a-4f69-9509-b1cb9033f063`                                                                                            |
+| Public probes            | Site 200; `/api/health` 200; anonymous `/api/workspace` and `?view=revision` 401; unknown `/api/` route 404 JSON; get-session `null`; the app-site-association file names `3L5A4R7JNY.dev.raoufabedini.forma` |
+| Live bundle              | `index-CgmE657s.js`, identical to the local build; it carries the 1 December 2026 effective date and the Policy 1.5 text               |
+| Coach boundary           | In effect in production: coach tokens no longer receive Apple Watch summaries                                                            |
+
+Not run in this release: the signed-in probes with a review account (no review
+account exists yet), the in-app sync and deletion probes, and the full-access coach
+token probe. RA-07 is now due and still open.
 
 ## Verification probes
 
@@ -193,9 +225,8 @@ Until then the route is a known, accepted exposure for one hour, not a blocker.
 ### API
 
 Set `IMAGE_TAG` back to the previous tag in `/opt/forma-production/.env` and
-recreate only `api` (`up -d --no-deps api`, with `-p forma-production`). Per the
-13 November record the previous image is `forma-api:app-store-20261113-191b4a7`;
-confirm at step 3. The data are compatible (no migration, `src/storage.js`
+recreate only `api` (`up -d --no-deps api`, with `-p forma-production`). The
+previous image, `app-store-20261113-191b4a7`, is kept on the host. The data are compatible (no migration, `src/storage.js`
 unchanged). What a rollback undoes:
 
 - Coach tokens can again read Apple Watch summaries. Policy 1.5, the in-app notice
@@ -213,9 +244,10 @@ live.
 
 ### Worker
 
-Roll back to the version ID recorded at step 3:
-`npx wrangler rollback <previous version id>`, or the Cloudflare dashboard's
-deployment history. Re-check `/api/health`, `#privacy` and the asset hashes. A
+Roll back to the previous version in the deployment history
+(`npx wrangler deployments list`, then `npx wrangler rollback <previous version id>`),
+or use the Cloudflare dashboard. The current version is
+`37768273-900a-4f69-9509-b1cb9033f063`. Re-check `/api/health`, `#privacy` and the asset hashes. A
 Worker rollback while the new API runs breaks the website deletion link in new
 emails (the old app has no `#delete-account` page); the iPhone path is unaffected.
 
@@ -242,5 +274,8 @@ There is no earlier App Store version of FORMA to fall back to.
 
 ## Not done
 
-Nothing in this document has been run against staging or production. The live
-image tag, Worker version, staging status and backup state are unverified here.
+- RA-07 (remove the legacy GET deletion route): due, not done.
+- Signed-in production probes: no review account exists yet.
+- No restore drill, mail delivery test or alert test.
+- The app is uploaded but not submitted, so the App rollback steps above have not
+  been needed.

@@ -8,9 +8,11 @@ the [upcoming requirements](https://developer.apple.com/news/upcoming-requiremen
 and the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 on the day of submission. Nothing here has been uploaded or declared to Apple.
 
-Updated again on 1 December 2026 at `a397d62` on
-`release/app-store-hardening-2026-11-30` for build 1.0.0 (2): signing state, the
-back-end release order, the support page and the reviewer notes. The 1.0.0 (2)
+Updated again on 1 December 2026 on `release/app-store-hardening-2026-11-30` for
+build 1.0.0 (2): signing state, the back-end release order, the support page and
+the reviewer notes. Final native code is `fb065e1` (after review round 8); web and
+server are at `8ac88d5` plus a pending web fix for the deletion-page spec (final
+commit: PENDING-FINAL). The 1.0.0 (2)
 release package, with a PASS, FAIL, BLOCKED, NOT RUN or NOT APPLICABLE state for
 every step, is:
 
@@ -23,11 +25,13 @@ every step, is:
   archive, export and validation commands
 - [Deployment and rollback](../../docs/qa/release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md):
   the API and Worker release that must precede the app
+- [Final go/no-go](../../docs/qa/release-readiness-2026-11-30/FINAL_GO_NO_GO.md):
+  the release gates and the owner's remaining steps, in order (decision: NO-GO)
 
 This file stays the canonical runbook for the answers below; the release package
 records their state for build 2.
 
-## Verified in the Release archive
+## Verified on earlier builds (re-run on the 1.0.0 (2) archive)
 
 The SDK, Watch architecture and icon rows come from the signed 1.0.0 (1) archive of
 13 November 2026. The privacy-manifest and version rows come from an unsigned
@@ -74,12 +78,19 @@ yet, so rerun every row on it
    App Store Connect API key). Upload needs the App Store Connect app record
    first. Commands and gates:
    [signing and release](../../docs/qa/release-readiness-2026-11-30/SIGNING_AND_RELEASE.md).
-4. **Simulator and server suites.** For build 1.0.0 (2), `test:unit` (185/185)
-   and `swift test` (223/223) passed on `030ca7e`; the full gauntlet, including
-   `test:server` and both account suites, is being re-run and is recorded in the
-   [release ledger](../../docs/qa/release-readiness-2026-11-30/AGENT_EXECUTION_LEDGER.md).
-   `FORMAAppTests` and `FORMAUITests` have not run (no simulator by owner rule;
-   device plan pending).
+4. **Automated suites.** On `19fcfba` every non-browser step passed:
+   `test:unit` 189/189, `test:worker` 47/47, `test:server` 121/121 (PostgreSQL 18),
+   `swift test` FORMACoreTests 231/231 and FORMASurfacesTests 45/45 (234/234 and
+   45/45 at `fb065e1`). `test:browser` passed 554 of 561 (six firefox timeouts
+   under host load and one untriaged webkit concurrent-tab assertion), and
+   `test:accounts` failed (mostly load timeouts, plus the deletion-page spec, which
+   fails for real and has a pending web fix); their re-runs are PENDING-FINAL. On
+   the physical iPhone Air (Debug, `fb065e1`) `FORMAAppTests` passed 270/270 and
+   `FORMAUITests` ran 27: 24 passed, 2 skipped (Simulator-only fixtures by design)
+   and 1 failed (`AccountExperienceTests.testSignInSubmitWaitsForAnEmailAndAPassword`,
+   environmental: the phone's saved-password AutoFill suggestion covers the
+   password field). No simulator was used. See the
+   [test matrix](../../docs/qa/release-readiness-2026-11-30/TEST_MATRIX.md).
 5. **Screenshots.** iPhone and Apple Watch sets from the final binary, at the
    sizes in the table below. Apple's screenshot page (read 30 November 2026)
    says iPhone Duo screenshots become required from April 2027 for apps built
@@ -90,9 +101,11 @@ yet, so rerun every row on it
    one version and build across all four bundles, no `get-task-allow`, and
    required-reason APIs that match the linked symbols.
 7. **Accessibility.** VoiceOver and Dynamic Type passes on device.
-8. **Deletion wording.** Neither the in-app deletion screen nor Policy 1.5 says
-   that workouts already saved to Apple Health stay there, or that exported
-   backup files are not deleted (found 1 December 2026).
+8. **Deletion wording.** Found on 1 December 2026 and fixed in code (`796e207`):
+   the in-app deletion screen (`AccountPrivacyView.swift`) and Policy 1.5
+   (`src/legal/content.js`) now say that workouts already saved to Apple Health
+   stay there and that exported backup files are not deleted. Counsel review of
+   the wording remains.
 9. **Review account.** A disposable, verified account with synthetic data,
    two-step verification off and a password of 15 or more characters, created
    after the API release. Credentials go only into App Store Connect; see the
@@ -139,7 +152,9 @@ Functionality** only, and matches `ios/FORMA/Resources/PrivacyInfo.xcprivacy`
 - **IP address.** The account service stores the session IP address and user
   agent for account security only (session review and abuse protection); no
   location is derived and nothing is used for advertising or analytics. Apple
-  has no separate IP type. The owner confirms this reading when answering.
+  has no separate IP type. The owner confirms this reading when answering
+  (OPUS-23 O23-06: either "not collected for the app, security only" or Other
+  Diagnostic Data; the manifest and these answers must then say the same).
 - **Coach tokens.** Sharing with a coaching tool or AI assistant happens only
   when the member creates a token and gives it to that tool, and never includes
   the Apple Watch health summary. It is disclosed in Privacy Policy 1.5.

@@ -4,16 +4,18 @@ This document records the security assessment run for the first App Store
 submission of FORMA for iPhone and Apple Watch: scope and method, every finding by
 severity with its remediation status and fixing commit, the controls confirmed, what
 the release binary was checked for, and what remains open. It was written on
-1 December 2026 and describes the tree at `a397d62` on branch
-`release/app-store-hardening-2026-11-30` (base `origin/main` at `7663873`). Nothing
-here is deployed; the production API and Worker still run the 13 November 2026
-release.
+1 December 2026 and describes branch `release/app-store-hardening-2026-11-30`
+(base `origin/main` at `7663873`): native code frozen at `fb065e1` after review
+round 8, web and server code at `8ac88d5` plus a pending web fix for the
+deletion-page spec (final commit: PENDING-FINAL). Nothing here is deployed; the
+production API and Worker still run the 13 November 2026 release.
 
 Reports are cited by ID: OPUS-12 (API and PostgreSQL), OPUS-13 (authentication,
 MFA and sessions), OPUS-14 (mobile app security), OPUS-15 (Cloudflare and
 operations), OPUS-06 (health data), the IMPL-\* implementation reports and the
-REVIEW-\* independent reviews. They are not committed; the
-[agent execution ledger](AGENT_EXECUTION_LEDGER.md) lists each one and its verdict.
+REVIEW-\* independent reviews, and OPUS-23 (the independent final audit). They are
+not committed; the [agent execution ledger](AGENT_EXECUTION_LEDGER.md) lists each
+one and its verdict.
 No test touched a real member account or production data: server tests used a
 disposable local PostgreSQL 18.7, and the account browser suites use disposable
 schemas and an in-memory mail sink.
@@ -31,7 +33,9 @@ schemas and an in-memory mail sink.
 - **Method:** line-by-line code reading by four specialist agents, a secret scan
   (gitleaks) and dependency audit on the base, regression tests written to fail
   before each fix, and fresh reviewers who had not written the code. Bypass probes
-  against the coach boundary ran on real PostgreSQL (REVIEW-server round 2).
+  against the coach boundary ran on real PostgreSQL (REVIEW-server round 2). On
+  1 December 2026 the branch was scanned again with gitleaks, osv-scanner and
+  Semgrep (see [Scans](#scans)), and OPUS-23 audited the integrated result.
 
 ## Summary
 
@@ -39,26 +43,34 @@ schemas and an in-memory mail sink.
 | -------- | ----- | ------------------ | ------------------------------------------ |
 | Critical | 0     | 0                  | 0                                          |
 | High     | 4     | 4                  | 0                                          |
-| Medium   | 8     | 3                  | 5 (A13-02, A13-03, OPS-01, OPS-02, OPS-03) |
-| Low      | 27    | 13                 | 14                                         |
+| Medium   | 12    | 7                  | 5 (A13-02, A13-03, OPS-01, OPS-02, OPS-03) |
+| Low      | 39    | 18                 | 21                                         |
 
-Info-level observations are listed separately and need no release action.
+The counts include the [late findings](#late-findings-opus-23-and-review-rounds-4-to-8)
+from OPUS-23 and native review rounds 4 to 8 (4 medium, 12 low). Of the seven
+fixed mediums, O23-02 and R5-01 are fixed in code but their device checks (D1 to
+D3) are BLOCKED because the Apple Watch is unavailable. Nits and info-level
+observations are listed separately and need no release action.
 
-**Release gate "zero unresolved critical or high":** no critical finding was raised
-and every high finding is fixed in code with a regression test. The gate is not yet
-PASS: the round-2 fixes on the native-app, auth, legal and sync branches are under
-fresh re-review: sync, auth and legal were approved with nits, and native-app requested changes on three medium items (RN2-01 to RN2-03), now being fixed in round 3 on `release-fix/native-app-r3`. The account browser suites on the final tree and the hosted iPhone tests (running on the iPhone Air) are PENDING-ORCH, and none of it is deployed.
+**Release gate "zero unresolved critical or high": PASS.** No critical finding was
+raised. Every high finding is fixed in code with a regression test and was
+re-reviewed: native-app review round 8 approved, and the auth, legal and sync
+re-reviews approved with nits. OPUS-23 raised no critical or high finding. The scans
+are clean (see [Scans](#scans)). None of it is deployed: the coach health boundary
+(H-01) is not in effect for members until the production API is released, so the
+live service still returns Watch summaries to full-access coach tokens. That is a
+deployment dependency, tracked in [FINAL_GO_NO_GO.md](FINAL_GO_NO_GO.md) gate 5.
 
 ## Findings
 
 ### High
 
-| ID               | Area                | Finding                                                                                                                                                  | Status and commits                                                                                                                                                                                                            | Evidence                                                                                                                                                                                                                                                                                                                |
-| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| H-01 (OPUS-06)   | Health data, API    | `GET /api/coach/workspace/data` returned Apple Watch heart-rate and energy summaries to any full-access coach token, that is to third-party tools and AI | Fixed `4f4f67c`; hardened `d25cc39`, `030ca7e`. Not deployed                                                                                                                                                                  | `server/tests/coach-health-boundary.test.ts`, failed before the fix; `test:server` 121/121 on `a397d62`. REVIEW-server round 2: APPROVE WITH NITS                                                                                                                                                                       |
-| P16-01 / H-03    | Privacy, disclosure | Members were invited to give a coaching tool or AI assistant a token, but no privacy text or consent step disclosed it (5.1.2(i))                        | Fixed: Policy 1.5 and notice 1.1 `0eeac31`, `be72499`; confirmation for every token on web `2d1a564`, `da900b7`, `fd16382` and iPhone `a816f80`, `8b1af8a`                                                                    | `unit/legal-release.test.js` (in `test:unit` 185/185). `tests/accounts-coach.spec.js`: PENDING-ORCH. iPhone confirmation: hosted tests PENDING-ORCH. Legal and auth round-2 re-review: approve with nits                                                                                                                |
-| A13-01 (OPUS-13) | Account deletion    | An iPhone-only member could not finish deletion: the emailed link needed a browser session the app does not have (5.1.1(v))                              | Fixed `9155cc3` (email carries a code and a website link), `649c75f` (web), `616c2c9` (in-app "Finish deletion from email"); review rounds `0f26cb7`, `27f959a`, `fd262fd`                                                    | `server/tests/native-deletion.test.ts` and `deletion-email.test.ts` (in `test:server` 121/121); `AccountDeletionWireTests` (in `swift test` 223/223); `AccountLifecycleTests` hosted: PENDING-ORCH; `tests/accounts-public-pages.spec.js`: PENDING-ORCH; auth round-2 re-review: approve with nits                      |
-| OPUS-20 F1       | Test isolation      | Hosted `FORMAAppTests` on a device used the real app store and account, so a test run could change or delete the owner's real training data              | Fixed in Debug only: `3796014` (`LaunchIsolation` store partition), `616c2c9` (account isolation), `27f959a` (one detector, RA-04), `20e1282` (widget snapshot and Watch marker, RN-09). Release is always the standard store | `testHostedTestLaunchesUseAnIsolatedAccount`, `LaunchRecoveryTests` (hosted, running on the iPhone Air: PENDING-ORCH). Native-app round-2 re-review: request changes (RN2-01 to RN2-03, medium; round 3 in progress). Do not run the hosted suites on the owner's iPhone before the device plan's preconditions are met |
+| ID               | Area                | Finding                                                                                                                                                  | Status and commits                                                                                                                                                                                                            | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H-01 (OPUS-06)   | Health data, API    | `GET /api/coach/workspace/data` returned Apple Watch heart-rate and energy summaries to any full-access coach token, that is to third-party tools and AI | Fixed `4f4f67c`; hardened `d25cc39`, `030ca7e`. Not deployed                                                                                                                                                                  | `server/tests/coach-health-boundary.test.ts`, failed before the fix; `test:server` 121/121 on `19fcfba`. REVIEW-server round 2: APPROVE WITH NITS                                                                                                                                                                                                                                                                                                               |
+| P16-01 / H-03    | Privacy, disclosure | Members were invited to give a coaching tool or AI assistant a token, but no privacy text or consent step disclosed it (5.1.2(i))                        | Fixed: Policy 1.5 and notice 1.1 `0eeac31`, `be72499`; confirmation for every token on web `2d1a564`, `da900b7`, `fd16382` and iPhone `a816f80`, `8b1af8a`                                                                    | `unit/legal-release.test.js` (in `test:unit` 189/189 on `19fcfba`). `tests/accounts-coach.spec.js`: passed in all five projects of the 1 December `test:accounts` run, which failed overall on other specs. iPhone confirmation: hosted FORMAAppTests 270/270 on `fb065e1`. Legal (rounds 2 and 3) and auth (rounds 2 to 4) re-review: approve with nits                                                                                                        |
+| A13-01 (OPUS-13) | Account deletion    | An iPhone-only member could not finish deletion: the emailed link needed a browser session the app does not have (5.1.1(v))                              | Fixed `9155cc3` (email carries a code and a website link), `649c75f` (web), `616c2c9` (in-app "Finish deletion from email"); review rounds `0f26cb7`, `27f959a`, `fd262fd`                                                    | `server/tests/native-deletion.test.ts` and `deletion-email.test.ts` (in `test:server` 121/121); `AccountDeletionWireTests` (in `swift test`, FORMACoreTests 231/231 on `19fcfba`); `AccountLifecycleTests` 34/34 hosted on the iPhone Air (`fb065e1`); the new deletion-page spec `tests/accounts-public-pages.spec.js:230` fails on chromium for real and a web fix is pending, so the browser journey is PENDING-FINAL; auth rounds 2 to 4: approve with nits |
+| OPUS-20 F1       | Test isolation      | Hosted `FORMAAppTests` on a device used the real app store and account, so a test run could change or delete the owner's real training data              | Fixed in Debug only: `3796014` (`LaunchIsolation` store partition), `616c2c9` (account isolation), `27f959a` (one detector, RA-04), `20e1282` (widget snapshot and Watch marker, RN-09). Release is always the standard store | `testHostedTestLaunchesUseAnIsolatedAccount` and `testTestLaunchesNeverTouchTheRealTrainingOrKeychain` passed hosted on the iPhone Air (`fb065e1`; AccountLifecycleTests 34/34, LaunchRecoveryTests 25/25). Native-app review: round 2 request changes, rounds 3 to 5 and 7 approve with nits, round 6 request changes (R6-01), round 8 approve                                                                                                                 |
 
 ### Medium
 
@@ -83,7 +95,7 @@ fresh re-review: sync, auth and legal were approved with nits, and native-app re
 | S14-04                | No app-wide default data-protection entitlement (defence in depth; every FORMA write already sets Complete)     | Open. Needs a locked-phone mirroring test first                                                                      |
 | A13-04                | With a session, `verify-totp` skips the per-account lockout (only the per-IP limit applies)                     | Open. Step-up also needs the throttled password, which limits impact                                                 |
 | A13-05                | For 24 hours after a deletion request, any session end was taken as a completed deletion                        | Fixed `616c2c9`; final rule `fd262fd`: only the exact "User deleted" reply removes local data                        |
-| M-2 (OPUS-03)         | Sign-out raced a session-ended event and could force a second sign-out                                          | Fixed `616c2c9` (`AccountSignOutRaceTests`, hosted: PENDING-ORCH)                                                    |
+| M-2 (OPUS-03)         | Sign-out raced a session-ended event and could force a second sign-out                                          | Fixed `616c2c9` (`AccountSignOutRaceTests` 1/1, hosted on the iPhone Air, `fb065e1`)                                 |
 | OPUS12-01             | `/readyz` ran `SELECT 1`, blind to a lost table grant                                                           | Fixed `ba5940b` (privilege probe per runtime table)                                                                  |
 | OPUS12-02             | Runtime-role least privilege and the grant list were untested                                                   | Fixed `ba5940b` (`server/tests/runtime-role.test.ts`, `unit/runtime-grants.test.js`)                                 |
 | OPUS12-03             | A failed `ROLLBACK` returned a broken client to the pool and hid the original error                             | Fixed `50fe105`                                                                                                      |
@@ -104,6 +116,39 @@ fresh re-review: sync, auth and legal were approved with nits, and native-app re
 | OPS-12                | No production credential expiry register                                                                        | Open (owner)                                                                                                         |
 | OPS-13                | Non-secret operational identifiers are published in the public repository                                       | Open (owner)                                                                                                         |
 | R-07 (REVIEW-server)  | An idle session's record can live about 8 days, against "up to 7 days of inactivity"                            | Open (pre-existing; 30-day absolute cap holds)                                                                       |
+
+### Late findings (OPUS-23 and review rounds 4 to 8)
+
+OPUS-23 audited `19fcfba`; native review rounds 5 to 8 reviewed the fixes that
+followed, ending at `fb065e1`. Severity is the reviewer's.
+
+| ID     | Severity          | Finding                                                                                                                                 | Status                                                                                                                                                                                        |
+| ------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O23-01 | medium (evidence) | All hosted iPhone evidence predated round 4                                                                                             | Closed: FORMAAppTests 270/270 on the iPhone Air at `fb065e1`, including every test named by REVIEW-r4 to r8                                                                                   |
+| O23-02 | medium            | A failed Health save or discard sent a normal end, so FORMA could keep heart-rate and energy data from a recording the member discarded | Fixed in code: `7a440af` (round 5), `1a4f1a3` (round 6), `20d9483` (round 7), `4a6f6ea` (round 8). Hosted tests passed on `fb065e1`. Device checks D1 to D3 BLOCKED (Apple Watch unavailable) |
+| R5-01  | medium            | The "wanted to save, save failed, then Discard" path relied on a send after the Watch session had ended                                 | Fixed `1a4f1a3`: a discard notice on a channel that outlives the session. Device check D1 BLOCKED                                                                                             |
+| R6-01  | medium            | A discard notice did not mark the iPhone's latest reading, so a later Finish attached the discarded numbers                             | Fixed `20d9483`; round 7 approve with nits                                                                                                                                                    |
+| R4-01  | low               | The spent deletion page said "Nothing has been deleted." after an unknown outcome                                                       | Fixed `8ac88d5`                                                                                                                                                                               |
+| R4-02  | low               | The cap of four owed ends could evict the Discard a held Finish waited on                                                               | Fixed `fe4184f`                                                                                                                                                                               |
+| R5-02  | low               | `discarded` stayed set after a successful retry; a failed discard was worded as a failed save                                           | Fixed `1a4f1a3`                                                                                                                                                                               |
+| R5-04  | low               | The cap could settle the end just appended                                                                                              | Fixed `1a4f1a3` (bounded at four plus one)                                                                                                                                                    |
+| R6-02  | low               | A start-only notice settled unknown-recording owed ends by guess                                                                        | Fixed `20d9483`                                                                                                                                                                               |
+| O23-03 | low (review risk) | The iPhone requests HealthKit read access for heart rate and energy but runs no HealthKit query                                         | Open. Kept for Apple's mirroring pattern; justify in the review notes                                                                                                                         |
+| O23-04 | low               | A full-access coach can learn which workouts carry Watch data (a boolean, one request per workout)                                      | Open. Accept and document, or validate before the window check                                                                                                                                |
+| O23-05 | low               | A guest who signs in before the Watch's final reading arrives loses that summary (no misattribution)                                    | Open                                                                                                                                                                                          |
+| O23-06 | low (owner)       | The session IP address and user agent kept for security have no declared privacy-manifest type                                          | Open owner decision; see [PRIVACY_DATA_INVENTORY.md](PRIVACY_DATA_INVENTORY.md)                                                                                                               |
+| R5-03  | low               | A summary removal can be skipped while a final-reading commit is in flight                                                              | Open, declared                                                                                                                                                                                |
+| R5-05  | low               | The removal can be lost on a sign-out or account-switch race; the target is memory-only                                                 | Open, declared                                                                                                                                                                                |
+| R6-03  | low               | A notice delivered on a background relaunch removes nothing                                                                             | Open, declared                                                                                                                                                                                |
+
+Nits and info from these rounds: R4-03 (fixed `7a440af`), R4-04 to R4-08 (nits and
+info, recorded in REVIEW-r4), R5-06 and R6-04 (fixed), R5-07 (behaviour change,
+intended), R7-01 (fixed `4a6f6ea`), R7-02 (held Watch notices are memory-only;
+documented), R7-03 (a session failure while discarding now offers only Discard;
+fixed `4a6f6ea`), O23-07 (Semgrep false positive, annotated in `8ac88d5`), O23-08
+(owed ends never expire; UX only) and O23-09 (missing deliverables; closed by
+[RELEASE_READINESS.md](RELEASE_READINESS.md) and
+[FINAL_GO_NO_GO.md](FINAL_GO_NO_GO.md)).
 
 ### Info
 
@@ -160,34 +205,45 @@ OPUS-13, OPUS-14):
 
 ## Release binary
 
-| Check                                   | State   | Evidence                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Debug-only test hooks compiled out      | PASS    | All `--ui-testing`, `--reset-workspace`, XCTest detection and staging Access header paths are inside `#if DEBUG` (source read on `a397d62`)                                                                                                                                                                  |
-| Coverage instrumentation off in Release | PASS    | `ios/project.yml`: `ENABLE_CODE_COVERAGE: NO`, `CLANG_COVERAGE_MAPPING: NO` for Release                                                                                                                                                                                                                      |
-| No secrets or staging credentials       | NOT RUN | On `a397d62`. `gitleaks git` over full history found 0 on the base (OPUS-15, 30 November); the 45 branch commits have not been scanned. CI runs gitleaks on push                                                                                                                                             |
-| No unnecessary entitlements             | PASS    | iPhone: associated domains (`webcredentials:` only), HealthKit (empty access list), App Group. Watch: HealthKit. Widget: App Group and Complete protection. Live Activity: none. No push, iCloud or keychain groups                                                                                          |
-| Required-reason symbols declared        | PASS    | `nm -u` on the unsigned Release device build of `a397d62` (1 December, Xcode 27.2): `NSUserDefaults` in the app (declared `CA92.1`), the `URLResourceValues.contentModificationDate` getter in the widget (declared `C617.1`), none in the Live Activity or the Watch app. A source grep on `a397d62` agrees |
-| `get-task-allow` absent, signed archive | BLOCKED | `check-ios-widget-bundle.py --distribution` checks it, but no signed archive exists: no Apple Distribution certificate in the keychain and no App Store Connect record                                                                                                                                       |
-| Keychain and file protection on device  | BLOCKED | Needs the device plan on the iPhone Air (not yet executed)                                                                                                                                                                                                                                                   |
+| Check                                   | State   | Evidence                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Debug-only test hooks compiled out      | PASS    | All `--ui-testing`, `--reset-workspace`, XCTest detection and staging Access header paths are inside `#if DEBUG` (source read on `a397d62`; a grep of the `a397d62` to `fb065e1` diff finds no new hook outside the test targets)                                                                                                                                          |
+| Coverage instrumentation off in Release | PASS    | `ios/project.yml`: `ENABLE_CODE_COVERAGE: NO`, `CLANG_COVERAGE_MAPPING: NO` for Release                                                                                                                                                                                                                                                                                    |
+| No secrets or staging credentials       | PASS    | `gitleaks git` over full history found 0 on the base (OPUS-15, 30 November). On 1 December every branch commit (50+) was scanned: the only hits are synthetic deletion-token test fixtures, each recorded by exact fingerprint in `.gitleaksignore` (no rule or path allowlist), so the scan is clean                                                                      |
+| No unnecessary entitlements             | PASS    | iPhone: associated domains (`webcredentials:` only), HealthKit (empty access list), App Group. Watch: HealthKit. Widget: App Group and Complete protection. Live Activity: none. No push, iCloud or keychain groups                                                                                                                                                        |
+| Required-reason symbols declared        | PASS    | `nm -u` on the unsigned Release device build of `a397d62` (1 December, Xcode 27.2): `NSUserDefaults` in the app (declared `CA92.1`), the `URLResourceValues.contentModificationDate` getter in the widget (declared `C617.1`), none in the Live Activity or the Watch app. A source grep on `a397d62` agrees. The same check on the `fb065e1` Release build: PENDING-FINAL |
+| `get-task-allow` absent, signed archive | BLOCKED | `check-ios-widget-bundle.py --distribution` checks it, but no signed archive exists: no Apple Distribution certificate in the keychain and no App Store Connect record                                                                                                                                                                                                     |
+| Keychain and file protection on device  | NOT RUN | Needs the manual device checklist on the iPhone Air, which has not been run                                                                                                                                                                                                                                                                                                |
+
+## Scans
+
+Run on 1 December 2026 against the branch.
+
+| Scan                             | Result                                                                                                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| gitleaks, every branch commit    | Clean. The only hits are synthetic deletion-token fixtures, each fingerprinted exactly in `.gitleaksignore` (`adbe453`); no rule or path allowlist was added                                                               |
+| osv-scanner, `package-lock.json` | 498 packages, no issues found                                                                                                                                                                                              |
+| Semgrep (the CI rule packs)      | 0 findings. The one blocking hit, `regex_dos` on `src/account/deletionLink.js`, was a false positive (a single bounded, anchored character class) and carries a `nosemgrep` annotation with its reason (`8ac88d5`, O23-07) |
 
 ## Dependencies
 
 - npm: every dependency pinned exactly; `npm audit` and `npm audit --omit=dev`
   reported 0 vulnerabilities on the base (OPUS-01, 30 November). This branch adds no
-  dependency. Not re-run on `a397d62`; CI runs OSV, Semgrep and `npm audit` on push.
+  dependency. osv-scanner found no issues on 1 December (above).
 - Swift: no external packages (`ios/Package.swift`); the only system library is
   SQLite.
 
 ## Re-review status
 
-| Branch        | Round-1 verdict   | Latest verdict                                                                                              |
-| ------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| server        | Request changes   | Approve with nits (round 2)                                                                                 |
-| native-engine | Approve with nits | Round-2 fixes verified                                                                                      |
-| native-app    | Request changes   | Round 2: request changes (RN2-01 to RN2-03, medium); round-3 fix in progress on `release-fix/native-app-r3` |
-| auth          | Approve with nits | Rounds 2 to 4: approve with nits (RA2-01 to RA2-08, low and nits)                                           |
-| legal         | Request changes   | Round 2: approve with nits (RL2-01 to RL2-07, low and nits)                                                 |
-| sync          | Approve with nits | Round 2: approve with nits (RS2-01 to RS2-04, low and info)                                                 |
+| Branch        | Round-1 verdict   | Latest verdict                                                                                                                                        |
+| ------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| server        | Request changes   | Approve with nits (round 2)                                                                                                                           |
+| native-engine | Approve with nits | Round-2 fixes verified                                                                                                                                |
+| native-app    | Request changes   | Round 2 request changes; rounds 3, 4 and 5 approve with nits; round 6 request changes (R6-01); round 7 approve with nits; round 8 approve (`fb065e1`) |
+| auth          | Approve with nits | Rounds 2 to 4: approve with nits (RA2-01 to RA2-08 and the round-3 items, low and nits; R4-01 fixed `8ac88d5`)                                        |
+| legal         | Request changes   | Rounds 2 and 3: approve with nits (RL2-01 to RL2-07 and RL3-01, low and nits)                                                                         |
+| sync          | Approve with nits | Round 2: approve with nits (RS2-01 to RS2-04, low and info; RS2-01 fixed in native round 3)                                                           |
+| final audit   | n/a               | OPUS-23: NOT READY, and blocked by external dependencies; no critical or high finding                                                                 |
 
 ## Reproduce
 
@@ -201,5 +257,11 @@ swift test --package-path ios
 npm run test:accounts && npm run test:accounts:production
 ```
 
-On `a397d62`: `test:unit` 185/185, `test:worker` 47/47, `test:server` 121/121,
-`swift test` 223/223. `test:accounts` and `test:accounts:production`: PENDING-ORCH.
+On `19fcfba` (`final2/summary.txt`): `test:unit` 189/189, `test:worker` 47/47,
+`test:server` 121/121 on PostgreSQL 18, `swift test` FORMACoreTests 231/231 and
+FORMASurfacesTests 45/45 (234/234 and 45/45 at `fb065e1`, review rounds 6 to 8).
+`test:accounts` failed (14 failures across the five projects, nearly all 30 s
+timeouts under host load, plus the deletion-page spec, which fails for real on
+chromium). `test:accounts:production`: chromium and chromium-mobile 46/47 (the
+deletion-page spec), firefox 46/47 (a lifecycle timeout), webkit and webkit-mobile
+47/47. The final account results after the pending web fix: PENDING-FINAL.

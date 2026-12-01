@@ -2,7 +2,9 @@
 
 Draft App Store Connect metadata for the first submission of FORMA for iPhone and
 Apple Watch (no iPad). Written on 1 December 2026 against branch
-`release/app-store-hardening-2026-11-30` at `a397d62`. Nothing here has been
+`release/app-store-hardening-2026-11-30` at `a397d62` and checked again against the
+final native tree `fb065e1` (rounds 3 to 8 changed no feature named in the copy
+below; `a8c328f` edited three guide texts but no catalogue count). Nothing here has been
 entered in App Store Connect: no app record exists, no build has been uploaded,
 and FORMA has not been submitted to or approved by Apple. The customer-facing copy
 is in Australian English, as the brief asks; every claim maps to code. Apple's
@@ -26,7 +28,7 @@ Related records: [reviewer instructions](REVIEWER_INSTRUCTIONS.md),
 | App Privacy answers match the manifest   | PASS    | Six types in `ios/FORMA/Resources/PrivacyInfo.xcprivacy`; `check-ios-widget-bundle.py` fails on drift                                   |
 | Content rights declaration can be made   | BLOCKED | CC BY-SA guides await counsel ([counsel items](../../../ios/docs/app-store-submission.md#counsel-and-owner-items))                      |
 | iPhone screenshots from the final binary | NOT RUN | None exist for 1.0.0 (2); see [Screenshots](#screenshots)                                                                               |
-| Apple Watch screenshots                  | NOT RUN | None exist in the repository; the Apple Watch Ultra 3 is unavailable                                                                    |
+| Apple Watch screenshots                  | BLOCKED | None exist in the repository; the Apple Watch Ultra 3 is unavailable to `devicectl`                                                     |
 
 ## App information
 

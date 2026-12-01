@@ -7,17 +7,18 @@ not a statement about the service today.
 
 ## Release records
 
-| Date             | Record                                                                   |
-| ---------------- | ------------------------------------------------------------------------ |
-| 13 November 2026 | [App Store 1.0 preparation release](app-store-1.0-2026-11-13/README.md)  |
-| 5 November 2026  | [Frontend audit release](frontend-audit-2026-11-05/README.md)            |
-| 26 October 2026  | [Runtime quality release](runtime-quality-2026-10-26/README.md)          |
-| 22 October 2026  | [Hold timer and timed holds release](holds-timer/README.md)              |
-| 19 October 2026  | [Workout editing and full-access coach release](workout-coach/README.md) |
-| 18 October 2026  | [Coach tokens release](coach-tokens/README.md)                           |
-| 18 October 2026  | [Sign-out release](sign-out/README.md)                                   |
-| 17 October 2026  | [Routine programming v2 release](routine-programming-v2/README.md)       |
-| 14 October 2026  | [Whole-site review](site-sweep/README.md)                                |
+| Date             | Record                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| 1 December 2026  | [App Store 1.0.0 (2) release readiness (NO-GO)](release-readiness-2026-11-30/README.md) |
+| 13 November 2026 | [App Store 1.0 preparation release](app-store-1.0-2026-11-13/README.md)                 |
+| 5 November 2026  | [Frontend audit release](frontend-audit-2026-11-05/README.md)                           |
+| 26 October 2026  | [Runtime quality release](runtime-quality-2026-10-26/README.md)                         |
+| 22 October 2026  | [Hold timer and timed holds release](holds-timer/README.md)                             |
+| 19 October 2026  | [Workout editing and full-access coach release](workout-coach/README.md)                |
+| 18 October 2026  | [Coach tokens release](coach-tokens/README.md)                                          |
+| 18 October 2026  | [Sign-out release](sign-out/README.md)                                                  |
+| 17 October 2026  | [Routine programming v2 release](routine-programming-v2/README.md)                      |
+| 14 October 2026  | [Whole-site review](site-sweep/README.md)                                               |
 
 [Whole-row routine dragging](routine-row-drag/README.md) records the
 investigation and tests behind that interaction. The account launch itself is

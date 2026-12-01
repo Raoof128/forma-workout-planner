@@ -4,6 +4,70 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-02 — Release gauntlet finished, production released, App Store record and build 2 uploaded
+
+- **Scope:** finish the 30 November App Store gauntlet for FORMA 1.0.0 (iPhone and
+  Apple Watch): re-reviews of the round-2 fixes, the OPUS-23 final audit, the final-tree
+  runs, the physical iPhone and Watch checks, the evidence set, the production back-end
+  release, the App Store Connect record and the first upload. The owner authorised doing
+  all of it, including Docker on the production host.
+- **Summary:**
+  - Review rounds: sync, auth and legal round 2 approved with nits; native app needed
+    rounds 3 to 8 (Watch-named recordings, owed Finish/Discard persisted and held, a
+    discard notice over `transferUserInfo`, no Watch numbers kept from a discarded
+    recording), auth rounds 3 to 5 (honest deletion outcomes, consent naming exactly what
+    a coach token returns, Apple Health and exports named as not deleted, the deletion
+    page dropping its held token when Chromium's Back races React). OPUS-23: NOT READY
+    and externally BLOCKED, no critical or high; its O23-02 medium and 17 evidence
+    corrections were applied.
+  - Owner UI fixes on the iPhone Air and Watch Ultra 3: the grey band behind pinned
+    bottom actions (iOS 26 bottom scroll-edge effect) is hidden in `formaBottomBar`;
+    the Start workout sheet opens at its content height; Watch screens take the
+    scene's horizontal margins. Privacy Policy 1.5 and Terms 1.1 take effect on
+    1 December 2026.
+  - Production (1 December, about 17:45 AEDT): API image
+    `forma-api:app-store-20261201-ea417f8` released with
+    `docs/qa/holds-timer/api-release.sh` (encrypted signed backups before and after,
+    migration no-op, healthy, counts and other containers unchanged, zero error lines,
+    `/readyz` 200), then the Worker (version `37768273-…`). Public probes pass and the
+    live bundle equals the local build. The coach boundary is now in effect in
+    production. RA-07 (remove the legacy GET deletion route) is due.
+  - App Store Connect: record "FORMA Workout Planner" (FORMA and FORMA Training are
+    taken), listing, Health & Fitness, content rights, age rating 9+, App Privacy
+    published (six types, linked, app functionality, no tracking), free. Build 1.0.0 (2)
+    of `ea417f8` archived, exported with Apple Distribution signing (created by Xcode
+    automatic signing), `--distribution` bundle check passed, uploaded.
+  - Owner-reported defects for build 1.0.0 (3), in progress: exercise picker redesign
+    (merged, reviewed); set deletion, fill-down like the web, rest timer stuck at 0:01,
+    glitchy tick (reviewed, finishing); ticking sets and following the rest on the
+    Watch, with the training store moved to `completeUntilFirstUserAuthentication` and
+    the Lock Screen Complete set / Skip rest intents allowed while locked (owner
+    decision; under review).
+- **Files:** release branch `release/app-store-hardening-2026-11-30` (see its log);
+  `docs/qa/release-readiness-2026-11-30/`; `ios/docs/`; `CHANGELOG.md`; `AGENT.md`.
+- **Verification:** final web tree: lint, format, typecheck, build, unit 189/189, worker
+  47/47, operations, server 121/121, Swift 234 + 45, contract checks pass;
+  `test:browser` 558/561 with the 3 load stalls passing on serial re-run;
+  `test:browser:production` 175/175; `test:accounts` 235/235;
+  `test:accounts:production` 234/235 with the 1 failure passing on re-run. gitleaks,
+  OSV and Semgrep clean. iPhone Air: FORMAAppTests 271/271 on `ea417f8`; the full
+  FORMAUITests run did not complete (device connection dropped twice). Watch: owner-run
+  Start, Finish (one Health workout, receipt summary) and Discard (nothing saved)
+  confirmed with the HealthKit mirroring log. Not run: forced-failure Watch checks
+  D1 to D3, screenshots, review account, submission.
+- **Follow-ups:**
+  - Build 1.0.0 (3): merge the remaining fix branches after review, full iPhone run
+    (keep the phone unlocked and untouched), owner device checks, archive and upload.
+  - Owner: availability (EU trader status undecided), screenshots, review account on
+    production, submit. Counsel items unchanged.
+  - RA-07 API change and release; correct `CLAUDE.md` staging wording (staging retired).
+  - Rules learned: never run browser suites while Xcode, Docker or device builds run on
+    this Mac; keep 5 GB free (Docker Desktop's VM and parallel builds filled the disk
+    twice); `devicectl` pads process lines, so never anchor a grep on end-of-line; a
+    personal iPhone's saved-password AutoFill and other apps interrupt UI tests, so ask
+    the owner to leave it alone; App Store Connect "Select all" availability skips
+    Europe until the DSA trader question is answered.
+
 ### Raouf: 2026-12-01 — Native app round 8: a session failure while discarding
 
 - **Scope:** review round 7 (`REVIEW-r5`, "Round 7"): R7-03 and R7-01, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `8ac88d5`. Last change before freeze.

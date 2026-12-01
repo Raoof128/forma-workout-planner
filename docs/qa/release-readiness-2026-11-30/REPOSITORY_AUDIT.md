@@ -4,10 +4,13 @@ This document records the repository baseline for the App Store release gauntlet
 the branch and base, the toolchain, every native target and package, the
 dependency and CI position, the release configuration checked against the checkout,
 the change footprint of this branch, baseline and final check results, and the
-repository-level findings with their status. It was written on 1 December 2026 and
-describes the tree at `a397d62` on branch `release/app-store-hardening-2026-11-30`,
-cut from `origin/main` at `7663873` (the merge of PR #51). Nothing on the branch is
-pushed, merged or deployed.
+repository-level findings with their status. It was written on 1 December 2026 on
+branch `release/app-store-hardening-2026-11-30`, cut from `origin/main` at
+`7663873` (the merge of PR #51). The baseline sections were read on `a397d62`; the
+native code is now frozen at `fb065e1` (after review round 8), and the web and
+server code is at `8ac88d5` plus a pending web fix for the deletion-page spec. The
+final commit is PENDING-FINAL. Nothing is deployed. The branch is to be pushed and
+a pull request opened, not merged.
 
 Audit reports are cited by ID (OPUS-01 is the repository and dependency audit,
 OPUS-21 release engineering, OPUS-20 QA); they are summarised in the
@@ -30,14 +33,14 @@ OPUS-21 release engineering, OPUS-20 QA); they are summarised in the
 
 Read from `ios/project.yml` on `a397d62`:
 
-| Target                 | Type and platform            | Bundle ID                                | Device family | Notes                                                                           |
-| ---------------------- | ---------------------------- | ---------------------------------------- | ------------- | ------------------------------------------------------------------------------- |
-| `FORMA`                | Application, iOS 17.0        | `dev.raoufabedini.forma`                 | iPhone        | Links `FORMACore` and `FORMASurfaces`; embeds the Watch app and both extensions |
-| `FORMAWidgets`         | WidgetKit extension, iOS     | `dev.raoufabedini.forma.widgets`         | iPhone        | App Group; Complete data protection                                             |
-| `FORMAWorkoutActivity` | Live Activity extension, iOS | `dev.raoufabedini.forma.workoutactivity` | iPhone        | No entitlements by design                                                       |
-| `FORMAWatch`           | Application, watchOS 10.0    | `dev.raoufabedini.forma.watchkitapp`     | Watch         | Sources `FORMAWatch/` and `Shared/` only; HealthKit; `workout-processing`       |
-| `FORMAAppTests`        | Unit tests hosted in `FORMA` | `dev.raoufabedini.forma.apptests`        | iPhone        | 21 files; running on the iPhone Air: PENDING-ORCH                               |
-| `FORMAUITests`         | UI tests                     | `dev.raoufabedini.forma.uitests`         | iPhone        | 9 files; running on the iPhone Air: PENDING-ORCH                                |
+| Target                 | Type and platform            | Bundle ID                                | Device family | Notes                                                                                                        |
+| ---------------------- | ---------------------------- | ---------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `FORMA`                | Application, iOS 17.0        | `dev.raoufabedini.forma`                 | iPhone        | Links `FORMACore` and `FORMASurfaces`; embeds the Watch app and both extensions                              |
+| `FORMAWidgets`         | WidgetKit extension, iOS     | `dev.raoufabedini.forma.widgets`         | iPhone        | App Group; Complete data protection                                                                          |
+| `FORMAWorkoutActivity` | Live Activity extension, iOS | `dev.raoufabedini.forma.workoutactivity` | iPhone        | No entitlements by design                                                                                    |
+| `FORMAWatch`           | Application, watchOS 10.0    | `dev.raoufabedini.forma.watchkitapp`     | Watch         | Sources `FORMAWatch/` and `Shared/` only; HealthKit; `workout-processing`                                    |
+| `FORMAAppTests`        | Unit tests hosted in `FORMA` | `dev.raoufabedini.forma.apptests`        | iPhone        | 21 files; 270 of 270 passed on the iPhone Air (`fb065e1`)                                                    |
+| `FORMAUITests`         | UI tests                     | `dev.raoufabedini.forma.uitests`         | iPhone        | 9 files; 27 executed, 24 passed, 2 skipped, 1 failed (AutoFill, environmental) on the iPhone Air (`fb065e1`) |
 
 Swift package `ios/Package.swift`: products `FORMACore`, `FORMASurfaces` and the
 executable `FORMAContractProbe`; a `CSQLite` system library; tests
@@ -83,53 +86,59 @@ public pages, account UI, catalogue), `ios/` (app, Watch, shared, core packages 
 tests), `scripts/`, `unit/`, `tests/`, `docs/`, and 23 agent definitions under
 `.claude/agents/`.
 
+Review rounds 3 to 8, the device-test fix, the gitleaks fingerprints and the
+R4-01 fix added 40 commits after `a397d62`. `git diff --shortstat 7663873..fb065e1`:
+177 files changed, 18,426 insertions and 1,519 deletions, in 76 non-merge commits
+and 25 merges.
+
 ## Results
 
-| Check                                                           | Baseline on `7663873`        | Final tree `a397d62`     |
-| --------------------------------------------------------------- | ---------------------------- | ------------------------ |
-| `npm ci`, `lint`, `format:check`, `typecheck`, `docs:check`     | Pass                         | Pass                     |
-| `build`, `build:server`                                         | Pass                         | Pass                     |
-| `test:unit`                                                     | 165/165                      | 185/185                  |
-| `test:worker`                                                   | 44/44                        | 47/47                    |
-| `test:operations`                                               | Pass (14 Python, Node tests) | Pass (14 Python, 9 Node) |
-| `test:server` (disposable PostgreSQL 18.7)                      | 104/104                      | 121/121                  |
-| `build-ios-resources.mjs --check`, `build-ios-media.py --check` | Pass                         | Pass                     |
-| `swift test --package-path ios`                                 | 196                          | 223/223                  |
-| Contract probe and `check-ios-contracts.mjs`                    | Pass                         | Pass (1,711 cases)       |
-| `git diff --check`                                              | Pass                         | Pass                     |
-| `test:browser`                                                  | 561/561                      | PENDING-ORCH             |
-| `test:browser:production`                                       | 175/175                      | PENDING-ORCH             |
-| `test:accounts`                                                 | NOT RUN                      | PENDING-ORCH             |
-| `test:accounts:production`                                      | NOT RUN                      | PENDING-ORCH             |
-| `FORMAAppTests`, `FORMAUITests` (physical iPhone Air)           | NOT RUN                      | PENDING-ORCH             |
+| Check                                                           | Baseline on `7663873`        | Gauntlet tree `19fcfba` (device runs `fb065e1`)                                                                                          |
+| --------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`, `lint`, `format:check`, `typecheck`, `docs:check`     | Pass                         | Pass                                                                                                                                     |
+| `build`, `build:server`                                         | Pass                         | Pass                                                                                                                                     |
+| `test:unit`                                                     | 165/165                      | 189/189                                                                                                                                  |
+| `test:worker`                                                   | 44/44                        | 47/47                                                                                                                                    |
+| `test:operations`                                               | Pass (14 Python, Node tests) | Pass (14 Python, 9 Node)                                                                                                                 |
+| `test:server` (disposable PostgreSQL 18.7)                      | 104/104                      | 121/121                                                                                                                                  |
+| `build-ios-resources.mjs --check`, `build-ios-media.py --check` | Pass                         | Pass                                                                                                                                     |
+| `swift test --package-path ios`                                 | 196                          | 276/276 (FORMACoreTests 231, FORMASurfacesTests 45); 279/279 on `fb065e1`                                                                |
+| Contract probe and `check-ios-contracts.mjs`                    | Pass                         | Pass (1,711 cases)                                                                                                                       |
+| `git diff --check`                                              | Pass                         | Pass                                                                                                                                     |
+| `test:browser`                                                  | 561/561                      | 554/561, 7 failed (6 firefox timeouts under load, 1 untriaged webkit concurrent-tab assertion); re-run PENDING-FINAL                     |
+| `test:browser:production`                                       | 175/175                      | 175/175                                                                                                                                  |
+| `test:accounts`                                                 | NOT RUN                      | 221/235, 14 failed (nearly all timeouts under load; the deletion-page spec fails on chromium for real, fix pending); final PENDING-FINAL |
+| `test:accounts:production`                                      | NOT RUN                      | 232/235, 3 failed (deletion-page spec on chromium and chromium-mobile, lifecycle timeout on firefox); final PENDING-FINAL                |
+| `FORMAAppTests`, `FORMAUITests` (physical iPhone Air)           | NOT RUN                      | `fb065e1`: FORMAAppTests 270/270; FORMAUITests 24 passed, 2 skipped, 1 failed (environmental AutoFill overlay); re-run PENDING-FINAL     |
 
 The account suites from the integrated run before the review rounds are void: the
 Mac slept overnight mid-test and that run was stopped on 1 December at 07:11. The
-final run uses `caffeinate`.
+final run (`final2/`) used `caffeinate`, but ran while Xcode device builds loaded
+the Mac, which explains most of its 30 s timeouts.
 
 ## Findings
 
-| ID             | Severity | Finding                                                                                                                                                         | Status                                                                                                                                          |
-| -------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| A01            | High     | CI on `main` at `7663873` is red: `tests/routine-preview.spec.js:271` (reduced-motion preview) failed on Chromium and Firefox; intermittent                     | Open. Passed locally in the baseline run; the final-tree result is PENDING-ORCH. One green CI run is needed before the release commit is tagged |
-| A02            | Medium   | `ios.yml` never runs on a push to `main`                                                                                                                        | Open (CI change)                                                                                                                                |
-| A03            | Medium   | CI builds only Debug for the simulator with Xcode 26.3; no Release, device or archive build, and the shipping toolchain (Xcode 27.2) is not in CI               | Open. Local unsigned Release device builds were made on 30 November and, from `a397d62`, on 1 December for symbol checks                        |
-| A04            | Medium   | iOS 17 has never been exercised, in CI or locally                                                                                                               | Open: test on an iOS 17 or 18 device, or raise the deployment target (owner)                                                                    |
-| A05            | Medium   | Flaky UI tests (`WidgetGalleryTests.swift:52` and two others) fail even on docs-only pull requests                                                              | Open                                                                                                                                            |
-| A06            | Medium   | Docs and tooling still describe a live staging environment, retired on 18 November 2026                                                                         | Open (owner: commit the retirement record from the owner's checkout)                                                                            |
-| A07            | Low      | `CLAUDE.md` says the native app is "Not an App Store release"                                                                                                   | Fixed on this branch (1 December 2026)                                                                                                          |
-| A08            | Low      | Native setup docs require a simulator and name Xcode 26.1+, while release work uses Xcode 27.2 on devices                                                       | Open                                                                                                                                            |
-| A09            | Low      | `ios/docs/app-review-matrix.md` contradicted the 13 November archive facts                                                                                      | Closed: the file is marked historical and points to [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md)                                    |
-| A10            | Low      | The `CLAUDE.md` repository map omits `FORMAWorkoutActivity/`, the test targets and `Fixtures/`, and over-states which `ios/FORMA/Resources` files are generated | Open                                                                                                                                            |
-| A11            | Low      | `drizzle-orm` is a runtime dependency no source file imports                                                                                                    | Open (after release; needs an API image rebuild)                                                                                                |
-| A12            | Low      | The Undici override is keyed to an exact Miniflare version and becomes a silent no-op when Wrangler is bumped                                                   | Open (dev-only)                                                                                                                                 |
-| A13            | Low      | `SECURITY.md` and `CONTRIBUTING.md` do not mention the native apps                                                                                              | Open                                                                                                                                            |
-| A14            | Low      | `WKCompanionAppBundleIdentifier` is a literal                                                                                                                   | Accepted for 1.0; the bundle checker now verifies it (`2739530`)                                                                                |
-| R21-04         | Low      | The bundle checker missed the Watch app, the companion ID, privacy manifests, version parity and `get-task-allow`, and relied on `assert`                       | Fixed `2739530`, `9cdc91d`                                                                                                                      |
-| R21-05         | Low      | Build 1 already used by the 13 November export                                                                                                                  | Fixed `2739530` (build 2)                                                                                                                       |
-| R21-07         | Low      | Extension `Info.plist` files lacked `CFBundleInfoDictionaryVersion` and `CFBundleDevelopmentRegion`                                                             | Fixed `2739530`                                                                                                                                 |
-| OPUS-20 F3, F7 | High     | `ios.yml` never on push; no watchOS tests; HealthKit denial untested                                                                                            | Open. Watch behaviour depends on the device plan (BLOCKED)                                                                                      |
-| A15 to A18     | Info     | Duplicate CI on branch pushes; Dependabot and `docker run` digests; no Swift static analysis; Node 24 tests against a Node 26 image                             | Recorded                                                                                                                                        |
+| ID             | Severity | Finding                                                                                                                                                         | Status                                                                                                                                                                                   |
+| -------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01            | High     | CI on `main` at `7663873` is red: `tests/routine-preview.spec.js:271` (reduced-motion preview) failed on Chromium and Firefox; intermittent                     | Open on `main`. The spec passed locally in the baseline run and in the final `test:browser` run on `19fcfba`. One green CI run is needed before the release commit is tagged             |
+| A02            | Medium   | `ios.yml` never runs on a push to `main`                                                                                                                        | Open (CI change)                                                                                                                                                                         |
+| A03            | Medium   | CI builds only Debug for the simulator with Xcode 26.3; no Release, device or archive build, and the shipping toolchain (Xcode 27.2) is not in CI               | Open. Local Release device builds were made on 30 November and, from `a397d62`, on 1 December for symbol checks; the `fb065e1` Release build is PENDING-FINAL                            |
+| A04            | Medium   | iOS 17 has never been exercised, in CI or locally                                                                                                               | Open: test on an iOS 17 or 18 device, or raise the deployment target (owner)                                                                                                             |
+| A05            | Medium   | Flaky UI tests (`WidgetGalleryTests.swift:52` and two others) fail even on docs-only pull requests                                                              | Open                                                                                                                                                                                     |
+| A06            | Medium   | Docs and tooling still describe a live staging environment, retired on 18 November 2026                                                                         | Decision recorded: staging was retired on 18 November 2026 (`AGENT.md`). The "staging first" line in `CLAUDE.md` and the staging scripts are out of date; correcting them is the owner's |
+| A07            | Low      | `CLAUDE.md` says the native app is "Not an App Store release"                                                                                                   | Fixed on this branch (1 December 2026)                                                                                                                                                   |
+| A08            | Low      | Native setup docs require a simulator and name Xcode 26.1+, while release work uses Xcode 27.2 on devices                                                       | Open                                                                                                                                                                                     |
+| A09            | Low      | `ios/docs/app-review-matrix.md` contradicted the 13 November archive facts                                                                                      | Closed: the file is marked historical and points to [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md)                                                                             |
+| A10            | Low      | The `CLAUDE.md` repository map omits `FORMAWorkoutActivity/`, the test targets and `Fixtures/`, and over-states which `ios/FORMA/Resources` files are generated | Open                                                                                                                                                                                     |
+| A11            | Low      | `drizzle-orm` is a runtime dependency no source file imports                                                                                                    | Open (after release; needs an API image rebuild)                                                                                                                                         |
+| A12            | Low      | The Undici override is keyed to an exact Miniflare version and becomes a silent no-op when Wrangler is bumped                                                   | Open (dev-only)                                                                                                                                                                          |
+| A13            | Low      | `SECURITY.md` and `CONTRIBUTING.md` do not mention the native apps                                                                                              | Open                                                                                                                                                                                     |
+| A14            | Low      | `WKCompanionAppBundleIdentifier` is a literal                                                                                                                   | Accepted for 1.0; the bundle checker now verifies it (`2739530`)                                                                                                                         |
+| R21-04         | Low      | The bundle checker missed the Watch app, the companion ID, privacy manifests, version parity and `get-task-allow`, and relied on `assert`                       | Fixed `2739530`, `9cdc91d`                                                                                                                                                               |
+| R21-05         | Low      | Build 1 already used by the 13 November export                                                                                                                  | Fixed `2739530` (build 2)                                                                                                                                                                |
+| R21-07         | Low      | Extension `Info.plist` files lacked `CFBundleInfoDictionaryVersion` and `CFBundleDevelopmentRegion`                                                             | Fixed `2739530`                                                                                                                                                                          |
+| OPUS-20 F3, F7 | High     | `ios.yml` never on push; no watchOS tests; HealthKit denial untested                                                                                            | Open. Watch behaviour depends on the device plan (BLOCKED)                                                                                                                               |
+| A15 to A18     | Info     | Duplicate CI on branch pushes; Dependabot and `docker run` digests; no Swift static analysis; Node 24 tests against a Node 26 image                             | Recorded                                                                                                                                                                                 |
 
 ### Open pull requests (as found on 30 November)
 
@@ -157,18 +166,23 @@ Fixed on this branch on 1 December 2026 by the orchestrator:
 
 ## Release-blocker inventory
 
-| Blocker                                                                                                                        | State        | Where tracked                                            |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------- |
-| Signed Release archive, export and Apple validation                                                                            | BLOCKED      | [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md) |
-| App Store Connect record, App Privacy answers, age rating, medical device, EU trader                                           | BLOCKED      | [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md) |
-| Physical Watch and iPhone device plan                                                                                          | BLOCKED      | [HEALTHKIT_COMPLIANCE.md](HEALTHKIT_COMPLIANCE.md)       |
-| Hosted `FORMAAppTests` and `FORMAUITests`                                                                                      | PENDING-ORCH | This document                                            |
-| Browser and account suites on `a397d62`                                                                                        | PENDING-ORCH | This document                                            |
-| Native-app round-2 re-review: request changes (RN2-01 to RN2-03); round 3 in progress. Sync, auth and legal approved with nits | FAIL         | [SECURITY_AUDIT.md](SECURITY_AUDIT.md#re-review-status)  |
-| CC BY-SA guides in the App Store build                                                                                         | BLOCKED      | [CONTENT_LICENSING_AUDIT.md](CONTENT_LICENSING_AUDIT.md) |
-| Counsel: age assurance, OAIC Children's Online Privacy Code (10 December 2026), policy wording                                 | BLOCKED      | [PRIVACY_DATA_INVENTORY.md](PRIVACY_DATA_INVENTORY.md)   |
-| Production API release before the Worker; Policy 1.5 notice and effective date                                                 | NOT RUN      | [HEALTH_DATA_FLOW.md](HEALTH_DATA_FLOW.md#open-items)    |
-| Green CI on the release commit                                                                                                 | NOT RUN      | Finding A01                                              |
+| Blocker                                                                                                                                                     | State                       | Where tracked                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------- |
+| Signed Release archive, export and Apple validation                                                                                                         | BLOCKED                     | [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md) |
+| App Store Connect record, App Privacy answers, age rating, medical device, EU trader                                                                        | BLOCKED                     | [APPLE_COMPLIANCE_MATRIX.md](APPLE_COMPLIANCE_MATRIX.md) |
+| Physical Watch and iPhone device plan                                                                                                                       | BLOCKED                     | [HEALTHKIT_COMPLIANCE.md](HEALTHKIT_COMPLIANCE.md)       |
+| Hosted `FORMAUITests` on `fb065e1`: one environmental failure (AutoFill overlay); FORMAAppTests 270/270                                                     | FAIL (re-run PENDING-FINAL) | [TEST_MATRIX.md](TEST_MATRIX.md)                         |
+| Browser and account suites: failures on `19fcfba` (mostly timeouts under load; deletion-page spec fix pending)                                              | FAIL (re-run PENDING-FINAL) | [TEST_MATRIX.md](TEST_MATRIX.md)                         |
+| `fb065e1` Release build, binary checks, install and launch                                                                                                  | PENDING-FINAL               | [IPHONE_READINESS.md](IPHONE_READINESS.md)               |
+| Manual iPhone device checklist                                                                                                                              | NOT RUN                     | [DEVICE_TEST_RESULTS.md](DEVICE_TEST_RESULTS.md)         |
+| Re-reviews: native-app round 8 APPROVE on `fb065e1`; auth, legal and sync approve with nits; OPUS-23 final audit NOT READY with no critical or high finding | PASS (code review)          | [SECURITY_AUDIT.md](SECURITY_AUDIT.md#re-review-status)  |
+| CC BY-SA guides in the App Store build                                                                                                                      | BLOCKED                     | [CONTENT_LICENSING_AUDIT.md](CONTENT_LICENSING_AUDIT.md) |
+| Counsel: age assurance, OAIC Children's Online Privacy Code (10 December 2026), policy wording                                                              | BLOCKED                     | [PRIVACY_DATA_INVENTORY.md](PRIVACY_DATA_INVENTORY.md)   |
+| Production API release before the Worker; Policy 1.5 notice and effective date                                                                              | NOT RUN                     | [HEALTH_DATA_FLOW.md](HEALTH_DATA_FLOW.md#open-items)    |
+| Green CI on the release commit                                                                                                                              | NOT RUN                     | Finding A01                                              |
+
+The release decision and the full gate table are in the
+[final go/no-go](FINAL_GO_NO_GO.md).
 
 ## Reproduce
 

@@ -3,7 +3,7 @@
 App Review notes, demo-account approach and the reviewer journeys for the first
 App Store submission of FORMA for iPhone and Apple Watch. Written on
 1 December 2026 against branch `release/app-store-hardening-2026-11-30` at
-`a397d62`. Nothing has been entered in App Store Connect, no demo account has been
+`a397d62`, and checked again against the final native tree `fb065e1`. Nothing has been entered in App Store Connect, no demo account has been
 created for review, and FORMA has not been submitted to Apple. Every label quoted
 below was checked against the SwiftUI source on that date.
 
@@ -14,15 +14,15 @@ Related records: [App Store metadata](APP_STORE_METADATA.md),
 
 ## Status
 
-| Item                                                       | State   | Evidence or reason                                                                                                                                                                |
-| ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review notes drafted, under 4,000 bytes, ASCII             | PASS    | 3,115 bytes, measured with Python on 1 December 2026                                                                                                                              |
-| UI labels in the notes exist in the code                   | PASS    | `TodayView.swift`, `StartWorkoutSheet.swift`, `WorkoutView.swift`, `YouView.swift`, `PlanView.swift`, `AccountSection.swift`, `AccountPrivacyView.swift`, `SyncDetailsView.swift` |
-| Demo account created, verified and seeded                  | NOT RUN | Owner action; needs the production API release first so the account runs on the reviewed back end                                                                                 |
-| Reviewer journeys run on the 1.0.0 (2) binary              | NOT RUN | No device pass yet; see `DEVICE_TEST_RESULTS.md` when it exists                                                                                                                   |
-| Apple Watch and Health screen recording                    | NOT RUN | Needs the Apple Watch Ultra 3, which is unavailable                                                                                                                               |
-| In-app deletion completes end to end on the production API | NOT RUN | Covered by `server/tests/native-deletion.test.ts` (real PostgreSQL) and app unit tests; not yet run against production or on a device                                             |
-| Production back end serves the reviewed behaviour          | BLOCKED | The API and Worker release needs owner approval ([deployment plan](DEPLOYMENT_AND_ROLLBACK.md))                                                                                   |
+| Item                                                       | State   | Evidence or reason                                                                                                                                                                                |
+| ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review notes drafted, under 4,000 bytes, ASCII             | PASS    | 3,115 bytes, measured with Python on 1 December 2026                                                                                                                                              |
+| UI labels in the notes exist in the code                   | PASS    | `TodayView.swift`, `StartWorkoutSheet.swift`, `WorkoutView.swift`, `YouView.swift`, `PlanView.swift`, `AccountSection.swift`, `AccountPrivacyView.swift`, `SyncDetailsView.swift`                 |
+| Demo account created, verified and seeded                  | NOT RUN | Owner action; needs the production API release first so the account runs on the reviewed back end                                                                                                 |
+| Reviewer journeys run on the 1.0.0 (2) binary              | NOT RUN | The manual device checklist has not been run; see [DEVICE_TEST_RESULTS.md](DEVICE_TEST_RESULTS.md). Hosted XCTest on the iPhone Air (Debug, `fb065e1`) is not a reviewer journey                  |
+| Apple Watch and Health screen recording                    | BLOCKED | Needs the Apple Watch Ultra 3, which is unavailable to `devicectl`                                                                                                                                |
+| In-app deletion completes end to end on the production API | NOT RUN | Covered by `server/tests/native-deletion.test.ts` (real PostgreSQL) and hosted `AccountLifecycleTests` 34/34 on the iPhone Air (`fb065e1`); not yet run against production or by hand on a device |
+| Production back end serves the reviewed behaviour          | BLOCKED | The API and Worker release needs owner approval ([deployment plan](DEPLOYMENT_AND_ROLLBACK.md))                                                                                                   |
 
 ## Rules for the review account
 
@@ -108,10 +108,10 @@ What the reviewer cannot see and the notes therefore explain:
 - Deletion scope: Privacy Policy 1.5 says the account, sessions, sign-in methods
   and workout data are deleted from live systems at once and from backups when
   they expire (within 35 days). Workouts already saved to Apple Health and backup
-  files the member exported are outside FORMA's systems. **Gap found on
-  1 December 2026:** neither the in-app deletion screen (`DeletionConsequences` and
-  its footer in `AccountPrivacyView.swift`) nor the policy says that workouts
-  already saved to Apple Health stay there, or that exported backup files are not
-  deleted. The screen does explain backups (35 days) and the iPhone's local copy.
-  The brief asks for both statements; this is open for the native-app owner and
-  the legal review, and is listed in the [checklist](SUBMISSION_CHECKLIST.md).
+  files the member exported are outside FORMA's systems. A gap found on
+  1 December 2026 (HK-G1) is fixed in code (`796e207`): the in-app deletion screen
+  (`DeletionConsequences.kept` in `AccountPrivacyView.swift`) and Privacy Policy 1.5
+  (`src/legal/content.js`) now say that workouts already saved to Apple Health stay
+  there until deleted in the Health app, and that exported backup files are not
+  deleted. Counsel review of the wording remains, as listed in the
+  [checklist](SUBMISSION_CHECKLIST.md).

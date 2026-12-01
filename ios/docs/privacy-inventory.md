@@ -64,9 +64,10 @@ trace and the HealthKit review are in the release evidence:
   is released (before the Worker that serves Policy 1.5), production's full-access
   coach route still returns Watch summaries.
 - **Apple Health after deletion.** Workouts the Watch saved to Apple Health stay
-  there after a FORMA workout, the local copy or the account is deleted. The
-  deletion screens and the notice's "Deleting your account" section do not say so
-  (HealthKit compliance finding HK-G1; the fix is in progress on `release-fix/auth-r3`).
+  there after a FORMA workout, the local copy or the account is deleted. Since
+  `796e207` the deletion screen, Privacy Policy 1.5 and the notice's "Deleting your
+  account" section say so (HealthKit compliance finding HK-G1, fixed in code;
+  counsel review of the wording remains).
 - **Watch recording marker.** Random identifiers and, for an unsent Finish or
   Discard, when it was asked; no measurements. It is in the app's `UserDefaults`,
   so unlike the training store it is in device backups and not Complete-protected.

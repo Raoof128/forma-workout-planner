@@ -4,8 +4,11 @@ This document records the provenance, licence and attribution of everything bund
 in the iPhone and Apple Watch apps and served by the website: exercise guides,
 demonstration clips, illustrations, animations, photos, icons, fonts and sounds. It
 also records the fitness-accuracy pass on the guides and the decisions still owed by
-the owner and counsel. It was written on 1 December 2026 and describes the tree at
-`a397d62` on branch `release/app-store-hardening-2026-11-30`. It is not legal advice,
+the owner and counsel. It was written on 1 December 2026 against `a397d62` on branch
+`release/app-store-hardening-2026-11-30` and checked again against the final native
+tree `fb065e1`: since `a397d62` only `a8c328f` touched the catalogue (one credit
+phrase for the Crucifix and two weight-loss phrases removed; no ID added or
+removed). It is not legal advice,
 and FORMA claims no exclusive rights over third-party or AI-assisted material.
 
 Audit reports are cited by ID (OPUS-17 is the content audit, OPUS-16 the legal side,
@@ -21,7 +24,13 @@ one decision: **508 selectable exercise guides (572 catalogue rows) are CC BY-SA
 or 4.0 adaptations from wger**, and whether share-alike material can ship in an App
 Store binary (Apple's FairPlay encryption and standard licence) is unresolved. The
 owner decided on 30 November 2026 to keep them in 1.0 and refer the question to
-counsel. Until counsel answers, this item is BLOCKED.
+counsel. Until counsel answers, the share-alike question is BLOCKED on counsel.
+
+The final gate table ([FINAL_GO_NO_GO.md](FINAL_GO_NO_GO.md), gate 17) follows
+OPUS-23 and records the gate "exercise-content rights are documented" as PASS,
+because provenance, licences and attribution are recorded here in full and the
+catalogue IDs are unchanged against `origin/main`. The counsel question stays an
+owner action before submission.
 
 ## Exercise guide licences
 
@@ -65,7 +74,7 @@ The PASS rows rest on OPUS-17's checks on the base, re-run where this release
 changed them: `node scripts/check-exercise-media.mjs --require-complete` (1,411 of
 1,411 matched), 22 of 22 clip SHA-256 values matching `demos.json`, the iPhone and
 web clips byte-identical, and the two OFL texts identical. `unit/catalog.test.js`
-(in `test:unit` 185/185 on `a397d62`) checks that edited guides keep their credit.
+(in `test:unit` 189/189 on `19fcfba`) checks that edited guides keep their credit.
 
 ## Terms of Use
 
