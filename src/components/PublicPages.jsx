@@ -255,7 +255,9 @@ export function AccountDeletion({ account, onNavigate }) {
     return (
       <Page eyebrow="FORMA · ACCOUNT" title="This link can no longer be used">
         <p role="alert">{error}</p>
-        <p>Nothing has been deleted.</p>
+        {/* An earlier attempt from this page may still have deleted the
+            account (lost reply), so only a known outcome may say this (R4-01). */}
+        {!unconfirmed && <p>Nothing has been deleted.</p>}
         <div className="public-page-actions">
           <Button variant="lime" onClick={() => onNavigate("account")}>
             Go to Account

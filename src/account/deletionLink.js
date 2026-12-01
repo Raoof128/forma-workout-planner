@@ -100,6 +100,7 @@ export function restoreDeletionToken(
   const value = String(location.hash ?? "").replace(/^#/, "");
   const onPage =
     value === DELETION_ROUTE || value.startsWith(`${DELETION_ROUTE}?`);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored single character class, at most 256 chars
   if (!onPage || !TOKEN.test(String(token ?? ""))) return false;
   history.replaceState(
     history.state,
