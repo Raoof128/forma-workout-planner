@@ -478,10 +478,23 @@ final class WatchWorkoutCoordinator {
   /// owed ends are settled as discarded, and the discard is reported once.
   func receivedDiscardNotice(_ notice: WatchDiscardNotice) {
     let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
-    for end in unsentEnds where end.pending.isOwed(by: recording) == true {
+    // Only ends that name this very recording: a queued notice can arrive
+    // after a later recording began, so an end that never knew its recording
+    // is left to that recording's own snapshots (review R6-02).
+    for end in unsentEnds where end.recording.relation(to: recording) == .same {
       endedOnWatch(end.pending, discarded: true)
     }
+    // The latest reading is from a recording now thrown away: it must never
+    // be attached by a later Finish (review R6-01).
+    if let metrics, metrics.recording.relation(to: recording) == .same, metrics.discarded != true {
+      self.metrics?.discarded = true
+    }
     reportDiscard(recording, instance: nil)
+  }
+
+  /// Whether the Watch said `recording` was discarded, in this run.
+  func wasDiscarded(_ recording: WatchRecordingKey) -> Bool {
+    reportedDiscards.contains { $0.relation(to: recording) == .same }
   }
 
   /// The person read `endReport`.
@@ -695,7 +708,9 @@ final class WatchWorkoutCoordinator {
       }
       // A Discard this recording missed still stands: a later Finish (for a
       // new FORMA workout) must never save what the person threw away.
-      let save = save && !discardOwed(by: recording, instance: instance)
+      let save =
+        save && !discardOwed(by: recording, instance: instance)
+        && !(recording.map(wasDiscarded) ?? false)
       phase = .ending
       if await send(.end(save: save, recording: recording?.id)) {
         settleDelivered(recording: recording, instance: instance)

@@ -49,6 +49,8 @@ final class WorkoutManager {
   private(set) var activeEnergyOff = false
   /// Reattaching to the running workout failed; the person can retry or dismiss.
   private(set) var recoveryFailed = false
+  /// Discard notices waiting for WatchConnectivity to finish activating.
+  @ObservationIgnored private var unsentDiscardNotices: [WatchDiscardNotice] = []
   /// The failed end was a Discard: the person is offered Discard again, never
   /// a save they didn't ask for (review R5-02).
   private(set) var failedDiscard = false
@@ -497,7 +499,22 @@ final class WorkoutManager {
       let notice = WatchDiscardNotice(
         recordingID: metrics.recordingID, start: metrics.startedAt)
     else { return }
+    // A transfer before activation completes is dropped: hold it until then
+    // (review R6-04).
+    guard WCSession.default.activationState == .activated else {
+      unsentDiscardNotices.append(notice)
+      if WCSession.default.activationState == .notActivated { WCSession.default.activate() }
+      return
+    }
     WCSession.default.transferUserInfo(notice.userInfo)
+  }
+
+  /// WatchConnectivity finished activating: send any discard notice held.
+  fileprivate func sessionActivated(_ activated: Bool) {
+    guard activated, !unsentDiscardNotices.isEmpty else { return }
+    let notices = unsentDiscardNotices
+    unsentDiscardNotices = []
+    for notice in notices { WCSession.default.transferUserInfo(notice.userInfo) }
   }
 
   static let startFailedMessage = "The workout couldn't start. Try again."
@@ -810,7 +827,11 @@ private final class WorkoutBridge: NSObject, HKWorkoutSessionDelegate, HKLiveWor
     error: Error?
   ) {
     let context = UncheckedSendable(session.receivedApplicationContext)
-    Task { @MainActor in owner?.contextChanged(context.value) }
+    let activated = activationState == .activated && error == nil
+    Task { @MainActor in
+      owner?.contextChanged(context.value)
+      owner?.sessionActivated(activated)
+    }
   }
 
   func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
