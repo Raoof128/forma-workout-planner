@@ -126,6 +126,13 @@ final class AppModel {
   /// was, that the Watch's final reading still belongs to. Cleared once that
   /// reading is stored, or when a different recording ends.
   @ObservationIgnored var watchSummaryTarget: WatchSummaryTarget?
+  /// The last finished workout bound to a Watch recording, kept after its
+  /// reading is stored, so the numbers can still be removed if that recording
+  /// is discarded on the Watch afterwards (OPUS-23 O23-02).
+  @ObservationIgnored var lastWatchSummaryTarget: WatchSummaryTarget?
+  /// A workout whose discarded recording's summary couldn't be removed yet
+  /// (the store was locked). Removed again when protected data returns.
+  @ObservationIgnored private(set) var unremovedWatchSummary: WatchSummaryTarget?
   /// A final Watch reading whose save failed (the iPhone locked, or an I/O
   /// error), with the recording it measured and the session that delivered
   /// it. Saved again when protected data returns or the app is next active.
@@ -164,6 +171,10 @@ final class AppModel {
       guard let self else { return }
       Task { await self.storeFinalWatchSummary(summary, recording: recording, instance: instance) }
     }
+    watch.onRecordingDiscarded = { [weak self] recording, instance in
+      guard let self else { return }
+      Task { await self.removeDiscardedWatchSummary(recording: recording, instance: instance) }
+    }
     watch.onRecordingIdentified = { [weak self] recording, instance in
       guard let self, instance == self.markedInstance, let id = self.workspace?.active?.id,
         self.watchRecording.isRecording(id), self.watchRecording.recording(for: id) == nil
@@ -200,6 +211,9 @@ final class AppModel {
     // Watch ends again now that they can be read (review RN3-03).
     restoreOwedWatchState()
     await retryUnsavedWatchSummary()
+    if let unremovedWatchSummary {
+      await removeWatchSummary(from: unremovedWatchSummary)
+    }
   }
 
   /// Hands the Watch ends kept from an earlier run, and an unread report, to
@@ -596,9 +610,10 @@ final class AppModel {
     let recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
     // The live session only when it may be the marker's recording, so its
     // final reading can never land on a workout logged with another (RN3-05).
-    let liveMayBeMarked =
-      marked.map { $0.relation(to: watch.followedRecording ?? .unknown) != .different } ?? true
-    let instance = live && liveMayBeMarked ? watch.followedInstance : nil
+    // A workout started alongside a known recording is matched by that
+    // recording alone (review R4-03): a final reading whose recording can't be
+    // compared with it is not stored, rather than risk another recording's.
+    let instance = live && marked == nil ? watch.followedInstance : nil
     // The latest Watch reading goes in with the workout, only when it is from
     // that recording; the final one, sent when the Watch stops, replaces it.
     let summary = watch.summary(of: recording)
@@ -615,6 +630,7 @@ final class AppModel {
         ? WatchSummaryTarget(
           sessionID: id, owner: storeIdentity, recording: recording, instance: instance)
         : nil
+      lastWatchSummaryTarget = watchSummaryTarget
       unsavedWatchSummary = nil
       // The Watch ends its recording and saves it to Apple Health. If it can't
       // be told (out of range, or this app was relaunched and lost the
@@ -679,6 +695,42 @@ final class AppModel {
   }
 
   /// A final Watch reading the lock kept out of the store, saved now.
+  /// The Watch says a recording was discarded. A workout bound to it keeps
+  /// none of its numbers: a final reading still to come is not stored, and a
+  /// summary already stored (the reading at Finish, or a final one sent when
+  /// the Watch's Health save failed) is removed, and the removal syncs like
+  /// any edit (OPUS-23 O23-02).
+  func removeDiscardedWatchSummary(recording: WatchRecordingKey, instance: UUID?) async {
+    for target in [watchSummaryTarget, lastWatchSummaryTarget].compactMap({ $0 })
+    where target.owner == storeIdentity
+      && target.outcome(for: recording, instance: instance) == .store
+    {
+      if watchSummaryTarget?.sessionID == target.sessionID {
+        watchSummaryTarget = nil
+        unsavedWatchSummary = nil
+      }
+      await removeWatchSummary(from: target)
+    }
+  }
+
+  private func removeWatchSummary(from target: WatchSummaryTarget) async {
+    guard target.owner == storeIdentity,
+      workspace?.history.first(where: { $0.id == target.sessionID })?.watch != nil
+    else {
+      if unremovedWatchSummary?.sessionID == target.sessionID { unremovedWatchSummary = nil }
+      return
+    }
+    unremovedWatchSummary = target
+    let removed = await commit(
+      reportingFailure: false,
+      { value in value = WorkoutEngine.removeWatchSummary(fromFinished: target.sessionID, in: value) })
+    guard removed else { return }
+    if unremovedWatchSummary?.sessionID == target.sessionID { unremovedWatchSummary = nil }
+    if receipt?.id == target.sessionID {
+      receipt = workspace?.history.first { $0.id == target.sessionID }
+    }
+  }
+
   func retryUnsavedWatchSummary() async {
     guard let unsavedWatchSummary else { return }
     await storeFinalWatchSummary(

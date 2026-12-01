@@ -4,6 +4,15 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-01 — Native app round 5: no numbers from a discarded Watch recording
+
+- **Scope:** OPUS-23 finding O23-02 (medium) and review nit R4-03, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `fe4184f` (no conflicts).
+- **Summary:** when the Watch's Health save or discard threw, the final snapshot went out as ended without `discarded`, so the iPhone stored and synced the heart-rate and energy summary, and a later "Discard recording" snapshot was ignored. The Watch's failure path now sends `discarded = true` when the person asked for a Discard. The iPhone reports a discard once even after the recording's end was reported (`onRecordingDiscarded`); the workout bound to it drops a pending final reading and has any stored summary removed through an ordinary commit (`WorkoutEngine.removeWatchSummary`), so the removal syncs, retried after unlock if the store was locked. R4-03: Finish uses the live session's token only when no marker names the workout's recording.
+- **Durable rules:** no message shape changed; `discarded` already existed. A summary from a recording later reported discarded is removed, not just left unstored.
+- **Files:** `ios/FORMAWatch/WorkoutManager.swift`, `ios/FORMA/App/WatchWorkoutCoordinator.swift`, `ios/FORMA/App/AppModel.swift`, `ios/Sources/FORMACore/WorkoutEngine.swift`, `ios/Tests/FORMACoreTests/WatchSummaryTests.swift`, `ios/FORMAAppTests/WatchWorkoutCoordinatorTests.swift`, `ios/FORMAAppTests/LaunchRecoveryTests.swift`, `CHANGELOG.md`, `AGENT.md`.
+- **Verification:** `swift test --package-path ios` passed (FORMACoreTests 232, FORMASurfacesTests 45, 0 failures, 0 warnings); `xcodebuild build-for-testing` (FORMA, generic iOS) and `xcodebuild build` (FORMAWatch, generic watchOS) succeeded under `nice -n 19` with a private derived-data path. FORMAAppTests not run here. The Watch failure path has no automated test (watchOS app code); device check: make a Watch save fail, choose Discard, and confirm the iPhone workout keeps no Watch summary.
+- **Follow-ups:** not deployed; nothing pushed.
+
 ### Raouf: 2026-12-01 — Native app review round 4: held Finish, several owed ends
 
 - **Scope:** the round-3 review of the native app (`REVIEW-native-app-r3`: RN3-01 to RN3-06) and its note on `AccountClient`, on `release-fix/native-app-r3` after merging `release/app-store-hardening-2026-11-30` at `600157b` (no conflicts).

@@ -275,6 +275,37 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.unsavedWatchSummary)
   }
 
+  /// OPUS-23 O23-02: a recording discarded on the Watch after its final
+  /// reading was stored leaves no numbers on the workout, in the store too.
+  func testADiscardedRecordingsStoredSummaryIsRemoved() async throws {
+    let directory = try temporaryDirectory()
+    let url = directory.appendingPathComponent("discarded.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: catalog)
+    let model = model()
+    model.store = store
+    model.workspace = try await store.load(seed: try finishedWorkspace())
+    let target = WatchSummaryTarget(
+      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
+    model.watchSummaryTarget = target
+    model.lastWatchSummaryTarget = target
+    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
+    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
+    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
+
+    // Another recording's discard leaves it alone.
+    await model.removeDiscardedWatchSummary(
+      recording: WatchRecordingKey(id: UUID(), start: recording.addingTimeInterval(3_600)),
+      instance: nil)
+    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
+
+    await model.removeDiscardedWatchSummary(recording: recordingKey, instance: nil)
+    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
+    let reopened = try WorkspaceStore(url: url, catalog: catalog)
+    let saved = try await reopened.load(seed: Workspace())
+    XCTAssertNil(saved.history.first { $0.id == "done" }?.watch, "Removed in the store too")
+    XCTAssertNil(model.unremovedWatchSummary)
+  }
+
   // MARK: - Finish after this app lost the Watch's session (OPUS-05 W-05)
 
   func testFinishAfterARelaunchTellsThePersonTheWatchMayStillRecord() async throws {

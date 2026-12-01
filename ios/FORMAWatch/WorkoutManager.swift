@@ -565,6 +565,10 @@ final class WorkoutManager {
       healthAccessDenied = Self.isAccessDenied(error)
       phase = .failed(Self.message(for: error, doing: .save))
       metrics?.state = .ended
+      // What the person asked for, even though Health didn't take it: a
+      // recording they discarded must never leave numbers on the iPhone
+      // (OPUS-23 O23-02). A later "Discard recording" here says so again.
+      if !saveWhenStopped { metrics?.discarded = true }
       await sendFinal(on: session)
       if session.state != .ended { session.end() }
       // Keep the failed builder reachable until the user retries or explicitly

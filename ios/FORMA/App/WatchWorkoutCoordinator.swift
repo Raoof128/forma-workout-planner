@@ -86,6 +86,10 @@ final class WatchWorkoutCoordinator {
   /// only on that recording's workout.
   var onRecordingEnded:
     ((_ summary: WorkoutWatchSummary, _ recording: WatchRecordingKey, _ instance: UUID?) -> Void)?
+  /// Called when a recording reports that it was discarded on the Watch, even
+  /// after an earlier final reading (a failed Health save, then Discard), so
+  /// any numbers already stored from it are removed (OPUS-23 O23-02).
+  var onRecordingDiscarded: ((_ recording: WatchRecordingKey, _ instance: UUID?) -> Void)?
   /// Called when the mirrored session `instance` first says which recording it is.
   var onRecordingIdentified: ((_ recording: WatchRecordingKey, _ instance: UUID) -> Void)?
   /// Called whenever what must outlive the app changes: the ends the Watch
@@ -524,6 +528,9 @@ final class WatchWorkoutCoordinator {
     let alreadyReported =
       metrics.map { $0.state == .ended && $0.recording.relation(to: recording) == .same } ?? false
     let endedNow = snapshot.state == .ended && !alreadyReported
+    let discardSeen =
+      metrics.map { $0.discarded == true && $0.recording.relation(to: recording) == .same } ?? false
+    let discardedNow = snapshot.state == .ended && snapshot.discarded == true && !discardSeen
     if metrics != snapshot { metrics = snapshot }
     let fromFollowed = mirrored != nil && instance != nil && instance == followedInstance
     if fromFollowed, let instance, followedRecording != recording {
@@ -544,6 +551,7 @@ final class WatchWorkoutCoordinator {
     if endedNow, snapshot.discarded != true {
       onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot), recording, instance)
     }
+    if discardedNow { onRecordingDiscarded?(recording, instance) }
     let wasLost = link.state == .lost
     // Fresh from when the Watch sent it, not when this iPhone got round to it.
     link.metricsReceived(at: min(snapshot.sentAt ?? date, date))
