@@ -95,6 +95,9 @@ final class WatchWorkoutCoordinator {
   /// Called whenever what must outlive the app changes: the ends the Watch
   /// didn't get (review RN2-02, RN3-02) and whether a report is unread (RN3-04).
   var onOwedStateChanged: ((_ ends: [OwedWatchEnd], _ reportUnread: Bool) -> Void)?
+  /// Called with each set-logging request from the live mirrored session
+  /// (`instance`): tick a set, skip the rest, or send the progress again.
+  var onSetRequest: ((_ message: WatchSetMessage, _ instance: UUID) -> Void)?
   /// Finish or Discard requests on this iPhone whose end the Watch didn't
   /// get, so the Watch may still be recording; oldest first. Each is tied to
   /// its recording: sent again only once that recording says it is live
@@ -522,6 +525,64 @@ final class WatchWorkoutCoordinator {
         break
       }
     }
+    // Set logging only from the recording this iPhone follows live, in the
+    // order the Watch sent it. An ended session's requests are dropped: its
+    // recording no longer has a workout here to log to.
+    guard mirrored === session, let instance else { return }
+    for request in data.compactMap(WatchSetMessage.init(data:)) {
+      switch request {
+      case .complete, .skipRest, .requestProgress: onSetRequest?(request, instance)
+      case .progress, .cleared, .answer, .unavailable: break
+      }
+    }
+  }
+
+  // MARK: - Set progress for the Watch
+
+  /// What the live session was last sent, so an unchanged description isn't
+  /// sent again. Forgotten for a new session, which must hear it afresh.
+  @ObservationIgnored private var sentSetShare: (instance: UUID, share: WatchSetShare)?
+
+  /// Tells the Watch where the FORMA workout stands, over the live mirrored
+  /// session only, and only once that session has said which recording it
+  /// is. Best effort: nothing is posted when it fails, and it is sent again on
+  /// the next change, when the Watch asks, or when its recording mirrors
+  /// again. `force` sends it even when unchanged (the Watch asked, or just
+  /// sent a request).
+  func shareSetProgress(_ share: WatchSetShare, force: Bool = false) {
+    guard phase == .recording, let mirrored, let instance = followedInstance,
+      followedRecording != nil
+    else { return }
+    let previous = sentSetShare?.instance == instance ? sentSetShare?.share : WatchSetShare.none
+    if !force, share.sameContent(as: previous ?? .none) { return }
+    sentSetShare = (instance, share)
+    sendSet(share.message(at: .now), to: mirrored) {
+      [weak self] in
+      // Not delivered: let the next chance send it, unchanged or not.
+      guard let self, self.sentSetShare?.instance == instance else { return }
+      self.sentSetShare = nil
+    }
+  }
+
+  /// Tells the live session `instance` what became of its Complete. Dropped
+  /// when that session is gone: the Watch stops waiting on its own.
+  func answerSet(_ identity: WatchSetIdentity, _ outcome: WatchSetOutcome, to instance: UUID) {
+    guard let mirrored, followedInstance == instance else { return }
+    sendSet(.answer(identity, outcome), to: mirrored)
+  }
+
+  private func sendSet(
+    _ message: WatchSetMessage, to session: any MirroredWorkoutSession,
+    failed: (@MainActor @Sendable () -> Void)? = nil
+  ) {
+    guard let data = try? message.encoded() else { return }
+    Task {
+      do {
+        try await session.sendToRemoteWorkoutSession(data: data)
+      } catch {
+        failed?()
+      }
+    }
   }
 
   func didChange(to state: HKWorkoutSessionState, from session: any MirroredWorkoutSession) {
@@ -914,6 +975,33 @@ final class WatchWorkoutCoordinator {
       Self.log.error("Send failed: \(error.localizedDescription, privacy: .private)")
       if let command { post(Self.failureNotice(for: command, connected: true), from: .command) }
       return false
+    }
+  }
+}
+
+/// What the Watch's sets page is told.
+enum WatchSetShare: Equatable {
+  /// The workout following the Watch's recording, and where it stands.
+  case progress(WatchSetProgress)
+  /// This iPhone can't read its training at all (not unlocked since it
+  /// restarted), so it can't say or log anything yet.
+  case unavailable(WatchSetProgress.Blocked)
+  /// No workout here follows the recording.
+  case none
+
+  /// Equal but for when it was described.
+  func sameContent(as other: WatchSetShare) -> Bool {
+    switch (self, other) {
+    case (.progress(let mine), .progress(let theirs)): mine.sameContent(as: theirs)
+    default: self == other
+    }
+  }
+
+  func message(at date: Date) -> WatchSetMessage {
+    switch self {
+    case .progress(let progress): .progress(progress)
+    case .unavailable(let reason): .unavailable(sentAt: date, reason: reason)
+    case .none: .cleared(sentAt: date)
     }
   }
 }

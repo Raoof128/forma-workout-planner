@@ -31,8 +31,10 @@ struct CompleteSetIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Complete set"
   static let description = IntentDescription("Marks the next set of your current exercise done.")
   static let isDiscoverable = false
-  /// A saved workout and its data are unreadable while the iPhone is locked, so ask for unlock.
-  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+  /// Runs without unlocking: after the iPhone's first unlock the training store opens while
+  /// locked (`StoreProtection`, owner decision 2 December 2026), as for a set ticked on the
+  /// Apple Watch. Before that first unlock the press does nothing (the app can't open the store).
+  static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
   /// The workout the button was drawn for. A press after that workout ended does nothing.
   @Parameter(title: "Workout") var sessionID: String
@@ -57,7 +59,7 @@ struct SkipRestIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Skip rest"
   static let description = IntentDescription("Ends the rest between sets.")
   static let isDiscoverable = false
-  static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+  static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
   @Parameter(title: "Workout") var sessionID: String
   @Parameter(title: "Training space", default: "") var ownerEpoch: String

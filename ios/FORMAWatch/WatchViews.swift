@@ -30,8 +30,8 @@ struct WatchRootView: View {
     // Always On is still, so nothing animates while the display is dimmed.
     .animation(luminanceReduced ? nil : Animation.easeOut(duration: 0.16), value: screen)
     // Feedback follows state HealthKit has confirmed (the workout is running,
-    // the save finished or failed), never the tap that asked for it. The Watch
-    // app does not log sets, so there is no per-set cue here; the iPhone owns that.
+    // the save finished or failed), never the tap that asked for it. A set
+    // logged from here is cued when the iPhone confirms it (`SessionView`).
     .sensoryFeedback(trigger: manager.phase) { old, new in
       switch (old, new) {
       case (.starting, .running), (.paused, .running): return .start
@@ -225,32 +225,56 @@ private struct StartView: View {
 
 /// Like Apple's Workout app: the controls (Pause, End, Discard) on the left
 /// page, the live numbers in the middle, and Now Playing on the right, so a
-/// brush of the wrist during a set can't end the workout. Always On keeps the
-/// same layout and only slows the updates, returning to the numbers.
+/// brush of the wrist during a set can't end the workout. When the iPhone
+/// says where its FORMA workout stands, a sets page (the set to complete and
+/// the rest) sits between the controls and the numbers and is the one the
+/// Watch opens and wakes on. Always On keeps the same layout and only slows
+/// the updates.
 private struct SessionView: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.isLuminanceReduced) private var luminanceReduced
-  @State private var page = Page.metrics
+  @State private var page: Page?
 
-  private enum Page { case controls, metrics, nowPlaying }
+  private enum Page { case controls, sets, metrics, nowPlaying }
+
+  /// The page to wake on: the sets while the iPhone's workout has a set or a
+  /// rest to show, else the numbers.
+  private var home: Page {
+    if manager.setsUnavailable != nil { return .sets }
+    guard let progress = manager.setProgress else { return .metrics }
+    return progress.set != nil || progress.rest != nil ? .sets : .metrics
+  }
+
+  private var showsSets: Bool { manager.setProgress != nil || manager.setsUnavailable != nil }
 
   var body: some View {
     Group {
       if manager.phase == .ending {
         SavingView()
       } else {
-        TabView(selection: $page) {
+        TabView(selection: Binding(get: { page ?? home }, set: { page = $0 })) {
           ControlsPage().sessionBackground().tag(Page.controls)
+          if showsSets {
+            SetsPage().sessionBackground().tag(Page.sets)
+          }
           MetricsPage().sessionBackground().tag(Page.metrics)
           NowPlayingView().tag(Page.nowPlaying)
         }
         .tabViewStyle(.page)
       }
     }
-    // Wake on the numbers, not on whichever page was open when the wrist dropped.
+    // Wake on the sets or the numbers, not on whichever page was open when
+    // the wrist dropped.
     .onChange(of: luminanceReduced) { _, reduced in
-      if reduced { page = .metrics }
+      if reduced { page = home }
     }
+    // The sets page appears (the iPhone said where its workout stands) or goes:
+    // open on it, unless the person has moved to the controls or Now Playing.
+    .onChange(of: showsSets) { _, _ in
+      if page == nil || page == .metrics || page == .sets { page = home }
+    }
+    // The iPhone confirmed a set ticked from here.
+    .sensoryFeedback(.success, trigger: manager.confirmedSets)
   }
 }
 
@@ -601,6 +625,218 @@ private struct ControlsPage: View {
       Text(
         "This workout won’t be saved. Health samples already recorded may remain. Your iPhone sets stay."
       )
+    }
+  }
+}
+
+// MARK: - Sets
+
+/// The set to do next on the iPhone's FORMA workout, and its rest. The iPhone
+/// decides everything here; Complete names exactly the set on show, and the
+/// rest counts down on this Watch's clock from the iPhone's deadline.
+private struct SetsPage: View {
+  @Environment(WorkoutManager.self) private var manager
+
+  var body: some View {
+    if manager.setsUnavailable != nil, manager.setProgress == nil {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          Label("Sets", systemImage: "list.bullet").font(.headline)
+          Label(WorkoutManager.unlockOnceMessage, systemImage: "lock.fill")
+            .font(.footnote).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding(.horizontal)
+      }
+    } else if let progress = manager.setProgress {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          if let rest = progress.rest {
+            RestPanel(rest: rest, canSkip: canSkip(progress))
+          }
+          if let set = progress.set {
+            SetHeader(exercise: progress.exercise, set: set, upNext: progress.rest != nil)
+            CompleteSetButton(set: set)
+          } else {
+            Label("All sets done", systemImage: "checkmark.circle.fill")
+              .font(.headline).foregroundStyle(WatchTheme.lime)
+            Text("Finish the workout on your iPhone.")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
+          SetStatusRow(progress: progress)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding(.horizontal)
+      }
+      // The rest ran out (the Watch tapped the wrist): say so to VoiceOver too.
+      .onChange(of: manager.restsEnded) { _, _ in
+        AccessibilityNotification.Announcement("Rest over").post()
+      }
+      .onChange(of: manager.confirmedSets) { _, _ in
+        AccessibilityNotification.Announcement("Set logged").post()
+      }
+    }
+  }
+
+  private func canSkip(_ progress: WatchSetProgress) -> Bool {
+    manager.mirrored && progress.blocked == nil
+  }
+}
+
+/// "Back Squat", "Set 2 of 4", and the target in the exercise's own measure.
+private struct SetHeader: View {
+  let exercise: String
+  let set: WatchPendingSet
+  /// Shown under a rest: the set comes next.
+  let upNext: Bool
+
+  private var position: String { "Set \(set.number) of \(set.count)" }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(upNext ? "Next · \(position)" : position)
+        .font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.lime)
+      Text(exercise).font(.headline)
+        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+      Text(set.target).font(.title3.weight(.semibold).monospacedDigit())
+        .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(upNext ? "Next, " : "")\(exercise), set \(set.number) of \(set.count)")
+    .accessibilityValue(set.spokenTarget)
+    .accessibilityAddTraits(.isHeader)
+  }
+}
+
+/// The one action here, large and labelled. It waits for the iPhone's answer
+/// rather than claiming the tick, and is unavailable when the iPhone can't
+/// take it. On a dimmed wrist it stays in place, dimmed.
+private struct CompleteSetButton: View {
+  @Environment(WorkoutManager.self) private var manager
+  let set: WatchPendingSet
+
+  var body: some View {
+    let waiting = manager.completingSet == set.identity
+    Button {
+      manager.completeSet()
+    } label: {
+      if waiting {
+        Label("Logging…", systemImage: "ellipsis.circle")
+      } else {
+        Label("Complete set", systemImage: "checkmark")
+      }
+    }
+    .buttonStyle(WatchButtonStyle(.primary))
+    .disabled(!manager.canCompleteSet)
+    .dimmedInAlwaysOn()
+    .accessibilityLabel(waiting ? "Logging set \(set.number)" : "Complete set \(set.number)")
+    .accessibilityHint("Logs this set on your iPhone and starts the rest.")
+  }
+}
+
+/// The rest: a countdown on this Watch's clock from the iPhone's deadline,
+/// or the time left on a paused rest. The digits are system-drawn timer
+/// text, so nothing re-renders each second; the view changes once more, just
+/// past the deadline, to "Rest over", so the count never sits at 0:01.
+private struct RestPanel: View {
+  @Environment(WorkoutManager.self) private var manager
+  @Environment(\.locale) private var locale
+  @WatchMotionAllowed private var barMoves
+  let rest: WatchRest
+  let canSkip: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      if let end = rest.endsAt {
+        TimelineView(.explicit(Self.entries(until: end))) { context in
+          if context.date < end {
+            running(until: end)
+          } else {
+            over
+          }
+        }
+        .id(end)
+      } else if let paused = rest.pausedSeconds {
+        Text("Rest paused").font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.warning)
+        Text(WatchFormat.clock(TimeInterval(paused), locale: locale))
+          .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
+          .foregroundStyle(.secondary)
+          .accessibilityLabel("Rest paused")
+          .accessibilityValue(WatchFormat.spoken(TimeInterval(paused), paused: false))
+      }
+    }
+  }
+
+  /// Now, and once just past the deadline: the only redraws the countdown needs.
+  private static func entries(until end: Date) -> [Date] {
+    let now = Date.now
+    return end > now ? [now, end.addingTimeInterval(0.05)] : [now]
+  }
+
+  @ViewBuilder private func running(until end: Date) -> some View {
+    let start = end.addingTimeInterval(-TimeInterval(rest.totalSeconds))
+    Text("Rest").font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.lime)
+      .accessibilityHidden(true)
+    HStack(alignment: .center, spacing: 8) {
+      Text(timerInterval: start...end, countsDown: true, showsHours: false)
+        .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
+        .foregroundStyle(WatchTheme.lime)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityLabel("Rest remaining")
+        .accessibilityAddTraits(.updatesFrequently)
+      Spacer(minLength: 0)
+      if canSkip {
+        Button {
+          manager.skipRest()
+        } label: {
+          Image(systemName: "forward.end.fill").font(.body.weight(.bold))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color.white.opacity(0.16)))
+        }
+        .buttonStyle(.plain)
+        .dimmedInAlwaysOn()
+        .accessibilityLabel("Skip rest")
+        .accessibilityHint("Ends the rest on your iPhone.")
+      }
+    }
+    // A system-drawn bar that empties toward the deadline; left out with
+    // Reduce Motion and on a dimmed wrist, where the digits are enough.
+    if barMoves {
+      ProgressView(timerInterval: start...end, countsDown: true) {
+        EmptyView()
+      } currentValueLabel: {
+        EmptyView()
+      }
+      .tint(WatchTheme.lime)
+      .accessibilityHidden(true)
+    }
+  }
+
+  private var over: some View {
+    Label("Rest over", systemImage: "bell.fill")
+      .font(.headline).foregroundStyle(WatchTheme.lime)
+  }
+}
+
+/// Why Complete is unavailable or didn't go through, in words.
+private struct SetStatusRow: View {
+  @Environment(WorkoutManager.self) private var manager
+  let progress: WatchSetProgress
+
+  var body: some View {
+    if !manager.mirrored {
+      Label("iPhone not connected. Sets can’t be logged from here.", systemImage: "iphone.slash")
+        .font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if progress.blocked != nil {
+      Label(WorkoutManager.lockedMessage, systemImage: "lock.fill")
+        .font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if let notice = manager.setNotice {
+      Label(notice, systemImage: "exclamationmark.triangle.fill")
+        .font(.footnote).foregroundStyle(WatchTheme.warning)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 }

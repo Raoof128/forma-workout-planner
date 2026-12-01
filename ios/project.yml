@@ -140,6 +140,8 @@ targets:
       - path: Shared
       # The discard notice the iPhone decodes with FORMACore (review R5-01).
       - path: Sources/FORMACore/WatchDiscardNotice.swift
+      # Set logging between the iPhone and the Watch (Foundation-only).
+      - path: Sources/FORMACore/WatchSetMessage.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.raoufabedini.forma.watchkitapp

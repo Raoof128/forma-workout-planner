@@ -76,10 +76,11 @@ extension AppModel {
       appActive: UIApplication.shared.applicationState == .active)
   }
 
-  /// Waits (briefly) for the workspace when a button press launched the app.
-  /// Once launch has run, a missing workspace is the account gate's (a member
-  /// copy still downloading): waiting here must not run launch again.
-  private func finishOpening() async {
+  /// Waits (briefly) for the workspace when a button press or a Watch request
+  /// launched the app, including a launch already running. Once launch has
+  /// run, a missing workspace is the account gate's (a member copy still
+  /// downloading): waiting here must not run launch again.
+  func finishOpening() async {
     if workspace == nil, !launched { await load() }
     var waited = 0
     while workspace == nil, loading, waited < 100 {

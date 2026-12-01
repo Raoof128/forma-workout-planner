@@ -2,6 +2,7 @@ import Foundation
 import HealthKit
 import Observation
 import WatchConnectivity
+import WatchKit
 import os
 
 /// Owns the HealthKit workout on the Watch. Pressing Start asks for Health
@@ -61,6 +62,34 @@ final class WorkoutManager {
   /// Whether the workout being stopped will be saved, for the wording of the wait.
   var savingToHealth: Bool { saveWhenStopped }
 
+  // Sets on the iPhone (see `WatchSetMessage`).
+
+  /// Where the FORMA workout on the iPhone stands. Nil until the iPhone says,
+  /// so with an iPhone build that doesn't send it the sets page never shows.
+  private(set) var setProgress: WatchSetProgress?
+  /// The iPhone can't read its training yet (not unlocked since it restarted).
+  private(set) var setsUnavailable: WatchSetProgress.Blocked?
+  /// The set Complete was sent for, until the iPhone answers or gives up.
+  private(set) var completingSet: WatchSetIdentity?
+  /// Why the last Complete or Skip didn't go through, in a sentence.
+  private(set) var setNotice: String?
+  /// Sets the iPhone confirmed ticked from this Watch: the success haptic's trigger.
+  private(set) var confirmedSets = 0
+  /// Rests that ran out while this recording was open: the cue's trigger.
+  private(set) var restsEnded = 0
+  @ObservationIgnored private var setMessageSentAt: Date?
+  @ObservationIgnored private var answerTimeout: Task<Void, Never>?
+  @ObservationIgnored private var restAlarm: Task<Void, Never>?
+  @ObservationIgnored private var armedRestEnd: Date?
+
+  /// Complete can be offered: a set is waiting, the iPhone can save it and
+  /// can hear this Watch, and no earlier tap is still unanswered. Never a tap
+  /// held to send later.
+  var canCompleteSet: Bool {
+    (phase == .running || phase == .paused) && mirrored && completingSet == nil
+      && setProgress?.set != nil && setProgress?.blocked == nil
+  }
+
   var hasFailedRecording: Bool {
     if case .failed = phase { return session != nil }
     return false
@@ -96,6 +125,9 @@ final class WorkoutManager {
   /// How long a prepared session may wait for its countdown: the 3 s count
   /// with room to spare. A prepared session keeps the app and sensors awake.
   private static let preparedLimit: TimeInterval = 10
+  /// How long a Complete waits for the iPhone's answer before the button
+  /// comes back. A tap sent twice is harmless: the iPhone ticks a set once.
+  private static let answerLimit: TimeInterval = 8
 
   /// What the iPhone shows; a message that changes none of it can wait.
   private struct SentKey: Equatable {
@@ -212,6 +244,7 @@ final class WorkoutManager {
     // never has to compare its clock with the Watch's to tell recordings apart.
     let recordingID = UUID()
     offerConsumedAt = startDate
+    clearSets()
     do {
       session.startActivity(with: startDate)
       try await builder.beginCollection(at: startDate)
@@ -303,6 +336,8 @@ final class WorkoutManager {
       guard self.session === session else { return }
       mirrorLink.mirroringStarted()
       send(force: true)
+      // Ask where the iPhone's workout stands; an older iPhone ignores this.
+      Task { await sendSet(.requestProgress) }
     } catch {
       if self.session === session { mirrorLink.disconnected() }
     }
@@ -358,6 +393,7 @@ final class WorkoutManager {
       builder.delegate = bridge
       self.session = session
       self.builder = builder
+      clearSets()
       metrics = WatchMetrics(
         state: action == .paused ? .paused : .running,
         startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime,
@@ -431,6 +467,7 @@ final class WorkoutManager {
     saveWhenStopped = save
     phase = .ending
     heartbeatTask?.cancel()
+    restAlarm?.cancel()
     session.stopActivity(with: .now)
     return true
   }
@@ -476,6 +513,7 @@ final class WorkoutManager {
     announceDiscard()
     failedDiscard = false
     heartbeatTask?.cancel()
+    clearSets()
     self.session = nil
     builder = nil
     mirrorLink.disconnected()
@@ -614,6 +652,7 @@ final class WorkoutManager {
       }
       await sendFinal(on: session)
       if session.state != .ended { session.end() }
+      clearSets()
       // Keep the failed builder reachable until the user retries or explicitly
       // discards. A failed save is never converted into a successful summary
       // or a new Start.
@@ -632,6 +671,7 @@ final class WorkoutManager {
     session.end()
     let summary = metrics ?? WatchMetrics(state: .ended, startedAt: stopped, elapsed: 0)
     heartbeatTask?.cancel()
+    clearSets()
     self.session = nil
     self.builder = nil
     mirrorLink.disconnected()
@@ -707,6 +747,145 @@ final class WorkoutManager {
         if end(save: save) { endedFromPhone = true }
       case .metrics: break
       }
+    }
+    for message in data.compactMap(WatchSetMessage.init(data:)) {
+      switch message {
+      case .progress(let progress): receivedSetProgress(progress)
+      case .cleared(let sentAt):
+        guard isNewest(sentAt) else { continue }
+        setProgress = nil
+        setsUnavailable = nil
+        armRestAlarm()
+      case .unavailable(let sentAt, let reason):
+        guard isNewest(sentAt) else { continue }
+        setProgress = nil
+        setsUnavailable = reason
+        armRestAlarm()
+      case .answer(let identity, let outcome): answered(identity, outcome)
+      case .complete, .skipRest, .requestProgress: break
+      }
+    }
+  }
+
+  // MARK: - Sets
+
+  /// Tick the set on show, on the iPhone. The button waits for the iPhone's
+  /// answer; a send that fails is said at once and nothing is kept to resend.
+  func completeSet() {
+    guard canCompleteSet, let identity = setProgress?.set?.identity else { return }
+    completingSet = identity
+    setNotice = nil
+    answerTimeout?.cancel()
+    answerTimeout = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(Self.answerLimit))
+      guard !Task.isCancelled, let self, self.completingSet == identity else { return }
+      self.completingSet = nil
+      self.setNotice = "Your iPhone didn’t answer. Check this set on your iPhone."
+    }
+    Task {
+      guard !(await sendSet(.complete(identity))), completingSet == identity else { return }
+      answerTimeout?.cancel()
+      completingSet = nil
+      setNotice = "Couldn’t reach your iPhone. Bring it closer and try again."
+    }
+  }
+
+  /// End the rest on the iPhone; the countdown here follows its answer.
+  func skipRest() {
+    guard (phase == .running || phase == .paused), mirrored, setProgress?.blocked == nil,
+      let progress = setProgress, progress.rest != nil
+    else { return }
+    setNotice = nil
+    Task {
+      guard !(await sendSet(.skipRest(sessionID: progress.sessionID))) else { return }
+      setNotice = "Couldn’t reach your iPhone. Skip the rest there instead."
+    }
+  }
+
+  /// Newest wins: two of the iPhone's sends can arrive out of order.
+  private func isNewest(_ sentAt: Date) -> Bool {
+    if let last = setMessageSentAt, sentAt < last { return false }
+    setMessageSentAt = sentAt
+    return true
+  }
+
+  private func receivedSetProgress(_ progress: WatchSetProgress) {
+    guard isNewest(progress.sentAt) else { return }
+    if progress != setProgress { setProgress = progress }
+    if setsUnavailable != nil { setsUnavailable = nil }
+    armRestAlarm()
+  }
+
+  private func answered(_ identity: WatchSetIdentity, _ outcome: WatchSetOutcome) {
+    guard completingSet == identity else { return }
+    answerTimeout?.cancel()
+    completingSet = nil
+    switch outcome {
+    case .logged:
+      setNotice = nil
+      confirmedSets += 1
+    case .alreadyLogged:
+      setNotice = nil
+    case .changed:
+      setNotice = "This set changed on your iPhone. Check the set shown now."
+    case .notSaved:
+      setNotice = "Your iPhone couldn’t save this set. Try again."
+    case .locked:
+      setNotice = Self.lockedMessage
+    }
+  }
+
+  /// Training files an earlier build left Complete-protected, with the iPhone locked.
+  static let lockedMessage = "Unlock your iPhone to log sets."
+  /// The iPhone restarted and hasn't been unlocked since.
+  static let unlockOnceMessage = "Unlock your iPhone once to log sets from your Watch."
+
+  /// A tap of the wrist when the iPhone's rest runs out, on the Watch's own
+  /// clock, whichever page is showing and with the wrist down.
+  private func armRestAlarm() {
+    let end = setProgress?.rest?.endsAt
+    guard end != armedRestEnd else { return }
+    armedRestEnd = end
+    restAlarm?.cancel()
+    restAlarm = nil
+    guard let end, end > .now else { return }
+    restAlarm = Task { [weak self] in
+      // Just past the deadline, so the screen has already turned to "Rest over".
+      try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 0.1))
+      guard !Task.isCancelled, let self, self.session != nil,
+        self.phase == .running || self.phase == .paused,
+        self.setProgress?.rest?.endsAt == end
+      else { return }
+      WKInterfaceDevice.current().play(.notification)
+      self.restsEnded += 1
+    }
+  }
+
+  /// The recording ended or a new one began: nothing of the last workout's sets stays.
+  private func clearSets() {
+    setProgress = nil
+    setsUnavailable = nil
+    completingSet = nil
+    setNotice = nil
+    setMessageSentAt = nil
+    answerTimeout?.cancel()
+    answerTimeout = nil
+    armedRestEnd = nil
+    restAlarm?.cancel()
+    restAlarm = nil
+  }
+
+  /// One set message to the iPhone over the mirrored session. True once it
+  /// was delivered, which also shows the link is up.
+  private func sendSet(_ message: WatchSetMessage) async -> Bool {
+    guard let session, let data = try? message.encoded() else { return false }
+    let target = UncheckedSendable(session)
+    do {
+      try await target.value.sendToRemoteWorkoutSession(data: data)
+      delivered(on: target.value)
+      return true
+    } catch {
+      return false
     }
   }
 

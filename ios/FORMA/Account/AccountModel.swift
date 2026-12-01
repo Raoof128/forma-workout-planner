@@ -83,7 +83,7 @@ struct AccountEnvironment: Sendable {
     do {
       try FileManager.default.createDirectory(
         at: storage.directory, withIntermediateDirectories: true,
-        attributes: [.protectionKey: FileProtectionType.complete])
+        attributes: [.protectionKey: StoreProtection.level])
     } catch {
       return nil
     }

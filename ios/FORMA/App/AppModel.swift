@@ -26,6 +26,8 @@ final class AppModel {
       // The one place the Lock Screen activity follows the workout: every start, set, rest
       // change, finish, discard, reset and sign-out passes through this observer.
       syncLiveActivity(workspaceClosed: oldValue != nil && workspace == nil)
+      // And the Apple Watch's set page, when it follows this workout.
+      syncWatchSetProgress()
     }
   }
   /// True once a workspace has loaded. Read by the root view instead of
@@ -52,12 +54,27 @@ final class AppModel {
   /// The store that failed to open at launch, for the recovery screen's export
   /// and Start fresh. Nil when the failure was not a store (a bundled resource).
   private(set) var launchRecovery: StoreRecovery?
-  /// Launch found the iPhone locked: the store is Complete-protected, so it
-  /// can't be opened until unlock. Not a failure: launch runs again then, and
-  /// a running Live Activity is left alone.
+  /// Launch found the training unreadable: the iPhone hasn't been unlocked
+  /// since it restarted, or files from an earlier build are still Complete-
+  /// protected and the iPhone is locked. Not a failure: launch runs again on
+  /// unlock, and a running Live Activity is left alone.
   private(set) var waitingForProtectedData = false
-  /// Whether files with Complete protection can be read now. Replaced in tests.
+  /// Whether the training store can be read and written now: the iPhone is
+  /// unlocked, or it is locked after its first unlock and every training file
+  /// is in `StoreProtection.level` (the cached `LockedAccessProbe`).
+  /// Replaced in tests.
   @ObservationIgnored var protectedDataAvailable: @MainActor () -> Bool = {
+    UIApplication.shared.isProtectedDataAvailable || LockedAccessProbe.shared.opensWhileLocked()
+  }
+  /// Whether the training still opens once the iPhone has locked (asked while
+  /// it is locking, when everything is still readable). Replaced in tests.
+  @ObservationIgnored var storeOpensWhileLocked: @MainActor () -> Bool = {
+    LockedAccessProbe.shared.opensWhileLocked()
+  }
+  /// Whether the iPhone is unlocked now, for a launch that failed: a failure
+  /// while locked waits for unlock and is judged again then, rather than
+  /// trusting the probe that let it start. Replaced in tests.
+  @ObservationIgnored var deviceUnlocked: @MainActor () -> Bool = {
     UIApplication.shared.isProtectedDataAvailable
   }
   /// Launch has opened the stores once. Afterwards `load()` never runs it
@@ -144,10 +161,16 @@ final class AppModel {
   let watchRecording: WatchRecordingMarker
   /// The mirrored session the marker's workout started alongside, so the
   /// recording it names can be filled in once that session says which it is.
-  @ObservationIgnored private var markedInstance: UUID?
+  @ObservationIgnored private(set) var markedInstance: UUID?
+  /// The iPhone is locking. Training files in `StoreProtection.level` stay
+  /// open; any still Complete-protected (an earlier build's, not yet moved)
+  /// close, and then the Watch is told it can't log a set until unlock.
+  @ObservationIgnored var protectedDataLocking = false
   private var presentWorkoutAfterSheet = false
   /// Only touched on the main actor and in `deinit`, as in `WidgetSnapshotBridge`.
   @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver:
+    (any NSObjectProtocol)?
+  @ObservationIgnored nonisolated(unsafe) private var protectedDataLockObserver:
     (any NSObjectProtocol)?
 
   init(
@@ -176,10 +199,17 @@ final class AppModel {
       Task { await self.removeDiscardedWatchSummary(recording: recording, instance: instance) }
     }
     watch.onRecordingIdentified = { [weak self] recording, instance in
-      guard let self, instance == self.markedInstance, let id = self.workspace?.active?.id,
+      guard let self else { return }
+      // The session is now known: the Watch can be told which set is next.
+      defer { self.syncWatchSetProgress(force: true) }
+      guard instance == self.markedInstance, let id = self.workspace?.active?.id,
         self.watchRecording.isRecording(id), self.watchRecording.recording(for: id) == nil
       else { return }
       self.watchRecording.remember(id, recording: recording)
+    }
+    watch.onSetRequest = { [weak self] request, instance in
+      guard let self else { return }
+      Task { await self.handleWatchSetRequest(request, from: instance) }
     }
     // A Finish or Discard the Watch never got outlives this app being
     // terminated, so a later Finish can never save a discarded recording (RN2-02).
@@ -187,13 +217,24 @@ final class AppModel {
     watch.onOwedStateChanged = { [weak self] ends, reportUnread in
       self?.watchRecording.keepOwedState(ends, reportUnread: reportUnread)
     }
-    // The store is Complete-protected: a launch or a write refused while the
-    // iPhone was locked is tried again as soon as it unlocks.
+    // A launch or a write refused while the training couldn't be read (before
+    // the first unlock, or an earlier build's Complete files on a locked
+    // iPhone) is tried again as soon as it unlocks.
     protectedDataObserver = NotificationCenter.default.addObserver(
       forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil,
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor [weak self] in await self?.protectedDataBecameAvailable() }
+    }
+    protectedDataLockObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor [weak self] in
+        LockedAccessProbe.shared.invalidate()
+        self?.protectedDataLocking = true
+        self?.syncWatchSetProgress()
+      }
     }
   }
 
@@ -201,10 +242,20 @@ final class AppModel {
     if let protectedDataObserver {
       NotificationCenter.default.removeObserver(protectedDataObserver)
     }
+    if let protectedDataLockObserver {
+      NotificationCenter.default.removeObserver(protectedDataLockObserver)
+    }
   }
 
   /// Unlock, or a return to the foreground: finish what the lock held up.
   func protectedDataBecameAvailable() async {
+    protectedDataLocking = false
+    LockedAccessProbe.shared.invalidate()
+    // The Watch can log sets again.
+    syncWatchSetProgress()
+    // Sets saved while locked (from the Watch or the Lock Screen) couldn't
+    // update the Complete-protected widget snapshot: publish it again.
+    if widgets.status != nil, workspace != nil { widgets.publish(workspace) }
     if waitingForProtectedData { await load() }
     // A launch before the first unlock (a background launch to follow the
     // Watch after a restart) reads the app's defaults as empty: read the owed
@@ -281,11 +332,14 @@ final class AppModel {
       if loadFailure != nil, accountGate == nil { await reopenGuestStore() }
       return
     }
-    // Locked (a background launch from the Watch or a Lock Screen button):
-    // the Complete-protected store can't open yet. Wait for unlock rather than
-    // report a failure, which would also end the running Live Activity.
+    // A background launch from the Watch or a Lock Screen button while the
+    // training can't be read (not unlocked since a restart, or an earlier
+    // build's Complete-protected files on a locked iPhone): wait for unlock
+    // rather than report a failure, which would also end the running Live
+    // Activity. After the first unlock the store opens while locked.
     guard protectedDataAvailable() else {
       waitingForProtectedData = true
+      syncWatchSetProgress()
       return
     }
     waitingForProtectedData = false
@@ -298,6 +352,8 @@ final class AppModel {
       // the main thread, blocking the first frame. Apple's launch guidance:
       // keep the main thread free to draw, and prepare data elsewhere.
       let payload = try await Self.prepareLaunch()
+      // Launch moved the files' protection and rewrote the probe.
+      LockedAccessProbe.shared.invalidate()
       preferencesURL = payload.directory.appendingPathComponent("presentation.json")
       loadPreferences()
       exercisesByID = payload.exercisesByID
@@ -319,9 +375,13 @@ final class AppModel {
       workspace = payload.workspace
       // WatchConnectivity activation isn't needed for the first frame.
     } catch {
-      // The iPhone locked while launch ran: the same wait as above.
-      guard protectedDataAvailable() else {
+      // Failed while the iPhone is locked (it locked while launch ran, or a
+      // locked launch the probe allowed couldn't open a file): the same wait
+      // as above, never the recovery screen. On unlock launch runs again, and
+      // a store that really can't be read is reported then.
+      guard deviceUnlocked() else {
         waitingForProtectedData = true
+        syncWatchSetProgress()
         return
       }
       widgets.publishUnavailable()
@@ -407,7 +467,7 @@ final class AppModel {
         throw StoreOpenFailure(store: guestURL, catalog: catalog, underlying: error)
       }
     }
-    try protectFiles(in: directory)
+    protectFiles(in: directory)
     return LaunchPayload(
       catalog: catalog,
       selectable: catalog.filter(\.selectable),
@@ -419,6 +479,15 @@ final class AppModel {
 
   /// The guest store's file in the data directory.
   nonisolated static let guestStoreName = "workspace.sqlite"
+
+  /// Where `dataDirectory()` is, without creating anything.
+  nonisolated static func dataDirectoryLocation() -> URL? {
+    guard
+      let support = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+    else { return nil }
+    return support.appendingPathComponent(LaunchIsolation.current.directoryName, isDirectory: true)
+  }
 
   nonisolated private static func dataDirectory() throws -> URL {
     let support = try FileManager.default.url(
@@ -437,20 +506,19 @@ final class AppModel {
     #endif
     try FileManager.default.createDirectory(
       at: directory, withIntermediateDirectories: true,
-      attributes: [.protectionKey: FileProtectionType.complete])
+      attributes: [.protectionKey: StoreProtection.level])
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try directory.setResourceValues(values)
     return directory
   }
 
-  nonisolated static func protectFiles(in directory: URL) throws {
-    for file in try FileManager.default.contentsOfDirectory(
-      at: directory, includingPropertiesForKeys: nil)
-    {
-      try FileManager.default.setAttributes(
-        [.protectionKey: FileProtectionType.complete], ofItemAtPath: file.path)
-    }
+  /// Puts the directory and everything in it in `StoreProtection.level`,
+  /// which moves an earlier build's Complete-protected files. Best effort and
+  /// never fatal: an item it can't change stays protected as it was, and is
+  /// tried again at the next launch.
+  nonisolated static func protectFiles(in directory: URL) {
+    StoreProtection.apply(to: directory)
   }
 
   /// `reportingFailure: false` is for background writes nobody asked for (the
@@ -561,6 +629,8 @@ final class AppModel {
         // Which recording, if the Watch has said yet; filled in when it does.
         watchRecording.remember(id, recording: watch.followedRecording)
         markedInstance = watch.followedInstance
+        // The Watch now shows this workout's first set.
+        syncWatchSetProgress()
       }
       haptic(.started)
       presentWorkout()
@@ -652,7 +722,7 @@ final class AppModel {
   /// written when the workout is gone, the store changed, or nothing differs.
   ///
   /// The target is cleared only once the reading is saved. A failed save (the
-  /// iPhone locked, so the Complete-protected store is closed) keeps both, and
+  /// store couldn't be written, as before the first unlock) keeps both, and
   /// it is tried again on unlock or the next return to the app, without an
   /// alert for a write the person never asked for.
   ///
@@ -799,7 +869,7 @@ final class AppModel {
         hapticsEnabled: hapticsEnabled, liveActivityEnabled: liveActivityEnabled, motion: motion,
         appearance: appearance)
       try JSONEncoder().encode(preferences).write(
-        to: preferencesURL, options: [.atomic, .completeFileProtection])
+        to: preferencesURL, options: [.atomic, StoreProtection.writing])
     } catch {
       reportFailure(
         "Couldn’t save this setting",
@@ -989,8 +1059,8 @@ enum LaunchIsolation: Equatable, Sendable {
 
 /// Which active workout the Apple Watch was recording and which recording that
 /// is, and a Finish or Discard the Watch never got. Opaque identifiers, times
-/// and a yes or no only, in the app's defaults rather than the
-/// Complete-protected store, so a relaunch can still tell that Finish should
+/// and a yes or no only, in the app's defaults rather than the training
+/// store, so a relaunch can still tell that Finish should
 /// ask that recording, and no other, to stop, and that a recording the person
 /// discarded must never be saved (review RN2-02).
 ///

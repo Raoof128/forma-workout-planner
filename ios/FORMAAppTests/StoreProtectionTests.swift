@@ -1,0 +1,78 @@
+import Foundation
+import XCTest
+
+@testable import FORMA
+
+/// The training files' data protection class (owner decision, 2 December
+/// 2026): readable and writable while the iPhone is locked after its first
+/// unlock, so the Watch and the Lock Screen can log sets. Attributes are real
+/// only on a device; run these on the iPhone.
+final class StoreProtectionTests: XCTestCase {
+  private func directory() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    return directory
+  }
+
+  func testTheTrainingIsProtectedUntilFirstUnlockNotCompletely() {
+    XCTAssertEqual(StoreProtection.level, .completeUntilFirstUserAuthentication)
+    XCTAssertNotEqual(StoreProtection.level, .complete)
+    XCTAssertTrue(
+      StoreProtection.writing.contains(.completeFileProtectionUntilFirstUserAuthentication))
+  }
+
+  /// An earlier build's Complete-protected store, side files and member
+  /// folder move to the new class at launch.
+  func testLaunchMovesAnEarlierBuildsCompleteFiles() throws {
+    let root = try directory()
+    let member = root.appendingPathComponent("account-test", isDirectory: true)
+    try FileManager.default.createDirectory(at: member, withIntermediateDirectories: true)
+    let files = [
+      root.appendingPathComponent("workspace.sqlite"),
+      root.appendingPathComponent("workspace.sqlite-wal"),
+      root.appendingPathComponent("workspace.sqlite-shm"),
+      root.appendingPathComponent("workspace.sqlite.recovery-1.json"),
+      member.appendingPathComponent("member-x.sqlite"),
+    ]
+    for file in files {
+      try Data("x".utf8).write(to: file, options: .completeFileProtection)
+      XCTAssertEqual(StoreProtection.protection(of: file), .complete)
+    }
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root), "Complete files close when locked")
+
+    AppModel.protectFiles(in: root)
+    for item in files + [root, member] {
+      XCTAssertEqual(StoreProtection.protection(of: item), StoreProtection.level, item.lastPathComponent)
+    }
+    XCTAssertTrue(StoreProtection.opensWhileLocked(root))
+  }
+
+  func testAMissingDirectoryNeverOpensWhileLocked() {
+    let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    XCTAssertFalse(StoreProtection.opensWhileLocked(missing))
+  }
+
+  /// Review L2: an existing directory that no pass has marked (empty, or an
+  /// earlier build's) is never taken as open while locked; a pass that moved
+  /// everything writes the probe in the same class.
+  func testOnlyAMarkedDirectoryOpensWhileLocked() throws {
+    let root = try directory()
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root), "no probe, nothing known")
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    let probe = root.appendingPathComponent(StoreProtection.probeName)
+    XCTAssertEqual(StoreProtection.protection(of: probe), StoreProtection.level)
+    XCTAssertTrue(StoreProtection.opensWhileLocked(root))
+    try FileManager.default.removeItem(at: probe)
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+  }
+
+  func testFilesWrittenBesideTheStoreKeepTheNewClass() throws {
+    let root = try directory()
+    AppModel.protectFiles(in: root)
+    let ledger = root.appendingPathComponent("account-deletion-requests.json")
+    try Data("{}".utf8).write(to: ledger, options: [.atomic, StoreProtection.writing])
+    XCTAssertEqual(StoreProtection.protection(of: ledger), StoreProtection.level)
+  }
+}
