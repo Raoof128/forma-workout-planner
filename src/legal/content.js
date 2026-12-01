@@ -109,7 +109,7 @@ const privacy = {
     },
     {
       ul: [
-        "A read-only token lets the tool read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests and weekly totals.",
+        "A read-only token lets the tool read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests, weekly totals and how many workouts you have logged in total.",
         "A full-access token also lets the tool read your full training records, including workout notes, and change them: it can add, edit or delete routines, workouts, history and notes, profile details and your schedule.",
         "No token can see your email address or reach your password, sign-ins, two-step verification, other tokens or account deletion.",
         "Apple Watch health measurements (heart rate and active energy summaries) are never shared through coach tokens, and a coach token cannot add or change them. If a full-access token deletes a whole workout, that workout's summary is deleted with it.",
