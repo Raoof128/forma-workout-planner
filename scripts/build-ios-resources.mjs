@@ -269,7 +269,7 @@ function nativeLegal() {
         },
         { h: "Delete your account", id: "delete-account" },
         {
-          p: "You can request account deletion in the app under You, Account, Privacy and account. FORMA emails a confirmation link, and your account and active workout data are removed when you confirm. Operational backups follow the service retention schedule. Deleting an account does not delete exported files, or the training recorded on this iPhone without an account.",
+          p: "You can request account deletion in the app under You, Account, Privacy and account. FORMA emails a confirmation link, and your account and active workout data are removed when you confirm. Operational backups follow the service retention schedule. Deleting an account does not delete backup files you already exported, workouts your Apple Watch already saved to Apple Health (delete those in the Health app), or the training recorded on this iPhone without an account.",
         },
         { h: "Widgets you control", id: "training-widgets" },
         {

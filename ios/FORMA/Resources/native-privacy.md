@@ -97,8 +97,9 @@ delete what a tool has already received.
 You can request account deletion in the app (You, Account, Privacy & account).
 FORMA emails a confirmation link, and your account and active workout data are
 removed when you confirm. Operational backups follow the service retention
-schedule. Deleting your account does not delete exported files, or the training
-recorded on this iPhone without an account.
+schedule. Deleting your account does not delete backup files you already
+exported, workouts your Apple Watch already saved to Apple Health (delete those
+in the Health app), or the training recorded on this iPhone without an account.
 
 ## Apple Watch and Apple Health
 

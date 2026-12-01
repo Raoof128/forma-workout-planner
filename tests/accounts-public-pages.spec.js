@@ -220,3 +220,103 @@ test("a member signs in from the deletion link, confirms, and sees the account d
     await finishing.close();
   }
 });
+
+// REVIEW-auth-r2 RA2-01, RA2-02, RA2-07. The server's answers are stubbed, so
+// the token here need not be a real one.
+test("a signed-in deletion page keeps its token out of history and never overclaims", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    const email = `public-delete-held-${stamp()}@example.test`;
+    await registerVerifyAndSignIn(page, "Held Token Member", email);
+    const token = "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6";
+    const confirmation = page.getByRole("heading", {
+      name: "Delete your FORMA account?",
+    });
+
+    // RA2-01: the token leaves the address as soon as the signed-in page
+    // shows, so leaving by the app's own navigation and coming Back finds no
+    // token in that history entry.
+    await page.goto(`/#delete-account?token=${token}`);
+    await expect(confirmation).toBeVisible();
+    await expect(page).toHaveURL(/#delete-account$/);
+    await clickMainNavigation(page, "Account");
+    await page.goBack();
+    await expect(page).toHaveURL(/#delete-account$/);
+    expect(page.url()).not.toContain(token);
+    await expect(
+      page.getByRole("heading", { name: "This deletion link is incomplete" }),
+    ).toBeVisible();
+
+    // RA2-07: a spent link's message does not follow a newer link opened in
+    // the same tab.
+    await page.route("**/api/auth/delete-user", (route) =>
+      route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "INVALID_TOKEN", message: "Invalid" }),
+      }),
+    );
+    await page.goto(`/#delete-account?token=${token}`);
+    await page
+      .getByRole("button", { name: "Permanently delete account" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "This link can no longer be used" }),
+    ).toBeVisible();
+    const newer = "n3w3rt0k3nn3w3rt0k3nn3w3rt0k3n12";
+    await page.evaluate((value) => {
+      window.location.hash = `delete-account?token=${value}`;
+    }, newer);
+    await expect(confirmation).toBeVisible();
+    await expect(page.getByText(/This link has expired/)).toHaveCount(0);
+    await expect(page).toHaveURL(/#delete-account$/);
+    await page.unroute("**/api/auth/delete-user");
+
+    // RA2-02: the request is sent but no reply arrives. The page cannot tell
+    // whether the account was deleted and must not say it was not.
+    await page.route("**/api/auth/delete-user", (route) =>
+      route.abort("failed"),
+    );
+    await page
+      .getByRole("button", { name: "Permanently delete account" })
+      .click();
+    await expect(
+      page.getByText(/can’t tell whether your account was deleted/),
+    ).toBeVisible();
+    await expect(page.getByText(/could not be deleted/)).toHaveCount(0);
+    await page.unroute("**/api/auth/delete-user");
+
+    // The retry finds the session gone, as it would be after a deletion that
+    // did go through: no screen says nothing was deleted.
+    await page.route("**/api/auth/delete-user", (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "UNAUTHORIZED", message: "Unauthorized" }),
+      }),
+    );
+    await page.route("**/api/auth/get-session", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "null",
+      }),
+    );
+    await page
+      .getByRole("button", { name: "Permanently delete account" })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: "FORMA couldn’t confirm the deletion",
+      }),
+    ).toBeVisible();
+    await expect(page.getByText(/Nothing has been deleted/)).toHaveCount(0);
+    expect(page.url()).not.toContain(token);
+    expect(page.url()).not.toContain(newer);
+  } finally {
+    await context.close();
+  }
+});

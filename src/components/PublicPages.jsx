@@ -1,12 +1,21 @@
-import { useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "./UI";
 import Loading from "./Loading.jsx";
 import {
   deletionFailureMessage,
   deletionFailureOutcome,
+  deletionOutcomeUnknown,
   deletionTokenFromHash,
   forgetDeletionToken,
+  restoreDeletionToken,
 } from "../account/deletionLink.js";
+import { pageFromHash } from "../publicPages.js";
 import { supportContact } from "../supportContact.js";
 import "../public-pages.css";
 
@@ -17,6 +26,14 @@ const deletedItems = [
   "Every signed-in browser and device, and two-step verification",
   "Your cloud routines, workouts, history and weekly goal",
   "Your coach tokens",
+];
+
+// What deleting the account leaves alone (App Review 5.1.1(v): say plainly
+// what stays). Same list in the Privacy Policy and the iPhone app.
+const keptItems = [
+  "Backup files you already exported or downloaded",
+  "Workouts your Apple Watch already saved to Apple Health: delete them in the Health app on your iPhone if you want them gone",
+  "Training kept in this browser without an account",
 ];
 
 /** Privacy, Terms and Support, shown under each of those pages. */
@@ -128,9 +145,14 @@ export function AccountDeleted({ onNavigate }) {
       </ul>
       <p>
         Copies inside encrypted backups are deleted when those backups expire,
-        within 35 days. Training kept in this browser without an account, and
-        any backup file you exported, are not affected.
+        within 35 days.
       </p>
+      <h2>What was not deleted</h2>
+      <ul>
+        {keptItems.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       <div className="public-page-actions">
         <Button variant="lime" onClick={() => onNavigate("overview")}>
           Continue to FORMA
@@ -146,6 +168,13 @@ const subscribeToHash = (update) => {
 };
 const currentHash = () => window.location.hash;
 
+// What the deletion page holds in memory. It outlives the page's own state
+// because a sign-out remounts the whole workspace (App keys it by member),
+// which is exactly when "the outcome is unknown" must not be forgotten. It is
+// cleared as soon as the member leaves the page, and never reaches the
+// address, history or storage.
+const deletionMemory = { token: null, unconfirmed: false };
+
 /**
  * Opened from the deletion email. Deletion needs the requesting member's own
  * session, so a signed-out browser is told to sign in first instead of
@@ -156,14 +185,58 @@ export function AccountDeletion({ account, onNavigate }) {
   const linkToken = deletionTokenFromHash(
     useSyncExternalStore(subscribeToHash, currentHash),
   );
-  // After a failed attempt the token leaves the address (and history) but is
-  // kept here, in memory only, so "try again" still works.
-  const [heldToken, setHeldToken] = useState(null);
+  // Once a signed-in member sees the confirmation, the token leaves the
+  // address (and history) and is kept here, in memory only, so "try again"
+  // still works and no way off the page leaves it behind.
+  const [heldToken, setHeldTokenState] = useState(() => deletionMemory.token);
   const [spent, setSpent] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+  // An attempt from this page got no definite answer: the account may have
+  // been deleted, so no screen may say it was not.
+  const [unconfirmed, setUnconfirmedState] = useState(
+    () => deletionMemory.unconfirmed,
+  );
+  const setHeldToken = useCallback((value) => {
+    deletionMemory.token = value;
+    setHeldTokenState(value);
+  }, []);
+  const setUnconfirmed = useCallback((value) => {
+    deletionMemory.unconfirmed = value;
+    setUnconfirmedState(value);
+  }, []);
   const token = linkToken ?? heldToken;
   const title = "Finish deleting your account";
+  const authenticated = account.status === "authenticated";
+  const seenToken = useRef(linkToken);
+
+  useEffect(() => {
+    if (!linkToken) return;
+    if (linkToken !== seenToken.current) {
+      // A newer emailed link opened in this tab: start fresh instead of
+      // showing the last link's outcome on it.
+      seenToken.current = linkToken;
+      setError("");
+      setSpent(false);
+      setUnconfirmed(false);
+    }
+    // Signed out, the link stays so the member can sign in and come back
+    // with Back. Signed in, it moves to memory now, before any way off.
+    if (GUEST_BUILD || !authenticated) return;
+    setHeldToken(linkToken);
+    forgetDeletionToken();
+  }, [linkToken, authenticated, setHeldToken, setUnconfirmed]);
+
+  // Leaving the page (app navigation, Back) drops what it held. A remount
+  // while the address still shows this page (a sign-out) keeps it.
+  useEffect(
+    () => () => {
+      if (pageFromHash(window.location.hash) === "delete-account") return;
+      deletionMemory.token = null;
+      deletionMemory.unconfirmed = false;
+    },
+    [],
+  );
 
   if (spent && !linkToken)
     return (
@@ -187,6 +260,30 @@ export function AccountDeletion({ account, onNavigate }) {
         </p>
       </Page>
     );
+  if (
+    unconfirmed &&
+    !authenticated &&
+    account.status !== "loading" &&
+    account.status !== "error"
+  )
+    return (
+      <Page
+        eyebrow="FORMA · ACCOUNT"
+        title="FORMA couldn’t confirm the deletion"
+        summary="Your account may have been deleted, but FORMA didn’t confirm it, and this browser is no longer signed in."
+      >
+        <p>
+          Sign in to check. If your account still exists, open the link from
+          your most recent deletion email again to finish, or request a new
+          email from Account, then Privacy.
+        </p>
+        <div className="public-page-actions">
+          <Button variant="lime" onClick={() => onNavigate("account")}>
+            Sign in
+          </Button>
+        </div>
+      </Page>
+    );
   if (!token)
     return (
       <Page eyebrow="FORMA · ACCOUNT" title="This deletion link is incomplete">
@@ -208,8 +305,9 @@ export function AccountDeletion({ account, onNavigate }) {
     return (
       <Page eyebrow="FORMA · ACCOUNT" title={title}>
         <p role="alert">
-          FORMA could not check whether this browser is signed in. Nothing has
-          been deleted. Check your connection and try again.
+          {unconfirmed
+            ? "FORMA could not check whether this browser is signed in, so this page can’t tell yet whether your account was deleted. Check your connection and try again."
+            : "FORMA could not check whether this browser is signed in. Nothing has been deleted. Check your connection and try again."}
         </p>
         <div className="public-page-actions">
           <Button variant="lime" onClick={() => account.refresh()}>
@@ -259,12 +357,17 @@ export function AccountDeletion({ account, onNavigate }) {
       await account.refresh();
     } catch (failure) {
       const outcome = deletionFailureOutcome(failure);
-      // A member who must sign in again comes back with Back, so the link
-      // stays for that one case; otherwise it leaves history now.
-      if (outcome !== "sign-in") forgetDeletionToken();
+      const unknown = outcome === "retry" && deletionOutcomeUnknown(failure);
+      // A member who must sign in again comes back with Back, as from the
+      // signed-out page, so the link returns to the address for that one
+      // case, unless an earlier attempt may already have deleted the
+      // account. Otherwise it stays out of history.
+      if (outcome === "sign-in" && !unconfirmed) restoreDeletionToken(token);
+      else forgetDeletionToken();
       setHeldToken(outcome === "retry" ? token : null);
       setSpent(outcome === "spent");
-      setError(deletionFailureMessage(failure));
+      if (unknown) setUnconfirmed(true);
+      setError(deletionFailureMessage(failure, { unconfirmed }));
       setWorking(false);
     }
   }
@@ -287,10 +390,13 @@ export function AccountDeletion({ account, onNavigate }) {
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <p>
-        Copies inside encrypted backups are deleted within 35 days. Training
-        kept in this browser without an account is not affected.
-      </p>
+      <p>Copies inside encrypted backups are deleted within 35 days.</p>
+      <h2>What will not be deleted</h2>
+      <ul>
+        {keptItems.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       {error && (
         <p className="public-page-error" role="alert">
           {error}

@@ -2245,16 +2245,17 @@ export default function Account({
                     <small>
                       Give a coaching tool or AI assistant its own token. A
                       read-only token reads a summary of your training: your
-                      display name, weekly goal and schedule, routines, workouts
-                      from a period the tool asks for (up to a year) with their
-                      notes, and personal bests. A full-access token can also
-                      read and change your workout plans, workout history and
-                      notes, profile and schedule. Apple Watch health
-                      measurements are never shared through coach tokens. The
-                      tool’s provider handles what it receives under its own
-                      terms, possibly outside Australia. No token can see your
-                      email or change your password, sign-ins, 2-step
-                      verification or account. See “Coach access” in the{" "}
+                      display name, weekly goal and training days, your
+                      routines, any workout in progress, the workouts from a
+                      period the tool asks for (up to one year) including their
+                      notes, your personal bests and weekly totals. A
+                      full-access token can also read and change your workout
+                      plans, workout history and notes, profile and schedule.
+                      Apple Watch health measurements are never shared through
+                      coach tokens. The tool’s provider handles what it receives
+                      under its own terms, possibly outside Australia. No token
+                      can see your email or change your password, sign-ins,
+                      2-step verification or account. See “Coach access” in the{" "}
                       <a href="/#privacy" target="_blank" rel="noopener">
                         Privacy Policy
                       </a>
@@ -2383,12 +2384,13 @@ export default function Account({
                         </p>
                       ) : (
                         <p>
-                          Anyone holding this token can read a summary of your
-                          training: your display name, weekly goal and schedule,
-                          routines, workouts from a period the tool asks for (up
-                          to a year) with their notes, and personal bests, until
-                          it expires or you revoke it. It cannot change
-                          anything. The token is shown once.
+                          Until it expires or you revoke it, anyone holding this
+                          token can read a summary of your training: your
+                          display name, weekly goal and training days, your
+                          routines, any workout in progress, the workouts from a
+                          period the tool asks for (up to one year) including
+                          their notes, your personal bests and weekly totals. It
+                          cannot change anything. The token is shown once.
                         </p>
                       )}
                       <p>

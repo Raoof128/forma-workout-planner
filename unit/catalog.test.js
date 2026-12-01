@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { exercises, exerciseById, sessionVolume } from "../src/data.js";
 import { freshData, validateData, parseBackup } from "../src/storage.js";
 import {
@@ -163,6 +164,41 @@ test("selectable guides make no medical, outcome or calorie claims", async () =>
       if (claim.test(guide)) problems.push(`${row.id}: ${claim}`);
   }
   assert.deepEqual(problems, []);
+});
+
+// RL2-01, RL2-06: every catalogue row ships (the iPhone bundle carries the
+// non-selectable ones too), so the whole catalogue is checked, not only the
+// picker view.
+test("no catalogue row repeats a credit clause or claims weight loss", async () => {
+  const rows = [
+    ...JSON.parse(
+      await readFile(new URL("../src/catalog/exercises.json", import.meta.url)),
+    ),
+    ...JSON.parse(
+      await readFile(
+        new URL("../src/catalog/machine-exercises.json", import.meta.url),
+      ),
+    ),
+  ];
+  const repeated = [];
+  for (const row of rows) {
+    const clauses = String(row.source?.modified ?? "")
+      .split(";")
+      .map((clause) => clause.trim().toLowerCase())
+      .filter(Boolean);
+    if (new Set(clauses).size !== clauses.length)
+      repeated.push(`${row.id}: ${row.source.modified}`);
+  }
+  assert.deepEqual(repeated, []);
+  const claim = /weight loss|lose weight/i;
+  const texts = [
+    ...rows.map((row) => [row.id, row.description ?? ""]),
+    ...Object.entries(instructions),
+  ];
+  assert.deepEqual(
+    texts.filter(([, text]) => claim.test(text)).map(([id]) => id),
+    [],
+  );
 });
 
 test("edited third-party guides keep their credit and say the wording was adapted", async () => {

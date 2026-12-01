@@ -191,6 +191,18 @@ test("each privacy manifest declares the required-reason APIs its target uses", 
 test("coach-access copy on the website and iPhone matches the Privacy Policy", async () => {
   const web = await read("src/components/Account.jsx");
   const ios = await read("ios/FORMA/Account/AccountSecurityView.swift");
+  // The read-only consent must name everything a read token returns
+  // (server/coachTokens.ts coachSummary), in the Privacy Policy's own words,
+  // in both the Coach access intro and the confirmation dialog.
+  const policyPrefix =
+    "A read-only token lets the tool read a summary of your training: ";
+  const policyBullet = legalDocuments.privacy.blocks
+    .flatMap((block) => block.ul ?? [])
+    .find((item) => item.startsWith(policyPrefix));
+  assert.ok(policyBullet, "Privacy Policy read-only coach bullet");
+  const readOnlyScope = policyBullet.slice(policyPrefix.length, -1);
+  for (const item of ["any workout in progress", "weekly totals"])
+    assert.ok(readOnlyScope.includes(item), item);
   for (const [name, source] of [
     ["web", web],
     ["iOS", ios],
@@ -201,7 +213,12 @@ test("coach-access copy on the website and iPhone matches the Privacy Policy", a
       /read-only token reads a summary of your training/,
       name,
     );
-    assert.match(copy, /with their notes/, name);
+    assert.equal(
+      copy.split(`summary of your training: ${readOnlyScope}.`).length - 1,
+      2,
+      `${name}: intro and read-only confirmation both list the full read scope`,
+    );
+    assert.match(copy, /including their notes/, name);
     assert.match(
       copy,
       /workout plans, workout history and notes, profile and schedule/,
@@ -219,5 +236,33 @@ test("coach-access copy on the website and iPhone matches the Privacy Policy", a
       /change everything in your training workspace/,
       name,
     );
+  }
+});
+
+// App Review 5.1.1(v): deletion says plainly what it leaves alone. Workouts
+// the Watch saved to Apple Health and backup files already exported survive
+// a FORMA account deletion, on every surface that explains deletion.
+test("account deletion says Apple Health workouts and exported backups stay", async () => {
+  const deletion = legalDocuments.privacy.blocks
+    .map((block) => block.p ?? "")
+    .find((text) => text.startsWith("When you delete your account"));
+  const notice = JSON.parse(
+    await read("ios/FORMA/Resources/legal.json"),
+  ).nativeGuestNotice.blocks.find(
+    (block, index, blocks) => blocks[index - 1]?.id === "delete-account",
+  )?.p;
+  const surfaces = [
+    ["Privacy Policy", deletion],
+    ["native notice", notice],
+    ["native-privacy.md", await read("ios/FORMA/Resources/native-privacy.md")],
+    ["website", await read("src/components/PublicPages.jsx")],
+    ["iPhone", await read("ios/FORMA/Account/AccountPrivacyView.swift")],
+  ];
+  for (const [name, source] of surfaces) {
+    assert.ok(source, name);
+    const copy = source.replace(/\s+/g, " ");
+    assert.match(copy, /already saved to Apple Health/, name);
+    assert.match(copy, /delete (?:them|those) in the Health app/, name);
+    assert.match(copy, /backup files you (?:have )?already exported/i, name);
   }
 });
