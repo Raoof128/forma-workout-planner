@@ -803,7 +803,7 @@ struct CoachAccessView: View {
           }
         } footer: {
           Text(
-            "Give a coaching tool or AI assistant its own token. A read-only token reads a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests and weekly totals. A full-access token can also read and change your workout plans, workout history and notes, profile and schedule. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. No token can see your email or change your password, sign-ins, 2-step verification or account. See “Coach access” in the Privacy Policy (You, Account, Privacy & account)."
+            "Give a coaching tool or AI assistant its own token. A read-only token reads a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests, weekly totals and how many workouts you have logged in total. A full-access token can also read and change your workout plans, workout history and notes, profile and schedule. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. No token can see your email or change your password, sign-ins, 2-step verification or account. See “Coach access” in the Privacy Policy (You, Account, Privacy & account)."
           )
         }
         if let issued {
@@ -952,7 +952,7 @@ struct CoachAccessView: View {
         )
       } else {
         Text(
-          "Until it expires or you revoke it, anyone holding it can read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests and weekly totals. It cannot change anything. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
+          "Until it expires or you revoke it, anyone holding it can read a summary of your training: your display name, weekly goal and training days, your routines, any workout in progress, the workouts from a period the tool asks for (up to one year) including their notes, your personal bests, weekly totals and how many workouts you have logged in total. It cannot change anything. Apple Watch health measurements are never shared through coach tokens. The tool’s provider handles what it receives under its own terms, possibly outside Australia. The token is shown once."
         )
       }
     }

@@ -76,7 +76,8 @@ a tool.
 
 - A read-only token reads a summary: your display name, weekly goal and training
   days, routines, any workout in progress, workouts from a period of up to one
-  year with their notes, personal bests and weekly totals.
+  year with their notes, personal bests, weekly totals and how many workouts you
+  have logged in total.
 - A full-access token can also read your full training records, including
   notes, and add, change or delete routines, workouts, history and notes,
   profile details and your schedule.

@@ -137,7 +137,9 @@ test("a member mints a read-only coach token, a coach reads only that member, an
     await expect(confirm).toContainText("display name, weekly goal");
     // Everything a read token returns, in the Privacy Policy's words.
     await expect(confirm).toContainText("any workout in progress");
-    await expect(confirm).toContainText("personal bests and weekly totals");
+    await expect(confirm).toContainText(
+      "weekly totals and how many workouts you have logged in total",
+    );
     await expect(confirm).toContainText("It cannot change anything");
     await expect(confirm).toContainText("Apple Watch health measurements");
     await expect(confirm).toContainText("under its own terms");
