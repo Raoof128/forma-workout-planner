@@ -45,7 +45,9 @@ extension XCUIApplication {
       XCTWaiter.wait(for: [ready], timeout: 15), .completed,
       "Starting must reach the workout or the paired-Watch choice", file: file, line: line)
     if phone.exists {
-      revealTrainingControl(phone)
+      // The start sheet opens at its content height, so its actions are on
+      // screen; a reveal swipe would resize the sheet instead of scrolling.
+      if !phone.isHittable { revealTrainingControl(phone) }
       XCTAssertTrue(phone.isHittable, file: file, line: line)
       phone.tap()
     }
