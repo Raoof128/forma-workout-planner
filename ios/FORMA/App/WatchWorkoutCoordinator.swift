@@ -492,7 +492,11 @@ final class WatchWorkoutCoordinator {
     reportDiscard(recording, instance: nil)
   }
 
-  /// Whether the Watch said `recording` was discarded, in this run.
+  /// Whether the Watch said `recording` was discarded, in this run. A key
+  /// without an identifier (an older Watch build, or a restored recording)
+  /// matches by start within `WatchRecordingIdentity.tolerance` (1 s); both
+  /// starts come from the Watch's clock, and two recordings can't start
+  /// within a second of each other (review R7-01).
   func wasDiscarded(_ recording: WatchRecordingKey) -> Bool {
     reportedDiscards.contains { $0.relation(to: recording) == .same }
   }
