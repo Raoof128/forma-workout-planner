@@ -472,6 +472,18 @@ struct RootAlerts: ViewModifier {
       } message: {
         Text(model.watch.unsentEnd?.notice ?? "")
       }
+      // A Discard the Watch never got, for a recording that has since ended
+      // there: it may have been saved, and the person can remove it in Health.
+      .alert(
+        "Check Apple Health",
+        isPresented: Binding(
+          get: { model.watch.endReport != nil && !model.workoutPresented },
+          set: { if !$0 { model.watch.acknowledgeEndReport() } })
+      ) {
+        Button("OK", role: .cancel) { model.watch.acknowledgeEndReport() }
+      } message: {
+        Text(model.watch.endReport ?? "")
+      }
   }
 
   /// The unsent-end alert waits for the workout screen (and its receipt) to

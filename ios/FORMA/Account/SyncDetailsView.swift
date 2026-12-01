@@ -60,7 +60,7 @@ struct SyncDetailsView: View {
       defaultFilename: exportName
     ) { result in
       if case .failure(let failure) = result {
-        error = "The file couldn’t be saved. \(failure.localizedDescription)"
+        error = AppModel.failureMessage("The file couldn’t be saved. Try again.", failure)
       }
     }
     .onChange(of: exporting) { _, presented in if !presented { document = nil } }
@@ -120,7 +120,7 @@ struct SyncDetailsView: View {
           exportName = "forma-unsynced-changes"
           exporting = true
         } catch {
-          self.error = error.localizedDescription
+          self.error = AppModel.exportFailureMessage(error)
         }
       } label: {
         Label("Export my unsynced changes", systemImage: "square.and.arrow.up")
@@ -155,7 +155,7 @@ struct SyncDetailsView: View {
           exportName = "forma-account-copy"
           exporting = true
         } catch {
-          self.error = error.localizedDescription
+          self.error = AppModel.exportFailureMessage(error)
         }
       } label: {
         Label("Export the account’s copy", systemImage: "square.and.arrow.up")

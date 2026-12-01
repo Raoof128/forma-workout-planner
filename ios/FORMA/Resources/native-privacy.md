@@ -143,7 +143,10 @@ Screen in You.
 ## Local protection
 
 The workspace uses the iPhone's file protection and is excluded from automatic
-device backup by the app. This is not a claim of end-to-end encryption or a
+device backup by the app. The only exception is a small note that lets the app finish or
+discard an Apple Watch recording after a restart: random identifiers and, at most,
+when you asked to finish or discard, with no measurements. It is kept in the app's
+settings, which are included in device backups. This is not a claim of end-to-end encryption or a
 guarantee against access on an unlocked or compromised device. Deleting the app,
 losing the device or resetting local training data can remove the only copy of
 training recorded without an account. Export a backup if you want to keep a

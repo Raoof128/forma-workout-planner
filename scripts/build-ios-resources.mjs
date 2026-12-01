@@ -241,7 +241,7 @@ function nativeLegal() {
       blocks: [
         { h: "Local storage", id: "local-storage" },
         {
-          p: "Routines, workouts, notes and preferences are saved in the app's Application Support directory on your device, protected by the iPhone's file protection. FORMA excludes this data from device backups, so it is not copied to iCloud Backup or to a new phone. Export a copy before uninstalling the app or changing phones.",
+          p: "Routines, workouts, notes and preferences are saved in the app's Application Support directory on your device, protected by the iPhone's file protection. FORMA excludes this data from device backups, so it is not copied to iCloud Backup or to a new phone. The only exception is a small note that lets the app finish or discard an Apple Watch recording after a restart: random identifiers and, at most, when you asked to finish or discard, with no measurements. It is kept in the app's settings, which are included in device backups. Export a copy before uninstalling the app or changing phones.",
         },
         { h: "Export your training", id: "export-training" },
         {
