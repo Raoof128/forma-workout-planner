@@ -138,6 +138,8 @@ targets:
           - Info.plist
           - FORMAWatch.entitlements
       - path: Shared
+      # The discard notice the iPhone decodes with FORMACore (review R5-01).
+      - path: Sources/FORMACore/WatchDiscardNotice.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.raoufabedini.forma.watchkitapp

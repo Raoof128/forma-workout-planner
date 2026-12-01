@@ -156,10 +156,21 @@ private struct StartView: View {
 
   @ViewBuilder private var failedRecording: some View {
     Text(
-      "Your recording is kept until you save or discard it. Your iPhone sets are separate."
+      manager.failedDiscard
+        ? "Your recording is kept until you discard it. Your iPhone sets are separate."
+        : "Your recording is kept until you save or discard it. Your iPhone sets are separate."
     )
     .font(.footnote)
-    if manager.savingRecording {
+    if manager.failedDiscard {
+      // The person chose Discard: offer that again, never a save (review R5-02).
+      Button(role: .destructive) {
+        confirmingDiscard = true
+      } label: {
+        Label("Discard recording", systemImage: "trash")
+      }
+      .buttonStyle(WatchButtonStyle(.primary))
+      .dimmedInAlwaysOn()
+    } else if manager.savingRecording {
       WatchLoadingMark(title: "Saving to Health…")
     } else {
       Button {
