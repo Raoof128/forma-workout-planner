@@ -536,6 +536,8 @@ private struct RoutineEditorView: View {
     ) {
       Button("Discard changes", role: .destructive) { dismiss() }
     }
+    // Back with the picker closed, nothing is still chosen in it.
+    .onChange(of: choosingExercise) { _, open in if !open { pickerChoices = 0 } }
     .navigationDestination(isPresented: $choosingExercise) {
       ExerciseLibraryView(
         onSelect: { exercise in

@@ -114,6 +114,7 @@ struct ExerciseLibraryView: View {
     ) {
       Button("Discard choices", role: .destructive) {
         picked = []
+        onChoicesChange?(0)
         dismiss()
       }
       Button("Keep choosing", role: .cancel) {}
@@ -322,7 +323,12 @@ struct ExerciseLibraryView: View {
       .buttonStyle(.borderless)
       .foregroundStyle(FormaTheme.accent)
       .accessibilityLabel("Technique guide for \(exercise.name)")
-      .accessibilityInputLabels(["Guide for \(exercise.name)", "Info \(exercise.name)"])
+      // Voice Control: the visible "Technique guide" when stacked, and names
+      // that say which exercise.
+      .accessibilityInputLabels(
+        stacked
+          ? ["Technique guide", "Guide for \(exercise.name)", "Info \(exercise.name)"]
+          : ["Guide for \(exercise.name)", "Info \(exercise.name)"])
       .accessibilityIdentifier("exercise-guide-\(exercise.id)")
     }
   }
@@ -417,6 +423,7 @@ struct ExerciseLibraryView: View {
     }
     let message = "Added \(exerciseCount(added))."
     picked = []
+    onChoicesChange?(0)
     dismiss()
     // After the pop, so the screen change does not swallow it.
     Task { @MainActor in
