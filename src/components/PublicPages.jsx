@@ -170,6 +170,11 @@ const currentHash = () => window.location.hash;
 // `seen` is the last link token this page took in, so a remount (or a newer
 // link) is told apart from the same link coming back.
 const deletionMemory = { token: null, unconfirmed: false, seen: null };
+function forgetDeletionMemory() {
+  deletionMemory.token = null;
+  deletionMemory.unconfirmed = false;
+  deletionMemory.seen = null;
+}
 
 /**
  * Opened from the deletion email. Deletion needs the requesting member's own
@@ -239,17 +244,29 @@ export function AccountDeletion({ account, onNavigate }) {
     setHeldToken,
   ]);
 
-  // Leaving the page (app navigation, Back) drops what it held. A remount
-  // while the address still shows this page (a sign-out) keeps it.
-  useEffect(
-    () => () => {
+  // Leaving the page (app navigation, Back) drops what it held. This acts
+  // on the address change itself, not on React unmounting the page: React
+  // renders a hashchange in a later task, so a quick return (Back right after
+  // leaving) can land before that render, and the page would never unmount
+  // and would still hold the token. A remount while the address still shows
+  // this page (a sign-out) keeps it.
+  useEffect(() => {
+    const forgetIfLeft = () => {
       if (pageFromHash(window.location.hash) === "delete-account") return;
-      deletionMemory.token = null;
-      deletionMemory.unconfirmed = false;
-      deletionMemory.seen = null;
-    },
-    [],
-  );
+      forgetDeletionMemory();
+      setHeldTokenState(null);
+      setUnconfirmedState(false);
+      setSpent(false);
+      setError("");
+    };
+    window.addEventListener("hashchange", forgetIfLeft);
+    window.addEventListener("popstate", forgetIfLeft);
+    return () => {
+      window.removeEventListener("hashchange", forgetIfLeft);
+      window.removeEventListener("popstate", forgetIfLeft);
+      forgetIfLeft();
+    };
+  }, []);
 
   if (spent && !linkToken)
     return (
