@@ -142,6 +142,9 @@ targets:
       - path: Sources/FORMACore/WatchDiscardNotice.swift
       # Set logging between the iPhone and the Watch (Foundation-only).
       - path: Sources/FORMACore/WatchSetMessage.swift
+      # The end request and ended notice, and the set ordering and freshness
+      # rules, shared with the iPhone (Foundation-only).
+      - path: Sources/FORMACore/WatchEndMessages.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.raoufabedini.forma.watchkitapp

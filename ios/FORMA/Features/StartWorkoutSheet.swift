@@ -325,7 +325,7 @@ struct WatchRecordingStrip: View {
   var body: some View {
     // Nothing to show means no view at all, so the workout screen's spacing
     // doesn't leave a gap.
-    if showsStrip || model.watch.notice != nil {
+    if showsStrip || model.watch.notice != nil || model.watchEndNotice != nil {
       VStack(alignment: .leading, spacing: FormaSpacing.sm) {
         strip
         if model.watch.phase == .ended, let finish {
@@ -340,6 +340,14 @@ struct WatchRecordingStrip: View {
           .disabled(model.busy)
           .accessibilityHint("Logs your sets with what your Apple Watch recorded.")
           .accessibilityIdentifier("watch-ended-finish")
+        }
+        // The Watch ended or discarded its recording and this workout is
+        // still open: say why, so it is never mistaken for a live recording.
+        if let notice = model.watchEndNotice {
+          Label(notice, systemImage: "applewatch")
+            .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("watch-end-notice")
         }
         // The coordinator's own account of a lost link or failed command, here
         // where the workout is, not only on the start sheet.
@@ -393,7 +401,9 @@ struct WatchRecordingStrip: View {
         .font(.subheadline).foregroundStyle(FormaTheme.secondary)
     case .ended:
       Label(
-        "Recording ended on Apple Watch. Your Watch shows whether it saved to Health.",
+        model.watch.metrics?.discarded == true
+          ? "Recording discarded on Apple Watch. Your sets here are still saved."
+          : "Recording ended on Apple Watch. Your Watch shows whether it saved to Health.",
         systemImage: "applewatch"
       )
       .font(.subheadline).foregroundStyle(FormaTheme.secondary)

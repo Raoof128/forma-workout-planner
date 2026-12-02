@@ -14,6 +14,11 @@ enum WatchTheme {
 struct WatchRootView: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.isLuminanceReduced) private var luminanceReduced
+  @Environment(\.scenePhase) private var scenePhase
+
+  /// Lit and in front: the Watch asks the iPhone where its workout stands only
+  /// then, so a wrist-down or dimmed workout sends nothing extra.
+  private var screenIsOn: Bool { scenePhase == .active && !luminanceReduced }
 
   var body: some View {
     Group {
@@ -26,6 +31,7 @@ struct WatchRootView: View {
         SummaryView(metrics: metrics, saved: saved).transition(.opacity)
       }
     }
+    .onChange(of: screenIsOn, initial: true) { _, isOn in manager.screenChanged(isOn: isOn) }
     // A short cross-fade between screens; the same fade serves Reduce Motion.
     // Always On is still, so nothing animates while the display is dimmed.
     .animation(luminanceReduced ? nil : Animation.easeOut(duration: 0.16), value: screen)
@@ -829,6 +835,10 @@ private struct SetStatusRow: View {
       Label("iPhone not connected. Sets can’t be logged from here.", systemImage: "iphone.slash")
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
+    } else if manager.setsMayBeStale {
+      Label("May be behind your iPhone. Check it there.", systemImage: "arrow.triangle.2.circlepath")
+        .font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     } else if progress.blocked != nil {
       Label(WorkoutManager.lockedMessage, systemImage: "lock.fill")
         .font(.footnote).foregroundStyle(.secondary)
@@ -886,8 +896,8 @@ private struct SummaryView: View {
           }
           Text(
             manager.endedFromPhone
-              ? "Your sets and these numbers are on your iPhone."
-              : "Finish the workout on your iPhone to log your sets with these numbers."
+              ? "Ended from your iPhone. Your sets and these numbers are on it."
+              : "Your iPhone finishes the workout with these numbers if sets are logged. Open it to check."
           )
           .font(.footnote).foregroundStyle(.secondary)
         }

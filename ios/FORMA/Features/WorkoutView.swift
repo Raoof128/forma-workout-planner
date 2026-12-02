@@ -480,6 +480,14 @@ struct WorkoutView: View {
       .sensoryFeedback(.impact(weight: .light), trigger: feedback) { _, _ in
         model.hapticsEnabled
       }
+      // The person ended the recording on the Apple Watch: this workout is
+      // over. What is typed is saved first; a running timer or a value that
+      // can't be saved leaves the workout open, where "Finish workout" under
+      // the Watch's strip finishes it once that is sorted out.
+      .task(id: model.watchEndedRequest?.id) {
+        guard model.watchEndedRequest != nil, !holdIsLive, canLeaveTimedSet() else { return }
+        if await saveDrafts() { await model.finishAfterWatchEnd() }
+      }
       .task(id: model.busy) {
         guard model.busy else {
           showsBusy = false

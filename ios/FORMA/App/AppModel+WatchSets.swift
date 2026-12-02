@@ -65,6 +65,11 @@ extension AppModel {
   /// (a duplicate, or a set that changed here first) is corrected there.
   func handleWatchSetRequest(_ request: WatchSetMessage, from instance: UUID) async {
     guard instance == watch.followedInstance else { return }
+    // iOS wakes this app for a Watch tap and may suspend it again as soon as
+    // the handler returns: hold it awake until the tick is saved and the
+    // answer and the next set have been sent, or the Watch is left on the old set.
+    let allowance = BackgroundAllowance(name: "forma.watch.request")
+    defer { allowance.end() }
     // iOS may have launched FORMA in the background for this recording, with
     // no window to open the training: open it, or wait for the launch already
     // running, as a Lock Screen button does. Answering before it has opened

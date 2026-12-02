@@ -28,6 +28,8 @@ final class AppModel {
       syncLiveActivity(workspaceClosed: oldValue != nil && workspace == nil)
       // And the Apple Watch's set page, when it follows this workout.
       syncWatchSetProgress()
+      // A Watch end that arrived while the training was still opening.
+      if workspace != nil, !pendingWatchEnds.isEmpty { Task { await processWatchEnds() } }
     }
   }
   /// True once a workspace has loaded. Read by the root view instead of
@@ -81,7 +83,15 @@ final class AppModel {
   /// again: a member's copy that hasn't downloaded is the account gate's to
   /// retry, and a second launch would open second connections and restart sync.
   private(set) var launched = false
-  var workoutPresented = false
+  var workoutPresented = false {
+    didSet {
+      // The Watch ended its recording while the workout screen was open and
+      // the screen was closed before it finished the workout: finish it now.
+      if oldValue, !workoutPresented, watchEndedRequest != nil {
+        Task { await finishAfterWatchEnd() }
+      }
+    }
+  }
   var receipt: WorkoutSession?
   /// The latest haptic-worthy event; `FormaHapticRelay` plays it.
   private(set) var hapticEvent: FormaHapticEvent?
@@ -150,6 +160,21 @@ final class AppModel {
   /// A workout whose discarded recording's summary couldn't be removed yet
   /// (the store was locked). Removed again when protected data returns.
   @ObservationIgnored private(set) var unremovedWatchSummary: WatchSummaryTarget?
+  /// Watch ends (the person ended or discarded the recording on the Watch)
+  /// waiting for the training to open, in the order they arrived.
+  @ObservationIgnored var pendingWatchEnds: [WatchEndEvent] = []
+  /// The latest end of the recording the active workout was logged alongside,
+  /// kept so a Finish the person taps afterwards never asks the Watch to end
+  /// a recording that has already ended.
+  @ObservationIgnored var lastBoundWatchEnd: WatchEndEvent?
+  /// The Watch ended the recording this workout is logged alongside, and the
+  /// workout has sets: the open workout screen saves what is typed and
+  /// finishes it (`finishAfterWatchEnd`).
+  var watchEndedRequest: WatchEndedRequest?
+  /// Why this workout is still open after the Watch ended or discarded its
+  /// recording: nothing to finish, or the person discarded the recording.
+  /// Shown where the Watch's live strip was.
+  var watchEndNotice: String?
   /// A final Watch reading whose save failed (the iPhone locked, or an I/O
   /// error), with the recording it measured and the session that delivered
   /// it. Saved again when protected data returns or the app is next active.
@@ -210,6 +235,12 @@ final class AppModel {
     watch.onSetRequest = { [weak self] request, instance in
       guard let self else { return }
       Task { await self.handleWatchSetRequest(request, from: instance) }
+    }
+    watch.onWatchEnded = { [weak self] event in
+      self?.watchEnded(event)
+    }
+    watch.onSetProgressNeeded = { [weak self] in
+      self?.syncWatchSetProgress(force: true)
     }
     // A Finish or Discard the Watch never got outlives this app being
     // terminated, so a later Finish can never save a discarded recording (RN2-02).
@@ -621,6 +652,8 @@ final class AppModel {
       }
     }) {
       receipt = nil
+      watchEndNotice = nil
+      lastBoundWatchEnd = nil
       // Started while the Watch records (from its Start, or on this iPhone
       // during a Watch-only recording): remember it and which recording it is,
       // so Finish can still ask that recording to stop after a relaunch. Not
@@ -663,15 +696,24 @@ final class AppModel {
     let expected = watchRecording.isRecording(id)
     let expectedRecording = watchRecording.recording(for: id)
     guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
+    watchEndNotice = nil
+    watchEndedRequest = nil
+    lastBoundWatchEnd = nil
     await watch.end(save: false, recordingExpected: expected, expectedRecording: expectedRecording)
     // The workout is gone; an end the Watch didn't get stays in the marker.
     watchRecording.forget()
     return true
   }
 
-  func finish() async {
+  /// `ended`: the Watch already ended the recording this workout was logged
+  /// alongside, so nothing is asked of it and its final numbers go in with
+  /// the workout. Without it, a recording of this workout that is known to
+  /// have ended is found from `lastBoundWatchEnd`.
+  func finish(afterWatchEnd given: WatchEndEvent? = nil) async {
     guard let id = workspace?.active?.id else { return }
-    let expected = watchRecording.isRecording(id)
+    watchEndedRequest = nil
+    let ended = given ?? workspace?.active.flatMap { boundSavedWatchEnd(for: $0) }
+    var expected = watchRecording.isRecording(id)
     let marked = watchRecording.recording(for: id)
     // The recording this workout was logged alongside: the one it started
     // with, or the one this iPhone is following live. Never one the Watch is
@@ -693,6 +735,12 @@ final class AppModel {
       summary = nil
       recording = .unknown
       instance = nil
+    } else if let ended {
+      // The Watch ended it: its own final numbers, never an ask to end again.
+      expected = false
+      recording = ended.recording
+      summary = ended.summary ?? watch.summary(of: ended.recording)
+      instance = ended.instance
     }
     if await commit(
       forActiveSession: id,
@@ -713,8 +761,14 @@ final class AppModel {
       // be told (out of range, or this app was relaunched and lost the
       // session), `watch.unsentEnd` says so at the app root, and the marker
       // keeps it across a relaunch.
-      await watch.end(save: true, recordingExpected: expected, expectedRecording: marked)
+      // Never asked again once the Watch ended it: a recording that is live now
+      // would be a different one.
+      if ended == nil {
+        await watch.end(save: true, recordingExpected: expected, expectedRecording: marked)
+      }
       watchRecording.forget()
+      watchEndNotice = nil
+      lastBoundWatchEnd = nil
     }
   }
 

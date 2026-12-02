@@ -98,6 +98,14 @@ final class WatchWorkoutCoordinator {
   /// Called with each set-logging request from the live mirrored session
   /// (`instance`): tick a set, skip the rest, or send the progress again.
   var onSetRequest: ((_ message: WatchSetMessage, _ instance: UUID) -> Void)?
+  /// Called once per recording when the Watch reports that it ended, from the
+  /// mirrored session's final reading or the Watch's queued note (which
+  /// arrives even when this app was suspended or relaunched). The app decides
+  /// what that means for the FORMA workout it logged alongside.
+  var onWatchEnded: ((_ event: WatchEndEvent) -> Void)?
+  /// Called when a send of the set progress failed and is about to be tried
+  /// again: the app sends what is true now.
+  var onSetProgressNeeded: (() -> Void)?
   /// Finish or Discard requests on this iPhone whose end the Watch didn't
   /// get, so the Watch may still be recording; oldest first. Each is tied to
   /// its recording: sent again only once that recording says it is live
@@ -177,6 +185,9 @@ final class WatchWorkoutCoordinator {
 
   private let healthStore = HKHealthStore()
   @ObservationIgnored private let bridge = WatchBridge()
+  /// WatchConnectivity, beside the mirrored session: the second way an end
+  /// request reaches the Watch. Replaced in tests.
+  @ObservationIgnored private let channel: any WatchCompanionChannel
   /// The live mirrored session. Nil once HealthKit reports it disconnected:
   /// that instance can't be used again, and a reconnect delivers a new one.
   @ObservationIgnored private var mirrored: (any MirroredWorkoutSession)?
@@ -204,7 +215,8 @@ final class WatchWorkoutCoordinator {
   private static let log = Logger(
     subsystem: "dev.raoufabedini.forma", category: "watch")
 
-  init() {
+  init(channel: any WatchCompanionChannel = SystemCompanionChannel()) {
+    self.channel = channel
     bridge.owner = self
     // Registered at launch: iOS may start this app in the background to
     // deliver a session the Watch started. It can run again after reconnecting.
@@ -266,6 +278,15 @@ final class WatchWorkoutCoordinator {
   func activationFinished(activated: Bool) {
     if !activated { activationRequested = false }
     activation.resumeAll()
+    // Ends owed from an earlier run could not be queued before this.
+    if activated, !unsentEnds.isEmpty { Task { await deliverOwedOverCompanion() } }
+  }
+
+  /// The Watch app became reachable (or stopped being): an end it is owed
+  /// can be asked for now.
+  func companionReachabilityChanged() {
+    guard channel.isReachable, !unsentEnds.isEmpty else { return }
+    Task { await deliverOwedOverCompanion() }
   }
 
   fileprivate func watchStateChanged() {
@@ -480,7 +501,10 @@ final class WatchWorkoutCoordinator {
   /// It arrives even after the mirrored session has ended. The recording's
   /// owed ends are settled as discarded, and the discard is reported once.
   func receivedDiscardNotice(_ notice: WatchDiscardNotice) {
-    let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
+    applyDiscard(of: WatchRecordingKey(id: notice.recordingID, start: notice.start))
+  }
+
+  private func applyDiscard(of recording: WatchRecordingKey) {
     // Only ends that name this very recording: a queued notice can arrive
     // after a later recording began, so an end that never knew its recording
     // is left to that recording's own snapshots (review R6-02).
@@ -493,6 +517,71 @@ final class WatchWorkoutCoordinator {
       self.metrics?.discarded = true
     }
     reportDiscard(recording, instance: nil)
+  }
+
+  /// The Watch's queued note that a recording ended, whichever device asked
+  /// for it. It arrives after the mirrored session is gone, and after this
+  /// app was suspended or relaunched. What it settles:
+  ///
+  /// - the ends owed to that very recording (a Discard it saved anyway is
+  ///   reported, as when its final reading says so);
+  /// - the phase, when this iPhone still thinks the recording runs, so the
+  ///   workout screen stops showing a live Watch;
+  /// - the app's decision about the FORMA workout (`onWatchEnded`), once per
+  ///   recording however many channels say so.
+  ///
+  /// This note, not the mirrored session's final reading, is what ends the
+  /// FORMA workout: the Watch sends it only once the recording was saved or
+  /// discarded, while a final reading is also sent when Health refused the
+  /// save and the person is about to retry or discard on the Watch.
+  func receivedEndNotice(_ notice: WatchEndedNotice) {
+    let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
+    if notice.discarded {
+      applyDiscard(of: recording)
+    } else {
+      for end in unsentEnds where end.recording.relation(to: recording) == .same {
+        endedOnWatch(end.pending, discarded: false)
+      }
+    }
+    let followedHere = followedRecording?.relation(to: recording) == .same
+    if followedHere, phase == .recording || phase == .ending {
+      // No `.ended` state is coming from a session that is already gone.
+      endedSession = mirrored ?? endedSession
+      endedInstance = followedInstance
+      mirrored = nil
+      phase = .ended
+      clearRoutineOffer()
+      stopWatchdog()
+    }
+    if let metrics, metrics.recording.relation(to: recording) == .same {
+      self.metrics?.state = .ended
+      if notice.discarded { self.metrics?.discarded = true }
+    }
+    let summary: WorkoutWatchSummary? =
+      notice.discarded
+      ? nil
+      : WorkoutWatchSummary(
+        elapsed: notice.elapsed ?? 0, averageHeartRate: notice.averageHeartRate,
+        maxHeartRate: notice.maxHeartRate, activeEnergy: notice.activeEnergy)
+    let instance = followedHere ? followedInstance : nil
+    if let summary, !notice.discarded, notice.elapsed != nil {
+      onRecordingEnded?(summary, recording, instance)
+    }
+    announceEnded(
+      WatchEndEvent(
+        recording: recording, discarded: notice.discarded,
+        summary: notice.elapsed == nil ? nil : summary, instance: instance))
+  }
+
+  /// Recordings whose end was already announced, newest last.
+  @ObservationIgnored private var announcedEnds: [WatchRecordingKey] = []
+
+  private func announceEnded(_ event: WatchEndEvent) {
+    guard !announcedEnds.contains(where: { $0.relation(to: event.recording) == .same }) else {
+      return
+    }
+    announcedEnds = Array((announcedEnds + [event.recording]).suffix(8))
+    onWatchEnded?(event)
   }
 
   /// Whether the Watch said `recording` was discarded, in this run. A key
@@ -556,11 +645,39 @@ final class WatchWorkoutCoordinator {
     let previous = sentSetShare?.instance == instance ? sentSetShare?.share : WatchSetShare.none
     if !force, share.sameContent(as: previous ?? .none) { return }
     sentSetShare = (instance, share)
-    sendSet(share.message(at: .now), to: mirrored) {
+    // Each description is later than the one before, so the Watch's
+    // newest-wins rule can never put an older set or rest back.
+    sendSet(share.message(at: setClock.next(at: .now)), to: mirrored) {
       [weak self] in
-      // Not delivered: let the next chance send it, unchanged or not.
+      // Not delivered: let the next chance send it, unchanged or not, and
+      // ask the app for what is true by then.
       guard let self, self.sentSetShare?.instance == instance else { return }
       self.sentSetShare = nil
+      self.scheduleShareRetry(for: instance)
+    } delivered: { [weak self] in
+      guard let self, self.sentSetShare?.instance == instance else { return }
+      self.shareRetryAttempt = 0
+    }
+  }
+
+  @ObservationIgnored private var setClock = WatchSetClock()
+  @ObservationIgnored private var shareRetry: Task<Void, Never>?
+  @ObservationIgnored private var shareRetryAttempt = 0
+  /// Waits before trying a failed send again: 2, 5 then 15 seconds, then it
+  /// leaves the next change, the Watch's own request or a reconnect to do it.
+  @ObservationIgnored var shareRetryDelays: [Duration] = [.seconds(2), .seconds(5), .seconds(15)]
+
+  private func scheduleShareRetry(for instance: UUID) {
+    guard shareRetryAttempt < shareRetryDelays.count else { return }
+    let delay = shareRetryDelays[shareRetryAttempt]
+    shareRetryAttempt += 1
+    shareRetry?.cancel()
+    shareRetry = Task { [weak self] in
+      try? await Task.sleep(for: delay)
+      guard !Task.isCancelled, let self, self.followedInstance == instance,
+        self.phase == .recording
+      else { return }
+      self.onSetProgressNeeded?()
     }
   }
 
@@ -573,12 +690,18 @@ final class WatchWorkoutCoordinator {
 
   private func sendSet(
     _ message: WatchSetMessage, to session: any MirroredWorkoutSession,
-    failed: (@MainActor @Sendable () -> Void)? = nil
+    failed: (@MainActor @Sendable () -> Void)? = nil,
+    delivered: (@MainActor @Sendable () -> Void)? = nil
   ) {
     guard let data = try? message.encoded() else { return }
+    // A send that starts while iOS has this app awake for the Watch can be
+    // cut off by suspension before it lands, leaving the Watch on an old set.
+    let allowance = BackgroundAllowance(name: "forma.watch.set")
     Task {
+      defer { allowance.end() }
       do {
         try await session.sendToRemoteWorkoutSession(data: data)
+        delivered?()
       } catch {
         failed?()
       }
@@ -781,28 +904,102 @@ final class WatchWorkoutCoordinator {
         settleDelivered(recording: recording, instance: instance)
         return .delivered(save: save)
       }
+      // The mirrored session didn't take it (it is gone, or the send failed):
+      // ask over WatchConnectivity too, which also queues it for a Watch that
+      // can't hear this iPhone now.
+      let pending = PendingWatchEnd(
+        recording: recording ?? .unknown, save: save,
+        requestedAt: requestedAt(recording: recording, instance: instance))
+      let accepted = await askOverCompanion(pending)
       // The Watch may have ended while the send was in flight; then nothing is owed.
       guard phase == .ending else { return .endedOnWatch }
+      if accepted {
+        // The Watch is ending it. With no mirrored session to say so, the
+        // Watch's own note moves the phase on (`receivedEndNotice`).
+        clearNotice(from: .command)
+        settleDelivered(recording: recording, instance: instance)
+        return .delivered(save: save)
+      }
       phase = .recording
-      remember(
-        PendingWatchEnd(
-          recording: recording ?? .unknown, save: save,
-          requestedAt: requestedAt(recording: recording, instance: instance)),
-        instance: instance)
+      post(
+        Self.queuedEndNotice(queued: lastCompanionQueued, connected: mirrored != nil),
+        from: .command)
+      remember(pending, instance: instance)
       return .notDelivered
     case .idle where recordingExpected:
-      post(Self.failureNotice(for: .end, connected: false), from: .command)
       let recording = expectedRecording ?? .unknown
       let known = recording.isKnown ? recording : nil
       let save = save && !discardOwed(by: known, instance: nil)
-      remember(
-        PendingWatchEnd(
-          recording: recording, save: save, requestedAt: requestedAt(recording: known, instance: nil)),
-        instance: nil)
+      let pending = PendingWatchEnd(
+        recording: recording, save: save,
+        requestedAt: requestedAt(recording: known, instance: nil))
+      // This app was relaunched (or the link dropped) and isn't following the
+      // recording: the mirrored session can't carry it, WatchConnectivity can.
+      if await askOverCompanion(pending) {
+        settleDelivered(recording: known, instance: nil)
+        return .delivered(save: save)
+      }
+      post(Self.queuedEndNotice(queued: lastCompanionQueued, connected: false), from: .command)
+      remember(pending, instance: nil)
       return .notDelivered
     default:
       return .nothingToEnd
     }
+  }
+
+  /// What the person is told when the Watch didn't answer an end request:
+  /// `queued` says WatchConnectivity is holding it for the Watch.
+  static func queuedEndNotice(queued: Bool, connected: Bool) -> String {
+    queued
+      ? "Your Apple Watch didn’t answer yet. FORMA has queued the end request, and the Watch stops recording when it can hear your iPhone. You can also end the workout on your Watch."
+      : failureNotice(for: .end, connected: connected)
+  }
+
+  /// Whether the last `askOverCompanion` left the request queued.
+  @ObservationIgnored private var lastCompanionQueued = false
+  /// Requests already queued in this run, so a retry doesn't queue it again.
+  @ObservationIgnored private var queuedEndKeys: Set<String> = []
+  @ObservationIgnored private var deliveringOverCompanion = false
+
+  /// Asks the Watch to end `pending`'s recording over WatchConnectivity: a
+  /// message when the Watch app is reachable (true once it says it is ending
+  /// the recording), and always a queued copy otherwise, which the Watch acts
+  /// on when it runs. Both name the recording, so the Watch ends it once and
+  /// never ends another.
+  private func askOverCompanion(_ pending: PendingWatchEnd) async -> Bool {
+    let request = WatchEndRequest(
+      recordingID: pending.recording.id, save: pending.save, requestedAt: pending.requestedAt)
+    lastCompanionQueued = false
+    if channel.isReachable, let reply = await channel.sendMessage(request.userInfo),
+      WatchEndRequest.reply(from: reply) == .accepted
+    {
+      return true
+    }
+    let key = "\(request.recordingID?.uuidString ?? "-")|\(request.save)|\(request.requestedAt.timeIntervalSince1970)"
+    if queuedEndKeys.contains(key) {
+      lastCompanionQueued = true
+    } else if channel.queue(request.userInfo) {
+      queuedEndKeys.insert(key)
+      lastCompanionQueued = true
+    }
+    return false
+  }
+
+  /// Asks again, over WatchConnectivity, for every end the Watch is still
+  /// owed: after activation, when the Watch becomes reachable, on a relaunch
+  /// and on Try again. Never a Finish for a recording this iPhone can't name
+  /// while a Discard is owed: that one waits for the recording to say which it is.
+  func deliverOwedOverCompanion() async {
+    guard !deliveringOverCompanion else { return }
+    deliveringOverCompanion = true
+    defer { deliveringOverCompanion = false }
+    for end in unsentEnds {
+      if !end.recording.isKnown, end.save, unsentEnds.contains(where: { !$0.save }) { continue }
+      if await askOverCompanion(end.pending) {
+        unsentEnds.removeAll { $0.pending == end.pending }
+      }
+    }
+    if unsentEnds.isEmpty { clearNotice(from: .command) }
   }
 
   static let heldNotice =
@@ -882,6 +1079,7 @@ final class WatchWorkoutCoordinator {
       }
     }
     if reportUnread, endReport == nil { endReport = Self.unsentDiscardReport }
+    if !unsentEnds.isEmpty { Task { await deliverOwedOverCompanion() } }
   }
 
   /// The root alert's Try again, and the resend after a reconnect. Sent only to
@@ -895,7 +1093,9 @@ final class WatchWorkoutCoordinator {
     {
       await deliverUnsentEnd()
     } else {
-      post(Self.failureNotice(for: .end, connected: false), from: .command)
+      await deliverOwedOverCompanion()
+      guard !unsentEnds.isEmpty else { return }
+      post(Self.queuedEndNotice(queued: lastCompanionQueued, connected: false), from: .command)
       let last = unsentEnds.count - 1
       unsentEnds[last].notice = notice ?? unsentEnds[last].notice
       unsentEnds[last].acknowledged = false
@@ -999,9 +1199,11 @@ enum WatchSetShare: Equatable {
 
   func message(at date: Date) -> WatchSetMessage {
     switch self {
-    case .progress(let progress): .progress(progress)
-    case .unavailable(let reason): .unavailable(sentAt: date, reason: reason)
-    case .none: .cleared(sentAt: date)
+    case .progress(var progress):
+      progress.sentAt = date
+      return .progress(progress)
+    case .unavailable(let reason): return .unavailable(sentAt: date, reason: reason)
+    case .none: return .cleared(sentAt: date)
     }
   }
 }
@@ -1081,10 +1283,28 @@ private final class WatchBridge: NSObject, WCSessionDelegate, HKWorkoutSessionDe
     Task { @MainActor in owner?.watchStateChanged() }
   }
 
-  /// Queued user info from the Watch; only a discard notice is read.
+  /// Queued user info from the Watch: a discard notice, or the note that a
+  /// recording ended. Anything else is ignored.
   func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-    guard let notice = WatchDiscardNotice(userInfo: userInfo) else { return }
-    Task { @MainActor in owner?.receivedDiscardNotice(notice) }
+    receive(notice: userInfo)
+  }
+
+  /// The same notes, sent live when the iPhone app was reachable. The queued
+  /// copy follows; the coordinator counts each recording's end once.
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    receive(notice: message)
+  }
+
+  private func receive(notice info: [String: Any]) {
+    if let notice = WatchDiscardNotice(userInfo: info) {
+      Task { @MainActor in owner?.receivedDiscardNotice(notice) }
+    } else if let notice = WatchEndedNotice(userInfo: info) {
+      Task { @MainActor in owner?.receivedEndNotice(notice) }
+    }
+  }
+
+  func sessionReachabilityDidChange(_ session: WCSession) {
+    Task { @MainActor in owner?.companionReachabilityChanged() }
   }
 
   func workoutSession(
@@ -1165,4 +1385,85 @@ final class ActivationWaiters {
 struct UncheckedSendable<Value>: @unchecked Sendable {
   let value: Value
   init(_ value: Value) { self.value = value }
+}
+
+/// What the Watch reported about a recording that ended, and what the app
+/// needs to decide about the FORMA workout logged alongside it.
+struct WatchEndEvent: Equatable {
+  var recording: WatchRecordingKey
+  /// The recording was thrown away: none of its numbers, and no FORMA
+  /// workout is finished on its account.
+  var discarded: Bool
+  /// What it recorded, for a recording that was not discarded and when the
+  /// Watch sent the numbers.
+  var summary: WorkoutWatchSummary?
+  /// The mirrored session that said so, when it came from one.
+  var instance: UUID?
+}
+
+/// WatchConnectivity as the coordinator uses it for end requests, so tests
+/// can stand in for the Watch.
+@MainActor
+protocol WatchCompanionChannel: AnyObject {
+  /// Whether the Watch app can be sent a message right now.
+  var isReachable: Bool { get }
+  /// Sends a message and returns the Watch's reply, or nil when it didn't
+  /// answer (unreachable, error, or no reply within a few seconds).
+  func sendMessage(_ info: [String: Any]) async -> [String: Any]?
+  /// Queues user info for the Watch, delivered whenever it can be. False
+  /// when WatchConnectivity isn't active yet, so nothing was queued.
+  func queue(_ info: [String: Any]) -> Bool
+}
+
+@MainActor
+final class SystemCompanionChannel: WatchCompanionChannel {
+  var isReachable: Bool {
+    WCSession.isSupported() && WCSession.default.activationState == .activated
+      && WCSession.default.isReachable
+  }
+
+  func sendMessage(_ info: [String: Any]) async -> [String: Any]? {
+    guard isReachable else { return nil }
+    let reply = await withCheckedContinuation {
+      (continuation: CheckedContinuation<UncheckedSendable<[String: Any]>?, Never>) in
+      let once = ResumeOnce(continuation)
+      WCSession.default.sendMessage(
+        info, replyHandler: { once.resume(UncheckedSendable($0)) },
+        errorHandler: { _ in once.resume(nil) })
+      // A Watch that is reachable but never answers must not hold Finish.
+      Task {
+        try? await Task.sleep(for: .seconds(5))
+        once.resume(nil)
+      }
+    }
+    return reply?.value
+  }
+
+  func queue(_ info: [String: Any]) -> Bool {
+    // Nothing is queued for a Watch that isn't paired with FORMA installed.
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+      WCSession.default.isPaired, WCSession.default.isWatchAppInstalled
+    else { return false }
+    WCSession.default.transferUserInfo(info)
+    return true
+  }
+}
+
+/// Resumes a continuation once, whichever of the reply, the error and the
+/// timeout comes first.
+private final class ResumeOnce: @unchecked Sendable {
+  private let lock = NSLock()
+  private var continuation: CheckedContinuation<UncheckedSendable<[String: Any]>?, Never>?
+
+  init(_ continuation: CheckedContinuation<UncheckedSendable<[String: Any]>?, Never>) {
+    self.continuation = continuation
+  }
+
+  func resume(_ value: UncheckedSendable<[String: Any]>?) {
+    lock.lock()
+    let continuation = continuation
+    self.continuation = nil
+    lock.unlock()
+    continuation?.resume(returning: value)
+  }
 }

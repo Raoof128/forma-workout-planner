@@ -1,0 +1,285 @@
+import FORMACore
+import Foundation
+import XCTest
+
+@testable import FORMA
+
+/// Stands in for WatchConnectivity: what the iPhone asked the Watch, and how
+/// the Watch answered. Touched only from the main actor.
+@MainActor
+private final class FakeChannel: WatchCompanionChannel {
+  var isReachable = false
+  var canQueue = true
+  var reply: WatchEndRequest.Reply? = .accepted
+  private(set) var messages: [WatchEndRequest] = []
+  private(set) var queued: [WatchEndRequest] = []
+
+  func sendMessage(_ info: [String: Any]) async -> [String: Any]? {
+    guard isReachable, let request = WatchEndRequest(userInfo: info) else { return nil }
+    messages.append(request)
+    return reply.map(WatchEndRequest.replyInfo)
+  }
+
+  func queue(_ info: [String: Any]) -> Bool {
+    guard canQueue, let request = WatchEndRequest(userInfo: info) else { return false }
+    queued.append(request)
+    return true
+  }
+}
+
+/// A mirrored session that records every message, both kinds.
+private final class SyncSession: MirroredWorkoutSession, @unchecked Sendable {
+  var fails = false
+  private(set) var ends: [WatchWorkoutMessage] = []
+  private(set) var sets: [WatchSetMessage] = []
+
+  func sendToRemoteWorkoutSession(data: Data) async throws {
+    if fails { throw CocoaError(.featureUnsupported) }
+    if let message = WatchWorkoutMessage.decode(data) { ends.append(message) }
+    if let message = WatchSetMessage(data: data) { sets.append(message) }
+  }
+}
+
+/// iPhone and Watch in step: Finish and Discard that reach a Watch whose
+/// mirrored session is gone, and the Watch's own end reaching the iPhone.
+@MainActor
+final class WatchSyncCoordinatorTests: XCTestCase {
+  private let start = Date(timeIntervalSinceNow: -3_600)
+  private let recordingA = UUID()
+  private let recordingB = UUID()
+  private var keyA: WatchRecordingKey { WatchRecordingKey(id: recordingA, start: start) }
+
+  private func coordinator(channel: FakeChannel) -> WatchWorkoutCoordinator {
+    WatchWorkoutCoordinator(channel: channel)
+  }
+
+  private func hear(
+    _ coordinator: WatchWorkoutCoordinator, recording: UUID, state: WatchMetrics.State = .running
+  ) {
+    coordinator.apply(
+      metrics: WatchMetrics(state: state, startedAt: start, elapsed: 120, recordingID: recording),
+      from: coordinator.followedInstance)
+  }
+
+  // MARK: - iPhone ends reach the Watch without the mirrored session
+
+  /// Report 1: the iPhone was relaunched, so it isn't following the Watch's
+  /// recording. Finish used to be kept until the Watch mirrored again.
+  func testFinishAfterARelaunchAsksTheReachableWatchAndIsDone() async throws {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .delivered(save: true))
+    XCTAssertEqual(channel.messages.count, 1)
+    XCTAssertEqual(channel.messages.first?.recordingID, recordingA)
+    XCTAssertEqual(channel.messages.first?.save, true)
+    XCTAssertNil(coordinator.unsentEnd, "The Watch is ending it: nothing is owed")
+    XCTAssertTrue(channel.queued.isEmpty, "An accepted message needs no queued copy")
+  }
+
+  func testAWatchOutOfReachGetsTheEndQueuedAndTheEndStaysOwed() async {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .notDelivered)
+    XCTAssertEqual(channel.queued.map(\.recordingID), [recordingA])
+    XCTAssertEqual(channel.queued.first?.save, false)
+    XCTAssertEqual(coordinator.unsentEnd?.save, false, "Kept until the Watch says it ended")
+    XCTAssertTrue(coordinator.notice?.contains("queued") == true, coordinator.notice ?? "")
+  }
+
+  func testAnEndIsNotQueuedWhenWatchConnectivityIsNotActiveYetThenSentOnActivation() async {
+    let channel = FakeChannel()
+    channel.canQueue = false
+    let coordinator = coordinator(channel: channel)
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertNotNil(coordinator.unsentEnd)
+    XCTAssertFalse(coordinator.notice?.contains("queued") == true, "Nothing was queued to promise")
+
+    channel.canQueue = true
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertEqual(channel.queued.map(\.recordingID), [recordingA])
+  }
+
+  func testTheWatchComingBackIntoReachClearsWhatWasOwed() async {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertNotNil(coordinator.unsentEnd)
+
+    channel.isReachable = true
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertEqual(channel.messages.map(\.recordingID), [recordingA])
+  }
+
+  func testAWatchThatRecordsSomethingElseDoesNotClearWhatIsOwed() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .notThisRecording
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .notDelivered)
+    XCTAssertNotNil(coordinator.unsentEnd)
+    XCTAssertEqual(channel.queued.count, 1, "Queued as well: the Watch may mirror and take it later")
+  }
+
+  func testAFailedMirroredSendFallsBackToWatchConnectivity() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    let coordinator = coordinator(channel: channel)
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+    session.fails = true
+
+    let outcome = await coordinator.end(save: true)
+    XCTAssertEqual(outcome, .delivered(save: true))
+    XCTAssertEqual(channel.messages.first?.recordingID, recordingA)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertEqual(coordinator.phase, .ending, "The Watch's note moves the phase on")
+  }
+
+  /// A Discard stays a Discard on every channel: a later Finish of the same
+  /// recording never asks the Watch to save what the person threw away.
+  func testALaterFinishNeverAsksTheWatchToSaveARecordingOwedADiscard() async {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(Set(channel.queued.map(\.save)), [false])
+    XCTAssertTrue(channel.queued.allSatisfy { $0.recordingID == recordingA })
+  }
+
+  func testAFinishHeldForAnUnnamedRecordingIsNotSentWhileADiscardIsOwed() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .notThisRecording
+    let coordinator = coordinator(channel: channel)
+    await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    let sentBefore = channel.messages.count
+    // A Finish that names no recording, held behind that Discard.
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: nil)
+    channel.isReachable = true
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertFalse(
+      channel.messages.dropFirst(sentBefore).contains { $0.save && $0.recordingID == nil },
+      "An unnamed Finish could save the recording that owes a Discard")
+  }
+
+  // MARK: - The Watch's own end reaches the iPhone
+
+  /// Report 2: the Watch ended the recording while the mirrored session was
+  /// gone, so no `.ended` state ever came. The Watch's note says so.
+  func testTheWatchsNoteEndsAFollowedRecordingTheMirroredSessionNeverReported() throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    var events: [WatchEndEvent] = []
+    coordinator.onWatchEnded = { events.append($0) }
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+    XCTAssertEqual(coordinator.phase, .recording)
+
+    let notice = try XCTUnwrap(
+      WatchEndedNotice(
+        recordingID: recordingA, start: nil, discarded: false, elapsed: 1_800,
+        averageHeartRate: 130, maxHeartRate: 170, activeEnergy: 250))
+    coordinator.receivedEndNotice(notice)
+    coordinator.receivedEndNotice(notice)
+    XCTAssertEqual(coordinator.phase, .ended)
+    XCTAssertFalse(coordinator.isFollowingLiveRecording)
+    XCTAssertEqual(events.count, 1, "However many copies arrive, an end is reported once")
+    XCTAssertEqual(events.first?.discarded, false)
+    XCTAssertEqual(events.first?.summary?.elapsedSeconds, 1_800)
+    XCTAssertEqual(events.first?.summary?.maxHeartRate, 170)
+  }
+
+  func testANoteForAnotherRecordingLeavesTheFollowedOneRunning() throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    coordinator.follow(SyncSession())
+    hear(coordinator, recording: recordingA)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingB, start: nil, discarded: false)))
+    XCTAssertEqual(coordinator.phase, .recording)
+    XCTAssertTrue(coordinator.isFollowingLiveRecording)
+  }
+
+  func testTheWatchsNoteSettlesAnEndThatNeverGotAnswered() async throws {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertNotNil(coordinator.unsentEnd)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: nil, discarded: false)))
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNil(coordinator.endReport, "A Finish the Watch carried out needs no report")
+  }
+
+  func testADiscardCarriedOutOnTheWatchIsSettledAndReportedOnce() async throws {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    var discards = 0
+    coordinator.onRecordingDiscarded = { _, _ in discards += 1 }
+    await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: nil, discarded: true)))
+    coordinator.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingA, start: nil)))
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNil(coordinator.endReport, "The Watch discarded it, as asked")
+    XCTAssertEqual(discards, 1)
+  }
+
+  func testADiscardTheWatchSavedAnywayIsReported() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: nil, discarded: false)))
+    XCTAssertNotNil(coordinator.endReport)
+  }
+
+  // MARK: - The Watch's page follows the iPhone
+
+  /// Report 3: a send that failed was never tried again until something else
+  /// changed, so the Watch stayed on the old set.
+  func testAFailedProgressSendAsksTheAppForTheCurrentStateAgain() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    coordinator.shareRetryDelays = [.milliseconds(10), .milliseconds(10)]
+    let session = SyncSession()
+    session.fails = true
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+    var asked = 0
+    coordinator.onSetProgressNeeded = { asked += 1 }
+
+    coordinator.shareSetProgress(.unavailable(.iPhoneLocked))
+    for _ in 0..<100 where asked == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    XCTAssertEqual(asked, 1)
+  }
+
+  func testEachProgressMessageIsLaterThanTheLastSoTheWatchNeverKeepsAnOlderOne() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+
+    coordinator.shareSetProgress(.unavailable(.iPhoneLocked))
+    coordinator.shareSetProgress(.none)
+    coordinator.shareSetProgress(.unavailable(.iPhoneLocked))
+    for _ in 0..<100 where session.sets.count < 3 { try await Task.sleep(for: .milliseconds(10)) }
+    let moments = session.sets.compactMap { message -> Date? in
+      switch message {
+      case .unavailable(let sentAt, _), .cleared(let sentAt): sentAt
+      default: nil
+      }
+    }
+    XCTAssertEqual(moments.count, 3)
+    XCTAssertEqual(moments, moments.sorted())
+    XCTAssertEqual(Set(moments).count, 3, "No two messages tie")
+  }
+}

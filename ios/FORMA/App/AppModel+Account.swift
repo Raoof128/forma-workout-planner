@@ -820,7 +820,7 @@ private enum BackgroundObserver {
 /// Asks iOS for a little time to finish a send after the app leaves the
 /// screen, and gives it back as soon as the send ends or the time runs out.
 @MainActor
-private final class BackgroundAllowance {
+final class BackgroundAllowance {
   private var identifier: UIBackgroundTaskIdentifier = .invalid
 
   init(name: String) {
