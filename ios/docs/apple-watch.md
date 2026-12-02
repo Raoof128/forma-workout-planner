@@ -34,6 +34,22 @@ the iPhone logs the sets. Requirement IDs refer to the
 The Watch can also start a strength workout by itself; the iPhone then shows it
 as recording without inventing a FORMA workout.
 
+## Keeping the two devices in step (2 December 2026)
+
+The mirrored workout session only works while the iPhone app is running and
+connected. iOS suspends or relaunches the app during a locked-phone workout, so
+every command and update that matters also has a second route.
+
+| What | Route | Rules |
+| --- | --- | --- |
+| iPhone Finish or Discard reaches the Watch | Mirrored `end`, then WatchConnectivity: `sendMessage` when the Watch app is reachable (the Watch answers `accepted`), and a queued `transferUserInfo` whenever that is not accepted (`WatchEndRequest`) | The request names the recording; the Watch ends only that recording, once, whichever route arrives first. Without an identifier it applies only to a recording that started before the request. A request that arrives while the Watch is restoring a recording is held and applied once it runs. The end stays owed on the iPhone (the root alert, now worded "queued") until the Watch says it ended |
+| Ending on the Watch ends the workout on the iPhone | The Watch queues `WatchEndedNotice` (and sends it live when reachable) once a recording is saved or discarded; the iPhone handles it when it next runs, even after a relaunch | **End and save with at least one set done:** the iPhone finishes the FORMA workout (same as Finish, with the Watch's numbers) and asks the Watch nothing. With the workout screen open, it saves typed values first and leaves the workout open, with Finish under the Watch strip, if a timer is running or a value cannot be saved. **No sets done:** nothing to finish; the workout stays open with a note and the person decides. **Discard on the Watch:** the Watch's numbers go; the FORMA workout is never finished or discarded on that say-so and stays open with its sets and a note, as the Watch's own wording promises ("Your iPhone sets stay"). Only the notice triggers this, not the mirrored final reading, which is also sent when Health refused the save |
+| The Watch's set and rest page follows the iPhone | Mirrored `progress` as before, plus: each send is later than the last (newest wins on the Watch); a failed send asks the app for the current state again after 2, 5 and 15 seconds; the iPhone holds a background task while it answers a Watch tap; the Watch asks for the state when its screen turns on, when the link returns and every 30 seconds while the screen is on | Rest is an absolute end date on both sides. If the iPhone does not answer for 75 seconds the Watch says the page may be behind it. A wrist-down or dimmed workout sends nothing extra |
+
+Not covered: the Watch cannot tick sets without the mirrored session (the
+iPhone stays the source of truth); an end request queued for a Watch that
+never returns stays owed on the iPhone.
+
 ## Data boundaries
 
 Individual heart-rate and energy readings go only into Apple Health. Since
