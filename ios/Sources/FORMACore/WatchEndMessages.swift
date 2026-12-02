@@ -82,11 +82,46 @@ public struct WatchEndRequest: Equatable, Sendable {
     /// The Watch is still starting or restoring a recording and kept the
     /// request to apply when it is running.
     case held
+    /// A Discard arrived while the Watch was already saving the recording to
+    /// Health, so it was saved. The iPhone must not take the Discard as done.
+    case alreadySaving
   }
 
   public static let replyKey = "formaReply"
+  static let endedIdentifierKey = "endedRecordingID"
+  static let endedDiscardedKey = "endedDiscarded"
 
-  public static func replyInfo(_ reply: Reply) -> [String: Any] { [replyKey: reply.rawValue] }
+  /// `endedRecording`: the recording the Watch ended last, and whether it
+  /// threw it away, so a request for a recording that is already over can be
+  /// settled by the iPhone instead of staying owed.
+  public static func replyInfo(
+    _ reply: Reply, endedRecording: UUID? = nil, endedDiscarded: Bool? = nil
+  ) -> [String: Any] {
+    var info: [String: Any] = [replyKey: reply.rawValue]
+    if let endedRecording, let endedDiscarded {
+      info[endedIdentifierKey] = endedRecording.uuidString
+      info[endedDiscardedKey] = endedDiscarded
+    }
+    return info
+  }
+
+  /// The recording the Watch last ended, from a reply that says so.
+  public static func endedRecording(from info: [String: Any]) -> (id: UUID, discarded: Bool)? {
+    guard let id = (info[endedIdentifierKey] as? String).flatMap(UUID.init(uuidString:)),
+      let discarded = info[endedDiscardedKey] as? Bool
+    else { return nil }
+    return (id, discarded)
+  }
+
+  /// Whether a recovered recording that had already stopped is saved: a
+  /// Discard the iPhone asked for while it was being restored decides, when
+  /// it is for this recording; otherwise it is kept, never thrown away.
+  public static func savesRecoveredRecording(
+    held: WatchEndRequest?, recordingID: UUID?, startedAt: Date
+  ) -> Bool {
+    guard let held, held.isFor(recordingID: recordingID, startedAt: startedAt) else { return true }
+    return held.save
+  }
 
   public static func reply(from info: [String: Any]) -> Reply? {
     (info[replyKey] as? String).flatMap(Reply.init(rawValue:))
@@ -119,7 +154,9 @@ public struct WatchEndedNotice: Equatable, Sendable {
   static let energyKey = "activeEnergy"
 
   public let recordingID: UUID?
-  /// Seconds since 1970 on the Watch's clock; only without an identifier.
+  /// Seconds since 1970 on the Watch's clock. Sent with the identifier too, so
+  /// an owed end that never learned its recording's identifier can still be
+  /// matched to the recording that was running when it was asked.
   public let start: Date?
   public let discarded: Bool
   public let elapsed: TimeInterval?
@@ -139,7 +176,7 @@ public struct WatchEndedNotice: Equatable, Sendable {
       return value
     }
     self.recordingID = recordingID
-    self.start = recordingID == nil ? start : nil
+    self.start = start
     self.discarded = discarded
     self.elapsed = finite(elapsed)
     self.averageHeartRate = finite(averageHeartRate)

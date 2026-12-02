@@ -188,19 +188,29 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
   /// A Discard that never reached its recording was reported, and the person
   /// hasn't read it yet (review RN3-04).
   public var discardReportUnread: Bool?
+  /// The Watch said this recording (the workout's) ended, and whether it was
+  /// discarded. Kept so a relaunch before the workout was finished still
+  /// knows the Watch has nothing left to be asked, and can finish the workout
+  /// the person ended on the Watch. The recording only: never a measurement.
+  public var endedRecording: WatchRecordingKey?
+  public var endedDiscarded: Bool?
 
   public init(
     session: String? = nil, recording: WatchRecordingKey? = nil, ends: [OwedWatchEnd] = [],
-    discardReportUnread: Bool = false
+    discardReportUnread: Bool = false, endedRecording: WatchRecordingKey? = nil,
+    endedDiscarded: Bool? = nil
   ) {
     self.session = session
     self.recording = recording
     self.ends = ends
     self.discardReportUnread = discardReportUnread ? true : nil
+    self.endedRecording = endedRecording
+    self.endedDiscarded = endedDiscarded
   }
 
   enum CodingKeys: String, CodingKey {
     case session, recording, unsentEnd, unsentEndAcknowledged, owedEnds, discardReportUnread
+    case endedRecording, endedDiscarded
   }
 
   public init(from decoder: any Decoder) throws {
@@ -213,6 +223,8 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     owedEnds = (try? container.decodeIfPresent([Lenient<OwedWatchEnd>].self, forKey: .owedEnds))
       .map { $0.compactMap(\.value) }
     discardReportUnread = try? container.decodeIfPresent(Bool.self, forKey: .discardReportUnread)
+    endedRecording = try? container.decodeIfPresent(WatchRecordingKey.self, forKey: .endedRecording)
+    endedDiscarded = try? container.decodeIfPresent(Bool.self, forKey: .endedDiscarded)
   }
 
   /// One element that may not decode, without losing the others.
@@ -261,6 +273,7 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     guard !isEmpty else { return nil }
     var kept = self
     kept.recording = recording.map(Self.minimal)
+    kept.endedRecording = endedRecording.map(Self.minimal)
     kept.ends = ends.map { end in
       var end = end
       end.pending.recording = Self.minimal(end.pending.recording)

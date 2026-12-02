@@ -63,7 +63,7 @@ final class WatchEndMessagesTests: XCTestCase {
 
   func testTheWatchsReplyRoundTrips() {
     for reply in [
-      WatchEndRequest.Reply.accepted, .notThisRecording, .nothingRecording, .held,
+      WatchEndRequest.Reply.accepted, .notThisRecording, .nothingRecording, .held, .alreadySaving,
     ] {
       XCTAssertEqual(WatchEndRequest.reply(from: WatchEndRequest.replyInfo(reply)), reply)
     }
@@ -78,7 +78,7 @@ final class WatchEndMessagesTests: XCTestCase {
       WatchEndedNotice(
         recordingID: id, start: start, discarded: false, elapsed: 3_100, averageHeartRate: 121.4,
         maxHeartRate: 160, activeEnergy: 340))
-    XCTAssertNil(notice.start, "An identifier is enough; no time is sent with it")
+    XCTAssertEqual(notice.start, start, "The start travels too, to match an end that never had the id")
     let info = notice.userInfo
     XCTAssertTrue(PropertyListSerialization.propertyList(info, isValidFor: .binary))
     XCTAssertEqual(WatchEndedNotice(userInfo: info), notice)
@@ -170,5 +170,92 @@ final class WatchEndMessagesTests: XCTestCase {
     freshness.asked(at: start.addingTimeInterval(100))
     freshness.reset()
     XCTAssertFalse(freshness.isStale(at: start.addingTimeInterval(500)))
+  }
+
+  // MARK: - Round 2
+
+  /// A request for a recording that is already over can be settled by the
+  /// iPhone from what the Watch says it ended last, instead of staying owed.
+  func testAReplyCanSayWhichRecordingTheWatchEndedLast() throws {
+    let info = WatchEndRequest.replyInfo(
+      .nothingRecording, endedRecording: id, endedDiscarded: true)
+    XCTAssertEqual(WatchEndRequest.reply(from: info), .nothingRecording)
+    let ended = try XCTUnwrap(WatchEndRequest.endedRecording(from: info))
+    XCTAssertEqual(ended.id, id)
+    XCTAssertTrue(ended.discarded)
+    XCTAssertTrue(PropertyListSerialization.propertyList(info, isValidFor: .binary))
+    // Without both halves it says nothing.
+    XCTAssertNil(WatchEndRequest.endedRecording(from: WatchEndRequest.replyInfo(.held)))
+    XCTAssertNil(
+      WatchEndRequest.endedRecording(from: WatchEndRequest.replyInfo(.held, endedRecording: id)))
+  }
+
+  /// A restored recording that had already stopped is saved unless the iPhone's
+  /// Discard, held while it restored, is for that recording.
+  func testARecoveredStoppedRecordingHonoursAHeldDiscardForItAndNoOther() {
+    let discard = WatchEndRequest(recordingID: id, save: false, requestedAt: start)
+    let finish = WatchEndRequest(recordingID: id, save: true, requestedAt: start)
+    let before = start.addingTimeInterval(-600)
+    XCTAssertFalse(
+      WatchEndRequest.savesRecoveredRecording(held: discard, recordingID: id, startedAt: before))
+    XCTAssertTrue(
+      WatchEndRequest.savesRecoveredRecording(held: finish, recordingID: id, startedAt: before))
+    XCTAssertTrue(
+      WatchEndRequest.savesRecoveredRecording(held: nil, recordingID: id, startedAt: before),
+      "Nothing known: kept, never thrown away")
+    XCTAssertTrue(
+      WatchEndRequest.savesRecoveredRecording(held: discard, recordingID: other, startedAt: before),
+      "A Discard for another recording is not this one's")
+    XCTAssertTrue(
+      WatchEndRequest.savesRecoveredRecording(
+        held: discard, recordingID: other, startedAt: start.addingTimeInterval(60)))
+    let unnamed = WatchEndRequest(recordingID: nil, save: false, requestedAt: start)
+    XCTAssertFalse(
+      WatchEndRequest.savesRecoveredRecording(held: unnamed, recordingID: nil, startedAt: before))
+    XCTAssertTrue(
+      WatchEndRequest.savesRecoveredRecording(
+        held: unnamed, recordingID: nil, startedAt: start.addingTimeInterval(60)),
+      "An unnamed Discard made before the recording started is not for it")
+  }
+
+  /// The ended note's start lets an owed end that never learned its
+  /// recording's identifier settle against the recording running when asked.
+  func testAnOwedEndWithoutAnIdentifierSettlesAgainstTheNotesStart() throws {
+    let owed = PendingWatchEnd(
+      recording: .unknown, save: true, requestedAt: start.addingTimeInterval(120))
+    let withStart = try XCTUnwrap(WatchEndedNotice(recordingID: id, start: start, discarded: false))
+    let key = WatchRecordingKey(id: withStart.recordingID, start: withStart.start)
+    XCTAssertEqual(owed.onEnded(key), .over)
+    let idOnly = WatchRecordingKey(id: id)
+    XCTAssertEqual(owed.onEnded(idOnly), .wait, "Why the note now carries its start")
+    // A later recording ending means the owed one ended before it, but never
+    // as that recording's own end (it was asked about before that one started).
+    let later = WatchRecordingKey(id: other, start: start.addingTimeInterval(600))
+    XCTAssertEqual(owed.onEnded(later), .over)
+    XCTAssertEqual(owed.isOwed(by: later), false)
+  }
+
+  func testTheEndedRecordingIsKeptInTheMarkerWithoutAnyMeasurement() throws {
+    var record = WatchRecordingRecord(
+      session: "watched", recording: WatchRecordingKey(id: id, start: start),
+      endedRecording: WatchRecordingKey(id: id, start: start), endedDiscarded: false)
+    let stored = try XCTUnwrap(record.stored())
+    let read = try XCTUnwrap(WatchRecordingRecord(stored: stored))
+    XCTAssertEqual(read.endedRecording, WatchRecordingKey(id: id))
+    XCTAssertEqual(read.endedDiscarded, false)
+    XCTAssertFalse(stored.contains("elapsed"))
+    XCTAssertFalse(stored.contains("heartRate"))
+
+    // Earlier builds' markers have none of it and still read.
+    record.endedRecording = nil
+    record.endedDiscarded = nil
+    let old = try XCTUnwrap(WatchRecordingRecord(stored: try XCTUnwrap(record.stored())))
+    XCTAssertNil(old.endedRecording)
+    XCTAssertEqual(old.session, "watched")
+    // A damaged field never loses the rest.
+    let damaged = #"{"session":"watched","endedRecording":"nonsense","endedDiscarded":true}"#
+    let lenient = try XCTUnwrap(WatchRecordingRecord(stored: damaged))
+    XCTAssertEqual(lenient.session, "watched")
+    XCTAssertNil(lenient.endedRecording)
   }
 }

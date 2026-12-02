@@ -11,13 +11,18 @@ private final class FakeChannel: WatchCompanionChannel {
   var isReachable = false
   var canQueue = true
   var reply: WatchEndRequest.Reply? = .accepted
+  /// What the Watch says it ended last, alongside its reply.
+  var endedRecording: (id: UUID, discarded: Bool)?
   private(set) var messages: [WatchEndRequest] = []
   private(set) var queued: [WatchEndRequest] = []
 
   func sendMessage(_ info: [String: Any]) async -> [String: Any]? {
     guard isReachable, let request = WatchEndRequest(userInfo: info) else { return nil }
     messages.append(request)
-    return reply.map(WatchEndRequest.replyInfo)
+    return reply.map {
+      WatchEndRequest.replyInfo(
+        $0, endedRecording: endedRecording?.id, endedDiscarded: endedRecording?.discarded)
+    }
   }
 
   func queue(_ info: [String: Any]) -> Bool {
@@ -281,5 +286,129 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertEqual(moments.count, 3)
     XCTAssertEqual(moments, moments.sorted())
     XCTAssertEqual(Set(moments).count, 3, "No two messages tie")
+  }
+
+  // MARK: - Round 2
+
+  /// M2a: an end asked while a recording ran, before the Watch said which one
+  /// it was, settles against that recording's ended note by its start.
+  func testAnEndThatNeverKnewItsRecordingSettlesAgainstTheNotesStart() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: nil)
+    XCTAssertNotNil(coordinator.unsentEnd)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+    XCTAssertNil(coordinator.unsentEnd, "It could never be settled otherwise, and would alert forever")
+  }
+
+  /// M2b: the Watch has no recording, but says which it ended last.
+  func testAnEndForARecordingTheWatchAlreadyEndedIsSettledFromItsReply() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .nothingRecording
+    channel.endedRecording = (recordingA, false)
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .endedOnWatch)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNotNil(coordinator.endReport, "It saved the recording the person discarded")
+
+    channel.endedRecording = (recordingB, true)
+    let discarded = coordinator
+    discarded.acknowledgeEndReport()
+    await discarded.end(
+      save: false, recordingExpected: true,
+      expectedRecording: WatchRecordingKey(id: recordingB, start: start))
+    XCTAssertNil(discarded.unsentEnd)
+    XCTAssertNil(discarded.endReport, "The Watch threw it away, as asked")
+  }
+
+  func testAReplyNamingAnotherRecordingSettlesNothing() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .nothingRecording
+    channel.endedRecording = (recordingB, false)
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .notDelivered)
+    XCTAssertNotNil(coordinator.unsentEnd)
+  }
+
+  /// L5: a Discard that arrives while the Watch is saving was not carried out.
+  func testADiscardThatArrivedWhileTheWatchWasSavingIsReportedNotSettledSilently() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .alreadySaving
+    let coordinator = coordinator(channel: channel)
+    let outcome = await coordinator.end(
+      save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .endedOnWatch)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNotNil(coordinator.endReport, "It may be in Apple Health")
+  }
+
+  /// M2d: the note arrived before the app could read what was owed.
+  func testAnOwedEndWhoseRecordingWasAlreadyReportedOverIsSettledOnRestore() throws {
+    let owedDiscard = OwedWatchEnd(
+      pending: PendingWatchEnd(recording: keyA, save: false, requestedAt: start), acknowledged: false)
+    let owedFinish = OwedWatchEnd(
+      pending: PendingWatchEnd(recording: keyA, save: true, requestedAt: start), acknowledged: false)
+
+    let saved = coordinator(channel: FakeChannel())
+    saved.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+    saved.restoreOwedState([owedDiscard], reportUnread: false)
+    XCTAssertNil(saved.unsentEnd)
+    XCTAssertNotNil(saved.endReport, "Saved though discarded: the person is told")
+
+    let finish = coordinator(channel: FakeChannel())
+    finish.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+    finish.restoreOwedState([owedFinish], reportUnread: false)
+    XCTAssertNil(finish.unsentEnd)
+    XCTAssertNil(finish.endReport)
+
+    let discarded = coordinator(channel: FakeChannel())
+    discarded.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingA, start: nil)))
+    discarded.restoreOwedState([owedDiscard], reportUnread: false)
+    XCTAssertNil(discarded.unsentEnd)
+    XCTAssertNil(discarded.endReport)
+  }
+
+  /// M3: what makes a recording off limits to a new workout.
+  func testARecordingWithAnEndOwedIsKnownAsSuch() async {
+    let coordinator = coordinator(channel: FakeChannel())
+    XCTAssertFalse(coordinator.isOwedAnEnd(recording: keyA, instance: nil))
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertTrue(coordinator.isOwedAnEnd(recording: keyA, instance: nil))
+    XCTAssertFalse(
+      coordinator.isOwedAnEnd(
+        recording: WatchRecordingKey(id: recordingB, start: start), instance: nil))
+
+    let unnamed = self.coordinator(channel: FakeChannel())
+    await unnamed.end(save: true, recordingExpected: true, expectedRecording: nil)
+    XCTAssertTrue(
+      unnamed.isOwedAnEnd(recording: nil, instance: nil),
+      "An end that never knew its recording may be for the one not yet named")
+  }
+
+  func testTheNoteForAnEndThisIPhoneAskedForSaysSoAndOtherNotesDoNot() async throws {
+    let asked = coordinator(channel: FakeChannel())
+    var events: [WatchEndEvent] = []
+    asked.onWatchEnded = { events.append($0) }
+    await asked.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    asked.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+    XCTAssertEqual(events.map(\.askedByThisIPhone), [true])
+
+    let onTheWatch = coordinator(channel: FakeChannel())
+    var others: [WatchEndEvent] = []
+    onTheWatch.onWatchEnded = { others.append($0) }
+    onTheWatch.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+    XCTAssertEqual(others.map(\.askedByThisIPhone), [false])
   }
 }

@@ -61,6 +61,9 @@ final class WorkoutManager {
   /// The iPhone's end request arrived while the recording was still starting
   /// or being restored (a relaunch): applied once it is running.
   @ObservationIgnored private var pendingPhoneEnd: WatchEndRequest?
+  /// The recording this Watch ended last and whether it threw it away, so an
+  /// end request that arrives after the fact can be answered with that.
+  @ObservationIgnored private var lastEnded: (id: UUID, discarded: Bool)?
   /// The failed end was a Discard: the person is offered Discard again, never
   /// a save they didn't ask for (review R5-02).
   private(set) var failedDiscard = false
@@ -437,7 +440,14 @@ final class WorkoutManager {
           latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
-        saveWhenStopped = true
+        // A Discard the iPhone asked for while this was restoring decides; a
+        // Discard that was chosen before the quit and never reached here is
+        // still unknown, so the recording is otherwise kept, never thrown away.
+        saveWhenStopped = WatchEndRequest.savesRecoveredRecording(
+          held: pendingPhoneEnd, recordingID: metrics?.recordingID,
+          startedAt: metrics?.startedAt ?? .distantPast)
+        if pendingPhoneEnd != nil { endedFromPhone = true }
+        pendingPhoneEnd = nil
         phase = .ending
         await finish(at: stop, session: session)
         return
@@ -559,6 +569,7 @@ final class WorkoutManager {
   /// R5-01). Only the recording's identifier, or its start without one.
   private func announceDiscard() {
     guard WCSession.isSupported(), let metrics else { return }
+    if let id = metrics.recordingID { lastEnded = (id, true) }
     if let notice = WatchDiscardNotice(recordingID: metrics.recordingID, start: metrics.startedAt) {
       sendNotice(notice.userInfo)
     }
@@ -582,6 +593,7 @@ final class WorkoutManager {
         elapsed: metrics.elapsed, averageHeartRate: metrics.averageHeartRate,
         maxHeartRate: metrics.maxHeartRate, activeEnergy: metrics.activeEnergy)
     else { return }
+    if let id = metrics.recordingID { lastEnded = (id, false) }
     sendNotice(ended.userInfo)
   }
 
@@ -626,6 +638,9 @@ final class WorkoutManager {
         Self.log.notice("Ignored an end request for a different recording")
         return .notThisRecording
       }
+      // Already saving when a Discard arrives: it can't be taken back, and
+      // the iPhone must not think it was discarded.
+      if phase == .ending, saveWhenStopped, !request.save { return .alreadySaving }
       // Only when this request is the one that ended it: an End already under
       // way on the Watch keeps its own wording and save choice.
       if end(save: request.save) { endedFromPhone = true }
@@ -637,6 +652,8 @@ final class WorkoutManager {
       return .nothingRecording
     }
   }
+
+  fileprivate var lastEndedRecording: (id: UUID, discarded: Bool)? { lastEnded }
 
   private func applyPendingPhoneEnd() {
     guard let request = pendingPhoneEnd else { return }
@@ -943,13 +960,17 @@ final class WorkoutManager {
     askForProgress()
     if !mirrored { Task { await reconnect() } }
     setPoll = Task { [weak self] in
+      // Looks every 15 seconds so the warning shows when 75 seconds have
+      // passed without an answer, and asks every second look (30 seconds).
+      var looks = 0
       while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(30))
+        try? await Task.sleep(for: .seconds(15))
         guard !Task.isCancelled, let self, self.phase == .running || self.phase == .paused
         else { return }
+        looks += 1
         let stale = self.setFreshness.isStale(at: .now)
         if stale != self.setsMayBeStale { self.setsMayBeStale = stale }
-        self.askForProgress()
+        if looks % 2 == 0 { self.askForProgress() }
       }
     }
   }
@@ -1193,7 +1214,10 @@ private final class WorkoutBridge: NSObject, HKWorkoutSessionDelegate, HKLiveWor
     let reply = UncheckedSendable(replyHandler)
     Task { @MainActor in
       let outcome = owner?.receivedPhoneEnd(request) ?? .nothingRecording
-      reply.value(WatchEndRequest.replyInfo(outcome))
+      let ended = owner?.lastEndedRecording
+      reply.value(
+        WatchEndRequest.replyInfo(
+          outcome, endedRecording: ended?.id, endedDiscarded: ended?.discarded))
     }
   }
 
