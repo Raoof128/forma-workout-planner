@@ -88,6 +88,10 @@ struct ExerciseLibraryView: View {
       text: $query.text, placement: .navigationBarDrawer(displayMode: .always),
       prompt: "Name, muscle or equipment"
     )
+    // While searching, the picker's Add and Cancel stay in the bar: by
+    // default iOS hides the navigation bar's buttons while the search field
+    // is active, so a choice made in a search had no Add until search closed.
+    .modifier(KeepsToolbarWhileSearching())
     .autocorrectionDisabled()
     .textInputAutocapitalization(.never)
     .scrollDismissesKeyboard(.immediately)
@@ -465,6 +469,18 @@ struct ExerciseLibraryRow: View {
       }
     }
     .padding(.vertical, 4)
+  }
+}
+
+/// Keeps the navigation bar's buttons in view while search is active
+/// (`searchPresentationToolbarBehavior`, iOS 17.1 and later).
+private struct KeepsToolbarWhileSearching: ViewModifier {
+  func body(content: Content) -> some View {
+    if #available(iOS 17.1, *) {
+      content.searchPresentationToolbarBehavior(.avoidHidingContent)
+    } else {
+      content
+    }
   }
 }
 

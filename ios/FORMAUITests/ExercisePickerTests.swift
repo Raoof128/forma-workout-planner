@@ -39,8 +39,10 @@ final class ExercisePickerTests: XCTestCase {
     XCTAssertEqual(add.label, "Add 1 exercise")
     XCTAssertTrue(app.buttons["exercise-picker-cancel"].exists, "Leaving now needs Cancel or Add")
 
+    // Clear with the field's own button: a tap can land the cursor mid-text,
+    // and deletes from there leave part of the old search behind.
     search.tap()
-    search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24))
+    search.buttons["Clear text"].tap()
     search.typeText("Standing calf raise")
     let calf = row("calf", in: app)
     XCTAssertTrue(calf.waitForExistence(timeout: 10))
@@ -73,10 +75,17 @@ final class ExercisePickerTests: XCTestCase {
     again.tap()
     XCTAssertTrue(again.isSelected)
     app.buttons["exercise-picker-cancel"].tap()
-    // Cancel asks first; "Keep choosing" keeps the choice.
+    // Cancel asks first; declining keeps the choice. iOS 26 shows the question
+    // as a popover without its cancel button (a tap outside declines); earlier
+    // versions show "Keep choosing".
+    XCTAssertTrue(app.buttons["Discard choices"].waitForExistence(timeout: 10))
     let keep = app.buttons["Keep choosing"]
-    XCTAssertTrue(keep.waitForExistence(timeout: 10))
-    keep.tap()
+    if keep.exists {
+      keep.tap()
+    } else {
+      app.navigationBars["Add exercises"].staticTexts["Add exercises"].tap()
+    }
+    XCTAssertTrue(app.buttons["Discard choices"].waitForNonExistence(timeout: 10))
     XCTAssertTrue(again.isSelected)
     app.buttons["exercise-picker-cancel"].tap()
     let discardChoices = app.buttons["Discard choices"]
@@ -113,12 +122,12 @@ final class ExercisePickerTests: XCTestCase {
       app.descendants(matching: .any).matching(identifier: "exercise-library").firstMatch
         .waitForExistence(timeout: 10))
 
-    let chest = app.buttons["exercise-filter-muscle-Chest"]
+    let chest = chip("exercise-filter-muscle-Chest", in: app)
     XCTAssertTrue(chest.waitForExistence(timeout: 10))
     XCTAssertFalse(isOn(chest))
     chest.tap()
     XCTAssertTrue(isOn(chest))
-    let barbell = app.buttons["exercise-filter-equipment-barbell"]
+    let barbell = chip("exercise-filter-equipment-barbell", in: app)
     XCTAssertTrue(barbell.exists)
     barbell.tap()
     XCTAssertTrue(isOn(barbell))
@@ -139,6 +148,13 @@ final class ExercisePickerTests: XCTestCase {
     let value = chip.value as? String
     XCTAssertTrue(["On", "Off", "1", "0"].contains(value ?? ""), "chip value \(String(describing: value))")
     return value == "On" || value == "1"
+  }
+
+  /// A filter chip. It has the toggle trait, so iOS 26 reports it as a switch,
+  /// not a button.
+  @MainActor
+  private func chip(_ id: String, in app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: id).firstMatch
   }
 
   @MainActor
