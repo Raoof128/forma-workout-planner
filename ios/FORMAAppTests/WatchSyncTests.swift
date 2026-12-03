@@ -720,4 +720,118 @@ final class WatchSyncCoordinatorTests: XCTestCase {
       XCTAssertEqual(session.ends, [.end(save: !sameRecording, recording: actual)])
     }
   }
+
+  func testSaveVetoSurvivesOwnerChangeAndRelaunchWithoutReplayingTheDiscard() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = WatchSaveVetoStore(url: directory.appendingPathComponent("save-vetoes.json"))
+
+    let firstChannel = FakeChannel()
+    let member = WatchWorkoutCoordinator(channel: firstChannel, vetoStore: store)
+    let row = CommittedWatchDiscard(sessionID: "member-workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(member.registerCommittedDiscard(row))
+    XCTAssertEqual(try store.load(), [keyA])
+    member.clearCommittedDiscardRegistrations()
+    let guestMirror = SyncSession()
+    member.follow(guestMirror)
+    hear(member, recording: recordingA)
+    let guestFinish = await member.endForSignOut()
+    XCTAssertEqual(guestFinish, .held)
+    XCTAssertTrue(guestMirror.ends.isEmpty)
+    XCTAssertTrue(member.unsentEnds.isEmpty)
+
+    let secondChannel = FakeChannel()
+    secondChannel.isReachable = true
+    let relaunched = WatchWorkoutCoordinator(channel: secondChannel, vetoStore: store)
+    let old = SyncSession()
+    relaunched.follow(old)
+    hear(relaunched, recording: recordingA)
+    let afterRelaunch = await relaunched.endForSignOut()
+    XCTAssertEqual(afterRelaunch, .held)
+    await relaunched.deliverOwedOverCompanion()
+    XCTAssertTrue(old.ends.isEmpty)
+    XCTAssertTrue(secondChannel.messages.isEmpty)
+    XCTAssertTrue(secondChannel.queued.isEmpty)
+    XCTAssertTrue(relaunched.unsentEnds.isEmpty)
+
+    let unrelated = SyncSession()
+    relaunched.follow(unrelated)
+    hear(relaunched, recording: recordingB)
+    let otherFinish = await relaunched.endForSignOut()
+    XCTAssertEqual(otherFinish, .delivered(save: true))
+    XCTAssertEqual(unrelated.ends, [.end(save: true, recording: recordingB)])
+
+    relaunched.receivedEndNotice(try XCTUnwrap(WatchEndedNotice(
+      recordingID: recordingA, start: start, discarded: true)))
+    XCTAssertEqual(try store.load(), [keyA], "Older messages lack confirmation")
+    relaunched.receivedEndNotice(try XCTUnwrap(WatchEndedNotice(
+      recordingID: recordingB, start: start, discarded: false, confirmedDisposition: true)))
+    XCTAssertEqual(try store.load(), [keyA], "A different terminal recording does not clear the veto")
+    relaunched.receivedEndNotice(try XCTUnwrap(WatchEndedNotice(
+      recordingID: recordingA, start: start, discarded: true, confirmedDisposition: true)))
+    XCTAssertTrue(try store.load().isEmpty)
+  }
+
+  func testCrashAfterStagingVetoButBeforeCommitDoesNotAuthorizeAReplay() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = WatchSaveVetoStore(url: directory.appendingPathComponent("save-vetoes.json"))
+    let before = WatchWorkoutCoordinator(channel: FakeChannel(), vetoStore: store)
+    XCTAssertTrue(try before.stageSaveVeto(for: keyA))
+    XCTAssertTrue(before.unsentEnds.isEmpty, "The workout transaction has not happened")
+
+    let channel = FakeChannel()
+    channel.isReachable = true
+    let relaunched = WatchWorkoutCoordinator(channel: channel, vetoStore: store)
+    let mirror = SyncSession()
+    relaunched.follow(mirror)
+    hear(relaunched, recording: recordingA)
+    let signOut = await relaunched.endForSignOut()
+    XCTAssertEqual(signOut, .held)
+    await relaunched.deliverOwedOverCompanion()
+    XCTAssertTrue(mirror.ends.isEmpty)
+    XCTAssertTrue(channel.messages.isEmpty)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertTrue(relaunched.unsentEnds.isEmpty)
+  }
+
+  func testSignOutBeforeFirstIdentityDoesNotPersistAnAnonymousFinish() async {
+    let channel = FakeChannel()
+    let coordinator = coordinator(channel: channel)
+    let row = CommittedWatchDiscard(sessionID: "member-workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+    let original = SyncSession()
+    coordinator.follow(original)
+    let signOut = await coordinator.endForSignOut()
+    XCTAssertEqual(signOut, .held)
+    XCTAssertTrue(original.ends.isEmpty)
+    XCTAssertEqual(coordinator.unsentEnds.map(\.recording), [keyA])
+
+    coordinator.clearCommittedDiscardRegistrations()
+    hear(coordinator, recording: recordingA)
+    await coordinator.resend?.value
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertTrue(original.ends.isEmpty)
+    XCTAssertTrue(channel.messages.isEmpty)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertTrue(coordinator.unsentEnds.isEmpty)
+  }
+
+  func testSignOutWillNotSaveIfAnOlderRecordingCannotBeRuledOut() async {
+    let channel = FakeChannel()
+    channel.canQueue = false
+    let coordinator = coordinator(channel: channel)
+    let uuidOnly = WatchRecordingKey(id: recordingA)
+    _ = await coordinator.end(save: false, recordingExpected: true, expectedRecording: uuidOnly)
+    let session = SyncSession()
+    coordinator.follow(session)
+    coordinator.apply(
+      metrics: WatchMetrics(state: .running, startedAt: start, elapsed: 120),
+      from: coordinator.followedInstance)
+    let signOut = await coordinator.endForSignOut()
+    XCTAssertEqual(signOut, .held)
+    XCTAssertTrue(session.ends.isEmpty)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertEqual(coordinator.unsentEnds.map(\.recording), [uuidOnly])
+  }
 }

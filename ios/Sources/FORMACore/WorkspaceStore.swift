@@ -581,6 +581,15 @@ extension WorkspaceStore {
       try delete.run()
     }
   }
+
+  /// Checks the unique operation after a failed removal without interpreting
+  /// the current workspace or a recovery snapshot as proof of rollback.
+  public func hasCommittedWatchDiscard(_ id: UUID) throws -> Bool {
+    guard try hasWatchDiscardOutbox else { return false }
+    let find = try database.prepare("SELECT 1 FROM watch_discard_outbox WHERE id = ?")
+    try find.bind(id.uuidString, at: 1)
+    return try find.next()
+  }
 }
 
 extension WorkspaceStore {

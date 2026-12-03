@@ -200,7 +200,7 @@ extension AppModel {
     // Health rather than keep it running into the guest space or throw it
     // away; the member is told what was asked, and only that (review RN2-03).
     // Keep the departing store until this choice has checked its known discards.
-    let watchEnd = await watch.end(save: true)
+    let watchEnd = await watch.endForSignOut()
     store = guestStore
     // The departing member's workout marker goes (legal review RL2-02). An end
     // the Watch didn't get stays: it names only a Watch recording on this
@@ -215,6 +215,10 @@ extension AppModel {
     }
     if let message = Self.signOutWatchMessage(watchEnd) {
       reportFailure("Apple Watch workout", message)
+    } else if watchEnd == .notDelivered, watch.unsentEnd == nil, let notice = watch.notice {
+      // An unidentified Watch cannot have a durable alert or retry. Show the
+      // failed one-shot command directly as the guest workspace opens.
+      reportFailure("Apple Watch workout", notice)
     }
     if removeLocalCopy, leaving != nil, accountEnvironment != nil,
       let metadata = try? await leavingSync?.metadata(), !metadata.dirty, metadata.pending == nil

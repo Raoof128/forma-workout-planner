@@ -218,8 +218,13 @@ final class WatchWorkoutCoordinator {
   private static let log = Logger(
     subsystem: "dev.raoufabedini.forma", category: "watch")
 
-  init(channel: any WatchCompanionChannel = SystemCompanionChannel()) {
+  init(
+    channel: any WatchCompanionChannel = SystemCompanionChannel(), vetoStore: WatchSaveVetoStore? = nil
+  ) {
     self.channel = channel
+    self.vetoStore = vetoStore
+    self.vetoesReadable = vetoStore == nil
+    restoreSaveVetoes()
     bridge.owner = self
     // Registered at launch: iOS may start this app in the background to
     // deliver a session the Watch started. It can run again after reconnecting.
@@ -232,6 +237,110 @@ final class WatchWorkoutCoordinator {
     // must be active by then. `activate()` returns at once and finishes on a
     // background queue, so it does not hold up the first frame.
     activateSession()
+  }
+
+  static func deviceVetoStore() -> WatchSaveVetoStore? {
+    guard LaunchIsolation.current == .standard else { return nil }
+    return WatchSaveVetoStore(
+      url: URL.applicationSupportDirectory
+        .appendingPathComponent("FORMA-Watch", isDirectory: true)
+        .appendingPathComponent("save-vetoes.json"))
+  }
+
+  @ObservationIgnored private let vetoStore: WatchSaveVetoStore?
+  @ObservationIgnored private var saveVetoes: [WatchRecordingKey] = []
+  @ObservationIgnored private var vetoesReadable: Bool
+  @ObservationIgnored private var vetoesNeedWrite = false
+  @ObservationIgnored private var resolvedWhileUnreadable: [WatchRecordingKey] = []
+
+  /// Retry protected storage on unlock without losing an in-memory commit or
+  /// a confirmed outcome that arrived before the file could be read.
+  func restoreSaveVetoes() {
+    do {
+      try flushSaveVetoes()
+    } catch {
+      Self.log.error("Watch save veto storage unavailable: \(error.localizedDescription, privacy: .private)")
+    }
+  }
+
+  private func flushSaveVetoes() throws {
+    guard let vetoStore, !vetoesReadable || vetoesNeedWrite else { return }
+    if !vetoesReadable {
+      let stored = try vetoStore.load()
+      for recording in stored where !resolvedWhileUnreadable.contains(where: {
+        $0.relation(to: recording) == .same
+      }) {
+        keepSaveVeto(recording)
+      }
+      vetoesNeedWrite = stored != saveVetoes
+      resolvedWhileUnreadable.removeAll()
+      vetoesReadable = true
+    }
+    if vetoesNeedWrite {
+      try vetoStore.save(saveVetoes)
+      vetoesNeedWrite = false
+    }
+  }
+
+  /// Protect the exact Watch recording before the local removal can commit.
+  /// A process death here cannot authorize a replay, and a confirmed SQLite
+  /// rollback removes only a veto this attempt added.
+  func stageSaveVeto(for recording: WatchRecordingKey) throws -> Bool {
+    guard recording.isKnown else { throw FormaError.invalid("Unknown Watch discard recording.") }
+    if discardOutcomes.contains(where: { $0.recording.relation(to: recording) == .same }) {
+      return false
+    }
+    try flushSaveVetoes()
+    let before = saveVetoes
+    let existed = before.contains { $0.relation(to: recording) == .same }
+    keepSaveVeto(recording)
+    if saveVetoes != before { vetoesNeedWrite = true }
+    do {
+      try flushSaveVetoes()
+    } catch {
+      saveVetoes = before
+      vetoesNeedWrite = false
+      throw error
+    }
+    return !existed
+  }
+
+  func rollBackStagedSaveVeto(for recording: WatchRecordingKey) {
+    guard !unsentEnds.contains(where: {
+      $0.fromWorkspaceStore && $0.recording.relation(to: recording) == .same
+    }) else { return }
+    removeSaveVeto(for: recording)
+  }
+
+  private func keepSaveVeto(_ recording: WatchRecordingKey) {
+    if let index = saveVetoes.firstIndex(where: { $0.relation(to: recording) == .same }) {
+      let current = saveVetoes[index]
+      saveVetoes[index] = WatchRecordingKey(
+        id: current.id ?? recording.id, start: current.start ?? recording.start)
+    } else {
+      saveVetoes.append(recording)
+    }
+  }
+
+  private func retainSaveVeto(for recording: WatchRecordingKey) {
+    let before = saveVetoes
+    keepSaveVeto(recording)
+    if saveVetoes != before { vetoesNeedWrite = true }
+    restoreSaveVetoes()
+  }
+
+  private func removeSaveVeto(for recording: WatchRecordingKey) {
+    if !vetoesReadable { resolvedWhileUnreadable.append(recording) }
+    let before = saveVetoes.count
+    saveVetoes.removeAll { $0.relation(to: recording) == .same }
+    if saveVetoes.count != before { vetoesNeedWrite = true }
+    restoreSaveVetoes()
+  }
+
+  private func saveVetoCouldApply(to recording: WatchRecordingKey?) -> Bool {
+    guard vetoesReadable else { return true }
+    guard let recording else { return !saveVetoes.isEmpty }
+    return saveVetoes.contains { $0.relation(to: recording) != .different }
   }
 
   /// Activates WatchConnectivity so Watch install and pairing changes are
@@ -468,6 +577,7 @@ final class WatchWorkoutCoordinator {
     }
     guard !owed.isEmpty else { return }
     let save = owed.allSatisfy(\.save)
+    if save, couldOweDiscard(to: followedRecording) { return }
     if case .waiting = phase {
       // Followed only to end it; the person's own start is still to come.
       let recording = followedRecording
@@ -597,6 +707,7 @@ final class WatchWorkoutCoordinator {
     guard recording.isKnown else { return }
     discardOutcomes.removeAll { $0.recording.relation(to: recording) == .same }
     discardOutcomes = Array((discardOutcomes + [(recording, discarded)]).suffix(8))
+    removeSaveVeto(for: recording)
     onDiscardResolved?(recording)
   }
 
@@ -615,6 +726,7 @@ final class WatchWorkoutCoordinator {
       onDiscardResolved?(old.recording)
       return false
     }
+    retainSaveVeto(for: recording)
     if !unsentEnds.contains(where: { !$0.save && $0.recording.relation(to: recording) == .same }) {
       unsentEnds.append(
         UnsentEnd(
@@ -678,7 +790,8 @@ final class WatchWorkoutCoordinator {
   }
 
   private func couldOweDiscard(to recording: WatchRecordingKey?) -> Bool {
-    unsentEnds.contains { end in
+    if saveVetoCouldApply(to: recording) { return true }
+    return unsentEnds.contains { end in
       guard !end.save else { return false }
       guard let recording else { return true }
       return end.pending.isOwed(by: recording) != false
@@ -971,6 +1084,19 @@ final class WatchWorkoutCoordinator {
 
   @ObservationIgnored private var heldScopedFinishInstance: UUID?
 
+  /// Sign-out affects only the recording established by the departing mirror.
+  /// The scoped unnamed route never writes or queues an anonymous Finish.
+  func endForSignOut() async -> EndOutcome {
+    guard phase == .recording else { return .nothingToEnd }
+    let recording = followedRecording
+    if mirrored != nil, let instance = followedInstance {
+      return await end(
+        save: true, recordingExpected: true, expectedRecording: recording, expectedInstance: instance)
+    }
+    guard let recording, recording.isKnown else { return .nothingToEnd }
+    return await end(save: true, recordingExpected: true, expectedRecording: recording)
+  }
+
   /// Ask the Watch to end its recording. Command delivery is not a Health save
   /// acknowledgement, and a failed send leaves the recording recoverable: it
   /// is kept as `unsentEnd`, shown at the app root and sent again when the
@@ -1021,6 +1147,9 @@ final class WatchWorkoutCoordinator {
           endedOnWatch(pending, discarded: nil)
           return .endedOnWatch
         case .unknown:
+          if save, couldOweDiscard(to: expected), !unsentEnds.contains(where: {
+            !$0.save && $0.recording.relation(to: expected) == .same
+          }) { return holdVetoedSave() }
           // A new mirrored session has not identified its recording yet. Keep
           // the target and let its first snapshot decide. Do not bind the end
           // to the session instance that happened to reconnect first.
@@ -1031,6 +1160,7 @@ final class WatchWorkoutCoordinator {
           break
         }
       }
+      if save, recording == nil, saveVetoCouldApply(to: nil) { return holdVetoedSave() }
       if save, recording == nil,
         unsentEnds.contains(where: { !$0.save && !($0.instance != nil && $0.instance == instance) })
       {
@@ -1048,6 +1178,7 @@ final class WatchWorkoutCoordinator {
       let existingDiscard = unsentEnds.first {
         !$0.save && owes($0, recording: recording, instance: instance)
       }
+      if save, existingDiscard == nil, couldOweDiscard(to: recording) { return holdVetoedSave() }
       let save =
         save && existingDiscard == nil
         && !(recording.map(wasDiscarded) ?? false)
@@ -1086,7 +1217,9 @@ final class WatchWorkoutCoordinator {
       }
       if !isOriginalEnding {
         if followedInstance == instance, phase == .ended { return .endedOnWatch }
-        if pending.recording.isKnown, pending.save { remember(pending, instance: instance) }
+        if pending.recording.isKnown, pending.save, !couldOweDiscard(to: pending.recording) {
+          remember(pending, instance: instance)
+        }
         return .notDelivered
       }
       phase = .recording
@@ -1100,6 +1233,10 @@ final class WatchWorkoutCoordinator {
       let known = recording.isKnown ? recording : nil
       let existingDiscard = unsentEnds.first {
         !$0.save && owes($0, recording: known, instance: nil)
+      }
+      if save, existingDiscard == nil, saveVetoCouldApply(to: known) { return holdVetoedSave() }
+      if save, existingDiscard == nil, let known, couldOweDiscard(to: known) {
+        return holdVetoedSave()
       }
       let save = save && existingDiscard == nil
       let pending = existingDiscard?.pending ?? PendingWatchEnd(
@@ -1137,8 +1274,14 @@ final class WatchWorkoutCoordinator {
     }
   }
 
+  private func holdVetoedSave() -> EndOutcome {
+    post("FORMA is keeping the previous Discard for this Apple Watch recording.", from: .command)
+    return .held
+  }
+
   private func keepAfterTransportFailure(_ pending: PendingWatchEnd, instance: UUID?) {
     if pending.save {
+      guard !couldOweDiscard(to: pending.recording) else { return }
       remember(pending, instance: instance)
     } else if let index = unsentEnds.firstIndex(where: { $0.pending == pending }), let notice {
       unsentEnds[index].notice = notice
@@ -1171,6 +1314,7 @@ final class WatchWorkoutCoordinator {
     // A mirrored send may have suspended across an account/store switch. Its
     // captured operation no longer authorizes a new companion transmission.
     guard !fromWorkspaceStore || isRegisteredCommittedDiscard(pending) else { return .notAccepted }
+    if pending.save, couldOweDiscard(to: pending.recording) { return .notAccepted }
     let request = WatchEndRequest(
       recordingID: pending.recording.id, recordingStart: pending.recording.start,
       save: pending.save, requestedAt: pending.requestedAt)
@@ -1203,6 +1347,7 @@ final class WatchWorkoutCoordinator {
     // A receipt or an owning-store switch could have removed this discard
     // while the live request was awaiting its reply. Do not queue it again.
     if fromWorkspaceStore, !isRegisteredCommittedDiscard(pending) { return .notAccepted }
+    if pending.save, couldOweDiscard(to: pending.recording) { return .notAccepted }
     if !pending.save, !unsentEnds.contains(where: { $0.pending == pending }) {
       return .notAccepted
     }

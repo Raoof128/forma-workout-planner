@@ -131,7 +131,7 @@ final class AppModel {
   private var preferencesURL: URL?
   private var loadingPreferences = false
   let mutationGate = SerializedMutationGate()
-  let watch = WatchWorkoutCoordinator()
+  let watch = WatchWorkoutCoordinator(vetoStore: WatchWorkoutCoordinator.deviceVetoStore())
   let widgets = WidgetSnapshotBridge()
   let liveActivity: WorkoutLiveActivityController
   var widgetRoute: WidgetRoute?
@@ -299,6 +299,7 @@ final class AppModel {
   /// Unlock, or a return to the foreground: finish what the lock held up.
   func protectedDataBecameAvailable() async {
     protectedDataLocking = false
+    watch.restoreSaveVetoes()
     LockedAccessProbe.shared.invalidate()
     // The Watch can log sets again.
     syncWatchSetProgress()
@@ -372,6 +373,15 @@ final class AppModel {
         }
       }
     }
+  }
+
+  private func rollBackWatchVeto(
+    _ newlyStaged: Bool, discard: CommittedWatchDiscard?, store: WorkspaceStore
+  ) async {
+    guard newlyStaged, let discard,
+      (try? await store.hasCommittedWatchDiscard(discard.id)) == false
+    else { return }
+    watch.rollBackStagedSaveVeto(for: discard.recording)
   }
 
   /// Cached when the routines change; views read it several times per render.
@@ -652,6 +662,7 @@ final class AppModel {
     if let expectedOwnerEpoch {
       guard !expectedOwnerEpoch.isEmpty, expectedOwnerEpoch == widgets.epoch else { return false }
     }
+    var stagedVeto = false
     do {
       if let expectedSessionID, candidate.active?.id != expectedSessionID {
         throw AppFailure("This workout has changed. Reopen your active session before editing it.")
@@ -660,13 +671,14 @@ final class AppModel {
       try change(&candidate)
       // Duplicate/stale external intents are harmless no-ops, not another durable revision.
       if expectedOwnerEpoch != nil, candidate == workspace { return false }
+      if let watchDiscard { stagedVeto = try watch.stageSaveVeto(for: watchDiscard.recording) }
       // A signed-in store records "not yet sent" in the same transaction.
       let committed = try await store.save(
         candidate, expectedRevision: revision, markingDirty: activeMember != nil,
         watchDiscard: watchDiscard,
         watchSummaryRecording: watchSummaryRecording.flatMap { watch.wasDiscarded($0) ? nil : $0 })
-      workspace = committed
       if let watchDiscard { registerCommittedWatchDiscard(watchDiscard, store: store) }
+      workspace = committed
       // Skip the write when already nil: it would invalidate every view that
       // reads the message (the root alert) on each logged set.
       if errorMessage != nil { errorMessage = nil }
@@ -674,6 +686,7 @@ final class AppModel {
       sendAfterCommit()
       return true
     } catch {
+      await rollBackWatchVeto(stagedVeto, discard: watchDiscard, store: store)
       if case FormaError.conflictingRevision = error {
         // The account's newer copy replaced this store while the screen held an
         // older revision: show the current copy before anything else is saved.
@@ -977,10 +990,13 @@ final class AppModel {
         CommittedWatchDiscard(sessionID: active.id, recording: $0, requestedAt: .now)
       }
     }
+    var stagedVeto = false
     do {
-      self.workspace = try await store.reset(
+      if let durable { stagedVeto = try watch.stageSaveVeto(for: durable.recording) }
+      let emptied = try await store.reset(
         expectedRevision: workspace.revision, watchDiscard: durable)
       if let durable { registerCommittedWatchDiscard(durable, store: store) }
+      self.workspace = emptied
       receipt = nil
       workoutPresented = false
       errorMessage = nil
@@ -996,6 +1012,7 @@ final class AppModel {
           for: dataDirectory.appendingPathComponent(Self.guestStoreName))
       }
     } catch {
+      await rollBackWatchVeto(stagedVeto, discard: durable, store: store)
       // The reset is one transaction, so a failure leaves everything in place.
       reportFailure(
         "Couldn’t delete your training", "Nothing on this iPhone was deleted. Try again from You.")

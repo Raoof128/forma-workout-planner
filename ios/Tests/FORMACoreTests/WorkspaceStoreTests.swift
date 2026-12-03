@@ -123,17 +123,21 @@ final class WorkspaceStoreTests: XCTestCase, @unchecked Sendable {
     }
     let unchanged = try await store.load(seed: Workspace())
     let before = try await store.pendingWatchDiscards()
+    let wrongCommitted = try await store.hasCommittedWatchDiscard(wrong.id)
     XCTAssertEqual(unchanged, initial)
     XCTAssertTrue(before.isEmpty)
+    XCTAssertFalse(wrongCommitted)
 
     let committed = try await store.save(
       removed, expectedRevision: initial.revision, markingDirty: true, watchDiscard: discard)
     let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
     let reopenedWorkspace = try await reopened.load(seed: Workspace())
     let pending = try await reopened.pendingWatchDiscards()
+    let wasCommitted = try await reopened.hasCommittedWatchDiscard(discard.id)
     XCTAssertEqual(reopenedWorkspace, committed)
     XCTAssertNil(reopenedWorkspace.active)
     XCTAssertEqual(pending, [discard])
+    XCTAssertTrue(wasCommitted)
     XCTAssertFalse(
       String(decoding: try WorkspaceExport.encode(reopenedWorkspace), as: UTF8.self)
         .contains(recordingID.uuidString))

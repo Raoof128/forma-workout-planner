@@ -51,6 +51,15 @@ matching modern notice or terminal reply can acknowledge a committed iPhone
 Discard. With an older Watch build the request can remain pending until the
 disposition is confirmed. Watch set logging still requires mirroring.
 
+Before attempting local removal, the iPhone keeps the Watch recording's key
+in a first-unlock file excluded from backups. It blocks saving that recording
+from the iPhone after an account change or relaunch. The owning SQLite store
+alone can retry the discard. If the iPhone quits before removal commits, the
+workout and its sets stay and the recording remains controllable on the Watch.
+A matching confirmed outcome or a proven rollback of that removal can clear
+the restriction. Sign-out acts on the current mirror and waits for its identity
+if an earlier discard could apply.
+
 ## Data boundaries
 
 The iPhone shows live readings in memory. In build 3, Finish saves the sets

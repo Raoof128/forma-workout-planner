@@ -18,6 +18,23 @@ final class WatchRecordingIdentityTests: XCTestCase {
     XCTAssertFalse(WatchRecordingIdentity.matches(nil, nil))
   }
 
+  func testDeviceLocalSaveVetoPersistsOnlyRecordingIdentityAcrossReopen() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("save-vetoes.json")
+    let first = WatchSaveVetoStore(url: url)
+    let recording = WatchRecordingKey(id: one, start: start)
+    XCTAssertTrue(try first.load().isEmpty)
+    try first.save([recording, .unknown])
+
+    let reopened = WatchSaveVetoStore(url: url)
+    XCTAssertEqual(try reopened.load(), [recording])
+    let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+    XCTAssertEqual(raw.map { Set($0.keys) }, [Set(["id", "start"])])
+    try reopened.save([])
+    XCTAssertTrue(try first.load().isEmpty)
+  }
+
   /// RN2-01: the Watch's own identifier decides, whatever the dates say.
   func testTheWatchsIdentifierDecidesBeforeAnyDate() {
     let recording = WatchRecordingKey(id: one, start: start)

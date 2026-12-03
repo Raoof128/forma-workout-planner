@@ -461,6 +461,23 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertNil(model.watch.unsentEnd, "The previous owner's SQLite registration was revoked")
   }
 
+  func testFailedLocalDiscardRollsBackOnlyItsNewSaveVeto() async throws {
+    for existing in [false, true] {
+      let (model, session) = try await model(done: 1)
+      if existing { XCTAssertTrue(try model.watch.stageSaveVeto(for: key)) }
+      let store = try XCTUnwrap(model.store)
+      let stale = try XCTUnwrap(model.workspace)
+      _ = try await store.save(stale, expectedRevision: stale.revision)
+
+      let discarded = await model.discardActive()
+      XCTAssertFalse(discarded, "The workout revision advanced before this removal")
+      let persisted = try await store.load(seed: Workspace())
+      XCTAssertEqual(persisted.active?.id, "watched")
+      XCTAssertTrue(session.sent.isEmpty)
+      XCTAssertEqual(model.watch.isOwedAnEnd(recording: key, instance: nil), existing)
+    }
+  }
+
 
   /// M3: a workout started while the followed recording has an end owed is not
   /// logged alongside it, so that recording's end can't finish it.
