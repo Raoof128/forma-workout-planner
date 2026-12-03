@@ -27,6 +27,7 @@ enum StoreProtection {
   /// before the first unlock after a restart, and it is absent while any item
   /// still has an earlier build's `complete` class.
   static let probeName = ".protection-probe"
+  private static let probeContents = Data("FORMA store protection 2\n".utf8)
 
   /// Puts `directory`, and everything in it at any depth, in `level`. Files
   /// SQLite or Foundation create later inherit the directory's class. Existing
@@ -42,44 +43,47 @@ enum StoreProtection {
   @discardableResult
   static func apply(to directory: URL) -> Bool {
     let files = FileManager.default
+    guard let attributes = try? files.attributesOfItem(atPath: directory.path),
+      attributes[.type] as? FileAttributeType == .typeDirectory
+    else { return false }
     let probe = directory.appendingPathComponent(probeName)
-    var allApplied = true
-    // The probe (here or in a member folder) is rewritten below, never changed in place.
-    for item in [directory] + contents(of: directory) where item.lastPathComponent != probeName {
-      do {
-        if protection(of: item) != level {
-          try files.setAttributes([.protectionKey: level], ofItemAtPath: item.path)
-        }
-      } catch {
-        allApplied = false
-        log.error(
-          "Data protection unchanged for one item: \(error.localizedDescription, privacy: .private)"
-        )
+    // An interrupted migration must leave no positive marker for the old pass.
+    do {
+      try files.removeItem(at: probe)
+    } catch {
+      let code = (error as? CocoaError)?.code
+      guard code == .fileNoSuchFile || code == .fileReadNoSuchFile else {
+        log.error("Protection probe not reset: \(error.localizedDescription, privacy: .private)")
+        return false
       }
     }
-    if allApplied {
-      do {
-        try Data("1".utf8).write(to: probe, options: [.atomic, writing])
-      } catch {
-        allApplied = false
-        log.error("Protection probe not written: \(error.localizedDescription, privacy: .private)")
-      }
+    guard inspect(directory, excluding: probe, updating: true) else { return false }
+    do {
+      try probeContents.write(to: probe, options: [.atomic, writing])
+      return hasExpectedProtection(probe, type: .typeRegular)
+    } catch {
+      log.error("Protection probe not written: \(error.localizedDescription, privacy: .private)")
+      return false
     }
-    if !allApplied { try? files.removeItem(at: probe) }
-    return allApplied
   }
 
   /// Whether the training in `directory` opens and saves on a locked iPhone:
   /// the probe exists (every item was in `level` at the last pass) and reads
   /// now (the iPhone has been unlocked since it restarted). False when there
   /// is no probe, so an empty or unknown directory is never taken as open.
-  /// Reads one small file; never opens the store or its side files.
+  /// Rechecks current attributes in case a file has appeared or the marker
+  /// could not be invalidated. Never opens the store or its side files.
   static func opensWhileLocked(_ directory: URL) -> Bool {
     let probe = directory.appendingPathComponent(probeName)
-    guard let handle = try? FileHandle(forReadingFrom: probe) else { return false }
+    guard hasExpectedProtection(probe, type: .typeRegular),
+      let handle = try? FileHandle(forReadingFrom: probe)
+    else { return false }
     defer { try? handle.close() }
     do {
-      return try handle.read(upToCount: 1)?.isEmpty == false
+      guard try handle.read(upToCount: probeContents.count + 1) == probeContents else {
+        return false
+      }
+      return inspect(directory, excluding: probe, updating: false)
     } catch {
       return false
     }
@@ -90,14 +94,60 @@ enum StoreProtection {
       as? FileProtectionType
   }
 
-  /// Everything below `directory`, depth first.
-  private static func contents(of directory: URL) -> [URL] {
+  private static func hasExpectedProtection(_ item: URL, type: FileAttributeType) -> Bool {
+    guard let attributes = try? FileManager.default.attributesOfItem(atPath: item.path),
+      attributes[.type] as? FileAttributeType == type
+    else { return false }
+    return attributes[.protectionKey] as? FileProtectionType == level
+  }
+
+  private static func inspect(_ directory: URL, excluding probe: URL, updating: Bool) -> Bool {
+    let files = FileManager.default
+    func inspectItem(_ item: URL, requiringDirectory: Bool = false) -> Bool {
+      do {
+        let attributes = try files.attributesOfItem(atPath: item.path)
+        guard let type = attributes[.type] as? FileAttributeType,
+          type == .typeDirectory || (!requiringDirectory && type == .typeRegular)
+        else { return false }
+        if attributes[.protectionKey] as? FileProtectionType == level { return true }
+        guard updating else { return false }
+        try files.setAttributes([.protectionKey: level], ofItemAtPath: item.path)
+        return hasExpectedProtection(item, type: type)
+      } catch {
+        if updating {
+          log.error(
+            "Data protection could not be verified: \(error.localizedDescription, privacy: .private)"
+          )
+        }
+        return false
+      }
+    }
+
+    // Change the directory first so files created by a later writer inherit its class.
+    guard inspectItem(directory, requiringDirectory: true) else { return false }
+    var fullyEnumerated = true
     guard
-      let enumerator = FileManager.default.enumerator(
+      let enumerator = files.enumerator(
         at: directory, includingPropertiesForKeys: nil, options: [],
-        errorHandler: { _, _ in true })
-    else { return [] }
-    return enumerator.compactMap { $0 as? URL }
+        errorHandler: { _, error in
+          fullyEnumerated = false
+          if updating {
+            log.error(
+              "Data protection inspection incomplete: \(error.localizedDescription, privacy: .private)"
+            )
+          }
+          return true
+        })
+    else { return false }
+    var allVerified = true
+    for entry in enumerator {
+      guard let item = entry as? URL else {
+        allVerified = false
+        continue
+      }
+      if item.path != probe.path, !inspectItem(item) { allVerified = false }
+    }
+    return fullyEnumerated && allVerified
   }
 }
 

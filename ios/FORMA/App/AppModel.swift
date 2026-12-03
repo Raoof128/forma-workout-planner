@@ -56,6 +56,9 @@ final class AppModel {
   /// The store that failed to open at launch, for the recovery screen's export
   /// and Start fresh. Nil when the failure was not a store (a bundled resource).
   private(set) var launchRecovery: StoreRecovery?
+  private enum RecoveryOperation { case exporting, startingFresh }
+  @ObservationIgnored private var recoveryOperation: RecoveryOperation?
+  @ObservationIgnored private var presentedRecoveryNotice: (store: URL, message: String)?
   /// Launch found the training unreadable: the iPhone hasn't been unlocked
   /// since it restarted, or files from an earlier build are still Complete-
   /// protected and the iPhone is locked. Not a failure: launch runs again on
@@ -362,7 +365,13 @@ final class AppModel {
     subsystem: "dev.raoufabedini.forma", category: .pointsOfInterest)
 
   func load() async {
-    guard !loading, workspace == nil else { return }
+    await load(continuingStartFresh: false)
+  }
+
+  private func load(continuingStartFresh: Bool) async {
+    guard !loading, workspace == nil,
+      recoveryOperation == nil || (continuingStartFresh && recoveryOperation == .startingFresh)
+    else { return }
     if launched {
       // Launch already ran. Only a store that failed to reopen afterwards (the
       // guest store after a sign-out) is opened again here.
@@ -976,10 +985,34 @@ extension AppModel {
     case failed
   }
 
+  func reportMemberRecoveryNotice(_ notice: StoreSetAside.MemberNotice, for store: URL) {
+    let message =
+      notice == .confirmed
+      ? "This iPhone’s copy of your account couldn’t be read. Unsynced changes couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
+      : "This iPhone’s copy of your account couldn’t be read. If there were unsynced changes, they couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
+    presentedRecoveryNotice = (store, message)
+    reportFailure("Some changes weren’t sent", message)
+  }
+
+  func dismissFailureAlert() {
+    if let notice = presentedRecoveryNotice, errorMessage == notice.message {
+      presentedRecoveryNotice = nil
+      do { try StoreSetAside.acknowledgeMemberNotice(for: notice.store) } catch {
+        Logger(subsystem: "dev.raoufabedini.forma", category: "storage").error(
+          "Member recovery notice remains on disk: \(error.localizedDescription, privacy: .private)"
+        )
+      }
+    }
+    errorMessage = nil
+  }
+
   /// Copies of what this iPhone kept for the store that failed to open, in a
   /// fresh temporary folder for the share sheet. Nothing in the store changes.
   func prepareRecoveryExport() async -> RecoveryExportResult {
+    guard !loading, recoveryOperation == nil else { return .failed }
     guard let launchRecovery else { return .nothingKept }
+    recoveryOperation = .exporting
+    defer { recoveryOperation = nil }
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
       "FORMA-Recovery-\(UUID().uuidString)", isDirectory: true)
     do {
@@ -999,18 +1032,20 @@ extension AppModel {
   /// beside the new one, then launch runs again. A guest gets the starter
   /// workspace; a member's copy downloads again from the account. The renamed
   /// files go with Delete local data (guest) or removing the saved copy
-  /// (member); see `StoreSetAside`. The rename is all or nothing.
+  /// (member); see `StoreSetAside` for how an interrupted archive is resumed.
   func startFresh() async {
-    guard let launchRecovery, !launched, !loading else { return }
+    guard let launchRecovery, !launched, !loading, recoveryOperation == nil else { return }
+    recoveryOperation = .startingFresh
+    defer { recoveryOperation = nil }
     do {
-      try await Self.setAside(launchRecovery.store)
+      try await Self.setAside(launchRecovery)
     } catch {
       loadFailure =
-        "FORMA couldn't set the unreadable training aside, so nothing was changed. Try again."
+        "FORMA couldn’t finish archiving the unreadable training. Try again."
       return
     }
     self.launchRecovery = nil
-    await load()
+    await load(continuingStartFresh: true)
   }
 
   @concurrent
@@ -1022,8 +1057,10 @@ extension AppModel {
   }
 
   @concurrent
-  nonisolated private static func setAside(_ store: URL) async throws {
-    try StoreSetAside.setAside(store, stamp: Int(Date.now.timeIntervalSince1970))
+  nonisolated private static func setAside(_ recovery: StoreRecovery) async throws {
+    try StoreSetAside.setAside(
+      recovery.store, stamp: Int(Date.now.timeIntervalSince1970),
+      memberNotice: recovery.isMemberCopy ? .possible : nil)
   }
 
   /// Best effort: the deletion itself has committed. A copy left behind is
@@ -1054,8 +1091,8 @@ struct StoreRecovery: Sendable {
 
   /// Writes, into `folder`: the last good save as an ordinary FORMA backup (it
   /// imports on the website), each preserved copy of a snapshot that couldn't
-  /// be read, and, only when neither exists, the database file itself. Opening
-  /// the store to read the last good save never replaces the training in it.
+  /// be read, and, only when neither exists, the original SQLite file family.
+  /// SQLite may recover or migrate files on open, so open a private working copy.
   static func exportCopies(of store: URL, catalog: [Exercise], into folder: URL) async throws
     -> [URL]
   {
@@ -1063,14 +1100,28 @@ struct StoreRecovery: Sendable {
     try files.createDirectory(
       at: folder, withIntermediateDirectories: true,
       attributes: [.protectionKey: FileProtectionType.complete])
+    let evidence = folder.appendingPathComponent("evidence", isDirectory: true)
+    let working = folder.appendingPathComponent("working", isDirectory: true)
+    try files.createDirectory(
+      at: evidence, withIntermediateDirectories: false,
+      attributes: [.protectionKey: FileProtectionType.complete])
+    defer {
+      try? files.removeItem(at: working)
+      try? files.removeItem(at: evidence)
+    }
+    let filename = "FORMA training store.sqlite"
+    let rawCopies = try StoreSetAside.copyForRecovery(
+      store, to: evidence.appendingPathComponent(filename))
     var copies: [URL] = []
     func write(_ data: Data, as name: String) throws {
       let url = folder.appendingPathComponent(name)
       try data.write(to: url, options: [.atomic, .completeFileProtection])
       copies.append(url)
     }
-    if files.fileExists(atPath: store.path),
-      let opened = try? WorkspaceStore(url: store, catalog: catalog),
+    if rawCopies.contains(where: { $0.lastPathComponent == filename }),
+      (try? files.copyItem(at: evidence, to: working)) != nil,
+      let opened = try? WorkspaceStore(
+        url: working.appendingPathComponent(filename), catalog: catalog),
       let previous = try? await opened.previousSnapshot(),
       let data = try? WorkspaceExport.encode(previous)
     {
@@ -1080,16 +1131,18 @@ struct StoreRecovery: Sendable {
     let prefix = store.lastPathComponent + ".recovery-"
     let listed = (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))
     let preserved = (listed ?? [])
-      .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "json" }
+      .filter {
+        $0.lastPathComponent.hasPrefix(prefix) && WorkspaceStore.isLocalArtifact($0, for: store)
+      }
       .sorted { $0.lastPathComponent < $1.lastPathComponent }
     for (index, file) in preserved.enumerated() {
       try write(Data(contentsOf: file), as: "FORMA unreadable save \(index + 1).json")
     }
     if copies.isEmpty {
-      for suffix in ["", "-wal"] where files.fileExists(atPath: store.path + suffix) {
-        try write(
-          Data(contentsOf: URL(fileURLWithPath: store.path + suffix)),
-          as: "FORMA training store.sqlite\(suffix)")
+      for file in rawCopies.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+        let destination = folder.appendingPathComponent(file.lastPathComponent)
+        try files.moveItem(at: file, to: destination)
+        copies.append(destination)
       }
     }
     return copies

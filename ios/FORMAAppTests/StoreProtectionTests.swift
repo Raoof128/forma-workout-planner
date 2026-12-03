@@ -44,7 +44,8 @@ final class StoreProtectionTests: XCTestCase {
 
     AppModel.protectFiles(in: root)
     for item in files + [root, member] {
-      XCTAssertEqual(StoreProtection.protection(of: item), StoreProtection.level, item.lastPathComponent)
+      XCTAssertEqual(
+        StoreProtection.protection(of: item), StoreProtection.level, item.lastPathComponent)
     }
     XCTAssertTrue(StoreProtection.opensWhileLocked(root))
   }
@@ -74,5 +75,38 @@ final class StoreProtectionTests: XCTestCase {
     let ledger = root.appendingPathComponent("account-deletion-requests.json")
     try Data("{}".utf8).write(to: ledger, options: [.atomic, StoreProtection.writing])
     XCTAssertEqual(StoreProtection.protection(of: ledger), StoreProtection.level)
+  }
+
+  func testAnEarlierProbeDoesNotCertifyTheCurrentStore() throws {
+    let root = try directory()
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    let probe = root.appendingPathComponent(StoreProtection.probeName)
+    try Data("1".utf8).write(to: probe, options: [.atomic, StoreProtection.writing])
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+  }
+
+  func testAPreviousPassDoesNotCertifyANewCompleteProtectedSidecar() throws {
+    let root = try directory()
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    let wal = root.appendingPathComponent("workspace.sqlite-wal")
+    try Data("fixture".utf8).write(to: wal, options: .completeFileProtection)
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    XCTAssertEqual(StoreProtection.protection(of: wal), StoreProtection.level)
+    XCTAssertTrue(StoreProtection.opensWhileLocked(root))
+  }
+
+  func testAnUnverifiedItemInvalidatesThePreviousProbe() throws {
+    let root = try directory()
+    XCTAssertTrue(StoreProtection.apply(to: root))
+    let otherDirectory = try directory()
+    let link = root.appendingPathComponent("unexpected-store")
+    let probe = root.appendingPathComponent(StoreProtection.probeName)
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: otherDirectory)
+
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+    XCTAssertFalse(StoreProtection.apply(to: root))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: probe.path))
   }
 }

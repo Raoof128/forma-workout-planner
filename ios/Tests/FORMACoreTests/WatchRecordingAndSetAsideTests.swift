@@ -193,9 +193,8 @@ final class StoreSetAsideTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: store.path + ".unreadable-42"))
   }
 
-  /// RN2-10: the last move fails after both side files moved, and both moves
-  /// are undone.
-  func testAFailedLastMoveUndoesTheMovesBeforeIt() throws {
+  /// The last destination is already occupied, so the side files stay put.
+  func testAnOccupiedLastDestinationDoesNotMoveAnySideFile() throws {
     let directory = try directory()
     let store = directory.appendingPathComponent("workspace.sqlite")
     for suffix in ["", "-wal", "-shm"] {
@@ -215,6 +214,109 @@ final class StoreSetAsideTests: XCTestCase {
       "No side file is left set aside")
   }
 
+  func testOpeningCompletesAnInterruptedSetAsideBeforeItTouchesSQLite() throws {
+    let root = try directory()
+    let suffixes = ["-wal", "-shm", "-journal", ""]
+    // The app can stop before the first move, between moves, or after the
+    // last move and before the recovery intent has been removed.
+    for movedCount in 0...suffixes.count {
+      let folder = root.appendingPathComponent(String(movedCount), isDirectory: true)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let store = folder.appendingPathComponent("workspace.sqlite")
+      let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+      try Data(#"{"version":1,"stamp":42,"suffixes":["-wal","-shm","-journal",""]}"#.utf8)
+        .write(to: pending)
+      for (index, suffix) in suffixes.enumerated() {
+        let archive = index < movedCount ? ".unreadable-42" : ""
+        try Data("original\(suffix)".utf8).write(
+          to: folder.appendingPathComponent("workspace.sqlite" + suffix + archive))
+      }
+
+      _ = try WorkspaceStore(url: store, catalog: Fixtures.catalog)
+
+      XCTAssertTrue(FileManager.default.fileExists(atPath: store.path))
+      XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+      for suffix in suffixes {
+        let archived = folder.appendingPathComponent("workspace.sqlite" + suffix + ".unreadable-42")
+        XCTAssertEqual(try Data(contentsOf: archived), Data("original\(suffix)".utf8))
+      }
+    }
+  }
+
+  func testAnInconsistentInterruptedSetAsidePreservesBothCopies() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let wal = folder.appendingPathComponent("workspace.sqlite-wal")
+    let archive = folder.appendingPathComponent("workspace.sqlite-wal.unreadable-42")
+    let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+    try Data(#"{"version":1,"stamp":42,"suffixes":["-wal",""]}"#.utf8).write(to: pending)
+    try Data("one".utf8).write(to: wal)
+    try Data("two".utf8).write(to: archive)
+
+    XCTAssertThrowsError(try WorkspaceStore(url: store, catalog: Fixtures.catalog))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: pending.path))
+    XCTAssertEqual(try Data(contentsOf: wal), Data("one".utf8))
+    XCTAssertEqual(try Data(contentsOf: archive), Data("two".utf8))
+  }
+
+  func testCopyForRecoveryReadsBothSidesOfTheIntentWithoutResumingIt() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+    let journal = folder.appendingPathComponent("workspace.sqlite-journal.unreadable-42")
+    let intent = Data(#"{"version":1,"stamp":42,"suffixes":["-journal",""]}"#.utf8)
+    try intent.write(to: pending)
+    try Data("database".utf8).write(to: store)
+    try Data("journal".utf8).write(to: journal)
+    let destination = try directory().appendingPathComponent("copy.sqlite")
+
+    let copies = try StoreSetAside.copyForRecovery(store, to: destination)
+
+    XCTAssertEqual(copies.map(\.lastPathComponent), ["copy.sqlite-journal", "copy.sqlite"])
+    XCTAssertEqual(try Data(contentsOf: copies[0]), Data("journal".utf8))
+    XCTAssertEqual(try Data(contentsOf: copies[1]), Data("database".utf8))
+    XCTAssertEqual(try Data(contentsOf: pending), intent)
+    XCTAssertEqual(try names(in: folder), Set([store, pending, journal].map(\.lastPathComponent)))
+  }
+
+  func testAnInterruptedMemberRecoveryKeepsItsNoticeAfterReopening() throws {
+    let folder = try directory()
+    let store = WorkspaceStore.memberStoreURL(directory: folder, memberReference: "original")
+    let other = WorkspaceStore.memberStoreURL(directory: folder, memberReference: "other")
+    let pending = folder.appendingPathComponent(store.lastPathComponent + ".set-aside-pending.json")
+    let intent = Data(#"{"version":1,"stamp":42,"suffixes":[""],"memberNotice":"confirmed"}"#.utf8)
+    try intent.write(to: pending)
+    try Data("original".utf8).write(to: store)
+
+    _ = try WorkspaceStore(url: store, catalog: Fixtures.catalog)
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+    XCTAssertNil(try StoreSetAside.memberNotice(for: other))
+    XCTAssertEqual(try StoreSetAside.memberNotice(for: store), .confirmed)
+    try StoreSetAside.acknowledgeMemberNotice(for: store)
+    XCTAssertNil(try StoreSetAside.memberNotice(for: store))
+  }
+
+  func testGuestArchiveRemovalRequiresAnOwnedFileAndPreservesOtherNames() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let legacy = folder.appendingPathComponent(
+      "workspace.sqlite.unreadable-42.recovery-\(UUID()).json")
+    let unowned = folder.appendingPathComponent("workspace.sqlite-journal.unreadable-keep")
+    let unexpectedDirectory = folder.appendingPathComponent("workspace.sqlite.unreadable-43")
+    try Data().write(to: legacy)
+    try Data().write(to: unowned)
+    try FileManager.default.createDirectory(
+      at: unexpectedDirectory, withIntermediateDirectories: false)
+
+    XCTAssertThrowsError(try StoreSetAside.removeSetAside(for: store))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: legacy.path))
+    try FileManager.default.removeItem(at: unexpectedDirectory)
+    try StoreSetAside.removeSetAside(for: store)
+    XCTAssertEqual(try names(in: folder), Set([unowned.lastPathComponent]))
+  }
+
   /// RN-03: removing the store removes everything set aside with it, preserved
   /// snapshot copies included.
   func testRemovingTheStoreLeavesNoSetAsideCopy() throws {
@@ -222,12 +324,15 @@ final class StoreSetAsideTests: XCTestCase {
     let store = directory.appendingPathComponent("member-abc.sqlite")
     try Data("db".utf8).write(to: store)
     try Data("wal".utf8).write(to: URL(fileURLWithPath: store.path + "-wal"))
+    try Data("journal".utf8).write(to: URL(fileURLWithPath: store.path + "-journal"))
     try Data(#"{"snapshot":1}"#.utf8).write(
       to: directory.appendingPathComponent("member-abc.sqlite.recovery-\(UUID().uuidString).json"))
     let other = directory.appendingPathComponent("member-other.sqlite")
     try Data("other".utf8).write(to: other)
 
     try StoreSetAside.setAside(store, stamp: 1_764_500_000)
+    let journal = URL(fileURLWithPath: store.path + "-journal.unreadable-1764500000")
+    XCTAssertEqual(try Data(contentsOf: journal), Data("journal".utf8))
     try WorkspaceStore.removeLocalFiles(at: store)
     let left = try names(in: directory)
     XCTAssertTrue(

@@ -432,10 +432,10 @@ struct RootAlerts: ViewModifier {
         model.errorTitle ?? "Couldn’t save this change",
         isPresented: Binding(
           get: { model.errorMessage != nil && !model.workoutPresented },
-          set: { if !$0 { model.errorMessage = nil } }
+          set: { if !$0 { model.dismissFailureAlert() } }
         )
       ) {
-        Button("OK", role: .cancel) { model.errorMessage = nil }
+        Button("OK", role: .cancel) { model.dismissFailureAlert() }
       } message: {
         Text(model.errorMessage ?? "Your last saved workout has been preserved.")
       }
