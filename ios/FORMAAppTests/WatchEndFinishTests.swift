@@ -194,20 +194,70 @@ final class WatchEndFinishTests: XCTestCase {
 
   /// The iPhone's own Finish or Discard also ends the Watch recording, and
   /// the Watch's note about it must not act on a workout that is already gone.
-  func testTheNoteForAnEndTheIPhoneAskedForChangesNothing() async throws {
+  func testTheNoteForAnEndTheIPhoneAskedForAttachesOnlyTheConfirmedSummary() async throws {
     let (model, session) = try await model(done: 1)
     await model.finish()
     XCTAssertNil(model.workspace?.active)
     XCTAssertEqual(session.sent.count, 1)
-    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 60)
+    XCTAssertNil(model.workspace?.history.first?.watch)
     model.watch.receivedEndNotice(try saved())
     try await settle { model.workspace?.history.first?.watch?.elapsedSeconds == 1_800 }
-    // Not finished twice. The Watch's final numbers replace the latest reading,
-    // as the mirrored session's final reading always has.
+    // The receipt updates that one finished workout.
     XCTAssertEqual(model.workspace?.history.count, 1)
     XCTAssertNil(model.workspace?.active)
     XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
     XCTAssertNil(model.errorMessage)
+  }
+
+  func testAConfirmedReceiptQueuedBehindFinishStillAttachesOnce() async throws {
+    let (model, session) = try await model(done: 1)
+    let store = try XCTUnwrap(model.store)
+    let notice = try saved()
+    await model.mutationGate.acquire()
+    let finishing = Task { await model.finish() }
+    do {
+      try await settle { model.pendingMutations > 0 }
+    } catch {
+      model.mutationGate.release()
+      throw error
+    }
+    model.watch.receivedEndNotice(notice)
+    model.mutationGate.release()
+    let finished = await finishing.value
+    XCTAssertTrue(finished)
+    try await settle { model.workspace?.history.first?.watch?.elapsedSeconds == 1_800 }
+
+    let savedWorkout = try await store.load(seed: Workspace())
+    XCTAssertEqual(savedWorkout.history.count, 1)
+    XCTAssertEqual(savedWorkout.history.first?.watch?.elapsedSeconds, 1_800)
+    XCTAssertTrue(session.sent.isEmpty, "The Watch already confirmed its save")
+    model.watch.receivedEndNotice(notice)
+    let repeated = try await store.applyWatchSummaryReceipt(
+      recording: key, summary: WorkoutWatchSummary(elapsedSeconds: 300), markingDirty: false)
+    XCTAssertNil(repeated, "The receipt consumed the binding")
+  }
+
+  func testAFailedWatchSaveAndLaterDiscardNeverWriteAProvisionalSummary() async throws {
+    let (model, session) = try await model(done: 1)
+    let store = try XCTUnwrap(model.store)
+    let finished = await model.finish()
+    XCTAssertTrue(finished)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .ended, startedAt: started, elapsed: 600, averageHeartRate: 140,
+        recordingID: recordingID),
+      from: model.watch.followedInstance)
+    model.watch.didChange(to: .ended, from: session)
+    let beforeDiscard = try await store.load(seed: Workspace())
+    XCTAssertNil(beforeDiscard.history.first?.watch)
+
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
+    // Wait for the queued receipt through the same gate as Finish.
+    await model.protectedDataBecameAvailable()
+    let afterDiscard = try await store.load(seed: Workspace())
+    XCTAssertEqual(afterDiscard, beforeDiscard)
+    XCTAssertTrue(afterDiscard.history.first?.exercises.first?.sets.first?.done == true)
   }
 
   // MARK: - Round 2
@@ -321,7 +371,6 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertTrue(finished)
     XCTAssertEqual(model.workspace?.history.first?.id, "watched")
     XCTAssertNil(model.workspace?.history.first?.watch)
-    XCTAssertNil(model.watchSummaryTarget)
     XCTAssertTrue(session.sent.isEmpty)
     XCTAssertEqual(model.watch.phase, .recording)
   }

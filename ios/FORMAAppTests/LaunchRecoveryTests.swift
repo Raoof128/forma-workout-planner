@@ -257,7 +257,7 @@ final class LaunchRecoveryTests: XCTestCase {
 
   // MARK: - The Watch's final reading (OPUS-03 L-3, OPUS-10 O10-03)
 
-  private func finishedWorkspace() throws -> Workspace {
+  private func workoutReadyToFinish() throws -> Workspace {
     var workspace = Workspace(
       revision: 1,
       active: WorkoutSession(
@@ -265,7 +265,7 @@ final class LaunchRecoveryTests: XCTestCase {
         exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])]))
     workspace = try WorkoutEngine.toggleSet(
       in: workspace, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: catalog)
-    return try WorkoutEngine.finish(workspace, now: AppModel.now, catalog: catalog, watch: nil)
+    return workspace
   }
 
   private let recording = Date(timeIntervalSinceNow: -3_600)
@@ -274,105 +274,46 @@ final class LaunchRecoveryTests: XCTestCase {
   /// What the marker keeps of it: the identifier alone (RL2-02).
   private var storedKey: WatchRecordingKey { WatchRecordingKey(id: recordingID) }
 
-  func testAFinalWatchReadingIsKeptUntilItSavesAndRaisesNoAlert() async throws {
+  func testConfirmedWatchReceiptArrivingBeforeTheStoreOpensAttachesAfterRelaunch() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("summary.sqlite")
+    do {
+      let store = try WorkspaceStore(url: url, catalog: catalog)
+      let active = try await store.load(seed: workoutReadyToFinish())
+      let finished = try WorkoutEngine.finish(active, now: AppModel.now, catalog: catalog)
+      _ = try await store.save(
+        finished, expectedRevision: active.revision, watchSummaryRecording: storedKey)
+    }
+
     let model = model()
-    let finished = try finishedWorkspace()
-    model.workspace = finished
-    model.watchSummaryTarget = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
-    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
-
-    // No store to write to, as when the iPhone is locked: nothing is lost.
-    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
-    XCTAssertEqual(model.watchSummaryTarget?.sessionID, "done")
-    XCTAssertEqual(model.unsavedWatchSummary?.summary, summary)
-    XCTAssertNil(model.errorMessage, "A background write the person didn't ask for raises no alert")
-
-    let directory = try temporaryDirectory()
-    let store = try WorkspaceStore(
-      url: directory.appendingPathComponent("summary.sqlite"), catalog: catalog)
-    model.store = store
-    model.workspace = try await store.load(seed: finished)
-    await model.retryUnsavedWatchSummary()
-    XCTAssertNil(model.watchSummaryTarget)
-    XCTAssertNil(model.unsavedWatchSummary)
-    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
-  }
-
-  /// RN-02: a different recording's final numbers never land on this workout.
-  func testAnotherRecordingsReadingNeverLandsOnAFinishedWorkout() async throws {
-    let directory = try temporaryDirectory()
-    let store = try WorkspaceStore(
-      url: directory.appendingPathComponent("other.sqlite"), catalog: catalog)
-    let model = model()
-    model.store = store
-    model.workspace = try await store.load(seed: try finishedWorkspace())
-    model.watchSummaryTarget = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
-
-    let later = WorkoutWatchSummary(elapsedSeconds: 1_800, averageHeartRate: 150)
-    await model.storeFinalWatchSummary(
-      later, recording: WatchRecordingKey(id: UUID(), start: recording.addingTimeInterval(1_800)),
-      instance: nil)
-    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
-    XCTAssertNil(model.watchSummaryTarget, "Its own reading is not coming any more")
-    XCTAssertNil(model.unsavedWatchSummary)
-  }
-
-  /// OPUS-23 O23-02: a recording discarded on the Watch after its final
-  /// reading was stored leaves no numbers on the workout, in the store too.
-  func testADiscardedRecordingsStoredSummaryIsRemoved() async throws {
-    let directory = try temporaryDirectory()
-    let url = directory.appendingPathComponent("discarded.sqlite")
+    model.watch.receivedEndNotice(
+      try XCTUnwrap(
+        WatchEndedNotice(
+          recordingID: recordingID, start: recording, discarded: false, elapsed: 600,
+          averageHeartRate: 120)))
     let store = try WorkspaceStore(url: url, catalog: catalog)
-    let model = model()
     model.store = store
-    model.workspace = try await store.load(seed: try finishedWorkspace())
-    let target = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recording: recordingKey, instance: nil)
-    model.watchSummaryTarget = target
-    model.lastWatchSummaryTarget = target
-    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
-    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
-    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
-
-    // Another recording's discard leaves it alone.
-    await model.removeDiscardedWatchSummary(
-      recording: WatchRecordingKey(id: UUID(), start: recording.addingTimeInterval(3_600)),
-      instance: nil)
-    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
-
-    await model.removeDiscardedWatchSummary(recording: recordingKey, instance: nil)
-    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
-    let reopened = try WorkspaceStore(url: url, catalog: catalog)
-    let saved = try await reopened.load(seed: Workspace())
-    XCTAssertNil(saved.history.first { $0.id == "done" }?.watch, "Removed in the store too")
-    XCTAssertNil(model.unremovedWatchSummary)
-  }
-
-  /// R5-01: the Watch's queued discard notice, arriving after the session
-  /// has ended, still removes the stored summary from the workout.
-  func testTheWatchsDiscardNoticeRemovesTheStoredSummary() async throws {
-    let directory = try temporaryDirectory()
-    let store = try WorkspaceStore(
-      url: directory.appendingPathComponent("notice.sqlite"), catalog: catalog)
-    let model = model()
-    model.store = store
-    model.workspace = try await store.load(seed: try finishedWorkspace())
-    let target = WatchSummaryTarget(
-      sessionID: "done", owner: model.storeIdentity, recording: storedKey, instance: nil)
-    model.watchSummaryTarget = target
-    model.lastWatchSummaryTarget = target
-    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
-    await model.storeFinalWatchSummary(summary, recording: recordingKey, instance: nil)
-    XCTAssertEqual(model.workspace?.history.first { $0.id == "done" }?.watch, summary)
-
-    let notice = try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil))
-    model.watch.receivedDiscardNotice(notice)
-    for _ in 0..<200 where model.workspace?.history.first(where: { $0.id == "done" })?.watch != nil {
+    model.workspace = try await store.load(seed: Workspace())
+    for _ in 0..<200 where model.workspace?.history.first?.watch == nil {
       try await Task.sleep(for: .milliseconds(10))
     }
-    XCTAssertNil(model.workspace?.history.first { $0.id == "done" }?.watch)
+    let saved = try await store.load(seed: Workspace())
+    XCTAssertEqual(saved.history.first?.watch?.averageHeartRate, 120)
+    XCTAssertEqual(saved.history.first?.watch?.elapsedSeconds, 600)
+    XCTAssertNil(model.errorMessage)
+  }
+
+  func testAWatchDiscardDoesNotEraseAnUnlinkedLegacySummary() async throws {
+    let url = try temporaryDirectory().appendingPathComponent("legacy-summary.sqlite")
+    let store = try WorkspaceStore(url: url, catalog: catalog)
+    let summary = WorkoutWatchSummary(elapsedSeconds: 600, averageHeartRate: 120)
+    let legacy = try WorkoutEngine.finish(
+      workoutReadyToFinish(), now: AppModel.now, catalog: catalog, watch: summary)
+    let original = try await store.load(seed: legacy)
+    let discarded = try await store.applyWatchSummaryReceipt(
+      recording: recordingKey, summary: nil, markingDirty: true)
+    let saved = try await store.load(seed: Workspace())
+    XCTAssertNil(discarded)
+    XCTAssertEqual(saved, original)
   }
 
   /// R6-01: End and Save on the Watch fails, the person discards there, the
@@ -395,7 +336,7 @@ final class LaunchRecoveryTests: XCTestCase {
     model.workspace = try await store.load(seed: workspace)
     model.watchRecording.remember("watched", recording: recordingKey)
     var reported: [WorkoutWatchSummary] = []
-    model.watch.onRecordingEnded = { summary, _, _ in reported.append(summary) }
+    model.watch.onConfirmedWatchSummary = { summary, _ in reported.append(summary) }
 
     let session = RecordingSession()
     model.watch.follow(session)
@@ -410,7 +351,7 @@ final class LaunchRecoveryTests: XCTestCase {
         state: .ended, startedAt: recording, elapsed: 600, averageHeartRate: 140,
         recordingID: recordingID),
       from: model.watch.followedInstance)
-    XCTAssertEqual(reported.count, 1)
+    XCTAssertTrue(reported.isEmpty, "The failed Health save did not send a confirmed receipt")
     // "Discard recording" on the Watch; only the queued notice arrives.
     model.watch.receivedDiscardNotice(
       try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
@@ -419,7 +360,6 @@ final class LaunchRecoveryTests: XCTestCase {
     await model.finish()
     XCTAssertNil(model.workspace?.active)
     XCTAssertNil(model.workspace?.history.first { $0.id == "watched" }?.watch)
-    XCTAssertNil(model.watchSummaryTarget, "Nothing from a discarded recording is waited for")
     XCTAssertEqual(
       session.sent, [.end(save: false, recording: recordingID)],
       "Finish never asks the Watch to save a recording it discarded")
@@ -472,7 +412,7 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertTrue(unsent.save)
     XCTAssertEqual(unsent.recording, recordingKey, "Owed to that recording only")
     XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
-    XCTAssertEqual(model.watchSummaryTarget?.recording, recordingKey)
+    XCTAssertNil(model.workspace?.history.first?.watch, "Numbers need a confirmed save")
     XCTAssertFalse(model.watchRecording.isRecording("watched"))
     XCTAssertEqual(
       model.watchRecording.unsentEnd?.pending, unsent.pending,
@@ -596,7 +536,6 @@ final class LaunchRecoveryTests: XCTestCase {
 
     await model.finish()
     XCTAssertNil(model.workspace?.history.first { $0.id == "phone" }?.watch)
-    XCTAssertNil(model.watchSummaryTarget, "Not this workout's recording")
   }
 
   /// RL2-02: signing out forgets the departing member's workout marker, and

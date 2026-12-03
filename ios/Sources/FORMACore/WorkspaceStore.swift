@@ -145,7 +145,7 @@ public actor WorkspaceStore {
   /// about. A guest store ignores it harmlessly.
   public func save(
     _ candidate: Workspace, expectedRevision: Int, markingDirty: Bool = false,
-    watchDiscard: CommittedWatchDiscard? = nil
+    watchDiscard: CommittedWatchDiscard? = nil, watchSummaryRecording: WatchRecordingKey? = nil
   ) throws -> Workspace {
     try candidate.validateStructure(index: catalog)
     guard candidate.revision == expectedRevision else {
@@ -166,17 +166,11 @@ public actor WorkspaceStore {
       let raw = try encode(result)
       let keepsRecovery =
         verified.map { Self.onlyWorkoutChanged(from: $0.workspace, to: result) } ?? false
-      let statement = try database.prepare(
-        keepsRecovery
-          ? "UPDATE workspace SET snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
-          : "UPDATE workspace SET previous_snapshot = snapshot, snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
-      )
-      try statement.bind(raw, at: 1)
-      try statement.bind(result.revision, at: 2)
-      try statement.bind(expectedRevision, at: 3)
-      try statement.run()
-      guard sqlite3_changes(database.handle) == 1 else {
-        throw FormaError.storage("The local revision changed while saving.")
+      try writeSnapshot(
+        raw, revision: result.revision, expectedRevision: expectedRevision,
+        keepsRecovery: keepsRecovery, markingDirty: markingDirty)
+      if let previous = verified?.workspace, previous.history != result.history {
+        try pruneWatchSummaryBindings(from: previous, keeping: result)
       }
       if let watchDiscard {
         guard verified?.workspace.active?.id == watchDiscard.sessionID, result.active == nil,
@@ -184,7 +178,12 @@ public actor WorkspaceStore {
         else { throw FormaError.invalid("This Watch discard does not match the removed workout.") }
         try insertWatchDiscard(watchDiscard)
       }
-      if markingDirty { try database.execute("UPDATE sync_state SET dirty = 1 WHERE id = 1") }
+      if let watchSummaryRecording {
+        guard let sessionID = verified?.workspace.active?.id, result.active == nil,
+          result.history.contains(where: { $0.id == sessionID && $0.watch == nil })
+        else { throw FormaError.invalid("This Watch recording does not match the finished workout.") }
+        try insertWatchSummaryBinding(sessionID: sessionID, recording: watchSummaryRecording)
+      }
       try database.execute("COMMIT")
       verified = (result.revision, raw, result)
       recoveryBehind = keepsRecovery
@@ -193,6 +192,25 @@ public actor WorkspaceStore {
       try? database.execute("ROLLBACK")
       throw error
     }
+  }
+
+  /// Updates canonical training and the sync flag inside the caller's transaction.
+  private func writeSnapshot(
+    _ data: Data, revision: Int, expectedRevision: Int, keepsRecovery: Bool, markingDirty: Bool
+  ) throws {
+    let statement = try database.prepare(
+      keepsRecovery
+        ? "UPDATE workspace SET snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
+        : "UPDATE workspace SET previous_snapshot = snapshot, snapshot = ?, revision = ? WHERE id = 1 AND revision = ?"
+    )
+    try statement.bind(data, at: 1)
+    try statement.bind(revision, at: 2)
+    try statement.bind(expectedRevision, at: 3)
+    try statement.run()
+    guard sqlite3_changes(database.handle) == 1 else {
+      throw FormaError.storage("The local revision changed while saving.")
+    }
+    if markingDirty { try database.execute("UPDATE sync_state SET dirty = 1 WHERE id = 1") }
   }
 
   /// True when `next` is the same workout in progress as `stored`, and nothing
@@ -312,6 +330,7 @@ public actor WorkspaceStore {
         }
         try insertWatchDiscard(watchDiscard)
       }
+      try clearWatchSummaryBindings()
       try database.execute("COMMIT")
       verified = (result.revision, raw, result)
       recoveryBehind = false
@@ -564,6 +583,106 @@ extension WorkspaceStore {
   }
 }
 
+extension WorkspaceStore {
+  /// Older builds can still open this SQLite file. Only the recording and
+  /// workout identities are stored here, outside the workspace and its exports.
+  private var hasWatchSummaryBindings: Bool {
+    get throws {
+      try database.scalarInt(
+        "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'watch_summary_binding'") == 1
+    }
+  }
+
+  private func insertWatchSummaryBinding(sessionID: String, recording: WatchRecordingKey) throws {
+    guard recording.isKnown, recording.start?.timeIntervalSince1970.isFinite ?? true else {
+      throw FormaError.invalid("Unknown Watch summary recording.")
+    }
+    try database.execute("""
+      CREATE TABLE IF NOT EXISTS watch_summary_binding (session_id TEXT PRIMARY KEY, recording BLOB NOT NULL)
+      """)
+    let statement = try database.prepare(
+      "INSERT INTO watch_summary_binding (session_id, recording) VALUES (?, ?)")
+    try statement.bind(sessionID, at: 1)
+    try statement.bind(encoder.encode(recording), at: 2)
+    try statement.run()
+  }
+
+  private func watchSummaryBindings() throws -> [(sessionID: String, recording: WatchRecordingKey)] {
+    let statement = try database.prepare("SELECT session_id, recording FROM watch_summary_binding")
+    var bindings: [(sessionID: String, recording: WatchRecordingKey)] = []
+    while try statement.next() {
+      guard let id = statement.text(at: 0), let data = try statement.data(at: 1),
+        let recording = try? decoder.decode(WatchRecordingKey.self, from: data), recording.isKnown
+      else { continue }
+      bindings.append((id, recording))
+    }
+    return bindings
+  }
+
+  private func deleteWatchSummaryBinding(sessionID: String) throws {
+    let statement = try database.prepare("DELETE FROM watch_summary_binding WHERE session_id = ?")
+    try statement.bind(sessionID, at: 1)
+    try statement.run()
+  }
+
+  private func clearWatchSummaryBindings() throws {
+    guard try hasWatchSummaryBindings else { return }
+    try database.execute("DELETE FROM watch_summary_binding")
+  }
+
+  /// An account refresh may keep the same finished workout. Removal or
+  /// replacement invalidates the association even if a later import reuses its id.
+  private func pruneWatchSummaryBindings(from previous: Workspace, keeping next: Workspace) throws {
+    guard try hasWatchSummaryBindings else { return }
+    for binding in try watchSummaryBindings() {
+      let before = previous.history.first { $0.id == binding.sessionID }
+      let after = next.history.first { $0.id == binding.sessionID }
+      if before == nil || after == nil || before?.startedAt != after?.startedAt
+        || before?.date != after?.date || after?.watch != nil
+      {
+        try deleteWatchSummaryBinding(sessionID: binding.sessionID)
+      }
+    }
+  }
+
+  /// A confirmed discard consumes only its own binding. A confirmed save
+  /// attaches the summary and consumes the binding in the same transaction.
+  /// With no binding, existing (including older) history is left alone.
+  public func applyWatchSummaryReceipt(
+    recording: WatchRecordingKey, summary: WorkoutWatchSummary?, markingDirty: Bool
+  ) throws -> Workspace? {
+    guard recording.isKnown, try hasWatchSummaryBindings else { return nil }
+    let saved: (workspace: Workspace, raw: Data)? = try inTransaction {
+      let matches = try watchSummaryBindings().filter {
+        $0.recording.relation(to: recording) == .same
+      }
+      let exact = matches.filter { recording.id != nil && $0.recording.id == recording.id }
+      let candidates = exact.isEmpty ? matches : exact
+      guard candidates.count == 1, let binding = candidates.first else { return nil }
+      try deleteWatchSummaryBinding(sessionID: binding.sessionID)
+      guard let summary, let record = try readRecord() else { return nil }
+      try verifyStored(record)
+      guard let current = verified?.workspace,
+        current.history.contains(where: { $0.id == binding.sessionID && $0.watch == nil })
+      else { return nil }
+      guard record.revision < 9_007_199_254_740_991 else {
+        throw FormaError.invalid("This workspace revision cannot be advanced.")
+      }
+      var updated = try WorkoutEngine.attachWatchSummary(summary, toFinished: binding.sessionID, in: current)
+      updated.revision = record.revision + 1
+      let raw = try encode(updated)
+      try writeSnapshot(
+        raw, revision: updated.revision, expectedRevision: record.revision,
+        keepsRecovery: false, markingDirty: markingDirty)
+      return (updated, raw)
+    }
+    guard let saved else { return nil }
+    verified = (saved.workspace.revision, saved.raw, saved.workspace)
+    recoveryBehind = false
+    return saved.workspace
+  }
+}
+
 /// An upload written down before it is sent. A retry sends exactly these bytes
 /// under exactly this identifier, so the server can recognise a repeat of an
 /// operation it already applied (a lost acknowledgement) instead of applying
@@ -738,6 +857,11 @@ extension WorkspaceStore {
         // Keep the replaced copy as the recovery snapshot only if it was sound;
         // a damaged one has already been preserved as a recovery file.
         let sound = (try? verifyStored(record)) != nil
+        if sound, let previous = verified?.workspace, uploading == nil {
+          try pruneWatchSummaryBindings(from: previous, keeping: result)
+        } else {
+          try clearWatchSummaryBindings()
+        }
         let statement = try database.prepare(
           "UPDATE workspace SET previous_snapshot = ?, snapshot = ?, revision = ? WHERE id = 1")
         if sound { try statement.bind(record.raw, at: 1) } else { try statement.bindNull(at: 1) }

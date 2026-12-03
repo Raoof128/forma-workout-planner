@@ -28,6 +28,80 @@ final class WorkspaceStoreTests: XCTestCase, @unchecked Sendable {
     XCTAssertEqual(restored.active!.restEnd, 92_000)
   }
 
+  private func finishWithWatchBinding(at url: URL, recording: WatchRecordingKey) async throws
+    -> Workspace
+  {
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let active = try await store.load(seed: Fixtures.active(now: 1_000))
+    let completed = try WorkoutEngine.toggleSet(
+      in: active, entryIndex: 0, setIndex: 0, now: 2_000, catalog: Fixtures.catalog)
+    let finished = try WorkoutEngine.finish(completed, now: 3_000, catalog: Fixtures.catalog)
+    return try await store.save(
+      finished, expectedRevision: active.revision, watchSummaryRecording: recording)
+  }
+
+  func testAConfirmedWatchReceiptAttachesOnlyInItsStoreAndOnlyOnce() async throws {
+    let url = try temporaryURL()
+    let recording = WatchRecordingKey(id: UUID())
+    let finished = try await finishWithWatchBinding(at: url, recording: recording)
+    let member = try WorkspaceStore(url: temporaryURL(), catalog: Fixtures.catalog)
+    _ = try await member.load(seed: finished)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let before = try await reopened.load(seed: Workspace())
+    XCTAssertNil(before.history.first?.watch)
+    XCTAssertFalse(
+      String(decoding: try WorkspaceExport.encode(before), as: UTF8.self)
+        .contains(try XCTUnwrap(recording.id).uuidString))
+
+    let summary = WorkoutWatchSummary(elapsedSeconds: 450, averageHeartRate: 120)
+    let otherStore = try await member.applyWatchSummaryReceipt(
+      recording: recording, summary: summary, markingDirty: true)
+    let otherRecording = try await reopened.applyWatchSummaryReceipt(
+      recording: WatchRecordingKey(id: UUID()), summary: summary, markingDirty: true)
+    let applied = try await reopened.applyWatchSummaryReceipt(
+      recording: recording, summary: summary, markingDirty: true)
+    let repeated = try await reopened.applyWatchSummaryReceipt(
+      recording: recording, summary: summary, markingDirty: true)
+    let metadata = try await reopened.syncMetadata()
+    XCTAssertNil(otherStore)
+    XCTAssertNil(otherRecording)
+    XCTAssertEqual(applied?.history.first?.watch, summary)
+    XCTAssertEqual(applied?.revision, finished.revision + 1)
+    XCTAssertNil(repeated)
+    XCTAssertTrue(metadata.dirty)
+  }
+
+  func testAnExactWatchDiscardConsumesOnlyItsBindingWithoutChangingHistory() async throws {
+    let url = try temporaryURL()
+    let recording = WatchRecordingKey(id: UUID(), start: Date(timeIntervalSince1970: 9_000))
+    let finished = try await finishWithWatchBinding(at: url, recording: recording)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let otherDiscard = try await reopened.applyWatchSummaryReceipt(
+      recording: WatchRecordingKey(id: UUID(), start: recording.start), summary: nil,
+      markingDirty: true)
+    let discarded = try await reopened.applyWatchSummaryReceipt(
+      recording: recording, summary: nil, markingDirty: true)
+    let lateSave = try await reopened.applyWatchSummaryReceipt(
+      recording: recording, summary: WorkoutWatchSummary(elapsedSeconds: 10), markingDirty: true)
+    let saved = try await reopened.load(seed: Workspace())
+    XCTAssertNil(otherDiscard)
+    XCTAssertNil(discarded)
+    XCTAssertNil(lateSave)
+    XCTAssertEqual(saved, finished)
+  }
+
+  func testAReplacedWorkoutCannotAdoptItsFormerWatchBinding() async throws {
+    let url = try temporaryURL()
+    let recording = WatchRecordingKey(id: UUID())
+    var finished = try await finishWithWatchBinding(at: url, recording: recording)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    finished.history[0].startedAt -= 1_000
+    _ = try await reopened.replaceWorkspace(with: finished, serverRevision: 1)
+    let stale = try await reopened.applyWatchSummaryReceipt(
+      recording: recording, summary: WorkoutWatchSummary(elapsedSeconds: 10), markingDirty: true)
+    XCTAssertNil(stale)
+  }
+
   func testWatchDiscardAndWorkoutRemovalCommitTogetherAndOnlyMatchingReceiptClearsIt() async throws {
     let url = try temporaryURL()
     let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)

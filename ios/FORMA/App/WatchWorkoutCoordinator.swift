@@ -79,16 +79,11 @@ final class WatchWorkoutCoordinator {
   private(set) var isReadingStale = false
   /// Called once when the Watch starts the workout this iPhone asked for.
   var onWatchStarted: ((_ routineID: String) -> Void)?
-  /// Called once per recording with the Watch's final reading, which can land
-  /// after the FORMA workout was finished with an earlier one. `recording` is
-  /// the recording it measured, as the Watch named it, and `instance` this
-  /// iPhone's token for the mirrored session that delivered it, so it lands
-  /// only on that recording's workout.
-  var onRecordingEnded:
-    ((_ summary: WorkoutWatchSummary, _ recording: WatchRecordingKey, _ instance: UUID?) -> Void)?
-  /// Called when a recording reports that it was discarded on the Watch, even
-  /// after an earlier final reading (a failed Health save, then Discard), so
-  /// any numbers already stored from it are removed (OPUS-23 O23-02).
+  /// Only the Watch's confirmed Health save can put measurements in training.
+  var onConfirmedWatchSummary:
+    ((_ summary: WorkoutWatchSummary, _ recording: WatchRecordingKey) -> Void)?
+  /// Called when the Watch reports a discard, so the matching pending summary
+  /// binding can be dropped.
   var onRecordingDiscarded: ((_ recording: WatchRecordingKey, _ instance: UUID?) -> Void)?
   /// Called when the mirrored session `instance` first says which recording it is.
   var onRecordingIdentified: ((_ recording: WatchRecordingKey, _ instance: UUID) -> Void)?
@@ -578,20 +573,19 @@ final class WatchWorkoutCoordinator {
       self.metrics?.state = .ended
       if notice.discarded { self.metrics?.discarded = true }
     }
-    let summary: WorkoutWatchSummary? =
-      notice.discarded
-      ? nil
-      : WorkoutWatchSummary(
-        elapsed: notice.elapsed ?? 0, averageHeartRate: notice.averageHeartRate,
+    let summary = notice.elapsed.map {
+      WorkoutWatchSummary(
+        elapsed: $0, averageHeartRate: notice.averageHeartRate,
         maxHeartRate: notice.maxHeartRate, activeEnergy: notice.activeEnergy)
+    }
     let instance = followedHere ? followedInstance : nil
-    if let summary, !notice.discarded, notice.elapsed != nil {
-      onRecordingEnded?(summary, recording, instance)
+    if let summary {
+      onConfirmedWatchSummary?(summary, recording)
     }
     announceEnded(
       WatchEndEvent(
         recording: recording, discarded: notice.discarded,
-        summary: notice.elapsed == nil ? nil : summary, instance: instance,
+        summary: summary, instance: instance,
         askedByThisIPhone: askedHere))
   }
 
@@ -862,9 +856,6 @@ final class WatchWorkoutCoordinator {
     // heartbeat overtaking the final one) never replaces a newer reading.
     if let sent = snapshot.sentAt, let newest = metrics?.sentAt, sent < newest { return }
     let recording = snapshot.recording
-    let alreadyReported =
-      metrics.map { $0.state == .ended && $0.recording.relation(to: recording) == .same } ?? false
-    let endedNow = snapshot.state == .ended && !alreadyReported
     let discardSeen =
       metrics.map { $0.discarded == true && $0.recording.relation(to: recording) == .same } ?? false
     let discardedNow = snapshot.state == .ended && snapshot.discarded == true && !discardSeen
@@ -888,9 +879,6 @@ final class WatchWorkoutCoordinator {
       }
     } else if fromFollowed {
       identified(recording)
-    }
-    if endedNow, snapshot.discarded != true {
-      onRecordingEnded?(WorkoutWatchSummary(metrics: snapshot), recording, instance)
     }
     if discardedNow { reportDiscard(recording, instance: instance) }
     let wasLost = link.state == .lost
