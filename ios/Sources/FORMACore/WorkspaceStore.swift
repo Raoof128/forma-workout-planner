@@ -47,6 +47,7 @@ public actor WorkspaceStore {
     encoder.outputFormatting = [.sortedKeys]
     try FileManager.default.createDirectory(
       at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try StoreSetAside.finishPending(for: url)
     let connection = try SQLiteConnection(url: url)
     let schema = try connection.scalarInt("PRAGMA user_version") ?? 0
     guard schema == 0 || schema == 1 || schema == Self.currentSchema else {
@@ -352,12 +353,13 @@ public actor WorkspaceStore {
       file.deletingLastPathComponent().standardizedFileURL
         == storeURL.deletingLastPathComponent().standardizedFileURL
     else { return false }
-    let names = [
-      storeURL.lastPathComponent, storeURL.lastPathComponent + "-wal",
-      storeURL.lastPathComponent + "-shm",
-    ]
+    let names = StoreSetAside.sqliteSuffixes.map { storeURL.lastPathComponent + $0 }
     let name = file.lastPathComponent
-    if names.contains(name) || isRecoveryFile(file, for: storeURL) { return true }
+    if names.contains(name) || name == storeURL.lastPathComponent + StoreSetAside.pendingSuffix
+      || isRecoveryFile(file, for: storeURL)
+    {
+      return true
+    }
     return names.contains { base in
       let prefix = base + ".unreadable-"
       guard name.hasPrefix(prefix) else { return false }
@@ -378,7 +380,10 @@ public actor WorkspaceStore {
         throw FormaError.storage("A local cache artifact is not a file.")
       }
     }
-    return targets
+    let pending = url.lastPathComponent + StoreSetAside.pendingSuffix
+    // Keep the restart marker until every other owned item has been removed.
+    return targets.filter { $0.lastPathComponent != pending }
+      + targets.filter { $0.lastPathComponent == pending }
   }
 
   private static func remove(_ targets: [URL]) throws {

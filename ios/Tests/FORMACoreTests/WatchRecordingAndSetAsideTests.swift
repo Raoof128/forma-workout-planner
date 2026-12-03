@@ -192,9 +192,8 @@ final class StoreSetAsideTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: store.path + ".unreadable-42"))
   }
 
-  /// RN2-10: the last move fails after both side files moved, and both moves
-  /// are undone.
-  func testAFailedLastMoveUndoesTheMovesBeforeIt() throws {
+  /// The last destination is already occupied, so the side files stay put.
+  func testAnOccupiedLastDestinationDoesNotMoveAnySideFile() throws {
     let directory = try directory()
     let store = directory.appendingPathComponent("workspace.sqlite")
     for suffix in ["", "-wal", "-shm"] {
@@ -214,6 +213,52 @@ final class StoreSetAsideTests: XCTestCase {
       "No side file is left set aside")
   }
 
+  func testOpeningCompletesAnInterruptedSetAsideBeforeItTouchesSQLite() throws {
+    let root = try directory()
+    let suffixes = ["-wal", "-shm", "-journal", ""]
+    // The app can stop before the first move, between moves, or after the
+    // last move and before the recovery intent has been removed.
+    for movedCount in 0...suffixes.count {
+      let folder = root.appendingPathComponent(String(movedCount), isDirectory: true)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let store = folder.appendingPathComponent("workspace.sqlite")
+      let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+      try Data(#"{"version":1,"stamp":42,"suffixes":["-wal","-shm","-journal",""]}"#.utf8)
+        .write(to: pending)
+      for (index, suffix) in suffixes.enumerated() {
+        let archive = index < movedCount ? ".unreadable-42" : ""
+        try Data("original\(suffix)".utf8).write(
+          to: folder.appendingPathComponent("workspace.sqlite" + suffix + archive))
+      }
+
+      _ = try WorkspaceStore(url: store, catalog: Fixtures.catalog)
+
+      XCTAssertTrue(FileManager.default.fileExists(atPath: store.path))
+      XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+      for suffix in suffixes {
+        let archived = folder.appendingPathComponent("workspace.sqlite" + suffix + ".unreadable-42")
+        XCTAssertEqual(try Data(contentsOf: archived), Data("original\(suffix)".utf8))
+      }
+    }
+  }
+
+  func testAnInconsistentInterruptedSetAsidePreservesBothCopies() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let wal = folder.appendingPathComponent("workspace.sqlite-wal")
+    let archive = folder.appendingPathComponent("workspace.sqlite-wal.unreadable-42")
+    let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+    try Data(#"{"version":1,"stamp":42,"suffixes":["-wal",""]}"#.utf8).write(to: pending)
+    try Data("one".utf8).write(to: wal)
+    try Data("two".utf8).write(to: archive)
+
+    XCTAssertThrowsError(try WorkspaceStore(url: store, catalog: Fixtures.catalog))
+    XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: pending.path))
+    XCTAssertEqual(try Data(contentsOf: wal), Data("one".utf8))
+    XCTAssertEqual(try Data(contentsOf: archive), Data("two".utf8))
+  }
+
   /// RN-03: removing the store removes everything set aside with it, preserved
   /// snapshot copies included.
   func testRemovingTheStoreLeavesNoSetAsideCopy() throws {
@@ -221,12 +266,15 @@ final class StoreSetAsideTests: XCTestCase {
     let store = directory.appendingPathComponent("member-abc.sqlite")
     try Data("db".utf8).write(to: store)
     try Data("wal".utf8).write(to: URL(fileURLWithPath: store.path + "-wal"))
+    try Data("journal".utf8).write(to: URL(fileURLWithPath: store.path + "-journal"))
     try Data(#"{"snapshot":1}"#.utf8).write(
       to: directory.appendingPathComponent("member-abc.sqlite.recovery-\(UUID().uuidString).json"))
     let other = directory.appendingPathComponent("member-other.sqlite")
     try Data("other".utf8).write(to: other)
 
     try StoreSetAside.setAside(store, stamp: 1_764_500_000)
+    let journal = URL(fileURLWithPath: store.path + "-journal.unreadable-1764500000")
+    XCTAssertEqual(try Data(contentsOf: journal), Data("journal".utf8))
     try WorkspaceStore.removeLocalFiles(at: store)
     let left = try names(in: directory)
     XCTAssertTrue(
