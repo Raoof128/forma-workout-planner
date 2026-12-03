@@ -260,10 +260,32 @@ final class WatchSetLoggingTests: XCTestCase {
     let identity = try XCTUnwrap(session.latest?.set?.identity)
     await model.handleWatchSetRequest(.complete(identity), from: instance(model))
     XCTAssertNotNil(model.workspace?.active?.restEnd)
-    await model.handleWatchSetRequest(.skipRest(sessionID: "watched"), from: instance(model))
+    try await settle { session.latest?.rest?.skipRevision != nil }
+    let revision = try XCTUnwrap(session.latest?.rest?.skipRevision)
+    await model.handleWatchSetRequest(
+      .skipRestAtRevision(sessionID: "watched", revision: revision), from: instance(model))
     XCTAssertNil(model.workspace?.active?.restEnd)
     try await settle { session.latest?.rest == nil && session.latest?.set?.number == 2 }
     XCTAssertNil(session.latest?.rest)
+  }
+
+  func testDelayedAndLegacySkipLeaveTheNewerRestRunning() async throws {
+    let (model, session) = try await following()
+    try await settle { session.latest?.set?.number == 1 }
+    let first = try XCTUnwrap(session.latest?.set?.identity)
+    await model.handleWatchSetRequest(.complete(first), from: instance(model))
+    try await settle { session.latest?.set?.number == 2 && session.latest?.rest?.skipRevision != nil }
+    let revision = try XCTUnwrap(session.latest?.rest?.skipRevision)
+    let staleSkip = WatchSetMessage.skipRestAtRevision(sessionID: "watched", revision: revision)
+    let second = try XCTUnwrap(session.latest?.set?.identity)
+    await model.handleWatchSetRequest(.complete(second), from: instance(model))
+    let newRest = try XCTUnwrap(model.workspace?.active?.restEnd)
+    let newRevision = model.workspace?.revision
+
+    await model.handleWatchSetRequest(staleSkip, from: instance(model))
+    await model.handleWatchSetRequest(.skipRest(sessionID: "watched"), from: instance(model))
+    XCTAssertEqual(model.workspace?.active?.restEnd, newRest)
+    XCTAssertEqual(model.workspace?.revision, newRevision)
   }
 
   func testFinishingClearsTheWatchsSetsPage() async throws {

@@ -27,7 +27,12 @@ final class WorkoutManager {
     case failed(String)
   }
 
-  private(set) var phase: Phase = .idle
+  private(set) var phase: Phase = .idle {
+    didSet {
+      guard oldValue != phase else { return }
+      updateSetPoll()
+    }
+  }
   private(set) var routineName: String?
   /// Whole beats per minute and kilocalories as shown on screen. They change
   /// only when the rounded number does, so a view reading one re-renders when
@@ -50,11 +55,19 @@ final class WorkoutManager {
   private(set) var activeEnergyOff = false
   /// Reattaching to the running workout failed; the person can retry or dismiss.
   private(set) var recoveryFailed = false
-  /// Discard notices waiting for WatchConnectivity to finish activating.
-  @ObservationIgnored private var unsentDiscardNotices: [WatchDiscardNotice] = []
+  /// Notices to the iPhone (a discard, a recording that ended) waiting for
+  /// WatchConnectivity to finish activating.
+  @ObservationIgnored private var unsentNotices: [[String: Any]] = []
+  /// The iPhone's end request arrived while the recording was still starting
+  /// or being restored (a relaunch): applied once it is running.
+  @ObservationIgnored private var pendingPhoneEnds = WatchPendingEndRequests()
+  /// The recording this Watch ended last and whether it threw it away, so an
+  /// end request that arrives after the fact can be answered with that.
+  @ObservationIgnored private var lastEnded: (id: UUID, discarded: Bool)?
   /// The failed end was a Discard: the person is offered Discard again, never
   /// a save they didn't ask for (review R5-02).
   private(set) var failedDiscard = false
+  var discardIntentSaveFailed = false
   /// The iPhone asked for the end (its Finish or Discard), so the FORMA workout
   /// is already finished there. Ending here leaves it for the iPhone to finish.
   private(set) var endedFromPhone = false
@@ -77,7 +90,13 @@ final class WorkoutManager {
   private(set) var confirmedSets = 0
   /// Rests that ran out while this recording was open: the cue's trigger.
   private(set) var restsEnded = 0
-  @ObservationIgnored private var setMessageSentAt: Date?
+  /// The sets page may be behind the iPhone: it asked for the workout's state
+  /// and got no answer for a while.
+  private(set) var setsMayBeStale = false
+  @ObservationIgnored private var setOrdering = WatchSetOrdering()
+  @ObservationIgnored private var setFreshness = WatchSetFreshness()
+  @ObservationIgnored private var screenOn = false
+  @ObservationIgnored private var setPoll: Task<Void, Never>?
   @ObservationIgnored private var answerTimeout: Task<Void, Never>?
   @ObservationIgnored private var restAlarm: Task<Void, Never>?
   @ObservationIgnored private var armedRestEnd: Date?
@@ -96,6 +115,8 @@ final class WorkoutManager {
   }
 
   private let healthStore = HKHealthStore()
+  private let discardIntent = WatchDiscardIntentStore(
+    url: URL.applicationSupportDirectory.appendingPathComponent("discard-intent.json"))
   @ObservationIgnored private let bridge = WorkoutBridge()
   @ObservationIgnored private var session: HKWorkoutSession?
   @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
@@ -258,6 +279,7 @@ final class WorkoutManager {
       guard phase == .starting, self.session === session else { return }
       phase = .running
       startHeartbeat()
+      applyPendingPhoneEnd()
       await mirror(session)
     } catch {
       Self.log.error("Start failed: \(error.localizedDescription, privacy: .private)")
@@ -337,7 +359,7 @@ final class WorkoutManager {
       mirrorLink.mirroringStarted()
       send(force: true)
       // Ask where the iPhone's workout stands; an older iPhone ignores this.
-      Task { await sendSet(.requestProgress) }
+      askForProgress()
     } catch {
       if self.session === session { mirrorLink.disconnected() }
     }
@@ -352,8 +374,13 @@ final class WorkoutManager {
 
   /// The iPhone app became reachable again: try once to restore mirroring.
   fileprivate func reachabilityChanged(isReachable: Bool) {
-    guard isReachable, !mirrored, phase == .running || phase == .paused else { return }
-    Task { await reconnect() }
+    guard isReachable, phase == .running || phase == .paused else { return }
+    if mirrored {
+      // The iPhone app is awake again: it may have missed or lost an update.
+      askForProgress()
+    } else {
+      Task { await reconnect() }
+    }
   }
 
   /// Relaunch after a crash: reattach to the workout that is still running.
@@ -364,6 +391,8 @@ final class WorkoutManager {
     recoveryFailed = false
     do {
       guard let session = try await healthStore.recoverActiveWorkoutSession() else {
+        pendingPhoneEnds = WatchPendingEndRequests()
+        clearDiscardIntent()
         // Nothing was running: put back what the screen showed before.
         if case .failed = before {
           phase = routineName == nil ? .idle : .ready
@@ -375,6 +404,8 @@ final class WorkoutManager {
       }
       let action = WatchRecovery.action(for: session.state)
       if action == .nothingToRecover {
+        pendingPhoneEnds = WatchPendingEndRequests()
+        clearDiscardIntent()
         // Already ended: nothing to reattach, save or end. Put back what the
         // screen showed before, as when nothing was running.
         if case .failed = before {
@@ -385,6 +416,11 @@ final class WorkoutManager {
         return
       }
       let builder = session.associatedWorkoutBuilder()
+      let startedAt = builder.startDate ?? session.startDate ?? .now
+      let recordingID = Self.recordingID(in: builder)
+      let persistedDiscard = try discardIntent.load().flatMap { intent in
+        intent.isFor(recordingID: recordingID, startedAt: startedAt) ? intent : nil
+      }
       if builder.dataSource == nil {
         builder.dataSource = HKLiveWorkoutDataSource(
           healthStore: healthStore, workoutConfiguration: session.workoutConfiguration)
@@ -396,15 +432,14 @@ final class WorkoutManager {
       clearSets()
       metrics = WatchMetrics(
         state: action == .paused ? .paused : .running,
-        startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime,
-        recordingID: Self.recordingID(in: builder))
+        startedAt: startedAt, elapsed: builder.elapsedTime, recordingID: recordingID)
       collectionEnded = false
       stoppedAt = nil
       if action == .finishStopped {
         // FORMA quit while saving. The session is already stopped, so no
         // `.stopped` callback will come: finish the save now rather than show
-        // Running, whose End could never complete. A discard chosen before the
-        // quit isn't known, so the recording is kept, never thrown away.
+        // Running, whose End could never complete. A confirmed Discard follows
+        // the recording across the relaunch.
         // Collection that already ended is not ended again (that would fail
         // the save, and every retry, the same way), and an open one ends when
         // the recording stopped, not at this relaunch.
@@ -414,17 +449,34 @@ final class WorkoutManager {
           latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
-        saveWhenStopped = true
+        let held = pendingPhoneEnds.take(recordingID: recordingID, startedAt: startedAt)
+        saveWhenStopped = persistedDiscard == nil && WatchEndRequest.savesRecoveredRecording(
+          held: held, recordingID: recordingID, startedAt: startedAt)
+        endedFromPhone = persistedDiscard?.fromPhone ?? (held != nil)
+        if !saveWhenStopped, persistedDiscard == nil, !keepDiscardIntent(fromPhone: true) {
+          failedDiscard = true
+          phase = .failed("Your recording couldn't be discarded yet. Discard it again.")
+          return
+        }
         phase = .ending
         await finish(at: stop, session: session)
         return
       }
       phase = action == .paused ? .paused : .running
+      if let persistedDiscard {
+        // Restored before HealthKit had acted on stop; the choice was already
+        // written, so replay it without depending on another disk write.
+        pendingPhoneEnds = WatchPendingEndRequests()
+        stop(session, save: false, fromPhone: persistedDiscard.fromPhone)
+        return
+      }
       heartRateOff = healthStore.authorizationStatus(for: Self.heartRateType) == .sharingDenied
       activeEnergyOff =
         healthStore.authorizationStatus(for: Self.activeEnergyType) == .sharingDenied
       collected()
       startHeartbeat()
+      // An end the iPhone asked for while this was restoring.
+      applyPendingPhoneEnd()
       await mirror(session)
     } catch {
       Self.log.error("Recovery failed: \(error.localizedDescription, privacy: .private)")
@@ -461,15 +513,42 @@ final class WorkoutManager {
   /// Stop, wait for HealthKit to report stopped, then end collection, save
   /// (or discard) and end the session, in the order HealthKit requires.
   @discardableResult
-  func end(save: Bool) -> Bool {
+  func end(save: Bool, fromPhone: Bool = false) -> Bool {
     guard let session, phase == .running || phase == .paused else { return false }
-    endedFromPhone = false
+    guard save || keepDiscardIntent(fromPhone: fromPhone) else { return false }
+    stop(session, save: save, fromPhone: fromPhone)
+    return true
+  }
+
+  private func stop(_ session: HKWorkoutSession, save: Bool, fromPhone: Bool) {
+    endedFromPhone = fromPhone
     saveWhenStopped = save
     phase = .ending
     heartbeatTask?.cancel()
     restAlarm?.cancel()
     session.stopActivity(with: .now)
-    return true
+  }
+
+  private func keepDiscardIntent(fromPhone: Bool) -> Bool {
+    guard let metrics else { return false }
+    do {
+      try discardIntent.save(
+        WatchDiscardIntent(
+          recordingID: metrics.recordingID, startedAt: metrics.startedAt, fromPhone: fromPhone))
+      return true
+    } catch {
+      Self.log.error("Discard choice not kept: \(error.localizedDescription, privacy: .private)")
+      discardIntentSaveFailed = true
+      return false
+    }
+  }
+
+  private func clearDiscardIntent() {
+    do {
+      try discardIntent.clear()
+    } catch {
+      Self.log.error("Discard choice not cleared: \(error.localizedDescription, privacy: .private)")
+    }
   }
 
   /// Try the Health save again after it failed. The recording is still held by
@@ -500,10 +579,12 @@ final class WorkoutManager {
   /// delegate error alone must never silently throw away unsaved Health data.
   func discardFailedRecording() {
     guard hasFailedRecording, !savingRecording, let session else { return }
-    session.end()
+    guard keepDiscardIntent(fromPhone: endedFromPhone) else { return }
     // HealthKit discards the workout result; samples already added to Health
     // are retained by the system. This is not a deletion of Health history.
     builder?.discardWorkout()
+    session.end()
+    if session.state == .ended { clearDiscardIntent() }
     metrics?.state = .ended
     metrics?.discarded = true
     // Best effort: the failed save already ended the session and sent its
@@ -533,26 +614,99 @@ final class WorkoutManager {
   /// this recording was discarded, so it keeps none of its numbers (review
   /// R5-01). Only the recording's identifier, or its start without one.
   private func announceDiscard() {
+    guard WCSession.isSupported(), let metrics else { return }
+    if let id = metrics.recordingID { lastEnded = (id, true) }
+    if let notice = WatchDiscardNotice(recordingID: metrics.recordingID, start: metrics.startedAt) {
+      sendNotice(notice.userInfo)
+    }
+    // The newer note, which the iPhone also uses to settle an end it asked
+    // for and to know the recording is over. No numbers: it is discarded.
+    if let ended = WatchEndedNotice(
+      recordingID: metrics.recordingID, start: metrics.startedAt, discarded: true)
+    {
+      sendNotice(ended.userInfo)
+    }
+  }
+
+  /// Tells the iPhone, on the same queued channel, that this recording ended
+  /// and was kept, with the numbers it stores with its workout. The iPhone
+  /// finishes the FORMA workout from it when the person ended the recording
+  /// here, even if its mirrored session had gone away.
+  private func announceSaved() {
     guard WCSession.isSupported(), let metrics,
-      let notice = WatchDiscardNotice(
-        recordingID: metrics.recordingID, start: metrics.startedAt)
+      let ended = WatchEndedNotice(
+        recordingID: metrics.recordingID, start: metrics.startedAt, discarded: false,
+        elapsed: metrics.elapsed, averageHeartRate: metrics.averageHeartRate,
+        maxHeartRate: metrics.maxHeartRate, activeEnergy: metrics.activeEnergy)
     else { return }
+    if let id = metrics.recordingID { lastEnded = (id, false) }
+    sendNotice(ended.userInfo)
+  }
+
+  private func sendNotice(_ info: [String: Any]) {
     // A transfer before activation completes is dropped: hold it until then
     // (review R6-04).
     guard WCSession.default.activationState == .activated else {
-      unsentDiscardNotices.append(notice)
+      unsentNotices.append(info)
       if WCSession.default.activationState == .notActivated { WCSession.default.activate() }
       return
     }
-    WCSession.default.transferUserInfo(notice.userInfo)
+    // Now, when the iPhone app can hear it, and queued either way: the iPhone
+    // counts a recording's end once however many copies arrive.
+    if WCSession.default.isReachable {
+      WCSession.default.sendMessage(info, replyHandler: nil, errorHandler: nil)
+    }
+    WCSession.default.transferUserInfo(info)
   }
 
-  /// WatchConnectivity finished activating: send any discard notice held.
+  /// WatchConnectivity finished activating: send any notice held.
   fileprivate func sessionActivated(_ activated: Bool) {
-    guard activated, !unsentDiscardNotices.isEmpty else { return }
-    let notices = unsentDiscardNotices
-    unsentDiscardNotices = []
-    for notice in notices { WCSession.default.transferUserInfo(notice.userInfo) }
+    guard activated, !unsentNotices.isEmpty else { return }
+    let notices = unsentNotices
+    unsentNotices = []
+    for notice in notices { WCSession.default.transferUserInfo(notice) }
+  }
+
+  // MARK: - End requests over WatchConnectivity
+
+  /// The iPhone asked this Watch to end its recording over WatchConnectivity,
+  /// beside the mirrored session, which is gone whenever the iPhone app was
+  /// suspended or relaunched. Idempotent with the mirrored `.end`: a recording
+  /// already ending changes nothing, and a request for another recording ends
+  /// nothing here.
+  fileprivate func receivedPhoneEnd(_ request: WatchEndRequest) -> WatchEndRequest.Reply {
+    switch phase {
+    case .running, .paused, .ending:
+      guard
+        request.isFor(
+          recordingID: metrics?.recordingID, startedAt: metrics?.startedAt ?? .distantPast)
+      else {
+        Self.log.notice("Ignored an end request for a different recording")
+        return .notThisRecording
+      }
+      // Already saving when a Discard arrives: it can't be taken back, and
+      // the iPhone must not think it was discarded.
+      if phase == .ending, saveWhenStopped, !request.save { return .alreadySaving }
+      // Only when this request is the one that ended it: an End already under
+      // way on the Watch keeps its own wording and save choice.
+      if phase == .ending { return .accepted }
+      return end(save: request.save, fromPhone: true) ? .accepted : .held
+    case .recovering, .starting, .preparing:
+      pendingPhoneEnds.hold(request)
+      return .held
+    case .idle, .ready, .summary, .failed:
+      return .nothingRecording
+    }
+  }
+
+  fileprivate var lastEndedRecording: (id: UUID, discarded: Bool)? { lastEnded }
+
+  private func applyPendingPhoneEnd() {
+    guard let metrics,
+      let request = pendingPhoneEnds.take(
+        recordingID: metrics.recordingID, startedAt: metrics.startedAt)
+    else { return }
+    _ = receivedPhoneEnd(request)
   }
 
   static let startFailedMessage = "The workout couldn't start. Try again."
@@ -664,11 +818,14 @@ final class WorkoutManager {
     if !saveWhenStopped {
       metrics?.discarded = true
       announceDiscard()
+    } else {
+      announceSaved()
     }
     // The iPhone stops listening once the mirrored session ends, so the final
     // reading must be delivered first, not queued behind `end()`.
     await sendFinal(on: session)
     session.end()
+    if !saveWhenStopped, session.state == .ended { clearDiscardIntent() }
     let summary = metrics ?? WatchMetrics(state: .ended, startedAt: stopped, elapsed: 0)
     heartbeatTask?.cancel()
     clearSets()
@@ -730,7 +887,12 @@ final class WorkoutManager {
     guard self.session === session else { return }
     // A message from the iPhone proves the link is up, even if no mirroring
     // start was seen (HealthKit reconnects by itself).
-    if !data.isEmpty { mirrorLink.heardFromPhone() }
+    if !data.isEmpty {
+      let wasMirrored = mirrored
+      mirrorLink.heardFromPhone()
+      // The link was down and is back: what the iPhone did meanwhile is unknown.
+      if !wasMirrored { askForProgress() }
+    }
     for message in data.compactMap(WatchWorkoutMessage.decode) {
       switch message {
       case .pause: pause()
@@ -744,7 +906,7 @@ final class WorkoutManager {
         }
         // Only when this request is the one that ended it: an End already
         // under way on the Watch keeps its own wording and save choice.
-        if end(save: save) { endedFromPhone = true }
+        _ = end(save: save, fromPhone: true)
       case .metrics: break
       }
     }
@@ -761,8 +923,10 @@ final class WorkoutManager {
         setProgress = nil
         setsUnavailable = reason
         armRestAlarm()
-      case .answer(let identity, let outcome): answered(identity, outcome)
-      case .complete, .skipRest, .requestProgress: break
+      case .answer(let identity, let outcome):
+        heardSetMessage()
+        answered(identity, outcome)
+      case .complete, .skipRest, .skipRestAtRevision, .requestProgress: break
       }
     }
   }
@@ -791,22 +955,74 @@ final class WorkoutManager {
   }
 
   /// End the rest on the iPhone; the countdown here follows its answer.
-  func skipRest() {
+  func skipRest(sessionID: String, revision: Int) {
     guard (phase == .running || phase == .paused), mirrored, setProgress?.blocked == nil,
-      let progress = setProgress, progress.rest != nil
+      setProgress?.sessionID == sessionID, setProgress?.rest?.skipRevision == revision
     else { return }
     setNotice = nil
     Task {
-      guard !(await sendSet(.skipRest(sessionID: progress.sessionID))) else { return }
+      guard !(await sendSet(.skipRestAtRevision(sessionID: sessionID, revision: revision)))
+      else { return }
       setNotice = "Couldn’t reach your iPhone. Skip the rest there instead."
     }
   }
 
-  /// Newest wins: two of the iPhone's sends can arrive out of order.
+  /// Newest wins: two of the iPhone's sends can arrive out of order, or one
+  /// can be retried after a later one landed. An older one is dropped, and
+  /// doesn't count as news from the iPhone.
   private func isNewest(_ sentAt: Date) -> Bool {
-    if let last = setMessageSentAt, sentAt < last { return false }
-    setMessageSentAt = sentAt
+    guard setOrdering.accept(sentAt) else { return false }
+    heardSetMessage()
     return true
+  }
+
+  private func heardSetMessage() {
+    setFreshness.heard(at: .now)
+    if setsMayBeStale { setsMayBeStale = false }
+  }
+
+  /// Asks the iPhone to send where its workout stands, which it answers every
+  /// time. Used when the Watch screen turns on, the link comes back, and every
+  /// 30 seconds while the screen is on: a quiet iPhone then shows as possibly
+  /// behind (`setsMayBeStale`) rather than as current.
+  private func askForProgress() {
+    guard phase == .running || phase == .paused else { return }
+    setFreshness.asked(at: .now)
+    Task { _ = await sendSet(.requestProgress) }
+  }
+
+  /// The screen turned on or off (wrist raised or lowered, app in front or
+  /// not). Only while it is on does the Watch poll the iPhone, so a wrist-down
+  /// workout sends nothing extra.
+  func screenChanged(isOn: Bool) {
+    guard screenOn != isOn else { return }
+    screenOn = isOn
+    updateSetPoll()
+  }
+
+  /// Polls while the screen is on and a recording runs; stops otherwise.
+  private func updateSetPoll() {
+    let wanted = screenOn && (phase == .running || phase == .paused)
+    guard wanted != (setPoll != nil) else { return }
+    setPoll?.cancel()
+    setPoll = nil
+    guard wanted else { return }
+    askForProgress()
+    if !mirrored { Task { await reconnect() } }
+    setPoll = Task { [weak self] in
+      // Looks every 15 seconds so the warning shows when 75 seconds have
+      // passed without an answer, and asks every second look (30 seconds).
+      var looks = 0
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(15))
+        guard !Task.isCancelled, let self, self.phase == .running || self.phase == .paused
+        else { return }
+        looks += 1
+        let stale = self.setFreshness.isStale(at: .now)
+        if stale != self.setsMayBeStale { self.setsMayBeStale = stale }
+        if looks % 2 == 0 { self.askForProgress() }
+      }
+    }
   }
 
   private func receivedSetProgress(_ progress: WatchSetProgress) {
@@ -867,7 +1083,9 @@ final class WorkoutManager {
     setsUnavailable = nil
     completingSet = nil
     setNotice = nil
-    setMessageSentAt = nil
+    setOrdering.reset()
+    setFreshness.reset()
+    setsMayBeStale = false
     answerTimeout?.cancel()
     answerTimeout = nil
     armedRestEnd = nil
@@ -898,6 +1116,8 @@ final class WorkoutManager {
   private func delivered(on session: HKWorkoutSession) {
     guard self.session === session, !mirrored else { return }
     mirrorLink.delivered()
+    // Back after being out of touch: ask what changed meanwhile.
+    askForProgress()
   }
 
   /// At most every `minimumSpacing` seconds, and unchanged readings only every
@@ -1030,6 +1250,31 @@ private final class WorkoutBridge: NSObject, HKWorkoutSessionDelegate, HKLiveWor
   func sessionReachabilityDidChange(_ session: WCSession) {
     let reachable = session.isReachable
     Task { @MainActor in owner?.reachabilityChanged(isReachable: reachable) }
+  }
+
+  /// The iPhone asks, over WatchConnectivity, for this recording to end.
+  func session(
+    _ session: WCSession, didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    guard let request = WatchEndRequest(userInfo: message) else {
+      replyHandler([:])
+      return
+    }
+    let reply = UncheckedSendable(replyHandler)
+    Task { @MainActor in
+      let outcome = owner?.receivedPhoneEnd(request) ?? .nothingRecording
+      let ended = owner?.lastEndedRecording
+      reply.value(
+        WatchEndRequest.replyInfo(
+          outcome, endedRecording: ended?.id, endedDiscarded: ended?.discarded))
+    }
+  }
+
+  /// The same request, queued because the Watch could not hear it live.
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    guard let request = WatchEndRequest(userInfo: userInfo) else { return }
+    Task { @MainActor in _ = owner?.receivedPhoneEnd(request) }
   }
 }
 

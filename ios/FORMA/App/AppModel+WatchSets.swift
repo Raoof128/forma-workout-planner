@@ -38,7 +38,7 @@ extension AppModel {
     workoutFollowedByWatch.map { session in
       WatchSetProgress(
         session: session, exercise: { self.exercise($0) }, now: date,
-        blocked: canSaveForWatch ? nil : .iPhoneLocked)
+        blocked: canSaveForWatch ? nil : .iPhoneLocked, revision: workspace?.revision)
     }
   }
 
@@ -65,6 +65,11 @@ extension AppModel {
   /// (a duplicate, or a set that changed here first) is corrected there.
   func handleWatchSetRequest(_ request: WatchSetMessage, from instance: UUID) async {
     guard instance == watch.followedInstance else { return }
+    // iOS wakes this app for a Watch tap and may suspend it again as soon as
+    // the handler returns: hold it awake until the tick is saved and the
+    // answer and the next set have been sent, or the Watch is left on the old set.
+    let allowance = BackgroundAllowance(name: "forma.watch.request")
+    defer { allowance.end() }
     // iOS may have launched FORMA in the background for this recording, with
     // no window to open the training: open it, or wait for the launch already
     // running, as a Lock Screen button does. Answering before it has opened
@@ -77,9 +82,9 @@ extension AppModel {
     case .complete(let identity):
       let outcome = await completeSetFromWatch(identity)
       watch.answerSet(identity, outcome, to: instance)
-    case .skipRest(let sessionID):
-      await skipRestFromWatch(sessionID)
-    case .requestProgress, .progress, .cleared, .answer, .unavailable:
+    case .skipRestAtRevision(let sessionID, let revision):
+      await skipRestFromWatch(sessionID, revision: revision)
+    case .skipRest, .requestProgress, .progress, .cleared, .answer, .unavailable:
       break
     }
     syncWatchSetProgress(force: true)
@@ -131,15 +136,18 @@ extension AppModel {
     return .alreadyLogged
   }
 
-  /// Skip on the Watch, as the Live Activity's: only a rest this workout has.
-  private func skipRestFromWatch(_ sessionID: String) async {
+  /// Skip the rest the Watch saw. Even identical paused rests can belong to
+  /// different workout revisions, so a queued tap cannot clear the next rest.
+  private func skipRestFromWatch(_ sessionID: String, revision: Int) async {
     guard canSaveForWatch, let session = workoutFollowedByWatch, session.id == sessionID,
-      WorkoutEngine.isResting(session, now: Self.now)
+      workspace?.revision == revision, WorkoutEngine.isResting(session, now: Self.now)
     else { return }
     let saved = await commit(
       forActiveSession: sessionID, reportingFailure: false,
       { value in
-        guard let active = value.active, WorkoutEngine.isResting(active, now: Self.now) else {
+        guard value.revision == revision, let active = value.active,
+          WorkoutEngine.isResting(active, now: Self.now)
+        else {
           throw WatchSetRequestStale()
         }
         value = try WorkoutEngine.skipRest(in: value)

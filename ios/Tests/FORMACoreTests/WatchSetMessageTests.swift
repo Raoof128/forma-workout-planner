@@ -169,6 +169,7 @@ final class WatchSetMessageTests: XCTestCase {
       .answer(identity, .notSaved),
       .answer(identity, .locked),
       .skipRest(sessionID: "workout-1"),
+      .skipRestAtRevision(sessionID: "workout-1", revision: 42),
       .requestProgress,
     ]
     for message in messages {
@@ -225,6 +226,8 @@ final class WatchSetMessageTests: XCTestCase {
     }
     XCTAssertNil(WatchSetMessage(data: Data("not json".utf8)))
     XCTAssertNil(WatchSetMessage(data: Data(count: 9_000)))
+    let invalidSkip = WatchSetMessage.skipRestAtRevision(sessionID: "workout-1", revision: -1)
+    XCTAssertNil(WatchSetMessage(data: try invalidSkip.encoded()))
   }
 
   /// What an older iPhone or Watch build makes of the new messages, and what

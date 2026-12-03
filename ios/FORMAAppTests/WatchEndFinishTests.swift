@@ -1,0 +1,472 @@
+import FORMACore
+import Foundation
+import XCTest
+
+@testable import FORMA
+
+private final class EndSession: MirroredWorkoutSession, @unchecked Sendable {
+  var fails = false
+  private(set) var sent: [WatchWorkoutMessage] = []
+
+  func sendToRemoteWorkoutSession(data: Data) async throws {
+    if fails { throw CocoaError(.featureUnsupported) }
+    if let message = WatchWorkoutMessage.decode(data) { sent.append(message) }
+  }
+}
+
+/// Report 2 on the iPhone: the person ended (or discarded) the recording on
+/// the Watch, and the FORMA workout must follow without losing a set.
+@MainActor
+final class WatchEndFinishTests: XCTestCase {
+  private let catalog = [
+    Exercise(id: "squat", name: "Squat", muscle: "Legs", equipment: "Barbell", description: "")
+  ]
+  private let recordingID = UUID()
+  private let started = Date(timeIntervalSinceNow: -3_600)
+  private var key: WatchRecordingKey { WatchRecordingKey(id: recordingID) }
+
+  private func directory() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    return directory
+  }
+
+  /// A model with one active workout logged alongside the Watch recording,
+  /// with `done` sets ticked. `following`: the mirrored session is live.
+  private func model(
+    done: Int, following: Bool = true, marker: WatchRecordingMarker? = nil
+  ) async throws -> (AppModel, EndSession) {
+    let store = try WorkspaceStore(
+      url: try directory().appendingPathComponent("watch-end.sqlite"), catalog: catalog)
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: marker ?? WatchRecordingMarker(defaults: nil))
+    var workspace = Workspace(
+      revision: 1,
+      active: WorkoutSession(
+        id: "watched", name: "Legs", startedAt: AppModel.now - 600_000,
+        exercises: [
+          SessionEntry(
+            exerciseId: "squat",
+            sets: [LoggedSet(weight: 40, done: false), LoggedSet(weight: 40, done: false)])
+        ]))
+    for index in 0..<done {
+      workspace = try WorkoutEngine.toggleSet(
+        in: workspace, entryIndex: 0, setIndex: index, now: AppModel.now, catalog: catalog)
+    }
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: workspace)
+    model.watchRecording.remember("watched", recording: key)
+    let session = EndSession()
+    if following {
+      model.watch.follow(session)
+      model.watch.apply(
+        metrics: WatchMetrics(
+          state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+        from: model.watch.followedInstance)
+    }
+    return (model, session)
+  }
+
+  private func saved(
+    _ id: UUID? = nil, elapsed: Double = 1_800
+  ) throws -> WatchEndedNotice {
+    try XCTUnwrap(
+      WatchEndedNotice(
+        recordingID: id ?? recordingID, start: nil, discarded: false, elapsed: elapsed,
+        averageHeartRate: 130, maxHeartRate: 170, activeEnergy: 250))
+  }
+
+  private func settle(_ condition: () -> Bool) async throws {
+    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+  }
+
+  func testEndingOnTheWatchFinishesTheWorkoutWithItsNumbersAndAsksNothingOfTheWatch() async throws {
+    let (model, session) = try await model(done: 1)
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.workspace?.active == nil }
+
+    XCTAssertNil(model.workspace?.active)
+    let finished = try XCTUnwrap(model.workspace?.history.first { $0.id == "watched" })
+    XCTAssertEqual(finished.watch?.elapsedSeconds, 1_800)
+    XCTAssertEqual(finished.watch?.maxHeartRate, 170)
+    XCTAssertTrue(session.sent.isEmpty, "The Watch already saved it: no end is sent back")
+    XCTAssertNil(model.watch.unsentEnd, "Nothing is owed to a recording that ended")
+    XCTAssertFalse(model.watchRecording.isRecording("watched"))
+  }
+
+  func testWithTheWorkoutScreenOpenTheScreenFinishesItAfterSavingWhatIsTyped() async throws {
+    let (model, _) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    XCTAssertNotNil(model.watchEndedRequest)
+    XCTAssertNotNil(model.workspace?.active, "The screen saves its drafts first")
+
+    await model.finishAfterWatchEnd()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertNil(model.watchEndedRequest)
+    XCTAssertEqual(model.workspace?.history.count, 1, "One finished workout")
+  }
+
+  func testClosingTheWorkoutScreenAfterTheWatchEndedFinishesIt() async throws {
+    let (model, _) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    model.workoutPresented = false
+    try await settle { model.workspace?.active == nil }
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertEqual(model.workspace?.history.count, 1)
+  }
+
+  func testAFinishTappedAfterTheWatchEndedNeverTellsThePersonTheWatchMayStillRecord() async throws {
+    let (model, session) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+
+    await model.finish()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertNil(model.watch.unsentEnd)
+    XCTAssertTrue(session.sent.isEmpty)
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
+  }
+
+  func testDiscardingOnTheWatchLeavesTheWorkoutOpenWithItsSets() async throws {
+    let (model, _) = try await model(done: 1)
+    model.watch.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingID, start: nil, discarded: true)))
+    try await settle { model.watchEndNotice != nil }
+
+    let active = try XCTUnwrap(model.workspace?.active, "Never finished on a discard's say-so")
+    XCTAssertEqual(WorkoutEngine.completedSets(active), 1, "The logged set stays")
+    XCTAssertEqual(model.watchEndNotice, AppModel.watchDiscardedNotice)
+    XCTAssertTrue(model.workspace?.history.isEmpty == true)
+    XCTAssertFalse(model.watchRecording.isRecording("watched"), "No Watch recording is owed an end")
+
+    // Finishing it afterwards is the person's own choice, and attaches nothing.
+    await model.finish()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertNil(model.workspace?.history.first?.watch)
+    XCTAssertNil(model.watch.unsentEnd)
+  }
+
+  func testEndingOnTheWatchWithNoSetsDoneLeavesTheWorkoutForThePersonToDecide() async throws {
+    let (model, _) = try await model(done: 0)
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndNotice != nil }
+    XCTAssertNotNil(model.workspace?.active, "Nothing to finish, and no discard made for them")
+    XCTAssertEqual(model.watchEndNotice, AppModel.watchEndedEmptyNotice)
+  }
+
+  func testAnotherRecordingsEndNeverTouchesThisWorkout() async throws {
+    let (model, _) = try await model(done: 1)
+    model.watch.receivedEndNotice(try saved(UUID()))
+    try await Task.sleep(for: .milliseconds(100))
+    XCTAssertNotNil(model.workspace?.active)
+    XCTAssertNil(model.watchEndNotice)
+  }
+
+  /// A relaunch to deliver the Watch's queued note: the training isn't open yet.
+  func testANoteThatArrivesBeforeTheTrainingOpensWaitsForIt() async throws {
+    let (opened, _) = try await model(done: 1, following: false)
+    let workspace = try XCTUnwrap(opened.workspace)
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: nil))
+    model.useCatalogForTesting(catalog)
+    model.store = opened.store
+    model.watchRecording.remember("watched", recording: key)
+    model.watch.receivedEndNotice(try saved())
+    try await Task.sleep(for: .milliseconds(100))
+    XCTAssertEqual(model.pendingWatchEnds.count, 1, "Held while there is no workspace")
+
+    model.workspace = workspace
+    try await settle { model.workspace?.active == nil }
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertTrue(model.pendingWatchEnds.isEmpty)
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
+  }
+
+  /// The iPhone's own Finish or Discard also ends the Watch recording, and
+  /// the Watch's note about it must not act on a workout that is already gone.
+  func testTheNoteForAnEndTheIPhoneAskedForChangesNothing() async throws {
+    let (model, session) = try await model(done: 1)
+    await model.finish()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertEqual(session.sent.count, 1)
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 60)
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.workspace?.history.first?.watch?.elapsedSeconds == 1_800 }
+    // Not finished twice. The Watch's final numbers replace the latest reading,
+    // as the mirrored session's final reading always has.
+    XCTAssertEqual(model.workspace?.history.count, 1)
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
+    XCTAssertNil(model.errorMessage)
+  }
+
+  // MARK: - Round 2
+
+  /// A marker as the app's defaults keep it between launches.
+  private func persistentMarker() throws -> WatchRecordingMarker {
+    let name = "forma-watch-end-\(UUID().uuidString)"
+    addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+    return WatchRecordingMarker(defaults: try XCTUnwrap(UserDefaults(suiteName: name)))
+  }
+
+  /// H1: iOS launched the app for the Watch's note and suspended it before the
+  /// workout was finished. The marker kept which recording ended.
+  func testTheEndedRecordingIsKeptAtOnceSoASuspensionCannotLoseIt() async throws {
+    let marker = try persistentMarker()
+    let (model, _) = try await model(done: 1, marker: marker)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    XCTAssertNotNil(model.workspace?.active, "Not finished yet: as if suspended here")
+    let ended = try XCTUnwrap(marker.endedRecording(for: "watched"))
+    XCTAssertEqual(ended.recording.id, recordingID)
+    XCTAssertFalse(ended.discarded)
+  }
+
+  func testARelaunchFinishesTheWorkoutTheWatchEndedWithoutAskingTheWatch() async throws {
+    let marker = try persistentMarker()
+    let (first, _) = try await model(done: 1, marker: marker)
+    let workspace = try XCTUnwrap(first.workspace)
+    marker.noteEnded(key, discarded: false)
+
+    let relaunched = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: marker)
+    relaunched.useCatalogForTesting(catalog)
+    relaunched.store = first.store
+    XCTAssertEqual(relaunched.pendingWatchEnds.count, 1, "Read from the marker at launch")
+    relaunched.workspace = workspace
+    try await settle { relaunched.workspace?.active == nil }
+    XCTAssertNil(relaunched.workspace?.active)
+    XCTAssertEqual(relaunched.workspace?.history.count, 1)
+    XCTAssertNil(relaunched.watch.unsentEnd)
+    XCTAssertNil(marker.endedRecording(for: "watched"), "Forgotten with the workout")
+  }
+
+  func testARelaunchAfterTheWatchDiscardedLeavesTheWorkoutOpenWithItsNote() async throws {
+    let marker = try persistentMarker()
+    let (first, _) = try await model(done: 1, marker: marker)
+    let workspace = try XCTUnwrap(first.workspace)
+    marker.noteEnded(key, discarded: true)
+
+    let relaunched = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: marker)
+    relaunched.useCatalogForTesting(catalog)
+    relaunched.store = first.store
+    relaunched.workspace = workspace
+    try await settle { relaunched.watchEndNotice != nil }
+    XCTAssertEqual(relaunched.watchEndNotice, AppModel.watchDiscardedNotice)
+    XCTAssertNotNil(relaunched.workspace?.active)
+  }
+
+  /// After a relaunch that lost the event, a Finish or Discard the person taps
+  /// still knows the Watch ended and saved: nothing is owed, nothing alarms.
+  func testAFinishOrDiscardAfterARelaunchNeverAsksAWatchThatAlreadyEnded() async throws {
+    for discard in [false, true] {
+      let marker = try persistentMarker()
+      let (first, _) = try await model(done: 1, marker: marker)
+      let workspace = try XCTUnwrap(first.workspace)
+      marker.noteEnded(key, discarded: false)
+      let relaunched = AppModel(
+        liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+        watchRecording: marker)
+      relaunched.useCatalogForTesting(catalog)
+      relaunched.store = first.store
+      relaunched.pendingWatchEnds = []  // the event itself was lost
+      relaunched.workspace = workspace
+      let active = try XCTUnwrap(relaunched.workspace?.active)
+      XCTAssertNotNil(relaunched.boundSavedWatchEnd(for: active))
+
+      if discard {
+        _ = await relaunched.discardActive()
+        XCTAssertNotNil(relaunched.watch.endReport, "It may be in Apple Health")
+      } else {
+        await relaunched.finish()
+        XCTAssertNil(relaunched.watch.endReport)
+      }
+      XCTAssertNil(relaunched.watch.unsentEnd, "Nothing is owed to a recording that ended")
+      XCTAssertNil(relaunched.workspace?.active)
+    }
+  }
+
+  /// M2c: the Watch saved, then the person discards the workout here.
+  func testDiscardingAfterTheWatchSavedAsksNothingAndSaysItMayBeInHealth() async throws {
+    let (model, session) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    let discarded = await model.discardActive()
+    XCTAssertTrue(discarded)
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertTrue(session.sent.isEmpty, "The Watch can't discard what it saved")
+    XCTAssertNil(model.watch.unsentEnd)
+    XCTAssertNotNil(model.watch.endReport)
+  }
+
+  /// M3: a workout started while the followed recording has an end owed is not
+  /// logged alongside it, so that recording's end can't finish it.
+  func testAWorkoutStartedAlongsideARecordingOwedAnEndIsNotBoundToIt() async throws {
+    let store = try WorkspaceStore(
+      url: try directory().appendingPathComponent("watch-start.sqlite"), catalog: catalog)
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: nil))
+    let routine = Routine(
+      id: "legs", name: "Legs", exercises: [Prescription(exerciseId: "squat", sets: 2)])
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = try await store.load(seed: Workspace(revision: 1, routines: [routine]))
+    let session = EndSession()
+    model.watch.follow(session)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+      from: model.watch.followedInstance)
+    // The iPhone asked this recording to end and the Watch didn't get it.
+    session.fails = true
+    await model.watch.end(
+      save: true, recordingExpected: true, expectedRecording: key)
+    XCTAssertTrue(
+      model.watch.isOwedAnEnd(
+        recording: model.watch.followedRecording, instance: model.watch.followedInstance))
+
+    await model.start(routine)
+    let active = try XCTUnwrap(model.workspace?.active)
+    XCTAssertFalse(model.watchRecording.isRecording(active.id), "Not bound to a recording about to end")
+  }
+
+  /// M3: a note that settles an end this iPhone asked for is not news about
+  /// a workout that is open.
+  func testANoteForAnEndThisIPhoneAskedForNeverFinishesAnOpenWorkout() async throws {
+    let (model, session) = try await model(done: 1)
+    session.fails = true
+    await model.watch.end(save: true, recordingExpected: true, expectedRecording: key)
+    XCTAssertNotNil(model.watch.unsentEnd)
+    model.watch.receivedEndNotice(try saved())
+    try await Task.sleep(for: .milliseconds(100))
+    XCTAssertNotNil(model.workspace?.active)
+    XCTAssertNil(model.watchEndedRequest)
+    XCTAssertTrue(model.pendingWatchEnds.isEmpty)
+  }
+
+  /// L1: a request for one workout never finishes another.
+  func testARequestIsBoundToItsWorkout() async throws {
+    let (model, _) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    var request = try XCTUnwrap(model.watchEndedRequest)
+    XCTAssertEqual(request.sessionID, "watched")
+    request = WatchEndedRequest(sessionID: "another", event: request.event)
+    model.watchEndedRequest = request
+    await model.finishAfterWatchEnd()
+    XCTAssertNotNil(model.workspace?.active, "Another workout's request finishes nothing")
+    XCTAssertNil(model.watchEndedRequest)
+  }
+
+  /// L6: the save failed (the store can't be written), so the request is kept,
+  /// the person is told, and a later try finishes it.
+  func testAFailedFinishAfterTheWatchEndedKeepsTheRequestAndTellsThePerson() async throws {
+    let (model, _) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    let store = try XCTUnwrap(model.store)
+    model.store = nil  // the write can't happen
+    await model.finishAfterWatchEnd()
+    XCTAssertNotNil(model.watchEndedRequest, "Kept for another try")
+    XCTAssertEqual(model.watchEndNotice, AppModel.watchEndFinishFailedNotice)
+    XCTAssertNotNil(model.workspace?.active)
+
+    model.store = store
+    await model.finishAfterWatchEnd()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertNil(model.watchEndedRequest)
+    XCTAssertNil(model.watchEndNotice)
+  }
+
+  // MARK: - Round 3
+
+  private func relaunched(
+    marker: WatchRecordingMarker, store: WorkspaceStore?, workspace: Workspace
+  ) -> AppModel {
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: marker)
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = workspace
+    return model
+  }
+
+  /// N1: the Watch ended with no sets done, so the workout was left open. Sets
+  /// logged afterwards must never finish it, on any later launch.
+  func testSetsLoggedAfterAZeroSetWatchEndNeverFinishTheWorkoutOnALaterLaunch() async throws {
+    let marker = try persistentMarker()
+    let (first, _) = try await model(done: 0, marker: marker)
+    first.watch.receivedEndNotice(try saved())
+    try await settle { first.watchEndNotice != nil }
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.handled, true)
+
+    let second = relaunched(
+      marker: marker, store: first.store, workspace: try XCTUnwrap(first.workspace))
+    XCTAssertTrue(second.pendingWatchEnds.isEmpty, "Handled: not read again at launch")
+    await second.commit { value in
+      value = try WorkoutEngine.toggleSet(
+        in: value, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: self.catalog)
+    }
+    XCTAssertEqual(WorkoutEngine.completedSets(try XCTUnwrap(second.workspace?.active)), 1)
+
+    let third = relaunched(
+      marker: marker, store: second.store, workspace: try XCTUnwrap(second.workspace))
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertNotNil(third.workspace?.active, "Not finished by itself")
+    XCTAssertTrue(third.pendingWatchEnds.isEmpty)
+    XCTAssertNil(third.watchEndedRequest)
+    XCTAssertTrue(third.workspace?.history.isEmpty == true)
+
+    // The person can still discard it, and is told the recording was saved.
+    _ = await third.discardActive()
+    XCTAssertNotNil(third.watch.endReport)
+  }
+
+  func testAnUnrelatedEndNoteNeverCreatesOrReplacesABoundEnd() throws {
+    let marker = try persistentMarker()
+    let bound = WatchRecordingKey(id: recordingID, start: started)
+    marker.remember("watched", recording: bound)
+    let earlier = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(-7_200))
+    let later = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(600))
+    marker.noteEnded(later, discarded: false, fromOriginalInstance: true)
+    marker.noteEnded(earlier, discarded: true)
+    XCTAssertNil(marker.endedRecording(for: "watched"))
+
+    marker.noteEnded(WatchRecordingKey(start: started), discarded: false)
+    marker.noteEnded(earlier, discarded: true)
+    marker.noteEnded(later, discarded: true)
+    XCTAssertEqual(marker.recording(for: "watched"), bound)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, recordingID)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.discarded, false)
+  }
+
+  func testOnlyTheOriginalMirrorCanIdentifyAnUnnamedBindingAtItsEnd() throws {
+    let marker = try persistentMarker()
+    marker.remember("watched", recording: nil)
+    let bound = WatchRecordingKey(id: recordingID, start: started)
+    marker.noteEnded(bound, discarded: false)
+    XCTAssertNil(marker.endedRecording(for: "watched"))
+    marker.noteEnded(bound, discarded: false, fromOriginalInstance: true)
+    XCTAssertEqual(marker.recording(for: "watched"), bound)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, recordingID)
+  }
+}
