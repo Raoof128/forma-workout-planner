@@ -710,6 +710,7 @@ final class AppModel {
     watch.reset()
     checkingWatchForStart = true
     defer { checkingWatchForStart = false }
+    await restoreCommittedWatchDiscards()
     await watch.refresh()
     guard owner == storeIdentity,
       let current = workspace?.routines.first(where: { $0.id == routine.id && $0.archivedAt == nil }
@@ -899,7 +900,18 @@ final class AppModel {
     guard recording.isKnown else { return }
     pendingWatchSummaryReceipts.append(
       WatchSummaryReceipt(recording: recording, summary: summary, store: store))
-    Task { await applyWatchSummaryReceipts() }
+    if workspace == nil, store == nil, !launched {
+      // A WatchConnectivity receipt can launch the process without a scene.
+      // Open training while iOS still allows work on this receipt.
+      let allowance = BackgroundAllowance(name: "forma.watch.open-summary")
+      Task {
+        defer { allowance.end() }
+        await finishOpening()
+        await applyWatchSummaryReceipts()
+      }
+    } else {
+      Task { await applyWatchSummaryReceipts() }
+    }
   }
 
   /// The same gate as Finish: a receipt racing SQLite sees the committed
