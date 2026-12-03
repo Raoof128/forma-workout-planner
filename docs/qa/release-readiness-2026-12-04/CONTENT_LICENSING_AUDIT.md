@@ -11,3 +11,48 @@ and treats checked-in image, animation and media binary checks separately.
 Preserve canonical exercise IDs, evidence-based general fitness guidance,
 attributions and the Terms exception. A valid checksum is provenance
 evidence. It does not resolve rights for distribution.
+
+## Hold timer sound
+
+The bundled `ios/FORMA/Sounds/hold-tone.caf` is a newly synthesised
+1600 Hz sine cue generated without third-party recordings. It retains
+the original duration of 180 ms. The Core Audio file has one channel,
+44,100 Hz signed 16-bit PCM and 7,938 frames. The existing timer, mute
+handling and playback path are unchanged. Verify playback on an iPhone.
+
+To regenerate from the repository root with Python 3 and macOS Core Audio,
+write a temporary wave file and convert it to the resource.
+
+```sh
+forma_tone_dir=$(mktemp -d)
+python3 - "$forma_tone_dir/hold.wav" <<'PY'
+import math
+import struct
+import sys
+import wave
+
+rate = 44100
+frames = 7938
+attack_frames = 441
+release_frames = 2646
+samples = bytearray()
+for frame in range(frames):
+    ramp = min(1, frame / attack_frames, (frames - 1 - frame) / release_frames)
+    envelope = (1 - math.cos(math.pi * ramp)) / 2
+    sample = round(5700 * envelope * math.sin(math.tau * 1600 * frame / rate))
+    samples.extend(struct.pack("<h", sample))
+
+with wave.open(sys.argv[1], "wb") as output:
+    output.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+    output.writeframes(samples)
+PY
+afconvert -f caff -d LEI16 "$forma_tone_dir/hold.wav" "$forma_tone_dir/hold-tone.caf"
+afinfo "$forma_tone_dir/hold-tone.caf"
+shasum -a 256 "$forma_tone_dir/hold-tone.caf"
+```
+
+On the audit Mac, two conversions of the generated input matched
+byte-for-byte at SHA-256
+`187df88b0a7b747435c9a8e9a4be5ecc097082fc6d2d76ad95eaa8e4b29676da`.
+The remaining rights work includes the applicable CC BY-SA distribution
+terms and the upstream provenance of nine FitnessScape clips.
