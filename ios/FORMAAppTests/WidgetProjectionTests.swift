@@ -152,6 +152,62 @@ final class WidgetProjectionTests: XCTestCase {
     XCTAssertEqual(hidden.epoch, bridge.epoch)
   }
 
+  func testUnlockRetriesOwnerRevocationWithoutAWorkspace() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let url = directory.appendingPathComponent(TrainingSnapshot.filename)
+    let center = NotificationCenter()
+    var failsToClear = false
+    var attempts = 0
+    var reloads = 0
+    let bridge = WidgetSnapshotBridge(
+      reloadTimelines: { reloads += 1 }, notifications: center,
+      writer: SnapshotFileWriter(url: url),
+      invalidateSnapshot: { writer, epoch, sequence in
+        attempts += 1
+        // The writer reports failure after both replacement and fallback removal fail.
+        if failsToClear { throw CocoaError(.fileWriteNoPermission) }
+        try writer.invalidate(epoch: epoch, sequence: sequence)
+      })
+    bridge.configure(directory: directory, owner: "first")
+    bridge.setSharing(true, workspace: nil)
+    let now = Date.now
+    let old = TrainingSnapshot(
+      epoch: bridge.epoch, generatedAt: now, expiresAt: now.addingTimeInterval(3600), state: .ready,
+      routine: .init(id: "first-routine", name: "First owner’s routine", exercises: 1, minutes: 10),
+      week: .init(sessions: 1, goal: 4, days: [true, false, false, false, false, false, false]))
+    try JSONEncoder().encode(old).write(to: url, options: .atomic)
+
+    failsToClear = true
+    bridge.selectOwner("second")
+    bridge.publish(nil)
+    bridge.requestReload()
+    center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+    XCTAssertFalse(bridge.sharing)
+    XCTAssertNotEqual(bridge.epoch, old.epoch)
+    XCTAssertTrue(bridge.status?.contains("retry after unlock") == true)
+    XCTAssertEqual(attempts, 3, "One initial clear, one owner change, one foreground retry")
+    XCTAssertEqual(reloads, 1, "Do not request a reload while the old snapshot is readable")
+    XCTAssertEqual(try TrainingSnapshot.decode(Data(contentsOf: url), at: .now), old)
+
+    failsToClear = false
+    center.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+
+    let recovered = try TrainingSnapshot.decode(Data(contentsOf: url), at: .now)
+    XCTAssertEqual(recovered.state, .hidden)
+    XCTAssertEqual(recovered.epoch, bridge.epoch)
+    XCTAssertNil(recovered.routine)
+    XCTAssertNil(bridge.status)
+    XCTAssertEqual(attempts, 4)
+    XCTAssertEqual(reloads, 2)
+
+    center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+    XCTAssertEqual(attempts, 4, "Other notifications must not write a second hidden snapshot")
+    XCTAssertEqual(reloads, 3, "Ordinary foreground reloads resume after revocation")
+  }
+
   /// Audit 2026-11-02 H1: a tap on the Live Activity opens the workout even with widget sharing
   /// off, and only for the workout and owner it was drawn for.
   func testLiveActivityLinkOpensTheActiveWorkoutWithoutWidgetSharing() throws {
@@ -200,7 +256,8 @@ final class WidgetProjectionTests: XCTestCase {
     defer { try? FileManager.default.removeItem(at: directory) }
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let url = directory.appendingPathComponent(TrainingSnapshot.filename)
-    let bridge = WidgetSnapshotBridge(writer: SnapshotFileWriter(url: url))
+    let center = NotificationCenter()
+    let bridge = WidgetSnapshotBridge(notifications: center, writer: SnapshotFileWriter(url: url))
     bridge.configure(directory: directory, owner: "test")
     bridge.setSharing(true, workspace: nil)
     try FileManager.default.removeItem(at: url)
@@ -218,6 +275,11 @@ final class WidgetProjectionTests: XCTestCase {
     XCTAssertTrue(relaunched.sharing)
 
     try FileManager.default.removeItem(at: url)
+    center.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+    XCTAssertTrue(bridge.sharing, "A lifecycle notification must not complete a failed opt-out")
+    XCTAssertTrue(bridge.status?.contains("try again") == true)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+
     bridge.setSharing(false, workspace: nil)
 
     XCTAssertFalse(bridge.sharing)

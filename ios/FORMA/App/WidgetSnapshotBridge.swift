@@ -13,16 +13,34 @@ final class WidgetSnapshotBridge {
     var epoch: String
     var sharing: Bool
   }
+
+  private enum SnapshotRevocation: Equatable {
+    case ownerSelection
+    case explicitOptOut
+  }
+
   private(set) var sharing = false
   private(set) var epoch = UUID().uuidString
   private var consentError: String?
-  private var revocationError: String?
+  private var pendingRevocation: SnapshotRevocation?
   private var publicationError: String?
-  var status: String? { revocationError ?? consentError ?? publicationError }
+  var status: String? {
+    switch pendingRevocation {
+    case .ownerSelection:
+      "The widget’s previous data couldn’t be cleared. FORMA will retry after unlock. Remove the widget to hide it now."
+    case .explicitOptOut:
+      "The widget’s previous data couldn’t be cleared. Unlock your iPhone and try again. Remove the widget to hide it now."
+    case nil:
+      consentError ?? publicationError
+    }
+  }
   @ObservationIgnored private let writeConsent: (Data, URL) throws -> Void
   @ObservationIgnored private let removeConsent: (URL) throws -> Void
   @ObservationIgnored private let reloadTimelines: () -> Void
   @ObservationIgnored private let notifications: NotificationCenter
+  @ObservationIgnored private let invalidateSnapshot:
+    (SnapshotFileWriter, String, UInt64) throws
+      -> Void
   /// Only touched on the main actor and in `deinit`, when nothing else can reference the bridge.
   @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
@@ -44,13 +62,17 @@ final class WidgetSnapshotBridge {
       WidgetCenter.shared.reloadTimelines(ofKind: TrainingSnapshot.kind)
     },
     notifications: NotificationCenter = .default,
-    writer: SnapshotFileWriter? = nil
+    writer: SnapshotFileWriter? = nil,
+    invalidateSnapshot: @escaping (SnapshotFileWriter, String, UInt64) throws -> Void = {
+      try $0.invalidate(epoch: $1, sequence: $2)
+    }
   ) {
     self.writeConsent = writeConsent
     self.removeConsent = removeConsent
     self.reloadTimelines = reloadTimelines
     self.notifications = notifications
     self.writer = writer
+    self.invalidateSnapshot = invalidateSnapshot
   }
 
   deinit { observers.forEach(notifications.removeObserver) }
@@ -80,7 +102,7 @@ final class WidgetSnapshotBridge {
     ] {
       observers.append(
         notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-          MainActor.assumeIsolated { self?.requestReload() }
+          MainActor.assumeIsolated { self?.refreshAfterUnlockOrActivation() }
         })
     }
   }
@@ -119,9 +141,20 @@ final class WidgetSnapshotBridge {
     return group?.appendingPathComponent(TrainingSnapshot.filename)
   }
 
-  /// A failed database launch must not advertise an old projection as current training.
   func requestReload() {
+    // A failed invalidation may leave the old snapshot readable after unlocking.
+    guard pendingRevocation == nil else { return }
     reloadTimelines()
+  }
+
+  private func refreshAfterUnlockOrActivation() {
+    if pendingRevocation == .ownerSelection {
+      // Store switching can leave the workspace unavailable. The snapshot can be cleared
+      // independently, and a successful retry requests a reload only after it is safe to read.
+      _ = revokeSnapshot(epoch: epoch, reason: .ownerSelection)
+    } else {
+      requestReload()
+    }
   }
 
   func publishUnavailable() {
@@ -136,10 +169,10 @@ final class WidgetSnapshotBridge {
     }
     sharing = consent?.sharing ?? false
     epoch = consent?.epoch ?? UUID().uuidString
-    if !sharing { _ = revokeSnapshot(epoch: epoch) }
+    if !sharing { _ = revokeSnapshot(epoch: epoch, reason: .ownerSelection) }
     if !persistConsent(), sharing {
       sharing = false
-      _ = revokeSnapshot(epoch: epoch)
+      _ = revokeSnapshot(epoch: epoch, reason: .ownerSelection)
     }
   }
 
@@ -148,9 +181,10 @@ final class WidgetSnapshotBridge {
     let nextEpoch = value ? previous.epoch : UUID().uuidString
     if !value {
       suppressPersonalPublication = true
-      guard revokeSnapshot(epoch: nextEpoch) else { return }
-    } else if revocationError != nil {
-      guard revokeSnapshot(epoch: nextEpoch) else { return }
+      let reason: SnapshotRevocation = sharing ? .explicitOptOut : .ownerSelection
+      guard revokeSnapshot(epoch: nextEpoch, reason: reason) else { return }
+    } else if let pendingRevocation {
+      guard revokeSnapshot(epoch: nextEpoch, reason: pendingRevocation) else { return }
     }
     consent?.sharing = value
     consent?.epoch = nextEpoch
@@ -180,19 +214,18 @@ final class WidgetSnapshotBridge {
   }
 
   /// Disk invalidation is synchronous. WidgetKit can still show a cached view until it reloads.
-  private func revokeSnapshot(epoch: String) -> Bool {
+  private func revokeSnapshot(epoch: String, reason: SnapshotRevocation) -> Bool {
     guard let writer else { return false }
     publicationTask?.cancel()
     sequence += 1
     do {
-      try writer.invalidate(epoch: epoch, sequence: sequence)
-      revocationError = nil
+      try invalidateSnapshot(writer, epoch, sequence)
+      pendingRevocation = nil
       publicationError = nil
       reloadTimelines()
       return true
     } catch {
-      revocationError =
-        "The widget’s previous data couldn’t be cleared. Unlock your iPhone and try again. Remove the widget to hide it now."
+      pendingRevocation = reason
       return false
     }
   }
@@ -211,11 +244,8 @@ final class WidgetSnapshotBridge {
   }
 
   func publish(_ workspace: Workspace?, at now: Date = .now, unavailable: Bool = false) {
-    guard let writer else { return }
+    guard let writer, pendingRevocation == nil else { return }
     guard !sharing || !suppressPersonalPublication || unavailable else { return }
-    if revocationError != nil && !sharing {
-      guard revokeSnapshot(epoch: epoch), unavailable else { return }
-    }
     sequence += 1
     let publication = sequence
     let enabled = sharing
@@ -229,10 +259,10 @@ final class WidgetSnapshotBridge {
         : await Self.prepare(workspace, sharing: enabled, epoch: ownerEpoch, at: now)
       guard !Task.isCancelled, publication == sequence else { return }
       do {
-        if try await writer.publish(snapshot, sequence: publication) {
-          reloadTimelines()
-        }
-        if publication == sequence { publicationError = nil }
+        let published = try await writer.publish(snapshot, sequence: publication)
+        guard publication == sequence else { return }
+        if published { requestReload() }
+        publicationError = nil
       } catch {
         if publication == sequence {
           publicationError =
