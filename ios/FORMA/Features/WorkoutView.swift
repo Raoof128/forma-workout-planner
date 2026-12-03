@@ -1806,14 +1806,17 @@ struct SetRow: View {
     return names
   }
 
-  private func fieldLabel(_ name: String) -> String {
+  private func fieldLabel(_ name: String, spoken: Bool = false) -> String {
     switch name {
-    case "weight": exercise?.loadType == "added" ? "Added kg" : "kg"
-    case "left": "Left reps"
-    case "right": "Right reps"
-    case "seconds": "Seconds"
-    case "distance": "Metres"
-    default: "Reps"
+    case "weight":
+      let added = exercise?.loadType == "added"
+      if spoken { return added ? "Added weight in kilograms" : "Weight in kilograms" }
+      return added ? "Added kg" : "kg"
+    case "left": return spoken ? "Left repetitions" : "Left reps"
+    case "right": return spoken ? "Right repetitions" : "Right reps"
+    case "seconds": return "Seconds"
+    case "distance": return "Metres"
+    default: return spoken ? "Repetitions" : "Reps"
     }
   }
 
@@ -1892,7 +1895,7 @@ struct SetRow: View {
         // pending (see `retainingUnacknowledgedDrafts`), so keeping the keyboard
         // up cannot lose or double a write. Only the completion button gates.
         .disabled(set.done && !pendingChanges)
-        .accessibilityLabel("Set \(index + 1), \(label)")
+        .accessibilityLabel("Set \(index + 1), \(fieldLabel(name, spoken: true))")
         .modifier(DeleteAction(number: index + 1, delete: delete))
         .accessibilityIdentifier("set-value-\(entryIndex)-\(index)-\(name)")
     }.frame(minWidth: minimumColumnWidth, maxWidth: .infinity)

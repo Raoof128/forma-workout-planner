@@ -181,6 +181,7 @@ struct VolumeChart: View {
         id: session.id, index: index, title: "\(date) · \(session.name)", date: date,
         volume: WorkoutEngine.volume(session, catalog: catalog))
     }
+    let spokenCategories = Self.categories(bars.map(\.title))
     let peak = bars.map(\.volume).max() ?? 0
     let average = bars.isEmpty ? 0 : bars.map(\.volume).reduce(0, +) / Double(bars.count)
     VStack(alignment: .leading, spacing: 16) {
@@ -188,7 +189,7 @@ struct VolumeChart: View {
         title: "Lifting volume",
         detail: sessions.count == 1 ? "Latest workout" : "Last \(sessions.count) workouts")
       readout(bars)
-      chart(bars, peak: peak, average: average)
+      chart(bars, spokenCategories: spokenCategories, peak: peak, average: average)
         .frame(height: min(chartHeight, Self.maximumChartHeight))
         // Bars are never grown from zero or tweened when a new workout lands:
         // data changes draw the real values at once. Only the highlight moves.
@@ -211,7 +212,7 @@ struct VolumeChart: View {
         // ids: workout names on the x-axis, spoken units on the y-axis.
         .accessibilityChartDescriptor(
           VolumeChartDescriptor(
-            categories: Self.categories(bars), volumes: bars.map(\.volume), peak: peak,
+            categories: spokenCategories, volumes: bars.map(\.volume), peak: peak,
             average: average))
         .accessibilityIdentifier("lifting-volume-chart")
       Text("Completed lifting sets only. Time, distance and carries are excluded.")
@@ -280,9 +281,8 @@ struct VolumeChart: View {
   /// previous"), so VoiceOver, which reads only the title, can tell a rise from
   /// a fall. Never colour alone.
   private func change(from previous: Double, to current: Double) -> some View {
-    let ratio = (current - previous) / previous
-    let percent = Int((abs(ratio) * 100).rounded())
-    let up = ratio >= 0
+    let percent = Self.changePercent(from: previous, to: current)
+    let up = current >= previous
     return Label(
       Self.changeSummary(from: previous, to: current),
       systemImage: percent == 0 ? "equal" : up ? "arrow.up.right" : "arrow.down.right"
@@ -296,13 +296,22 @@ struct VolumeChart: View {
 
   /// "Up 12% on previous", "Down 12% on previous" or "Same as before".
   nonisolated static func changeSummary(from previous: Double, to current: Double) -> String {
-    let ratio = (current - previous) / previous
-    let percent = Int((abs(ratio) * 100).rounded())
+    guard let percent = changePercent(from: previous, to: current) else {
+      return current >= previous ? "Higher than previous" : "Lower than previous"
+    }
     guard percent != 0 else { return "Same as before" }
-    return "\(ratio >= 0 ? "Up" : "Down") \(percent)% on previous"
+    return "\(percent > 0 ? "Up" : "Down") \(percent.magnitude)% on previous"
   }
 
-  private func chart(_ bars: [Bar], peak: Double, average: Double) -> some View {
+  nonisolated private static func changePercent(from previous: Double, to current: Double) -> Int? {
+    // A valid historical workout may have an arbitrarily small positive volume.
+    let percent = ((current - previous) / previous * 100).rounded()
+    return Int(exactly: percent)
+  }
+
+  private func chart(
+    _ bars: [Bar], spokenCategories: [String], peak: Double, average: Double
+  ) -> some View {
     let focusID = selectedID ?? bars.last?.id
     return Chart {
       ForEach(bars) { bar in
@@ -320,7 +329,7 @@ struct VolumeChart: View {
               .foregroundStyle(FormaTheme.accent).accessibilityHidden(true)
           }
         }
-        .accessibilityLabel(Text(bar.title))
+        .accessibilityLabel(Text(spokenCategories[bar.index]))
         .accessibilityValue(Text("\(bar.volume.formatted()) kilogram repetitions"))
       }
       if bars.count > 1, average > 0 {
@@ -393,11 +402,11 @@ struct VolumeChart: View {
 
   /// The x-axis categories for assistive technologies: each bar's date and
   /// name, numbered when two workouts would otherwise read the same.
-  private static func categories(_ bars: [Bar]) -> [String] {
+  nonisolated static func categories(_ titles: [String]) -> [String] {
     var seen: [String: Int] = [:]
-    for bar in bars { seen[bar.title, default: 0] += 1 }
-    return bars.map { bar in
-      seen[bar.title, default: 0] > 1 ? "\(bar.title), workout \(bar.index + 1)" : bar.title
+    for title in titles { seen[title, default: 0] += 1 }
+    return titles.enumerated().map { index, title in
+      seen[title, default: 0] > 1 ? "\(title), workout \(index + 1)" : title
     }
   }
 }
@@ -413,7 +422,7 @@ struct VolumeChartDescriptor: AXChartDescriptorRepresentable {
 
   func makeChartDescriptor() -> AXChartDescriptor {
     let spoken: @Sendable (Double) -> String = {
-      "\($0.formatted(.number.precision(.fractionLength(0)))) kilogram repetitions"
+      "\($0.formatted()) kilogram repetitions"
     }
     let x = AXCategoricalDataAxisDescriptor(title: "Workout", categoryOrder: categories)
     let y = AXNumericDataAxisDescriptor(

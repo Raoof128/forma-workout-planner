@@ -27,6 +27,8 @@ final class WorkoutSetEditingUITests: XCTestCase {
     let app = startWorkout()
     let first = app.textFields["set-value-0-0-reps"]
     XCTAssertTrue(first.waitForExistence(timeout: 15))
+    XCTAssertEqual(first.label, "Set 1, Repetitions")
+    XCTAssertEqual(app.textFields["set-value-0-0-weight"].label, "Set 1, Weight in kilograms")
     first.tap()
     first.doubleTap()
     first.typeText(XCUIKeyboardKey.delete.rawValue + "12")

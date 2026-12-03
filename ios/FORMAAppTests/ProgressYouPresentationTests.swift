@@ -51,16 +51,30 @@ final class ProgressYouPresentationTests: XCTestCase {
   }
 
   func testTheChartDescriptorNamesWorkoutsNotSessionIDs() throws {
+    let titles = ["1 Nov · Upper", "2 Nov · Lower", "2 Nov · Lower"]
+    let categories = VolumeChart.categories(titles)
+    XCTAssertEqual(
+      categories, ["1 Nov · Upper", "2 Nov · Lower, workout 2", "2 Nov · Lower, workout 3"])
+    let peak = 3_000.25
     let descriptor = VolumeChartDescriptor(
-      categories: ["1 Nov · Upper", "2 Nov · Lower"], volumes: [1_000, 3_000], peak: 3_000,
+      categories: categories, volumes: [1_000, 1_999.75, peak], peak: peak,
       average: 2_000
     ).makeChartDescriptor()
     let x = try XCTUnwrap(descriptor.xAxis as? AXCategoricalDataAxisDescriptor)
-    XCTAssertEqual(x.categoryOrder, ["1 Nov · Upper", "2 Nov · Lower"])
-    XCTAssertEqual(descriptor.series.first?.dataPoints.count, 2)
+    XCTAssertEqual(x.categoryOrder, categories)
+    XCTAssertEqual(descriptor.series.first?.dataPoints.count, 3)
     XCTAssertTrue(descriptor.summary?.contains("Average") == true)
     let y = try XCTUnwrap(descriptor.yAxis)
-    XCTAssertEqual(y.range, 0...3_000)
+    XCTAssertEqual(y.range, 0...peak)
+    XCTAssertEqual(y.valueDescriptionProvider(peak), "\(peak.formatted()) kilogram repetitions")
+  }
+
+  func testLiftingVolumeCanCompareAValidTinyHistoricalWeight() {
+    XCTAssertEqual(
+      VolumeChart.changeSummary(from: .leastNonzeroMagnitude, to: 300),
+      "Higher than previous")
+    XCTAssertEqual(VolumeChart.changeSummary(from: 200, to: 225), "Up 13% on previous")
+    XCTAssertEqual(VolumeChart.changeSummary(from: 200, to: 160), "Down 20% on previous")
   }
 
   func testADemoPosterDecodesOffTheMainThread() async throws {
