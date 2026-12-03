@@ -708,6 +708,20 @@ final class AppModel {
     }
   }
 
+  /// A workout may affect only its own recording. Before its first Watch
+  /// snapshot the original mirror instance is the only binding available.
+  private func boundWatchTarget(for sessionID: String) -> (
+    recording: WatchRecordingKey?, instance: UUID?
+  )? {
+    guard watchRecording.isRecording(sessionID) else { return nil }
+    if let recording = watchRecording.recording(for: sessionID) { return (recording, nil) }
+    guard let markedInstance, markedInstance == watch.followedInstance,
+      watch.isFollowingLiveRecording
+    else { return nil }
+    if let recording = watch.followedRecording { return (recording, nil) }
+    return (nil, markedInstance)
+  }
+
   /// Discarding the FORMA workout discards the Watch recording too. A discard
   /// the Watch didn't get is shown at the app root (`watch.unsentEnd`).
   func discardActive() async -> Bool {
@@ -715,19 +729,19 @@ final class AppModel {
     // The Watch may have ended (and saved) this recording already: it can't
     // be asked to discard it, and the person is told it may be in Health.
     let watchSaved = workspace?.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
-    let expected = watchRecording.isRecording(id) && !watchSaved
-    let expectedRecording = watchRecording.recording(for: id)
+    let target = boundWatchTarget(for: id)
     guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
     watchEndNotice = nil
     watchEndedRequest = nil
     lastBoundWatchEnd = nil
     if watchSaved { watch.reportEndedBeforeDiscard() }
-    if !watchSaved {
+    if !watchSaved, let target {
       await watch.end(
-        save: false, recordingExpected: expected, expectedRecording: expectedRecording)
+        save: false, recordingExpected: true, expectedRecording: target.recording,
+        expectedInstance: target.instance)
     }
     // The workout is gone; an end the Watch didn't get stays in the marker.
-    watchRecording.forget()
+    watchRecording.forget(id)
     return true
   }
 
@@ -746,19 +760,9 @@ final class AppModel {
     // Only a workout still logged alongside that recording.
     if let given, !isLoggedAlongside(given, active) { return false }
     let ended = given ?? boundSavedWatchEnd(for: active)
-    var expected = watchRecording.isRecording(id)
-    let marked = watchRecording.recording(for: id)
-    // The recording this workout was logged alongside: the one it started
-    // with, or the one this iPhone is following live. Never one the Watch is
-    // only saving after an earlier workout (`.ending`, review RN2-04).
-    let live = watch.isFollowingLiveRecording
-    var recording = marked ?? (live ? watch.followedRecording : nil) ?? .unknown
-    // The live session only when it may be the marker's recording, so its
-    // final reading can never land on a workout logged with another (RN3-05).
-    // A workout started alongside a known recording is matched by that
-    // recording alone (review R4-03): a final reading whose recording can't be
-    // compared with it is not stored, rather than risk another recording's.
-    var instance = live && marked == nil ? watch.followedInstance : nil
+    let target = boundWatchTarget(for: id)
+    var recording = target?.recording ?? .unknown
+    var instance = target?.instance
     // The latest Watch reading goes in with the workout, only when it is from
     // that recording; the final one, sent when the Watch stops, replaces it.
     var summary = watch.summary(of: recording)
@@ -770,7 +774,6 @@ final class AppModel {
       instance = nil
     } else if let ended {
       // The Watch ended it: its own final numbers, never an ask to end again.
-      expected = false
       recording = ended.recording
       summary = ended.summary ?? watch.summary(of: ended.recording)
       instance = ended.instance
@@ -796,10 +799,12 @@ final class AppModel {
       // keeps it across a relaunch.
       // Never asked again once the Watch ended it: a recording that is live now
       // would be a different one.
-      if ended == nil {
-        await watch.end(save: true, recordingExpected: expected, expectedRecording: marked)
+      if ended == nil, let target {
+        await watch.end(
+          save: true, recordingExpected: true, expectedRecording: target.recording,
+          expectedInstance: target.instance)
       }
-      watchRecording.forget()
+      watchRecording.forget(id)
       watchEndNotice = nil
       lastBoundWatchEnd = nil
       watchEndedRequest = nil
@@ -1317,12 +1322,15 @@ final class WatchRecordingMarker {
     return record.recording
   }
   /// Forgets the workout. An end the Watch never got is kept.
-  func forget() {
+  func forget(_ sessionID: String? = nil) {
+    var record = record
+    if let sessionID, record.session != sessionID { return }
     record.session = nil
     record.recording = nil
     record.endedRecording = nil
     record.endedDiscarded = nil
     record.endedHandled = nil
+    self.record = record
   }
 
   /// The Finish or Discard requests the Watch never got (oldest first), and

@@ -314,6 +314,32 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertNotNil(model.watch.endReport)
   }
 
+  func testFinishingAnUnboundWorkoutLeavesTheLiveWatchAndItsSummaryAlone() async throws {
+    let (model, session) = try await model(done: 1)
+    model.watchRecording.forget()
+    let finished = await model.finish()
+    XCTAssertTrue(finished)
+    XCTAssertEqual(model.workspace?.history.first?.id, "watched")
+    XCTAssertNil(model.workspace?.history.first?.watch)
+    XCTAssertNil(model.watchSummaryTarget)
+    XCTAssertTrue(session.sent.isEmpty)
+    XCTAssertEqual(model.watch.phase, .recording)
+  }
+
+  func testDiscardingAnUnboundOrUnnamedWorkoutCannotStopAnUnrelatedWatch() async throws {
+    for unnamedBinding in [false, true] {
+      let (model, session) = try await model(done: 1)
+      model.watchRecording.forget()
+      if unnamedBinding { model.watchRecording.remember("watched", recording: nil) }
+      let discarded = await model.discardActive()
+      XCTAssertTrue(discarded)
+      XCTAssertNil(model.workspace?.active)
+      XCTAssertTrue(session.sent.isEmpty)
+      XCTAssertNil(model.watch.unsentEnd)
+      XCTAssertEqual(model.watch.phase, .recording)
+    }
+  }
+
   /// M3: a workout started while the followed recording has an end owed is not
   /// logged alongside it, so that recording's end can't finish it.
   func testAWorkoutStartedAlongsideARecordingOwedAnEndIsNotBoundToIt() async throws {

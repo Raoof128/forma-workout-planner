@@ -517,4 +517,21 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertEqual(outcome, .delivered(save: true))
     XCTAssertEqual(session.ends, [.end(save: true, recording: recordingA)])
   }
+
+  func testAnUnnamedWorkoutDoesNotEndAReplacementMirrorDuringCommit() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    let original = SyncSession()
+    coordinator.follow(original)
+    let originalInstance = try XCTUnwrap(coordinator.followedInstance)
+    let replacement = SyncSession()
+    coordinator.follow(replacement)
+
+    let outcome = await coordinator.end(
+      save: false, recordingExpected: true, expectedInstance: originalInstance)
+    XCTAssertEqual(outcome, .nothingToEnd)
+    XCTAssertTrue(original.ends.isEmpty)
+    XCTAssertTrue(replacement.ends.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertEqual(coordinator.phase, .recording)
+  }
 }

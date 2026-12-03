@@ -912,8 +912,14 @@ final class WatchWorkoutCoordinator {
   /// `expectedRecording` is that recording, if known.
   @discardableResult
   func end(
-    save: Bool, recordingExpected: Bool = false, expectedRecording: WatchRecordingKey? = nil
+    save: Bool, recordingExpected: Bool = false, expectedRecording: WatchRecordingKey? = nil,
+    expectedInstance: UUID? = nil
   ) async -> EndOutcome {
+    // A workout bound before the Watch identified itself cannot end a
+    // different mirror that arrived during the local store commit.
+    if let expectedInstance, expectedInstance != followedInstance || mirrored == nil {
+      return .nothingToEnd
+    }
     switch phase {
     case .recording:
       let recording = followedRecording
