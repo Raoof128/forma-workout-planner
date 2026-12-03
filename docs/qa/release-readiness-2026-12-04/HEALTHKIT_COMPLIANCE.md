@@ -12,6 +12,12 @@ but the registration request carries no consent version or timestamp. Confirm
 when existing members gave permission for syncing Watch summaries and how
 they can withdraw it before treating the consent gate as verified.
 
+In build 3 a matching, confirmed Watch save can add the aggregate. A
+mirrored end may also occur when HealthKit fails and does not supply saved
+summary data. The phone finishes the workout with durable sets and applies
+the confirmed receipt in the owning SQLite store. Previous unlinked
+summaries and copies already exported are outside automatic cleanup.
+
 Confirm D1 to D3 and grant, denial, revocation, restart and disconnect journeys
 in a paired QA context. Independently verify read grants and write grants.
 The display flag follows the write permission while the builder handles

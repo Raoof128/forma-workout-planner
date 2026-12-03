@@ -54,5 +54,38 @@ shasum -a 256 "$forma_tone_dir/hold-tone.caf"
 On the audit Mac, two conversions of the generated input matched
 byte-for-byte at SHA-256
 `187df88b0a7b747435c9a8e9a4be5ecc097082fc6d2d76ad95eaa8e4b29676da`.
-The remaining rights work includes the applicable CC BY-SA distribution
-terms and the upstream provenance of nine FitnessScape clips.
+Device playback remains a test item.
+
+## FitnessScape clips
+
+On 4 December 2026 the uploader's original YouTube pages identified FitnessScape
+as the source and displayed video-specific Creative Commons reuse permission.
+Both March 2024 captures preserve the licence field. The archived official
+YouTube Help page described the platform's option as Creative Commons
+Attribution 3.0 at that date.
+[Half Rack archive](https://web.archive.org/web/20240317091125id_/https://www.youtube.com/watch?v=0I6q9NqK9tM) ·
+[Hip Sled archive](https://web.archive.org/web/20240317183935id_/https://www.youtube.com/watch?v=L2_DUy_xy6U) ·
+[YouTube Help archive](https://web.archive.org/web/20240320091808id_/https://support.google.com/youtube/answer/2797468?hl=en)
+
+The nine published MP4s and their posters matched between web and iOS. All
+nine MP4 hashes matched their manifests, and all eight Commons source hashes
+matched the registry. Two clips use separate trims from Hip Sled.
+
+| Published clip                    | Commons file revision                                                             |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| Bench press                       | [1145684665](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684665) |
+| Bent-over row                     | [1145684662](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684662) |
+| Deadlift                          | [1198177351](https://commons.wikimedia.org/wiki/Special:PermanentLink/1198177351) |
+| Incline press                     | [1145684601](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684601) |
+| Pull-ups                          | [1145684599](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684599) |
+| Shoulder press                    | [1145684631](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684631) |
+| Squat                             | [1145684703](https://commons.wikimedia.org/wiki/Special:PermanentLink/1145684703) |
+| Hip Sled leg press and calf press | [1298941370](https://commons.wikimedia.org/wiki/Special:PermanentLink/1298941370) |
+
+The uploader evidence addresses the earlier provenance gap. Commons still
+lists the full videos for licence review, and 67 reviewed Commons revisions
+contained no approval or permission ticket. The distributor must confirm
+authority over underlying material and the applicable CC BY-SA terms for the
+separate technique guides.
+[Half Rack Commons full video](https://commons.wikimedia.org/wiki/Special:PermanentLink/1290991672) ·
+[Commons licence review process](https://commons.wikimedia.org/wiki/Commons:License_review)

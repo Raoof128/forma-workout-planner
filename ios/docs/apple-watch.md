@@ -37,46 +37,48 @@ as recording without inventing a FORMA workout.
 ## Keeping the two devices in step (2 December 2026)
 
 The mirrored workout session only works while the iPhone app is running and
-connected. iOS suspends or relaunches the app during a locked-phone workout, so
-every command and update that matters also has a second route.
+connected. WatchConnectivity can carry recording-specific end operations when
+iOS suspends or relaunches the app during a locked-phone workout.
 
-| What | Route | Rules |
-| --- | --- | --- |
-| iPhone Finish or Discard reaches the Watch | Mirrored `end`, then WatchConnectivity: `sendMessage` when the Watch app is reachable (the Watch answers `accepted`), and a queued `transferUserInfo` whenever that is not accepted (`WatchEndRequest`) | The request names the recording; the Watch ends only that recording, once, whichever route arrives first. Without an identifier it applies only to a recording that started before the request. A request that arrives while the Watch is restoring a recording is held and applied once it runs. The end stays owed on the iPhone (the root alert, now worded "queued") until the Watch says it ended |
-| Ending on the Watch ends the workout on the iPhone | The Watch queues `WatchEndedNotice` (and sends it live when reachable) once a recording is saved or discarded; the iPhone handles it when it next runs, even after a relaunch | **End and save with at least one set done:** the iPhone finishes the FORMA workout (same as Finish, with the Watch's numbers) and asks the Watch nothing. With the workout screen open, it saves typed values first and leaves the workout open, with Finish under the Watch strip, if a timer is running or a value cannot be saved. **No sets done:** nothing to finish; the workout stays open with a note and the person decides. **Discard on the Watch:** the Watch's numbers go; the FORMA workout is never finished or discarded on that say-so and stays open with its sets and a note, as the Watch's own wording promises ("Your iPhone sets stay"). Only the notice triggers this, not the mirrored final reading, which is also sent when Health refused the save |
+| What                                               | Route                                                                                                                                                                                                                                                                                                                                                                         | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iPhone Finish or Discard reaches the Watch         | A recording-specific mirrored end and WatchConnectivity `WatchEndRequest`. An unnamed command can address only its original mirror.                                                                                                                                                                                                                                           | For a named Discard the phone removes its workout and records the Watch request in one SQLite commit. The matching owner's open store can replay it until a confirmed outcome arrives. A delivery acknowledgement or a save still in progress leaves the request pending.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Ending on the Watch ends the workout on the iPhone | The Watch queues `WatchEndedNotice` (and sends it live when reachable) once a recording is saved or discarded; the iPhone handles it when it next runs, even after a relaunch                                                                                                                                                                                                 | **End and save with at least one set done:** the iPhone finishes the FORMA workout (same as Finish, with the Watch's numbers) and asks the Watch nothing. With the workout screen open, it saves typed values first and leaves the workout open, with Finish under the Watch strip, if a timer is running or a value cannot be saved. **No sets done:** nothing to finish; the workout stays open with a note and the person decides. **Discard on the Watch:** the Watch's numbers go; the FORMA workout is never finished or discarded on that say-so and stays open with its sets and a note, as the Watch's own wording promises ("Your iPhone sets stay"). Only the notice triggers this, not the mirrored final reading, which is also sent when Health refused the save |
+| The Watch's set and rest page follows the iPhone   | Mirrored `progress` as before, plus: each send is later than the last (newest wins on the Watch); a failed send asks the app for the current state again after 2, 5 and 15 seconds; the iPhone holds a background task while it answers a Watch tap; the Watch asks for the state when its screen turns on, when the link returns and every 30 seconds while the screen is on | Rest is an absolute end date on both sides. If the iPhone does not answer for 75 seconds the Watch says the page may be behind it. A wrist-down or dimmed workout sends nothing extra                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-An iPhone discard committed to the local store waits for a matching Watch notice or reply that explicitly confirms a completed save or discard. Older paired Watch builds still support the usual workout UI and can ask the iPhone to remove Watch measurements. They could send identical discard messages after a success and a failure, so those messages can leave the local discard pending until a supported Watch supplies confirmation.
-| The Watch's set and rest page follows the iPhone | Mirrored `progress` as before, plus: each send is later than the last (newest wins on the Watch); a failed send asks the app for the current state again after 2, 5 and 15 seconds; the iPhone holds a background task while it answers a Watch tap; the Watch asks for the state when its screen turns on, when the link returns and every 30 seconds while the screen is on | Rest is an absolute end date on both sides. If the iPhone does not answer for 75 seconds the Watch says the page may be behind it. A wrist-down or dimmed workout sends nothing extra |
-
-Not covered: the Watch cannot tick sets without the mirrored session (the
-iPhone stays the source of truth); an end request queued for a Watch that
-never returns stays owed on the iPhone.
+Older Watch notices can update the phone's privacy and workout state. Only a
+matching modern notice or terminal reply can acknowledge a committed iPhone
+Discard. With an older Watch build the request can remain pending until the
+disposition is confirmed. Watch set logging still requires mirroring.
 
 ## Data boundaries
 
-Individual heart-rate and energy readings go only into Apple Health. Since
-2 November 2026 the finished FORMA workout keeps a **summary** of what the Watch
-recorded (`watch`: time, average and highest heart rate, active energy; see the
-[data model](../../docs/data-model.md)). The iPhone stores the latest reading at
-Finish and replaces it with the Watch's final one if that arrives later; a
-discarded recording keeps none. The summary is part of the training records and
-exports and, signed in, syncs to the account, so the website shows it in the
-workout details, the journal and Progress. This supersedes the earlier rule
-that nothing leaves the devices. The Privacy Policy (1.4), the native notice,
+The iPhone shows live readings in memory. In build 3, Finish saves the sets
+immediately and the matching confirmed Watch save supplies the summary
+(`watch`: time, average and highest heart rate, active energy). The phone uses
+the Watch recording key and local workout ID to attach a later receipt, including
+after relaunch. A failed or discarded Watch recording contributes no new
+measurements to training history. A receipt that never reaches the matching
+owner's store can leave the workout without a summary. Earlier unlinked summaries
+are preserved as stored.
+
+Confirmed summaries are part of the training records and user exports. They sync
+when signed in and can be shown in workout details, the journal and Progress on
+the web. Coach-token responses exclude them. Raw samples stay outside workspace
+storage, exports and sync. See the [data model](../../docs/data-model.md),
 [privacy inventory](privacy-inventory.md) and
-[App Review matrix](app-review-matrix.md) describe it. Release the API first:
-older images reject the field.
+[App Review matrix](app-review-matrix.md).
 
 ## Implementation
 
-| Part | File | Requirements met in code |
-| --- | --- | --- |
-| Shared configuration and messages | `Shared/WatchWorkout.swift` | Strength configuration; requested Health types; Codable metrics/commands |
-| iPhone: check, open, follow | `FORMA/App/WatchWorkoutCoordinator.swift` | AP05–AP07 activation, switching and pairing/install checks; AP12–AP13 authorization; AP17 `startWatchApp(toHandle:)`; AP18–AP20 mirroring handler registered at launch, reconnect keeps one logical workout, batched data |
-| iPhone: start sheet and live strip | `FORMA/Features/StartWorkoutSheet.swift`, `AppModel.requestStart` | Explicit start waits for the Watch; fallback to iPhone only |
-| Watch: recording | `FORMAWatch/WorkoutManager.swift` | AP15–AP16 session and live builder; AP18 `startMirroringToCompanionDevice`; AP22 `recoverActiveWorkoutSession`; AP23 stop, wait for stopped, end collection, `finishWorkout` (nil/nil is a locked-device success, never re-saved), end |
-| Watch: lifecycle and UI | `FORMAWatch/FORMAWatchApp.swift`, `WatchViews.swift` | AP29 `WKApplicationDelegate` (no `WKExtension`); AP33 Always On drops controls, shows whole minutes only and updates once a minute |
-| Capabilities | `FORMA/FORMA.entitlements`, `FORMAWatch/FORMAWatch.entitlements`, both `Info.plist` files | HealthKit entitlement, purpose strings, `WKCompanionAppBundleIdentifier`, `workout-processing` background mode, privacy manifests |
+| Part                               | File                                                                                      | Requirements met in code                                                                                                                                                                                                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared configuration and messages  | `Shared/WatchWorkout.swift`                                                               | Strength configuration; requested Health types; Codable metrics/commands                                                                                                                                                               |
+| iPhone: check, open, follow        | `FORMA/App/WatchWorkoutCoordinator.swift`                                                 | AP05–AP07 activation, switching and pairing/install checks; AP12–AP13 authorization; AP17 `startWatchApp(toHandle:)`; AP18–AP20 mirroring handler registered at launch, reconnect keeps one logical workout, batched data              |
+| iPhone: start sheet and live strip | `FORMA/Features/StartWorkoutSheet.swift`, `AppModel.requestStart`                         | Explicit start waits for the Watch; fallback to iPhone only                                                                                                                                                                            |
+| Watch: recording                   | `FORMAWatch/WorkoutManager.swift`                                                         | AP15–AP16 session and live builder; AP18 `startMirroringToCompanionDevice`; AP22 `recoverActiveWorkoutSession`; AP23 stop, wait for stopped, end collection, `finishWorkout` (nil/nil is a locked-device success, never re-saved), end |
+| Watch: lifecycle and UI            | `FORMAWatch/FORMAWatchApp.swift`, `WatchViews.swift`                                      | AP29 `WKApplicationDelegate` (no `WKExtension`); AP33 Always On drops controls, shows whole minutes only and updates once a minute                                                                                                     |
+| Capabilities                       | `FORMA/FORMA.entitlements`, `FORMAWatch/FORMAWatch.entitlements`, both `Info.plist` files | HealthKit entitlement, purpose strings, `WKCompanionAppBundleIdentifier`, `workout-processing` background mode, privacy manifests                                                                                                      |
 
 The phone stays on its iOS 17 target. Mirroring works from iOS 17 / watchOS 10.
 The phone doesn't call `associatedWorkoutBuilder` (iOS 26 only on iPhone): the
