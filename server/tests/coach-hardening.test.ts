@@ -11,7 +11,7 @@ import { clearEmailSink, inspectEmailSink } from "../email.js";
 import type { AppConfig } from "../config.js";
 import type { WorkspaceData } from "../schema.js";
 import {
-  assertCoachTokenActive,
+  assertFullCoachTokenActive,
   CoachTokenInactive,
   MAX_ACTIVE_COACH_TOKENS,
   revokeCoachToken,
@@ -154,7 +154,11 @@ async function mint(member: Member, label: string, scope?: "read" | "full") {
   });
 }
 
-async function mintToken(member: Member, label: string, scope?: "full") {
+async function mintToken(
+  member: Member,
+  label: string,
+  scope?: "read" | "full",
+) {
   const response = await mint(member, label, scope);
   assert.equal(response.statusCode, 201, response.body);
   return response.json() as {
@@ -361,7 +365,7 @@ test("a token revoked or expired while its edit is in flight cannot commit that 
 
   // Authenticate, then hold the body back until the token has been revoked.
   // The write must be refused because writeWorkspace calls
-  // assertCoachTokenActive inside its transaction. Until that call is wired,
+  // assertFullCoachTokenActive inside its transaction. Until that call is wired,
   // this test fails: the edit commits with the revoked token.
   const edit = async (
     tokenId: string,
@@ -423,13 +427,14 @@ test("a token revoked or expired while its edit is in flight cannot commit that 
   assert.deepEqual(after.data.schedule, before.data.schedule);
 });
 
-test("assertCoachTokenActive refuses revoked, expired and foreign tokens, and blocks a concurrent revocation until commit", async () => {
+test("the write guard requires the owner's full token and blocks a concurrent revocation until commit", async () => {
   assert.ok(app && pool);
   clearEmailSink();
   const owner = await registerMember("Locker");
   const other = await registerMember("Lockerb");
-  const token = await mintToken(owner, "Locked");
-  const otherToken = await mintToken(other, "Other locked");
+  const token = await mintToken(owner, "Locked", "full");
+  const reader = await mintToken(owner, "Reader", "read");
+  const otherToken = await mintToken(other, "Other locked", "full");
   const tokenId = token.record.id;
   // The check takes the stored owner ID, not the session's member reference.
   const ownerId = await ownerOf(tokenId);
@@ -440,9 +445,13 @@ test("assertCoachTokenActive refuses revoked, expired and foreign tokens, and bl
   const probe = await pool.connect();
   try {
     await probe.query("BEGIN");
-    await assertCoachTokenActive(probe, ownerId, tokenId);
+    await assertFullCoachTokenActive(probe, ownerId, tokenId);
     await assert.rejects(
-      assertCoachTokenActive(probe, otherId, tokenId),
+      assertFullCoachTokenActive(probe, otherId, tokenId),
+      CoachTokenInactive,
+    );
+    await assert.rejects(
+      assertFullCoachTokenActive(probe, ownerId, reader.record.id),
       CoachTokenInactive,
     );
     await probe.query("ROLLBACK");
@@ -454,7 +463,7 @@ test("assertCoachTokenActive refuses revoked, expired and foreign tokens, and bl
   const holder = await pool.connect();
   try {
     await holder.query("BEGIN");
-    await assertCoachTokenActive(holder, ownerId, tokenId);
+    await assertFullCoachTokenActive(holder, ownerId, tokenId);
     let revocationDone = false;
     const revocation = revokeCoachToken(pool, ownerId, tokenId).then(
       (result) => {
@@ -478,7 +487,7 @@ test("assertCoachTokenActive refuses revoked, expired and foreign tokens, and bl
   try {
     await revoked.query("BEGIN");
     await assert.rejects(
-      assertCoachTokenActive(revoked, ownerId, tokenId),
+      assertFullCoachTokenActive(revoked, ownerId, tokenId),
       CoachTokenInactive,
     );
     await revoked.query("ROLLBACK");

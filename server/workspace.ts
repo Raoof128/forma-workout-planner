@@ -56,6 +56,15 @@ export class UnconfirmedHistoryRemoval extends Error {
   }
 }
 
+export class HistorySessionTimeChanged extends Error {
+  constructor() {
+    super(
+      "A coach tool cannot change the start time, date or duration of an existing logged workout.",
+    );
+    this.name = "HistorySessionTimeChanged";
+  }
+}
+
 const MAX_WORKSPACE_BYTES = 20 * 1024 * 1024;
 
 type WorkspaceRow = {
@@ -480,6 +489,38 @@ export const COACH_SECTIONS = [
   "schedule",
 ] as const;
 
+type HistoryEntry = {
+  id: string;
+  startedAt: number;
+  date: string;
+  duration: number;
+  watch?: unknown;
+};
+
+/** Remove a Watch summary without mutating the history entry. */
+export function withoutWatch(entry: unknown): unknown {
+  if (
+    !entry ||
+    typeof entry !== "object" ||
+    Array.isArray(entry) ||
+    !Object.hasOwn(entry, "watch")
+  )
+    return entry;
+  const copy = { ...entry } as Record<string, unknown>;
+  delete copy.watch;
+  return copy;
+}
+
+/** The workspace validates UTC ISO dates, including fractional seconds. */
+function canonicalHistoryDate(date: string): string {
+  const decimal = date.indexOf(".");
+  if (decimal < 0) return date;
+  let end = date.length - 1;
+  while (date[end - 1] === "0") end--;
+  if (end === decimal + 1) end--;
+  return `${date.slice(0, end)}Z`;
+}
+
 function issuesOf(error: {
   issues: { path: PropertyKey[]; message: string }[];
 }) {
@@ -512,10 +553,18 @@ export async function patchWorkspace(
   const {
     expectedRevision,
     operationId,
-    changes,
+    changes: requestedChanges,
     removesSessions,
     removesActive,
   } = parsed.data;
+  // Old acknowledgements used the submitted edit without Watch summaries as
+  // their fingerprint. Keep it independent of any data on the locked row.
+  const changes = Array.isArray(requestedChanges.history)
+    ? {
+        ...requestedChanges,
+        history: requestedChanges.history.map(withoutWatch),
+      }
+    : requestedChanges;
   const hash = createHash("sha256")
     .update(
       stableJson({
@@ -546,15 +595,32 @@ export async function patchWorkspace(
           "The edited workspace is invalid.",
           issuesOf(checked.error),
         );
-      if (
-        Buffer.byteLength(JSON.stringify(checked.data), "utf8") >
-        MAX_WORKSPACE_BYTES
-      )
+      const next = checked.data;
+      const history: HistoryEntry[] = next.history;
+      const previousHistory: HistoryEntry[] = current.history;
+      const kept = new Map(history.map((session) => [session.id, session]));
+      if (Array.isArray(changes.history)) {
+        // This only runs for a new write after the replay and revision checks.
+        // Every retained workout has the same rule, so a refusal reveals no
+        // information about whether a session carries a Watch summary.
+        for (const previous of previousHistory) {
+          const session = kept.get(previous.id);
+          if (!session) continue;
+          if (
+            session.startedAt !== previous.startedAt ||
+            session.duration !== previous.duration ||
+            (session.date !== previous.date &&
+              canonicalHistoryDate(session.date) !==
+                canonicalHistoryDate(previous.date))
+          )
+            throw new HistorySessionTimeChanged();
+          if (previous.watch !== undefined) session.watch = previous.watch;
+        }
+      }
+      if (Buffer.byteLength(JSON.stringify(next), "utf8") > MAX_WORKSPACE_BYTES)
         throw new InvalidWorkspace("Workspace data exceeds 20 MiB.");
-      const next = checked.data as WorkspaceData;
-      const kept = new Set(next.history.map((session) => session.id));
-      const removed = current.history.filter(
-        (session: { id: string }) => !kept.has(session.id),
+      const removed = previousHistory.filter(
+        (session) => !kept.has(session.id),
       ).length;
       if (removed > 0 && removesSessions !== removed)
         throw new UnconfirmedHistoryRemoval(removed);

@@ -310,12 +310,12 @@ export async function touchCoachToken(
 }
 
 /**
- * Re-check, inside the caller's transaction, that the token is still usable.
+ * Re-check the token's full access inside the caller's write transaction.
  * `FOR SHARE` makes a concurrent revocation (an UPDATE) wait until this
  * transaction commits, or makes this check see the revocation, so a token
  * revoked mid-upload cannot commit a write.
  */
-export async function assertCoachTokenActive(
+export async function assertFullCoachTokenActive(
   client: PoolClient,
   userId: string,
   tokenId: string,
@@ -323,6 +323,7 @@ export async function assertCoachTokenActive(
   const result = await client.query(
     `SELECT 1 FROM member_coach_token
       WHERE id = $1 AND owner_id = $2
+        AND scope = 'full'
         AND revoked_at IS NULL
         AND expires_at > clock_timestamp()
       FOR SHARE`,

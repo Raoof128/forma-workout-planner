@@ -165,6 +165,18 @@ async function ownWorkspace(member: Member): Promise<Ack> {
   return response.json() as Ack;
 }
 
+async function saveWorkspace(member: Member, payload: object): Promise<Ack> {
+  assert.ok(app);
+  const response = await app.inject({
+    method: "PUT",
+    url: "/api/workspace",
+    headers: { ...asMember(member), "content-type": "application/json" },
+    payload,
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  return response.json() as Ack;
+}
+
 async function coach(
   authorization: string,
   url: string,
@@ -268,18 +280,11 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
     watch,
   };
   const withoutWatch = finishedSession(`heart-b-${suffix}`, 60, "No watch");
-  const memberSave = await app.inject({
-    method: "PUT",
-    url: "/api/workspace",
-    headers: { ...asMember(member), "content-type": "application/json" },
-    payload: {
-      expectedRevision: start.revision,
-      operationId: `heart-own-${suffix}`,
-      data: { ...start.data, history: [withWatch, withoutWatch] },
-    },
+  const stored = await saveWorkspace(member, {
+    expectedRevision: start.revision,
+    operationId: `heart-own-${suffix}`,
+    data: { ...start.data, history: [withWatch, withoutWatch] },
   });
-  assert.equal(memberSave.statusCode, 200, memberSave.body);
-  const stored = await ownWorkspace(member);
   assert.deepEqual(stored.data.history[0].watch, watch);
 
   // H-01: neither scope's reads carry the summary, on any bearer route.
@@ -374,9 +379,7 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
   assert.equal(after.data.history[1].watch, undefined);
   assert.equal(after.data.history[2].watch, undefined);
 
-  // Review R-01: a summary stays bound to the workout the Watch measured.
-  // Swapping ids would move it onto another workout; re-timing the Watch
-  // workout under its own id would re-date it. Both are refused whole.
+  // Finished workouts follow one time rule regardless of how they were logged.
   const [watched, plain, third] = after.data.history;
   const bare = (session: (typeof after.data.history)[number]) => {
     const copy: Record<string, unknown> = { ...session };
@@ -397,6 +400,14 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
       [{ ...bare(watched), date: "2020-01-01T00:00:00.000Z" }, plain, third],
     ],
     [
+      "new fractional date",
+      [
+        { ...bare(watched), date: watched.date.replace(/Z$/, "1Z") },
+        plain,
+        third,
+      ],
+    ],
+    [
       "new start",
       [
         { ...bare(watched), startedAt: watched.startedAt - 86_400_000 },
@@ -405,6 +416,12 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
       ],
     ],
     ["new duration", [{ ...bare(watched), duration: 60 }, plain, third]],
+    ["plain new date", [bare(watched), { ...plain, date: third.date }, third]],
+    [
+      "plain new start",
+      [bare(watched), { ...plain, startedAt: third.startedAt }, third],
+    ],
+    ["plain new duration", [bare(watched), { ...plain, duration: 60 }, third]],
     [
       "rewritten workout",
       [
@@ -427,10 +444,15 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
       changes: { history },
     });
     assert.equal(refused.statusCode, 400, `${label}: ${refused.body}`);
-    assert.equal(refused.json().error, "watch_session_changed", label);
-    // The refusal names no workouts, so it cannot map Watch-recorded ones.
-    assert.equal(refused.json().sessions, undefined, label);
-    assert.ok(!refused.body.includes(watched.id), `${label}: names no session`);
+    assert.deepEqual(
+      refused.json(),
+      {
+        error: "history_session_time_changed",
+        message:
+          "A coach tool cannot change the start time, date or duration of an existing logged workout.",
+      },
+      label,
+    );
     assertNoHealth(refused.body, `${label} refusal`);
   }
   assert.deepEqual(await ownWorkspace(member), after, "nothing was written");
@@ -441,7 +463,12 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
     operationId: `heart-coach-retitle-${suffix}`,
     changes: {
       history: [
-        { ...bare(watched), name: "Watch legs, reviewed", notes: "Good" },
+        {
+          ...bare(watched),
+          name: "Watch legs, reviewed",
+          notes: "Good",
+          date: watched.date.replace(/Z$/, "0Z"),
+        },
         plain,
         third,
       ],
@@ -489,4 +516,51 @@ test("no coach token reads Watch summaries, and a full-access edit keeps stored 
   });
   assert.equal(malformed.statusCode, 400, malformed.body);
   assert.equal(malformed.json().error, "invalid_workspace");
+});
+
+test("a coach history acknowledgement replays after a later member edit", async () => {
+  const member = await registerMember("HistoryReplay");
+  const full = await mint(member, "full");
+  const start = await ownWorkspace(member);
+  const session = finishedSession(`replay-${suffix}`, 30, "Member logged");
+  const initial = await saveWorkspace(member, {
+    expectedRevision: start.revision,
+    operationId: `replay-start-${suffix}`,
+    data: { ...start.data, history: [{ ...session, watch }] },
+  });
+  const edit = {
+    expectedRevision: initial.revision,
+    operationId: `replay-coach-${suffix}`,
+    changes: { history: [{ ...session, notes: "Coach reviewed" }] },
+  };
+  const url = "/api/coach/workspace/data";
+  const accepted = await coach(full, url, "PATCH", edit);
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  const acknowledgement = accepted.json();
+  assert.equal(acknowledgement.replayed, false);
+
+  const reviewed = await ownWorkspace(member);
+  const corrected = await saveWorkspace(member, {
+    expectedRevision: reviewed.revision,
+    operationId: `replay-member-correction-${suffix}`,
+    data: {
+      ...reviewed.data,
+      history: [
+        { ...reviewed.data.history[0], duration: session.duration + 60 },
+      ],
+    },
+  });
+  const retried = await coach(full, url, "PATCH", edit);
+  assert.equal(retried.statusCode, 200, retried.body);
+  assert.deepEqual(retried.json(), { ...acknowledgement, replayed: true });
+  assertNoHealth(retried.body, "replayed acknowledgement");
+
+  const stale = await coach(full, url, "PATCH", {
+    ...edit,
+    operationId: `replay-new-op-${suffix}`,
+  });
+  assert.equal(stale.statusCode, 409, stale.body);
+  assert.equal(stale.json().error, "stale_revision");
+  assertNoHealth(stale.body, "stale acknowledgement");
+  assert.deepEqual(await ownWorkspace(member), corrected);
 });

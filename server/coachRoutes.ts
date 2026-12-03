@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import {
   bearerCoachToken,
   coachSummary,
-  assertCoachTokenActive,
+  assertFullCoachTokenActive,
   CoachTokenInactive,
   CoachTokenLimit,
   InvalidCoachTokenLabel,
@@ -22,11 +22,13 @@ import type { CoachScope } from "./coachTokens.js";
 import { consumeBudget, throttleKey } from "./throttle.js";
 import {
   getWorkspace,
+  HistorySessionTimeChanged,
   InvalidWorkspace,
   patchWorkspace,
   UnconfirmedActiveRemoval,
   UnconfirmedHistoryRemoval,
   WorkspaceConflict,
+  withoutWatch,
 } from "./workspace.js";
 import type { RequireMember } from "./workspaceRoutes.js";
 import { selectableExercises } from "../src/data.js";
@@ -54,133 +56,6 @@ export const COACH_MINT_LIMIT = 10;
 export const COACH_MINT_SCOPE = "coach-token-mint";
 export const COACH_DATA_PATH = "/api/coach/workspace/data";
 const MAX_EXERCISE_RESULTS = 100;
-
-// --- Health-data boundary --------------------------------------------------
-//
-// A history entry's `watch` field is what an Apple Watch measured during that
-// workout (heart rate, active energy), derived from HealthKit. It is health
-// information: no coach token, read or full, may read it, and a coach edit may
-// never add, change, remove or move it (onto another workout, or by re-timing
-// its workout). Deleting the whole workout, confirmed, removes it with the
-// workout. Only the member's own app writes it.
-
-type HistoryEntry = Record<string, unknown> & { id?: unknown; watch?: unknown };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-/** A copy of one history entry without its Watch summary. */
-function withoutWatch(entry: unknown): unknown {
-  if (!isRecord(entry) || !Object.hasOwn(entry, "watch")) return entry;
-  const copy: HistoryEntry = { ...entry };
-  delete copy.watch;
-  return copy;
-}
-
-/**
- * A coach edit body with every client-supplied Watch summary removed from
- * `changes.history`. Entries are copied, so the parsed request body is left
- * alone; `history` is that copied array (or null when the edit does not
- * replace history), into which `restoreStoredWatch` puts the stored ones back.
- * The idempotency fingerprint is taken from this body, so a retry hashes the
- * same whatever summaries the tool sent or the store holds.
- */
-function withoutCoachWatch(body: unknown): {
-  body: unknown;
-  history: unknown[] | null;
-} {
-  if (!isRecord(body) || !isRecord(body.changes))
-    return { body, history: null };
-  const changes = body.changes;
-  if (!Object.hasOwn(changes, "history") || !Array.isArray(changes.history))
-    return { body, history: null };
-  const history = changes.history.map((entry: unknown) =>
-    isRecord(entry) ? withoutWatch({ ...entry }) : entry,
-  );
-  return { body: { ...body, changes: { ...changes, history } }, history };
-}
-
-/**
- * A coach edit keeps the id of a workout that carries Apple Watch
- * measurements but changes when it happened. The summary describes one
- * measured window, so moving the workout (or swapping ids, which gives one
- * id another workout's times) would attribute real heart-rate data to a
- * workout the Watch never recorded. Refused whole, nothing is written.
- */
-export class WatchSessionChanged extends Error {
-  constructor(readonly sessions: string[]) {
-    super(
-      "This edit changes when a workout recorded with an Apple Watch happened; a coach tool cannot change the start time, date or duration of such a workout.",
-    );
-    this.name = "WatchSessionChanged";
-  }
-}
-
-/** The fields that place a finished workout in time (see sessionSchema). */
-const WATCH_WINDOW_FIELDS = ["startedAt", "date", "duration"] as const;
-
-/** Same number, or the same instant for an ISO date string. */
-function sameValue(stored: unknown, incoming: unknown): boolean {
-  if (typeof stored === "number") return incoming === stored;
-  if (typeof stored === "string" && typeof incoming === "string") {
-    const a = Date.parse(stored);
-    return (
-      incoming === stored || (!Number.isNaN(a) && a === Date.parse(incoming))
-    );
-  }
-  return false;
-}
-
-/**
- * Re-attach the stored Watch summary to each incoming history entry with the
- * same session id, after checking that the entry still describes the same
- * measured workout (start time, date, duration); otherwise throws
- * WatchSessionChanged. Runs as the write guard: inside the write transaction,
- * after the member's workspace row is locked `FOR UPDATE`, and before the
- * edit is merged, so the summaries read here are exactly those of the version
- * being replaced. `patchWorkspace` passes `changes.history` through
- * (`z.unknown()`) by reference, so these entries are the ones it merges.
- * `server/tests/coach-health-boundary.test.ts` pins that end to end.
- */
-async function restoreStoredWatch(
-  client: PoolClient,
-  userId: string,
-  history: unknown[],
-): Promise<void> {
-  const stored = await client.query<{
-    id: string;
-    watch: unknown;
-    startedAt: unknown;
-    date: unknown;
-    duration: unknown;
-  }>(
-    `SELECT entry->>'id' AS id, entry->'watch' AS watch,
-            entry->'startedAt' AS "startedAt", entry->'date' AS date,
-            entry->'duration' AS duration
-       FROM member_workspace,
-            jsonb_array_elements(
-              CASE WHEN jsonb_typeof(data->'history') = 'array'
-                   THEN data->'history' ELSE '[]'::jsonb END) AS entry
-      WHERE owner_id = $1
-        AND jsonb_typeof(entry) = 'object'
-        AND entry ? 'watch'`,
-    [userId],
-  );
-  const measured = new Map(stored.rows.map((row) => [row.id, row]));
-  const changed: string[] = [];
-  for (const entry of history) {
-    if (!isRecord(entry) || typeof entry.id !== "string") continue;
-    const row = measured.get(entry.id);
-    if (!row) continue;
-    if (
-      WATCH_WINDOW_FIELDS.some((field) => !sameValue(row[field], entry[field]))
-    )
-      changed.push(entry.id);
-    else entry.watch = row.watch;
-  }
-  if (changed.length) throw new WatchSessionChanged(changed);
-}
 
 /** The workspace a full-access coach may read: everything but Watch summaries. */
 export function coachWorkspaceView<T extends { data: { history: unknown[] } }>(
@@ -557,25 +432,18 @@ export function registerCoachRoutes(
       if (!resolved)
         return reply.code(401).headers(noStore).send({ error: "unauthorized" });
       try {
-        // A coach never writes Watch summaries: drop any it sent, and put the
-        // stored ones back under the write lock (see restoreStoredWatch).
-        const edit = withoutCoachWatch(request.body);
         const saved = await patchWorkspace(
           pool,
           resolved.userId,
           resolved.memberName,
-          edit.body,
-          async (client) => {
-            // Re-check the token inside the write transaction: one revoked or
-            // expired while this body was uploading cannot commit.
-            await assertCoachTokenActive(
+          request.body,
+          // Recheck access inside the transaction before a write or replay.
+          (client) =>
+            assertFullCoachTokenActive(
               client,
               resolved.userId,
               resolved.tokenId,
-            );
-            if (edit.history)
-              await restoreStoredWatch(client, resolved.userId, edit.history);
-          },
+            ),
         );
         // Answer with the acknowledgement fields only, never anything that
         // could carry workspace data (and so a Watch summary) if the write
@@ -601,11 +469,9 @@ export function registerCoachRoutes(
             revision: error.latest.revision,
             updatedAt: error.latest.updatedAt,
           });
-        if (error instanceof WatchSessionChanged)
-          // No session list: naming the workouts that carry Watch data would
-          // let one probing edit map every Apple Watch workout.
+        if (error instanceof HistorySessionTimeChanged)
           return reply.code(400).headers(noStore).send({
-            error: "watch_session_changed",
+            error: "history_session_time_changed",
             message: error.message,
           });
         if (error instanceof UnconfirmedActiveRemoval)
