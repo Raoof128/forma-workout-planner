@@ -514,6 +514,7 @@ final class WatchEndFinishTests: XCTestCase {
 
   func testStartOnIPhoneOnlyDoesNotAdoptALaterWatchRecording() async throws {
     let (model, session) = try await model(done: 0, following: false)
+    model.watchRecording.forget("watched")
     let cleared = await model.discardActive()
     XCTAssertTrue(cleared)
     let routine = Routine(
@@ -526,6 +527,7 @@ final class WatchEndFinishTests: XCTestCase {
       metrics: WatchMetrics(
         state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
       from: model.watch.followedInstance)
+    XCTAssertNotNil(model.watchStartTarget, "The recording appeared after the iPhone-only choice")
     await model.start(routine, alongside: selectedWatch)
 
     let active = try XCTUnwrap(model.workspace?.active)
@@ -534,6 +536,7 @@ final class WatchEndFinishTests: XCTestCase {
 
   func testStartAlongsideAWatchDoesNotAdoptAReplacementRecording() async throws {
     let (model, _) = try await model(done: 0, following: false)
+    model.watchRecording.forget("watched")
     let cleared = await model.discardActive()
     XCTAssertTrue(cleared)
     let routine = Routine(
