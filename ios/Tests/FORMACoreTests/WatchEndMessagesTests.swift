@@ -258,4 +258,14 @@ final class WatchEndMessagesTests: XCTestCase {
     XCTAssertEqual(lenient.session, "watched")
     XCTAssertNil(lenient.endedRecording)
   }
+
+  func testTheHandledMarkRoundTripsAndEarlierMarkersReadAsNotHandled() throws {
+    let record = WatchRecordingRecord(
+      session: "watched", endedRecording: WatchRecordingKey(id: id), endedDiscarded: false,
+      endedHandled: true)
+    let read = try XCTUnwrap(WatchRecordingRecord(stored: try XCTUnwrap(record.stored())))
+    XCTAssertEqual(read.endedHandled, true)
+    let earlier = #"{"session":"watched","endedRecording":{"id":"\#(id.uuidString)"}}"#
+    XCTAssertNil(try XCTUnwrap(WatchRecordingRecord(stored: earlier)).endedHandled)
+  }
 }

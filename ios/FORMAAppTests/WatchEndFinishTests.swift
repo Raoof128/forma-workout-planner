@@ -199,10 +199,14 @@ final class WatchEndFinishTests: XCTestCase {
     await model.finish()
     XCTAssertNil(model.workspace?.active)
     XCTAssertEqual(session.sent.count, 1)
-    let history = model.workspace?.history
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 60)
     model.watch.receivedEndNotice(try saved())
-    try await Task.sleep(for: .milliseconds(100))
-    XCTAssertEqual(model.workspace?.history, history, "Not finished twice")
+    try await settle { model.workspace?.history.first?.watch?.elapsedSeconds == 1_800 }
+    // Not finished twice. The Watch's final numbers replace the latest reading,
+    // as the mirrored session's final reading always has.
+    XCTAssertEqual(model.workspace?.history.count, 1)
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
     XCTAssertNil(model.errorMessage)
   }
 
@@ -390,5 +394,66 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertNil(model.workspace?.active)
     XCTAssertNil(model.watchEndedRequest)
     XCTAssertNil(model.watchEndNotice)
+  }
+
+  // MARK: - Round 3
+
+  private func relaunched(
+    marker: WatchRecordingMarker, store: WorkspaceStore?, workspace: Workspace
+  ) -> AppModel {
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: marker)
+    model.useCatalogForTesting(catalog)
+    model.store = store
+    model.workspace = workspace
+    return model
+  }
+
+  /// N1: the Watch ended with no sets done, so the workout was left open. Sets
+  /// logged afterwards must never finish it, on any later launch.
+  func testSetsLoggedAfterAZeroSetWatchEndNeverFinishTheWorkoutOnALaterLaunch() async throws {
+    let marker = try persistentMarker()
+    let (first, _) = try await model(done: 0, marker: marker)
+    first.watch.receivedEndNotice(try saved())
+    try await settle { first.watchEndNotice != nil }
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.handled, true)
+
+    let second = relaunched(
+      marker: marker, store: first.store, workspace: try XCTUnwrap(first.workspace))
+    XCTAssertTrue(second.pendingWatchEnds.isEmpty, "Handled: not read again at launch")
+    await second.commit { value in
+      value = try WorkoutEngine.toggleSet(
+        in: value, entryIndex: 0, setIndex: 0, now: AppModel.now, catalog: self.catalog)
+    }
+    XCTAssertEqual(WorkoutEngine.completedSets(try XCTUnwrap(second.workspace?.active)), 1)
+
+    let third = relaunched(
+      marker: marker, store: second.store, workspace: try XCTUnwrap(second.workspace))
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertNotNil(third.workspace?.active, "Not finished by itself")
+    XCTAssertTrue(third.pendingWatchEnds.isEmpty)
+    XCTAssertNil(third.watchEndedRequest)
+    XCTAssertTrue(third.workspace?.history.isEmpty == true)
+
+    // The person can still discard it, and is told the recording was saved.
+    _ = await third.discardActive()
+    XCTAssertNotNil(third.watch.endReport)
+  }
+
+  /// A late note for an earlier recording never replaces a later one's.
+  func testAStaleEndNoteNeverReplacesTheRecordingAlreadyKept() async throws {
+    let marker = try persistentMarker()
+    marker.remember("watched", recording: key)
+    let earlier = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(-7_200))
+    let later = WatchRecordingKey(id: UUID(), start: started)
+    marker.noteEnded(later, discarded: false)
+    marker.noteEnded(earlier, discarded: true)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, later.id)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.discarded, false)
+    // A newer one does replace it.
+    let newest = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(600))
+    marker.noteEnded(newest, discarded: false)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, newest.id)
   }
 }

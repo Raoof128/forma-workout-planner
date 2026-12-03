@@ -35,13 +35,20 @@ private final class FakeChannel: WatchCompanionChannel {
 /// A mirrored session that records every message, both kinds.
 private final class SyncSession: MirroredWorkoutSession, @unchecked Sendable {
   var fails = false
-  private(set) var ends: [WatchWorkoutMessage] = []
-  private(set) var sets: [WatchSetMessage] = []
+  private let lock = NSLock()
+  private var endMessages: [WatchWorkoutMessage] = []
+  private var setMessages: [WatchSetMessage] = []
+  var ends: [WatchWorkoutMessage] { lock.withLock { endMessages } }
+  var sets: [WatchSetMessage] { lock.withLock { setMessages } }
 
+  /// Sends run on their own tasks, so they can land in any order, as they can
+  /// over the air.
   func sendToRemoteWorkoutSession(data: Data) async throws {
     if fails { throw CocoaError(.featureUnsupported) }
-    if let message = WatchWorkoutMessage.decode(data) { ends.append(message) }
-    if let message = WatchSetMessage(data: data) { sets.append(message) }
+    lock.withLock {
+      if let message = WatchWorkoutMessage.decode(data) { endMessages.append(message) }
+      if let message = WatchSetMessage(data: data) { setMessages.append(message) }
+    }
   }
 }
 
@@ -284,8 +291,11 @@ final class WatchSyncCoordinatorTests: XCTestCase {
       }
     }
     XCTAssertEqual(moments.count, 3)
-    XCTAssertEqual(moments, moments.sorted())
-    XCTAssertEqual(Set(moments).count, 3, "No two messages tie")
+    XCTAssertEqual(Set(moments).count, 3, "No two messages tie, whatever order they land in")
+    let ordered = moments.sorted()
+    XCTAssertTrue(
+      zip(ordered, ordered.dropFirst()).allSatisfy { $1.timeIntervalSince($0) >= 0.0005 },
+      "Each is later than the one before")
   }
 
   // MARK: - Round 2
@@ -410,5 +420,58 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     onTheWatch.receivedEndNotice(
       try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
     XCTAssertEqual(others.map(\.askedByThisIPhone), [false])
+  }
+
+  // MARK: - Round 3
+
+  /// N2: a late note for a stale owed end must not look like an end this iPhone
+  /// asked for, or the person's own End of the next workout is dropped.
+  func testANoteForALaterRecordingIsNotAnEndThisIPhoneAskedFor() async throws {
+    let coordinator = coordinator(channel: FakeChannel())
+    var events: [WatchEndEvent] = []
+    coordinator.onWatchEnded = { events.append($0) }
+    await coordinator.end(save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertNotNil(coordinator.unsentEnd)
+
+    let later = start.addingTimeInterval(1_800)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingB, start: later, discarded: false)))
+    XCTAssertNil(coordinator.unsentEnd, "The earlier recording is over, so its end is settled")
+    XCTAssertEqual(events.map(\.askedByThisIPhone), [false])
+  }
+
+  /// N3: Finish or Discard of an old workout while a new Watch recording is
+  /// being followed must never end the new one.
+  func testEndingAnOldWorkoutNeverEndsTheNewRecordingBeingFollowed() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    let coordinator = coordinator(channel: channel)
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingB)
+
+    let finish = await coordinator.end(
+      save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(finish, .endedOnWatch)
+    let discard = await coordinator.end(
+      save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(discard, .endedOnWatch)
+    XCTAssertTrue(session.ends.isEmpty, "Nothing is sent to the new recording")
+    XCTAssertTrue(channel.messages.isEmpty)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertEqual(coordinator.phase, .recording, "The new recording keeps running")
+    XCTAssertNotNil(coordinator.endReport, "A Discard that came too late is reported")
+  }
+
+  func testEndingTheFollowedRecordingStillEndsIt() async {
+    let coordinator = coordinator(channel: FakeChannel())
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+    let outcome = await coordinator.end(
+      save: true, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .delivered(save: true))
+    XCTAssertEqual(session.ends, [.end(save: true, recording: recordingA)])
   }
 }

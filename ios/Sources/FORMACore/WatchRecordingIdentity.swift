@@ -194,11 +194,16 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
   /// the person ended on the Watch. The recording only: never a measurement.
   public var endedRecording: WatchRecordingKey?
   public var endedDiscarded: Bool?
+  /// The app has dealt with that end (finished the workout, or left it open
+  /// with a note because it had no sets or the recording was discarded), so
+  /// a later launch must not act on it again, whatever the person has logged
+  /// since.
+  public var endedHandled: Bool?
 
   public init(
     session: String? = nil, recording: WatchRecordingKey? = nil, ends: [OwedWatchEnd] = [],
     discardReportUnread: Bool = false, endedRecording: WatchRecordingKey? = nil,
-    endedDiscarded: Bool? = nil
+    endedDiscarded: Bool? = nil, endedHandled: Bool? = nil
   ) {
     self.session = session
     self.recording = recording
@@ -206,11 +211,12 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     self.discardReportUnread = discardReportUnread ? true : nil
     self.endedRecording = endedRecording
     self.endedDiscarded = endedDiscarded
+    self.endedHandled = endedHandled
   }
 
   enum CodingKeys: String, CodingKey {
     case session, recording, unsentEnd, unsentEndAcknowledged, owedEnds, discardReportUnread
-    case endedRecording, endedDiscarded
+    case endedRecording, endedDiscarded, endedHandled
   }
 
   public init(from decoder: any Decoder) throws {
@@ -225,6 +231,7 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
     discardReportUnread = try? container.decodeIfPresent(Bool.self, forKey: .discardReportUnread)
     endedRecording = try? container.decodeIfPresent(WatchRecordingKey.self, forKey: .endedRecording)
     endedDiscarded = try? container.decodeIfPresent(Bool.self, forKey: .endedDiscarded)
+    endedHandled = try? container.decodeIfPresent(Bool.self, forKey: .endedHandled)
   }
 
   /// One element that may not decode, without losing the others.

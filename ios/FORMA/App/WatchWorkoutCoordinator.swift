@@ -543,8 +543,10 @@ final class WatchWorkoutCoordinator {
     // earlier recording by a later recording ending.
     var askedHere = false
     for end in unsentEnds where end.pending.onEnded(recording) == .over {
-      askedHere = true
       let own = end.pending.isOwed(by: recording) == true
+      // Only this recording's own end is news about an end asked for: a note
+      // for a later recording is the person's own End on the Watch.
+      if own { askedHere = true }
       endedOnWatch(end.pending, discarded: own ? notice.discarded : nil)
     }
     if notice.discarded { applyDiscard(of: recording) }
@@ -907,6 +909,17 @@ final class WatchWorkoutCoordinator {
     case .recording:
       let recording = followedRecording
       let instance = followedInstance
+      // The workout being ended was logged with a recording that is not the one
+      // this iPhone follows now (its end note is late, and the Watch has a new
+      // recording): never end the live one. The Watch records one at a time,
+      // so the expected one is over, as when a recording says it is a different one.
+      if let expected = expectedRecording, expected.isKnown, let live = recording,
+        expected.relation(to: live) == .different
+      {
+        endedOnWatch(
+          PendingWatchEnd(recording: expected, save: save, requestedAt: .now), discarded: nil)
+        return .endedOnWatch
+      }
       if save, recording == nil,
         unsentEnds.contains(where: { !$0.save && !($0.instance != nil && $0.instance == instance) })
       {
@@ -966,6 +979,13 @@ final class WatchWorkoutCoordinator {
       let pending = PendingWatchEnd(
         recording: recording, save: save,
         requestedAt: requestedAt(recording: known, instance: nil))
+      // A Finish that names no recording, with a Discard owed elsewhere, could
+      // save the recording that owes the Discard: it is kept, not sent (RN3-01).
+      if known == nil, save, unsentEnds.contains(where: { !$0.save }) {
+        post(Self.heldNotice, from: .command)
+        remember(pending, instance: nil)
+        return .held
+      }
       // This app was relaunched (or the link dropped) and isn't following the
       // recording: the mirrored session can't carry it, WatchConnectivity can.
       switch await askOverCompanion(pending) {
@@ -1502,8 +1522,12 @@ protocol WatchCompanionChannel: AnyObject {
 
 @MainActor
 final class SystemCompanionChannel: WatchCompanionChannel {
+  /// Hosted unit tests run on a device that may have a real Watch paired, and
+  /// must never message it (an end request could stop a real recording).
+  private let isolated = LaunchIsolation.current == .hostedTests
+
   var isReachable: Bool {
-    WCSession.isSupported() && WCSession.default.activationState == .activated
+    !isolated && WCSession.isSupported() && WCSession.default.activationState == .activated
       && WCSession.default.isReachable
   }
 
@@ -1526,7 +1550,7 @@ final class SystemCompanionChannel: WatchCompanionChannel {
 
   func queue(_ info: [String: Any]) -> Bool {
     // Nothing is queued for a Watch that isn't paired with FORMA installed.
-    guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+    guard !isolated, WCSession.isSupported(), WCSession.default.activationState == .activated,
       WCSession.default.isPaired, WCSession.default.isWatchAppInstalled
     else { return false }
     WCSession.default.transferUserInfo(info)

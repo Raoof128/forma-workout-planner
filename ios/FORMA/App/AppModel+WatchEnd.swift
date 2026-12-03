@@ -45,7 +45,7 @@ extension AppModel {
   /// not kept). Read again after unlock, when the app's defaults can be read.
   func seedPersistedWatchEnd() {
     guard let session = watchRecording.boundSessionID,
-      let ended = watchRecording.endedRecording(for: session),
+      let ended = watchRecording.endedRecording(for: session), !ended.handled,
       !pendingWatchEnds.contains(where: { $0.recording.relation(to: ended.recording) == .same }),
       lastBoundWatchEnd?.recording.relation(to: ended.recording) != .same
     else { return }
@@ -79,8 +79,10 @@ extension AppModel {
       }
       guard WorkoutEngine.completedSets(active) > 0 else {
         // Kept bound to the recording, which the Watch already saved: a later
-        // Discard here is told so, and nothing is asked of the Watch.
+        // Discard here is told so, and nothing is asked of the Watch. Handled:
+        // sets logged after this never finish the workout by themselves.
         watchEndNotice = Self.watchEndedEmptyNotice
+        watchRecording.markEndedHandled()
         continue
       }
       watchEndedRequest = WatchEndedRequest(sessionID: active.id, event: event)

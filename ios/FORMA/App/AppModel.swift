@@ -1202,6 +1202,7 @@ final class WatchRecordingMarker {
     // A new binding: whatever ended before belongs to no workout of this one.
     record.endedRecording = nil
     record.endedDiscarded = nil
+    record.endedHandled = nil
   }
 
   /// The Watch said the recording this workout is logged alongside ended.
@@ -1212,16 +1213,34 @@ final class WatchRecordingMarker {
   func noteEnded(_ recording: WatchRecordingKey, discarded: Bool) {
     var record = record
     guard record.session != nil else { return }
+    // A late note for an earlier recording never replaces a later one's.
+    if let kept = record.endedRecording, recording.isFollowed(by: kept) == true { return }
+    if let kept = record.endedRecording, kept.relation(to: recording) == .same,
+      record.endedHandled == true
+    {
+      return
+    }
     record.endedRecording = recording
     record.endedDiscarded = discarded
+    record.endedHandled = nil
+    self.record = record
+  }
+
+  /// The app dealt with the end `noteEnded` kept: a launch must not act on it again.
+  func markEndedHandled() {
+    var record = record
+    guard record.endedRecording != nil else { return }
+    record.endedHandled = true
     self.record = record
   }
 
   /// What `noteEnded` kept, when the bound workout's recording is the one.
-  func endedRecording(for sessionID: String) -> (recording: WatchRecordingKey, discarded: Bool)? {
+  func endedRecording(
+    for sessionID: String
+  ) -> (recording: WatchRecordingKey, discarded: Bool, handled: Bool)? {
     let record = record
     guard record.session == sessionID, let ended = record.endedRecording else { return nil }
-    return (ended, record.endedDiscarded == true)
+    return (ended, record.endedDiscarded == true, record.endedHandled == true)
   }
   func isRecording(_ sessionID: String) -> Bool { record.session == sessionID }
   /// The workout the marker is bound to, whether or not it is open yet.
@@ -1238,6 +1257,7 @@ final class WatchRecordingMarker {
     record.recording = nil
     record.endedRecording = nil
     record.endedDiscarded = nil
+    record.endedHandled = nil
   }
 
   /// The Finish or Discard requests the Watch never got (oldest first), and
