@@ -30,6 +30,9 @@ final class AppModel {
       syncWatchSetProgress()
       // A Watch end that arrived while the training was still opening.
       if workspace != nil, !pendingWatchEnds.isEmpty { Task { await processWatchEnds() } }
+      if workspace != nil, store !== loadedWatchDiscardStore {
+        Task { await restoreCommittedWatchDiscards() }
+      }
     }
   }
   /// True once a workspace has loaded. Read by the root view instead of
@@ -190,6 +193,9 @@ final class AppModel {
   /// to stop after this app was relaunched and lost the mirrored session, and
   /// any end the Watch never got.
   let watchRecording: WatchRecordingMarker
+  @ObservationIgnored private var loadedWatchDiscardStore: WorkspaceStore?
+  @ObservationIgnored private var watchDiscardStore: WorkspaceStore?
+  @ObservationIgnored private var watchDiscardRows: [UUID: CommittedWatchDiscard] = [:]
   /// The mirrored session the marker's workout started alongside, so the
   /// recording it names can be filled in once that session says which it is.
   @ObservationIgnored private(set) var markedInstance: UUID?
@@ -254,6 +260,9 @@ final class AppModel {
     watch.onOwedStateChanged = { [weak self] ends, reportUnread in
       self?.watchRecording.keepOwedState(ends, reportUnread: reportUnread)
     }
+    watch.onDiscardResolved = { [weak self] recording in
+      self?.acknowledgeCommittedWatchDiscards(recording: recording)
+    }
     // A launch or a write refused while the training couldn't be read (before
     // the first unlock, or an earlier build's Complete files on a locked
     // iPhone) is tried again as soon as it unlocks.
@@ -298,6 +307,7 @@ final class AppModel {
     // Watch after a restart) reads the app's defaults as empty: read the owed
     // Watch ends again now that they can be read (review RN3-03).
     restoreOwedWatchState()
+    await restoreCommittedWatchDiscards()
     // The workout the Watch ended couldn't be finished while locked: now it can.
     if watchEndedRequest != nil, !workoutPresented { await finishAfterWatchEnd() }
     await retryUnsavedWatchSummary()
@@ -313,6 +323,64 @@ final class AppModel {
     let owed = watchRecording.owedState
     guard !owed.ends.isEmpty || owed.reportUnread else { return }
     watch.restoreOwedState(owed.ends, reportUnread: owed.reportUnread)
+  }
+
+  /// Replays only the open owner's canonical store, never a set-aside or
+  /// imported snapshot. Recheck the store after the actor hop before sending.
+  func restoreCommittedWatchDiscards() async {
+    guard workspace != nil, let store, loadedWatchDiscardStore !== store else { return }
+    do {
+      let rows = try await store.pendingWatchDiscards()
+      guard workspace != nil, self.store === store, loadedWatchDiscardStore !== store else { return }
+      loadedWatchDiscardStore = store
+      scopeWatchDiscardRows(to: store)
+      for row in rows { registerCommittedWatchDiscard(row, store: store) }
+    } catch {
+      // Keep the rows. Another unlock or subsequent launch can read them.
+      Self.watchDiscardLog.error(
+        "Watch discard outbox unreadable: \(error.localizedDescription, privacy: .private)")
+    }
+  }
+
+  private static let watchDiscardLog = Logger(subsystem: "dev.raoufabedini.forma", category: "watch")
+
+  private func scopeWatchDiscardRows(to store: WorkspaceStore) {
+    if watchDiscardStore !== store {
+      watchDiscardStore = store
+      watchDiscardRows.removeAll()
+    }
+  }
+
+  private func registerCommittedWatchDiscard(_ row: CommittedWatchDiscard, store: WorkspaceStore) {
+    guard self.store === store else { return }
+    scopeWatchDiscardRows(to: store)
+    guard watchDiscardRows[row.id] == nil else { return }
+    watchDiscardRows[row.id] = row
+    // Mark the discard owed synchronously before sign-out or another workout
+    // can try to finish the same recording. The radio send can happen later.
+    guard watch.registerCommittedDiscard(row) else { return }
+    Task { [weak self] in
+      guard let self, self.store === store else { return }
+      await self.watch.deliverCommittedDiscard(row.recording)
+    }
+  }
+
+  private func acknowledgeCommittedWatchDiscards(recording: WatchRecordingKey) {
+    guard let store = watchDiscardStore, self.store === store else { return }
+    let matching = watchDiscardRows.values.filter { $0.recording.relation(to: recording) == .same }
+    guard !matching.isEmpty else { return }
+    Task { [weak self] in
+      for row in matching {
+        guard let self, self.store === store else { return }
+        do {
+          try await store.acknowledgeWatchDiscard(row.id, recording: recording)
+          if self.watchDiscardStore === store { self.watchDiscardRows.removeValue(forKey: row.id) }
+        } catch {
+          Self.watchDiscardLog.error(
+            "Watch discard acknowledgement not stored: \(error.localizedDescription, privacy: .private)")
+        }
+      }
+    }
   }
 
   /// Cached when the routines change; views read it several times per render.
@@ -574,6 +642,7 @@ final class AppModel {
     forActiveSession expectedSessionID: String? = nil,
     forOwnerEpoch expectedOwnerEpoch: String? = nil,
     reportingFailure: Bool = true,
+    watchDiscard: CommittedWatchDiscard? = nil,
     _ change: (inout Workspace) throws -> Void
   ) async -> Bool {
     let owner = storeIdentity
@@ -601,8 +670,10 @@ final class AppModel {
       if expectedOwnerEpoch != nil, candidate == workspace { return false }
       // A signed-in store records "not yet sent" in the same transaction.
       let committed = try await store.save(
-        candidate, expectedRevision: revision, markingDirty: activeMember != nil)
+        candidate, expectedRevision: revision, markingDirty: activeMember != nil,
+        watchDiscard: watchDiscard)
       workspace = committed
+      if let watchDiscard { registerCommittedWatchDiscard(watchDiscard, store: store) }
       // Skip the write when already nil: it would invalidate every view that
       // reads the message (the root alert) on each logged set.
       if errorMessage != nil { errorMessage = nil }
@@ -749,12 +820,17 @@ final class AppModel {
     // be asked to discard it, and the person is told it may be in Health.
     let watchSaved = workspace?.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
     let target = boundWatchTarget(for: id)
-    guard await commit(forActiveSession: id, { $0.active = nil }) else { return false }
+    let durable = watchSaved ? nil : target?.recording.map {
+      CommittedWatchDiscard(sessionID: id, recording: $0, requestedAt: .now)
+    }
+    guard await commit(forActiveSession: id, watchDiscard: durable, { $0.active = nil }) else {
+      return false
+    }
     watchEndNotice = nil
     watchEndedRequest = nil
     lastBoundWatchEnd = nil
     if watchSaved { watch.reportEndedBeforeDiscard() }
-    if !watchSaved, let target {
+    if !watchSaved, durable == nil, let target {
       await watch.end(
         save: false, recordingExpected: true, expectedRecording: target.recording,
         expectedInstance: target.instance)
@@ -951,12 +1027,24 @@ final class AppModel {
     // Signed in, the open store is the member's synced copy: resetting it would
     // empty the account. Deleting an account's data goes through account deletion.
     guard activeMember == nil, let workspace, let store else { return }
+    let watchSaved = workspace.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
+    let target = workspace.active.flatMap { boundWatchTarget(for: $0.id) }
+    let durable = workspace.active.flatMap { active in
+      watchSaved ? nil : target?.recording.map {
+        CommittedWatchDiscard(sessionID: active.id, recording: $0, requestedAt: .now)
+      }
+    }
     do {
-      self.workspace = try await store.reset(expectedRevision: workspace.revision)
+      self.workspace = try await store.reset(
+        expectedRevision: workspace.revision, watchDiscard: durable)
+      if let durable { registerCommittedWatchDiscard(durable, store: store) }
       receipt = nil
       workoutPresented = false
       errorMessage = nil
-      await watch.end(save: false)
+      if watchSaved { watch.reportEndedBeforeDiscard() }
+      if !watchSaved, durable == nil, let target {
+        await watch.end(save: false, recordingExpected: true, expectedInstance: target.instance)
+      }
       watchRecording.forget()
       // `reset` removed the preserved snapshot copies; a database set aside
       // by "Start with empty training" holds training too.

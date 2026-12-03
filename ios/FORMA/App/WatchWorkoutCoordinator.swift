@@ -95,6 +95,8 @@ final class WatchWorkoutCoordinator {
   /// Called whenever what must outlive the app changes: the ends the Watch
   /// didn't get (review RN2-02, RN3-02) and whether a report is unread (RN3-04).
   var onOwedStateChanged: ((_ ends: [OwedWatchEnd], _ reportUnread: Bool) -> Void)?
+  /// A recording-specific Watch outcome can settle an owner store's outbox.
+  var onDiscardResolved: ((_ recording: WatchRecordingKey) -> Void)?
   /// Called with each set-logging request from the live mirrored session
   /// (`instance`): tick a set, skip the rest, or send the progress again.
   var onSetRequest: ((_ message: WatchSetMessage, _ instance: UUID) -> Void)?
@@ -493,6 +495,7 @@ final class WatchWorkoutCoordinator {
   @ObservationIgnored private var reportedDiscards: [WatchRecordingKey] = []
 
   private func reportDiscard(_ recording: WatchRecordingKey, instance: UUID?) {
+    resolveDiscard(recording, discarded: true)
     guard !reportedDiscards.contains(where: { $0.relation(to: recording) == .same }) else { return }
     reportedDiscards = Array((reportedDiscards + [recording]).suffix(8))
     onRecordingDiscarded?(recording, instance)
@@ -537,6 +540,7 @@ final class WatchWorkoutCoordinator {
   /// save and the person is about to retry or discard on the Watch.
   func receivedEndNotice(_ notice: WatchEndedNotice) {
     let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
+    if !notice.discarded { resolveDiscard(recording, discarded: false) }
     // An end this iPhone asked for, which the Watch has now carried out (or
     // that recording ended some other way first): settled as the mirrored
     // final reading would. The same rule, so an end that never learned its
@@ -572,6 +576,45 @@ final class WatchWorkoutCoordinator {
         recording: recording, discarded: notice.discarded,
         summary: notice.elapsed == nil ? nil : summary, instance: instance,
         askedByThisIPhone: askedHere))
+  }
+
+  // A terminal note can arrive during launch, before the owning store opens.
+  @ObservationIgnored private var discardOutcomes:
+    [(recording: WatchRecordingKey, discarded: Bool)] = []
+
+  private func resolveDiscard(_ recording: WatchRecordingKey, discarded: Bool) {
+    guard recording.isKnown else { return }
+    discardOutcomes.removeAll { $0.recording.relation(to: recording) == .same }
+    discardOutcomes = Array((discardOutcomes + [(recording, discarded)]).suffix(8))
+    onDiscardResolved?(recording)
+  }
+
+  /// SQLite has already committed the local removal. It is now safe to retry
+  /// this exact Watch recording even if the iPhone quit before its first send.
+  func registerCommittedDiscard(_ discard: CommittedWatchDiscard) -> Bool {
+    let recording = discard.recording
+    guard recording.isKnown else { return false }
+    if let old = discardOutcomes.last(where: { $0.recording.relation(to: recording) == .same }) {
+      if !old.discarded { reportEndedBeforeDiscard() }
+      onDiscardResolved?(old.recording)
+      return false
+    }
+    if !unsentEnds.contains(where: { !$0.save && $0.recording.relation(to: recording) == .same }) {
+      remember(
+        PendingWatchEnd(recording: recording, save: false, requestedAt: discard.requestedAt),
+        instance: nil, unchecked: true)
+    }
+    return true
+  }
+
+  func deliverCommittedDiscard(_ recording: WatchRecordingKey) async {
+    guard unsentEnds.contains(where: { !$0.save && $0.recording.relation(to: recording) == .same })
+    else { return }
+    if isFollowingLiveRecording, followedRecording?.relation(to: recording) == .same {
+      await end(save: false, recordingExpected: true, expectedRecording: recording)
+    } else {
+      await deliverOwedOverCompanion()
+    }
   }
 
   /// The recording this iPhone follows ended and no `.ended` state is coming
@@ -917,8 +960,18 @@ final class WatchWorkoutCoordinator {
   ) async -> EndOutcome {
     // A workout bound before the Watch identified itself cannot end a
     // different mirror that arrived during the local store commit.
-    if let expectedInstance, expectedInstance != followedInstance || mirrored == nil {
-      return .nothingToEnd
+    if let expectedInstance {
+      guard expectedInstance == followedInstance, mirrored != nil else { return .nothingToEnd }
+      if followedRecording == nil, expectedRecording?.isKnown != true {
+        // This command can address the original HealthKit instance once, but
+        // no other transport can prove which recording it is. Never persist or
+        // forward an anonymous end after the mirror goes away.
+        guard phase == .recording else { return .nothingToEnd }
+        phase = .ending
+        if await send(.end(save: save)) { return .delivered(save: save) }
+        if phase == .ending, followedInstance == expectedInstance { phase = .recording }
+        return .notDelivered
+      }
     }
     switch phase {
     case .recording:
@@ -1080,6 +1133,7 @@ final class WatchWorkoutCoordinator {
         return .accepted
       case .alreadySaving?:
         // The Discard came after the Watch began saving: it was saved.
+        if !pending.save { resolveDiscard(pending.recording, discarded: false) }
         return .endedOnWatch(discarded: false)
       case .nothingRecording?, .notThisRecording?:
         // The Watch may say which recording it ended last: if that is the
@@ -1087,6 +1141,7 @@ final class WatchWorkoutCoordinator {
         if let ended = WatchEndRequest.endedRecording(from: info),
           pending.recording.relation(to: WatchRecordingKey(id: ended.id)) == .same
         {
+          resolveDiscard(WatchRecordingKey(id: ended.id), discarded: ended.discarded)
           return .endedOnWatch(discarded: ended.discarded)
         }
       case .held?, nil:

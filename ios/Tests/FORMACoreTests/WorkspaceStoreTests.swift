@@ -28,6 +28,106 @@ final class WorkspaceStoreTests: XCTestCase, @unchecked Sendable {
     XCTAssertEqual(restored.active!.restEnd, 92_000)
   }
 
+  func testWatchDiscardAndWorkoutRemovalCommitTogetherAndOnlyMatchingReceiptClearsIt() async throws {
+    let url = try temporaryURL()
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let initial = try await store.load(seed: Fixtures.active(now: 1_000))
+    let sessionID = try XCTUnwrap(initial.active?.id)
+    let recordingID = UUID()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let recording = WatchRecordingKey(id: recordingID, start: start)
+    let discard = CommittedWatchDiscard(sessionID: sessionID, recording: recording, requestedAt: start)
+    var removed = initial
+    removed.active = nil
+
+    let wrong = CommittedWatchDiscard(sessionID: "another", recording: recording, requestedAt: start)
+    do {
+      _ = try await store.save(removed, expectedRevision: initial.revision, watchDiscard: wrong)
+      XCTFail("An unbound outbox operation must fail the transaction")
+    } catch let error as FormaError {
+      XCTAssertEqual(error, .invalid("This Watch discard does not match the removed workout."))
+    }
+    let unchanged = try await store.load(seed: Workspace())
+    let before = try await store.pendingWatchDiscards()
+    XCTAssertEqual(unchanged, initial)
+    XCTAssertTrue(before.isEmpty)
+
+    let committed = try await store.save(
+      removed, expectedRevision: initial.revision, markingDirty: true, watchDiscard: discard)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let reopenedWorkspace = try await reopened.load(seed: Workspace())
+    let pending = try await reopened.pendingWatchDiscards()
+    XCTAssertEqual(reopenedWorkspace, committed)
+    XCTAssertNil(reopenedWorkspace.active)
+    XCTAssertEqual(pending, [discard])
+    XCTAssertFalse(
+      String(decoding: try WorkspaceExport.encode(reopenedWorkspace), as: UTF8.self)
+        .contains(recordingID.uuidString))
+
+    try await reopened.acknowledgeWatchDiscard(discard.id, recording: WatchRecordingKey(id: UUID()))
+    let afterWrongReceipt = try await reopened.pendingWatchDiscards()
+    XCTAssertEqual(afterWrongReceipt, [discard])
+    try await reopened.acknowledgeWatchDiscard(discard.id, recording: WatchRecordingKey(id: recordingID))
+    let afterReceipt = try await reopened.pendingWatchDiscards()
+    XCTAssertTrue(afterReceipt.isEmpty)
+  }
+
+  func testGuestResetKeepsItsWatchDiscardAcrossRestartAndOutOfAnotherStore() async throws {
+    let url = try temporaryURL()
+    let guest = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let initial = try await guest.load(seed: Fixtures.active(now: 1_000))
+    let recording = WatchRecordingKey(id: UUID(), start: Date(timeIntervalSince1970: 1_800_000_000))
+    let discard = CommittedWatchDiscard(
+      sessionID: try XCTUnwrap(initial.active?.id), recording: recording, requestedAt: .now)
+
+    do {
+      _ = try await guest.reset(expectedRevision: initial.revision + 1, watchDiscard: discard)
+      XCTFail("A stale reset cannot leave a pending Watch discard")
+    } catch let error as FormaError {
+      XCTAssertEqual(error, .conflictingRevision(expected: initial.revision + 1, actual: initial.revision))
+    }
+    let unchanged = try await guest.load(seed: Workspace())
+    let before = try await guest.pendingWatchDiscards()
+    XCTAssertEqual(unchanged, initial)
+    XCTAssertTrue(before.isEmpty)
+
+    _ = try await guest.reset(expectedRevision: initial.revision, watchDiscard: discard)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let pending = try await reopened.pendingWatchDiscards()
+    XCTAssertEqual(pending, [discard])
+    let otherURL = url.deletingLastPathComponent().appendingPathComponent("member.sqlite")
+    let member = try WorkspaceStore(url: otherURL, catalog: Fixtures.catalog)
+    _ = try await member.load(seed: initial)
+    try await member.acknowledgeWatchDiscard(discard.id, recording: recording)
+    let memberRows = try await member.pendingWatchDiscards()
+    let guestRows = try await reopened.pendingWatchDiscards()
+    XCTAssertTrue(memberRows.isEmpty)
+    XCTAssertEqual(guestRows, [discard])
+    let previous = try await reopened.previousSnapshot()
+    XCTAssertNil(previous)
+  }
+
+  func testStartingWithEmptyTrainingDoesNotReplayAnArchivedWatchDiscard() async throws {
+    let url = try temporaryURL()
+    func prepareStore() async throws {
+      let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+      let initial = try await store.load(seed: Fixtures.active(now: 1_000))
+      let discard = CommittedWatchDiscard(
+        sessionID: try XCTUnwrap(initial.active?.id), recording: WatchRecordingKey(id: UUID()),
+        requestedAt: .now)
+      _ = try await store.reset(expectedRevision: initial.revision, watchDiscard: discard)
+      let rows = try await store.pendingWatchDiscards()
+      XCTAssertEqual(rows, [discard])
+    }
+    try await prepareStore()
+    try StoreSetAside.setAside(url, stamp: 1_800_000_000)
+    let fresh = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    _ = try await fresh.load(seed: Workspace())
+    let rows = try await fresh.pendingWatchDiscards()
+    XCTAssertTrue(rows.isEmpty)
+    XCTAssertFalse(StoreSetAside.setAsideFiles(for: url).isEmpty)
+  }
+
   /// The scenario the hosted last-good-save export test drives: an edit saved
   /// at the revision it was made from leaves the seed as the previous save,
   /// and that previous save exports as an ordinary backup.

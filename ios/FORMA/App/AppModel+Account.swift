@@ -142,6 +142,7 @@ extension AppModel {
       pendingMutations -= 1
     }
     guard canSwitchAccount else { return false }
+    await restoreCommittedWatchDiscards()
     // Hide the prior owner's snapshot before any asynchronous store operation.
     widgets.publish(nil)
     do {
@@ -180,6 +181,7 @@ extension AppModel {
       mutationGate.release()
       pendingMutations -= 1
     }
+    await restoreCommittedWatchDiscards()
     // A late Watch start from the departed member must not start a guest routine
     // merely because the two spaces use the same starter routine identifier.
     watch.cancelWaiting()

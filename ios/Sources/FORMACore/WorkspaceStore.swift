@@ -144,7 +144,8 @@ public actor WorkspaceStore {
   /// transaction, so a crash cannot leave a committed edit that sync never hears
   /// about. A guest store ignores it harmlessly.
   public func save(
-    _ candidate: Workspace, expectedRevision: Int, markingDirty: Bool = false
+    _ candidate: Workspace, expectedRevision: Int, markingDirty: Bool = false,
+    watchDiscard: CommittedWatchDiscard? = nil
   ) throws -> Workspace {
     try candidate.validateStructure(index: catalog)
     guard candidate.revision == expectedRevision else {
@@ -176,6 +177,12 @@ public actor WorkspaceStore {
       try statement.run()
       guard sqlite3_changes(database.handle) == 1 else {
         throw FormaError.storage("The local revision changed while saving.")
+      }
+      if let watchDiscard {
+        guard verified?.workspace.active?.id == watchDiscard.sessionID, result.active == nil,
+          !result.history.contains(where: { $0.id == watchDiscard.sessionID })
+        else { throw FormaError.invalid("This Watch discard does not match the removed workout.") }
+        try insertWatchDiscard(watchDiscard)
       }
       if markingDirty { try database.execute("UPDATE sync_state SET dirty = 1 WHERE id = 1") }
       try database.execute("COMMIT")
@@ -272,7 +279,9 @@ public actor WorkspaceStore {
   /// Deliberate local deletion replaces the canonical guest workspace and its
   /// recovery slot in one transaction. This is logical deletion, not a promise
   /// of forensic erasure from device snapshots or user-exported files.
-  public func reset(expectedRevision: Int) throws -> Workspace {
+  public func reset(
+    expectedRevision: Int, watchDiscard: CommittedWatchDiscard? = nil
+  ) throws -> Workspace {
     let result: Workspace
     try database.execute("BEGIN IMMEDIATE")
     do {
@@ -295,6 +304,13 @@ public actor WorkspaceStore {
       try statement.run()
       guard sqlite3_changes(database.handle) == 1 else {
         throw FormaError.storage("The local revision changed while deleting.")
+      }
+      if let watchDiscard {
+        try verifyStored(record)
+        guard watchDiscard.sessionID == verified?.workspace.active?.id else {
+          throw FormaError.invalid("This Watch discard does not match the removed workout.")
+        }
+        try insertWatchDiscard(watchDiscard)
       }
       try database.execute("COMMIT")
       verified = (result.revision, raw, result)
@@ -460,6 +476,91 @@ public actor WorkspaceStore {
     let recovery = directory.appendingPathComponent(
       url.lastPathComponent + ".recovery-\(UUID().uuidString).json")
     try raw.write(to: recovery, options: [.atomic])
+  }
+}
+
+/// A local removal that committed with a positively identified Watch discard.
+/// This record lives only in the owning SQLite store, outside workspace exports
+/// and account sync. It carries no sets or Health measurements.
+public struct CommittedWatchDiscard: Codable, Equatable, Sendable, Identifiable {
+  public let id: UUID
+  public let sessionID: String
+  public let recording: WatchRecordingKey
+  public let requestedAt: Date
+
+  public init(sessionID: String, recording: WatchRecordingKey, requestedAt: Date) {
+    id = UUID()
+    self.sessionID = sessionID
+    self.recording = recording
+    self.requestedAt = requestedAt
+  }
+
+  fileprivate var isValid: Bool {
+    recording.isKnown && requestedAt.timeIntervalSince1970.isFinite
+      && (recording.start?.timeIntervalSince1970.isFinite ?? true)
+  }
+}
+
+extension WorkspaceStore {
+  /// This optional table is device-local and does not change the workspace or
+  /// SQLite schema versions older FORMA clients already understand.
+  private var hasWatchDiscardOutbox: Bool {
+    get throws {
+      try database.scalarInt(
+        "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'watch_discard_outbox'") == 1
+    }
+  }
+
+  /// Called inside the same transaction that removed the workout.
+  private func insertWatchDiscard(_ discard: CommittedWatchDiscard) throws {
+    guard discard.isValid else { throw FormaError.invalid("Unknown Watch discard recording.") }
+    try database.execute("""
+      CREATE TABLE IF NOT EXISTS watch_discard_outbox (id TEXT PRIMARY KEY, payload BLOB NOT NULL)
+      """)
+    let statement = try database.prepare(
+      "INSERT INTO watch_discard_outbox (id, payload) VALUES (?, ?)")
+    try statement.bind(discard.id.uuidString, at: 1)
+    try statement.bind(encoder.encode(discard), at: 2)
+    try statement.run()
+  }
+
+  public func pendingWatchDiscards() throws -> [CommittedWatchDiscard] {
+    guard try hasWatchDiscardOutbox, let record = try readRecord() else { return [] }
+    try verifyStored(record)
+    guard let workspace = verified?.workspace else { return [] }
+    let statement = try database.prepare(
+      "SELECT id, payload FROM watch_discard_outbox ORDER BY rowid")
+    var discards: [CommittedWatchDiscard] = []
+    while try statement.next() {
+      guard let raw = try statement.data(at: 1),
+        let discard = try? decoder.decode(CommittedWatchDiscard.self, from: raw), discard.isValid,
+        statement.text(at: 0) == discard.id.uuidString
+      else { continue }
+      if workspace.active?.id == discard.sessionID
+        || workspace.history.contains(where: { $0.id == discard.sessionID })
+      {
+        // Recovery may have brought the deleted workout back. Keep its row
+        // for a matching receipt, but do not replay a discard for it now.
+        continue
+      }
+      discards.append(discard)
+    }
+    return discards
+  }
+
+  public func acknowledgeWatchDiscard(_ id: UUID, recording: WatchRecordingKey) throws {
+    guard try hasWatchDiscardOutbox else { return }
+    try inTransaction {
+      let find = try database.prepare("SELECT payload FROM watch_discard_outbox WHERE id = ?")
+      try find.bind(id.uuidString, at: 1)
+      guard try find.next(), let raw = try find.data(at: 0),
+        let discard = try? decoder.decode(CommittedWatchDiscard.self, from: raw),
+        discard.id == id, discard.recording.relation(to: recording) == .same
+      else { return }
+      let delete = try database.prepare("DELETE FROM watch_discard_outbox WHERE id = ?")
+      try delete.bind(id.uuidString, at: 1)
+      try delete.run()
+    }
   }
 }
 

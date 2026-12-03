@@ -340,6 +340,60 @@ final class WatchEndFinishTests: XCTestCase {
     }
   }
 
+  func testResettingGuestDataDoesNotEndAnUnboundWatch() async throws {
+    let (model, session) = try await model(done: 1)
+    let store = try XCTUnwrap(model.store)
+    model.watchRecording.forget()
+    await model.deleteLocalData()
+    XCTAssertNil(model.workspace?.active)
+    XCTAssertTrue(session.sent.isEmpty)
+    XCTAssertEqual(model.watch.phase, .recording)
+    let pending = try await store.pendingWatchDiscards()
+    XCTAssertTrue(pending.isEmpty)
+  }
+
+  func testCommittedDiscardReplaysOnRelaunchAndWaitsForItsOwnReceipt() async throws {
+    let url = try directory().appendingPathComponent("interrupted-discard.sqlite")
+    let before = try WorkspaceStore(url: url, catalog: catalog)
+    let active = WorkoutSession(
+      id: "watched", name: "Legs", startedAt: AppModel.now - 600_000,
+      exercises: [SessionEntry(exerciseId: "squat", sets: [LoggedSet(weight: 40, done: false)])])
+    let initial = try await before.load(seed: Workspace(active: active))
+    let discard = CommittedWatchDiscard(sessionID: active.id, recording: key, requestedAt: .now)
+    var removed = initial
+    removed.active = nil
+    _ = try await before.save(removed, expectedRevision: initial.revision, watchDiscard: discard)
+
+    // Termination between SQLite COMMIT and the first request to the Watch.
+    let reopened = try WorkspaceStore(url: url, catalog: catalog)
+    let model = AppModel(
+      liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
+      watchRecording: WatchRecordingMarker(defaults: nil))
+    let session = EndSession()
+    model.watch.follow(session)
+    model.watch.apply(
+      metrics: WatchMetrics(state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+      from: model.watch.followedInstance)
+    model.store = reopened
+    model.workspace = try await reopened.load(seed: Workspace())
+    await model.restoreCommittedWatchDiscards()
+    try await settle { !session.sent.isEmpty }
+    XCTAssertEqual(session.sent, [.end(save: false, recording: recordingID)])
+
+    model.watch.receivedDiscardNotice(try XCTUnwrap(WatchDiscardNotice(recordingID: UUID(), start: nil)))
+    let stillPending = try await reopened.pendingWatchDiscards()
+    XCTAssertEqual(stillPending, [discard])
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
+    for _ in 0..<100 {
+      if try await reopened.pendingWatchDiscards().isEmpty { break }
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    let settled = try await reopened.pendingWatchDiscards()
+    XCTAssertTrue(settled.isEmpty)
+  }
+
+
   /// M3: a workout started while the followed recording has an end owed is not
   /// logged alongside it, so that recording's end can't finish it.
   func testAWorkoutStartedAlongsideARecordingOwedAnEndIsNotBoundToIt() async throws {

@@ -534,4 +534,24 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertNil(coordinator.unsentEnd)
     XCTAssertEqual(coordinator.phase, .recording)
   }
+
+  func testAnUnnamedWorkoutNeverSendsAnAnonymousDiscardOverTheCompanionChannel() async throws {
+    for mirrorFails in [false, true] {
+      let channel = FakeChannel()
+      channel.isReachable = true
+      let coordinator = coordinator(channel: channel)
+      let original = SyncSession()
+      original.fails = mirrorFails
+      coordinator.follow(original)
+      let instance = try XCTUnwrap(coordinator.followedInstance)
+
+      let outcome = await coordinator.end(save: false, recordingExpected: true, expectedInstance: instance)
+      XCTAssertEqual(outcome, mirrorFails ? .notDelivered : .delivered(save: false))
+      XCTAssertEqual(original.ends, mirrorFails ? [] : [.end(save: false)])
+      await coordinator.deliverOwedOverCompanion()
+      XCTAssertTrue(channel.messages.isEmpty)
+      XCTAssertTrue(channel.queued.isEmpty)
+      XCTAssertNil(coordinator.unsentEnd)
+    }
+  }
 }
