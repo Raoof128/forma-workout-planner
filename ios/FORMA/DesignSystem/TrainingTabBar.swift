@@ -324,11 +324,16 @@ private struct TabSymbol: View {
   let animated: Bool
 
   var body: some View {
-    effect(
-      Image(systemName: selected ? tab.selectedSymbol : tab.symbol)
-        .font(.system(size: size, weight: selected ? .semibold : .medium))
-        .contentTransition(animated ? .symbolEffect(.replace) : .identity)
-    )
+    let symbol = Image(systemName: selected ? tab.selectedSymbol : tab.symbol)
+    let font = Font.system(size: size, weight: selected ? .semibold : .medium)
+    Group {
+      if tab == .progress, animated {
+        ChartSweep(trigger: trigger, symbol: symbol, font: font)
+      } else {
+        effect(
+          symbol.font(font).contentTransition(animated ? .symbolEffect(.replace) : .identity))
+      }
+    }
     .symbolEffectsRemoved(!animated)
     // Each effect stays inside the symbol's own frame, so the row never shifts.
     .frame(height: size * 1.2)
@@ -345,11 +350,7 @@ private struct TabSymbol: View {
     case .plan:
       image.symbolEffect(.bounce.up.byLayer, options: .nonRepeating, value: trigger)
     case .progress:
-      if animated {
-        ChartSweep(trigger: trigger) { image }
-      } else {
-        image
-      }
+      image
     case .you:
       if #available(iOS 18.0, *) {
         image.symbolEffect(.wiggle.forward.byLayer, options: .nonRepeating, value: trigger)
@@ -365,9 +366,10 @@ private struct TabSymbol: View {
 /// lift as it lands. SF Symbols' Draw On needs drawing data this symbol does
 /// not have (it played nothing on device), so the reveal is FORMA's own; it
 /// runs on every supported system and only changes opacity and a mask.
-private struct ChartSweep<Symbol: View>: View {
+private struct ChartSweep: View {
   let trigger: Int
-  @ViewBuilder let symbol: Symbol
+  let symbol: Image
+  let font: Font
 
   private struct Sweep {
     var reveal = 1.0
@@ -377,26 +379,27 @@ private struct ChartSweep<Symbol: View>: View {
   // One animator drives both copies. An animator placed inside the mask
   // never ran on device, which left the symbol at its faint copy.
   var body: some View {
-    symbol.keyframeAnimator(initialValue: Sweep(), trigger: trigger) { content, sweep in
-      ZStack {
-        content.opacity(0.28)
-        content.mask(alignment: .leading) {
-          Rectangle().scaleEffect(x: sweep.reveal, y: 1, anchor: .leading)
+    symbol.font(font).contentTransition(.symbolEffect(.replace))
+      .keyframeAnimator(initialValue: Sweep(), trigger: trigger) { content, sweep in
+        ZStack {
+          content.opacity(0.28)
+          content.mask(alignment: .leading) {
+            Rectangle().scaleEffect(x: sweep.reveal, y: 1, anchor: .leading)
+          }
+        }
+        .offset(y: -sweep.lift)
+      } keyframes: { _ in
+        KeyframeTrack(\.reveal) {
+          LinearKeyframe(0.0, duration: 0.01)
+          // Ease out: the line leaves quickly and settles, like a pen stroke.
+          LinearKeyframe(1.0, duration: 0.5, timingCurve: .easeOut)
+        }
+        KeyframeTrack(\.lift) {
+          LinearKeyframe(0.0, duration: 0.4)
+          SpringKeyframe(2.5, duration: 0.12)
+          SpringKeyframe(0.0, duration: 0.22)
         }
       }
-      .offset(y: -sweep.lift)
-    } keyframes: { _ in
-      KeyframeTrack(\.reveal) {
-        LinearKeyframe(0.0, duration: 0.01)
-        // Ease out: the line leaves quickly and settles, like a pen stroke.
-        LinearKeyframe(1.0, duration: 0.5, timingCurve: .easeOut)
-      }
-      KeyframeTrack(\.lift) {
-        LinearKeyframe(0.0, duration: 0.4)
-        SpringKeyframe(2.5, duration: 0.12)
-        SpringKeyframe(0.0, duration: 0.22)
-      }
-    }
   }
 }
 
