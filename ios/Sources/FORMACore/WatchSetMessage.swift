@@ -81,9 +81,10 @@ public struct WatchRest: Codable, Equatable, Sendable {
   /// time left when it was extended past that.
   public var totalSeconds: Int
   /// The iPhone workspace snapshot that offered this rest. Old iPhones omit it.
-  public var skipRevision: Int?
+  /// A fixed width preserves the iPhone revision on arm64_32 Watch targets.
+  public var skipRevision: Int64?
 
-  public init(endsAt: Date?, pausedSeconds: Int?, totalSeconds: Int, skipRevision: Int? = nil) {
+  public init(endsAt: Date?, pausedSeconds: Int?, totalSeconds: Int, skipRevision: Int64? = nil) {
     self.endsAt = endsAt
     self.pausedSeconds = pausedSeconds
     self.totalSeconds = totalSeconds
@@ -194,7 +195,7 @@ public enum WatchSetMessage: Equatable, Sendable {
   /// Older Watches asked without identifying the rest. The phone just refreshes progress.
   case skipRest(sessionID: String)
   /// Watch to iPhone: end exactly the rest the iPhone offered.
-  case skipRestAtRevision(sessionID: String, revision: Int)
+  case skipRestAtRevision(sessionID: String, revision: Int64)
   /// Watch to iPhone: send the progress again (after a reconnect).
   case requestProgress
 
@@ -207,7 +208,7 @@ public enum WatchSetMessage: Equatable, Sendable {
     var progress: WatchSetProgress?
     var identity: WatchSetIdentity?
     var sessionID: String?
-    var revision: Int?
+    var revision: Int64?
     var sentAt: Date?
     var outcome: String?
     var reason: String?
@@ -319,7 +320,7 @@ enum WatchSetLimits {
   static let text = 160
   static let sets = 1_000
   static let restSeconds = 3_600
-  static let revision = 0...9_007_199_254_740_991
+  static let revision: ClosedRange<Int64> = 0...9_007_199_254_740_991
 
   static func fits(_ text: String, _ limit: Int) -> Bool {
     !text.isEmpty && text.utf8.count <= limit

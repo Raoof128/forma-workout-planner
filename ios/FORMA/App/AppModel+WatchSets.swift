@@ -138,14 +138,14 @@ extension AppModel {
 
   /// Skip the rest the Watch saw. Even identical paused rests can belong to
   /// different workout revisions, so a queued tap cannot clear the next rest.
-  private func skipRestFromWatch(_ sessionID: String, revision: Int) async {
+  private func skipRestFromWatch(_ sessionID: String, revision: Int64) async {
     guard canSaveForWatch, let session = workoutFollowedByWatch, session.id == sessionID,
-      workspace?.revision == revision, WorkoutEngine.isResting(session, now: Self.now)
+      workspace.map({ Int64($0.revision) }) == revision, WorkoutEngine.isResting(session, now: Self.now)
     else { return }
     let saved = await commit(
       forActiveSession: sessionID, reportingFailure: false,
       { value in
-        guard value.revision == revision, let active = value.active,
+        guard Int64(value.revision) == revision, let active = value.active,
           WorkoutEngine.isResting(active, now: Self.now)
         else {
           throw WatchSetRequestStale()

@@ -450,13 +450,17 @@ test("account deletion uses a one-hour token and removes the member's leftover v
     )
     .at(-1);
   assert.ok(deleteEmail);
-  const deletionUrl = new URL(deleteEmail.url);
-  const deleted = await get(
+  const confirmationCode = new URL(deleteEmail.url).searchParams.get("token");
+  assert.ok(confirmationCode);
+  const deleted = await post(
     app,
-    `${deletionUrl.pathname}${deletionUrl.search}`,
+    "/api/auth/delete-user",
+    { token: confirmationCode },
     cookie,
+    memberRef,
   );
-  assert.ok([200, 302].includes(deleted.statusCode), deleted.body);
+  assert.equal(deleted.statusCode, 200, deleted.body);
+  assert.deepEqual(deleted.json(), { success: true, message: "User deleted" });
 
   const remainingUser = await pool.query(`SELECT 1 FROM "user" WHERE id = $1`, [
     leaver.id,

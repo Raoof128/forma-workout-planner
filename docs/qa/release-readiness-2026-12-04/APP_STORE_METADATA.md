@@ -2,7 +2,8 @@
 
 The historical App Store record used **FORMA Workout Planner** because shorter
 names were taken. Primary category **Health & Fitness**. Confirm the selected
-name and version in the owner-controlled record.
+name and version in the owner-controlled record. The first App Store version
+has no What's New field. Keep the update notes for a later version.
 
 | Field                                   | Draft                                                                                                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,7 +12,7 @@ name and version in the owner-controlled record.
 | Keywords                                | strength,gym,lifting,training,sets,reps,exercise,tracker,weights,routines,fitness                                                               |
 | Support URL                             | `https://forma.raoufabedini.dev/#support`                                                                                                       |
 | Privacy URL                             | `https://forma.raoufabedini.dev/#privacy`                                                                                                       |
-| Release notes                           | Exercise search keeps your selections within reach. Log and remove sets more easily, follow rest timers, and use Apple Watch to check off sets. |
+| Later-version notes                     | Exercise search keeps your selections within reach. Log and remove sets more easily, follow rest timers, and use Apple Watch to check off sets. |
 | Copyright                               | Owner confirms the credited name and year. Bundled exercise guides and fonts retain their source licences.                                      |
 | Age rating, availability and encryption | [Canonical submission runbook](../../../ios/docs/app-store-submission.md)                                                                       |
 
@@ -20,7 +21,7 @@ Build routines from the exercise library, check technique guidance and record
 weights, repetitions, time or distance. Rest timers and workout recovery help
 you pick up where you left off.
 
-Review your workout history, weekly progress and personal records. Start in
+Review your workout history, completed sets and lifting volume. Start in
 guest mode or create an account to sync your training between iPhone and the web.
 With a paired Apple Watch and your permission, FORMA reads heart rate and active
 energy during a workout and can save your session to Apple Health.

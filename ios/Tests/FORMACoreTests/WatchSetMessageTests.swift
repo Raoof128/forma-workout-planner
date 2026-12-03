@@ -170,6 +170,7 @@ final class WatchSetMessageTests: XCTestCase {
       .answer(identity, .locked),
       .skipRest(sessionID: "workout-1"),
       .skipRestAtRevision(sessionID: "workout-1", revision: 42),
+      .skipRestAtRevision(sessionID: "workout-1", revision: 4_294_967_296),
       .requestProgress,
     ]
     for message in messages {

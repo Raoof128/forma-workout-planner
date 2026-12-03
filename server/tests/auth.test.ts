@@ -777,21 +777,16 @@ test("Better Auth account journeys use verified email, secure cookies, protected
     (item) => item.kind === "delete-account" && item.email === newEmail,
   );
   assert.ok(deleteEmail);
-  const deletionUrl = new URL(deleteEmail.url);
-  // Email-link navigation has no custom X-Forma-Member header; Better Auth
-  // validates its single-use confirmation token and the current session.
+  const confirmationCode = new URL(deleteEmail.url).searchParams.get("token");
+  assert.ok(confirmationCode);
   const deleted = await request(
-    "GET",
-    `${deletionUrl.pathname}${deletionUrl.search}`,
-    undefined,
+    "POST",
+    "/api/auth/delete-user",
+    { token: confirmationCode },
     deletionCookie,
-    appOrigin,
-    false,
   );
-  assert.ok(
-    [200, 302].includes(deleted.response.statusCode),
-    deleted.response.body,
-  );
+  assert.equal(deleted.response.statusCode, 200, deleted.response.body);
+  assert.deepEqual(deleted.json, { success: true, message: "User deleted" });
   const deletedUser = await pool.query(`SELECT 1 FROM "user" WHERE id = $1`, [
     userId,
   ]);

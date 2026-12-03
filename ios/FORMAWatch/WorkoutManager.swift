@@ -955,7 +955,7 @@ final class WorkoutManager {
   }
 
   /// End the rest on the iPhone; the countdown here follows its answer.
-  func skipRest(sessionID: String, revision: Int) {
+  func skipRest(sessionID: String, revision: Int64) {
     guard (phase == .running || phase == .paused), mirrored, setProgress?.blocked == nil,
       setProgress?.sessionID == sessionID, setProgress?.rest?.skipRevision == revision
     else { return }

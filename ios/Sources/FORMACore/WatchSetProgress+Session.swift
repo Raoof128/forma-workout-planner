@@ -28,13 +28,13 @@ extension WatchSetProgress {
     self.init(
       sessionID: session.id, sentAt: now,
       exercise: Self.clipped(details?.name ?? "", fallback: "Exercise"), set: pending,
-      rest: Self.rest(of: session, now: now, revision: revision), blocked: blocked)
+      rest: Self.rest(of: session, now: now, revision: revision.map(Int64.init)), blocked: blocked)
   }
 
   /// The engine's rule (`WorkoutEngine.isResting`) and the Live Activity's
   /// span: a deadline decides when there is one, and the span grows to the
   /// time left when "+15 s" took it past the programmed rest.
-  static func rest(of session: WorkoutSession, now: Date, revision: Int?) -> WatchRest? {
+  static func rest(of session: WorkoutSession, now: Date, revision: Int64?) -> WatchRest? {
     let length = WorkoutEngine.restLength(session)
     if let end = session.restEnd {
       let endsAt = Date(timeIntervalSince1970: end / 1_000)
