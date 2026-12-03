@@ -239,7 +239,6 @@ test("EDGE-06: cross-site API requests are refused except token email links", as
   for (const path of [
     "/api/auth/verify-email?token=abc",
     "/api/auth/reset-password/abc?callbackURL=%2F",
-    "/api/auth/delete-user/callback?token=abc",
   ]) {
     // The member's browser follows the email link as a top-level navigation.
     const link = await handleApiRequest(
@@ -254,7 +253,7 @@ test("EDGE-06: cross-site API requests are refused except token email links", as
     );
     assert.equal(link.status, 200, path);
   }
-  assert.equal(calls, 3);
+  assert.equal(calls, 2);
 });
 
 test("EDGE-07: production refuses API traffic that lacks the edge client IP", async () => {

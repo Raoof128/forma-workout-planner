@@ -60,10 +60,7 @@ const APP_COOKIE = /^(?:__Secure-|__Host-)?forma\.[A-Za-z0-9_.-]+$/;
 const BEARER_HEADER = /^Bearer [A-Za-z0-9_.-]{1,120}$/;
 // Token-bearing email links are the only legitimate cross-site API requests.
 // They must arrive as a top-level navigation, not a background fetch.
-const CROSS_SITE_NAVIGATIONS = new Set([
-  "/api/auth/verify-email",
-  "/api/auth/delete-user/callback",
-]);
+const CROSS_SITE_NAVIGATIONS = new Set(["/api/auth/verify-email"]);
 const REQUEST_TIMEOUT_MS = 30_000;
 const METHODS = new Set([
   "GET",
@@ -248,6 +245,9 @@ function allowedMethods(pathname: string): Set<string> | null {
     return new Set(["POST"]);
   if (/^\/api\/account\/sessions\/[A-Za-z0-9_-]{43}\/revoke$/.test(pathname))
     return new Set(["DELETE"]);
+  // Account deletion is confirmed by POST. Retired email links cannot
+  // reach a still-deployed older origin during a Worker rollout.
+  if (pathname === "/api/auth/delete-user/callback") return null;
   if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) {
     // Reject ambiguous encoded separators, dot segments and path syntax the origin might decode differently.
     return !pathname.includes("//") &&

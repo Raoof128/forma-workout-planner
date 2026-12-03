@@ -116,7 +116,6 @@ test("HARDEN-02: a cross-site request is exempt only as a top-level navigation",
   const links = [
     "/api/auth/verify-email?token=abc",
     "/api/auth/reset-password/abc?callbackURL=%2F",
-    "/api/auth/delete-user/callback?token=abc",
   ];
   const { calls, fetcher } = counter();
   for (const path of links) {
@@ -147,6 +146,21 @@ test("HARDEN-02: a cross-site request is exempt only as a top-level navigation",
     await navigate.text();
   }
   assert.equal(calls.length, links.length);
+
+  const retiredLink = await handleApiRequest(
+    request("/api/auth/delete-user/callback", {
+      headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate" },
+    }),
+    env,
+    fetcher,
+  );
+  assert.equal(retiredLink.status, 404);
+  assert.equal(
+    calls.length,
+    links.length,
+    "A retired link never reaches the API",
+  );
+  await retiredLink.text();
 
   // Navigation does not widen the rule: other paths and methods stay closed.
   const otherPath = await handleApiRequest(

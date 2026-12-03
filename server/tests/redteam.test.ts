@@ -525,13 +525,11 @@ test("RT-11: sessions end after an absolute 30-day lifetime even when used", asy
   assert.equal(row.rowCount, 0);
 });
 
-test("RT-12: delete-account callback cannot redirect off-origin", async () => {
-  const { response } = await call(
-    "GET",
-    "/api/auth/delete-user/callback?token=bad&callbackURL=https%3A%2F%2Fevil.example%2Fx",
-    { origin: null },
-  );
-  assert.equal(response.statusCode, 400);
+test("RT-12: the retired delete-account GET is unavailable", async () => {
+  const { response } = await call("GET", "/api/auth/delete-user/callback", {
+    origin: null,
+  });
+  assert.equal(response.statusCode, 404);
   assert.equal(response.headers.location, undefined);
 });
 
@@ -636,7 +634,7 @@ test("RT-15: a stolen session cannot guess the password on signed-in endpoints (
   await signIn(lee.email);
 });
 
-test("RT-16: the deletion callback refuses sessions past the absolute lifetime (purple-team F4)", async () => {
+test("RT-16: deletion confirmation refuses sessions past the absolute lifetime", async () => {
   assert.ok(pool);
   const mo = await verifiedMember("rt16");
   clearEmailSink();
@@ -653,11 +651,14 @@ test("RT-16: the deletion callback refuses sessions past the absolute lifetime (
     `UPDATE "session" SET "createdAt" = now() - interval '31 days' WHERE token = $1`,
     [token],
   );
-  const link = new URL(mail.url);
-  await call("GET", `${link.pathname}${link.search}`, {
+  const confirmationCode = new URL(mail.url).searchParams.get("token");
+  assert.ok(confirmationCode);
+  const confirmation = await call("POST", "/api/auth/delete-user", {
     cookie: mo.cookie,
-    origin: null,
+    member: mo.member,
+    body: { token: confirmationCode },
   });
+  assert.equal(confirmation.response.statusCode, 401);
   const user = await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [
     mo.email,
   ]);

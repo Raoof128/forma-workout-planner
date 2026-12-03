@@ -233,12 +233,7 @@ function referenceMatches(candidate: string, expected: string): boolean {
 // verify-password, list-accounts, OTP and social routes). Only the flows the
 // app uses are reachable; anything else is a 404 at the proxy.
 const AUTH_ROUTES: Record<string, ReadonlySet<string>> = {
-  GET: new Set([
-    "get-session",
-    "verify-email",
-    "delete-user/callback",
-    "list-sessions",
-  ]),
+  GET: new Set(["get-session", "verify-email", "list-sessions"]),
   POST: new Set([
     "sign-up/email",
     "sign-in/email",
@@ -731,7 +726,6 @@ export async function createApp({
       const needsSession =
         authPath === "get-session" ||
         authPath === "verify-email" ||
-        authPath === "delete-user/callback" ||
         memberBoundPathsAll.has(authPath);
       const existingSession = needsSession
         ? await resolveSession(auth, request).catch(() => null)
