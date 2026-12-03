@@ -37,7 +37,9 @@ final class ExercisePickerTests: XCTestCase {
     bench.tap()
     XCTAssertTrue(bench.isSelected)
     XCTAssertEqual(add.label, "Add 1 exercise")
-    XCTAssertTrue(app.buttons["exercise-picker-cancel"].exists, "Leaving now needs Cancel or Add")
+    XCTAssertTrue(add.isHittable, "Add remains available in search results")
+    XCTAssertTrue(
+      app.buttons["exercise-picker-cancel"].isHittable, "Leaving now needs Cancel or Add")
 
     // Clear with the field's own button: a tap can land the cursor mid-text,
     // and deletes from there leave part of the old search behind.

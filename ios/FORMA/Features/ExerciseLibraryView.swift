@@ -57,6 +57,11 @@ struct ExerciseLibraryView: View {
 
   private var isPicker: Bool { onSelect != nil }
 
+  private var usesLegacyPickerActions: Bool {
+    if #available(iOS 17.1, *) { return false }
+    return isPicker
+  }
+
   /// Picker mode: how many more can be chosen now.
   private var room: Int {
     let total = capacity?() ?? (canAdd() ? Int.max : 0)
@@ -102,6 +107,9 @@ struct ExerciseLibraryView: View {
     .safeAreaInset(edge: .top, spacing: 0) {
       if full { limitBanner }
     }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if usesLegacyPickerActions { legacyPickerActions }
+    }
     .accessibilityIdentifier(isPicker ? "exercise-picker" : "exercise-library")
     .navigationTitle(isPicker ? "Add exercises" : "Exercise library")
     .navigationBarTitleDisplayMode(.inline)
@@ -125,7 +133,7 @@ struct ExerciseLibraryView: View {
     } message: {
       Text("They have not been added to the routine.")
     }
-    .toolbar { if isPicker { pickerToolbar } }
+    .toolbar { if isPicker && !usesLegacyPickerActions { pickerToolbar } }
     .navigationDestination(
       isPresented: Binding(get: { guideExercise != nil }, set: { if !$0 { guideExercise = nil } })
     ) {
@@ -244,22 +252,47 @@ struct ExerciseLibraryView: View {
   @ToolbarContentBuilder
   private var pickerToolbar: some ToolbarContent {
     if !picked.isEmpty {
-      ToolbarItem(placement: .cancellationAction) {
-        Button("Cancel") { confirmingCancel = true }
-        .accessibilityHint("Asks before returning to the routine without the chosen exercises.")
-        .accessibilityIdentifier("exercise-picker-cancel")
+      ToolbarItem(placement: .cancellationAction) { cancelChoices }
+    }
+    ToolbarItem(placement: .confirmationAction) { addChoices }
+  }
+
+  // On iOS 17.0 the system hides navigation items during search. A bottom
+  // inset keeps the same actions above the keyboard without a second toolbar.
+  private var legacyPickerActions: some View {
+    let layout =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: FormaSpacing.xs))
+      : AnyLayout(HStackLayout(spacing: FormaSpacing.sm))
+    return layout {
+      if !picked.isEmpty {
+        cancelChoices.buttonStyle(.bordered)
       }
+      addChoices
     }
-    ToolbarItem(placement: .confirmationAction) {
-      Button(picked.isEmpty ? "Add" : "Add \(picked.count)") { commit() }
-        .modifier(ProminentConfirmation())
-        .disabled(picked.isEmpty)
-        .accessibilityLabel(picked.isEmpty ? "Add" : "Add \(exerciseCount(picked.count))")
-        // Voice Control matches what is on screen ("Add 3") as well as the label.
-        .accessibilityInputLabels(picked.isEmpty ? ["Add"] : ["Add \(picked.count)", "Add"])
-        .accessibilityHint(picked.isEmpty ? "Choose exercises to add first." : "")
-        .accessibilityIdentifier("exercise-picker-add")
-    }
+    .controlSize(.large)
+    .padding(.horizontal, FormaSpacing.md)
+    .padding(.vertical, FormaSpacing.sm)
+    .frame(maxWidth: .infinity)
+    .background(FormaTheme.surface)
+    .overlay(alignment: .top) { Rectangle().fill(FormaTheme.line).frame(height: 1) }
+  }
+
+  private var cancelChoices: some View {
+    Button("Cancel") { confirmingCancel = true }
+      .accessibilityHint("Asks before returning to the routine without the chosen exercises.")
+      .accessibilityIdentifier("exercise-picker-cancel")
+  }
+
+  private var addChoices: some View {
+    Button(picked.isEmpty ? "Add" : "Add \(picked.count)") { commit() }
+      .modifier(ProminentConfirmation())
+      .disabled(picked.isEmpty)
+      .accessibilityLabel(picked.isEmpty ? "Add" : "Add \(exerciseCount(picked.count))")
+      // Voice Control matches what is on screen ("Add 3") as well as the label.
+      .accessibilityInputLabels(picked.isEmpty ? ["Add"] : ["Add \(picked.count)", "Add"])
+      .accessibilityHint(picked.isEmpty ? "Choose exercises to add first." : "")
+      .accessibilityIdentifier("exercise-picker-add")
   }
 
   // MARK: Rows
