@@ -194,13 +194,14 @@ extension AppModel {
     errorMessage = nil
     // Nothing of the member's is shown while the guest copy loads.
     workspace = nil
-    store = guestStore
     // No FORMA workout can be in progress here (`canSwitchAccount`), but the
     // Watch may still be recording one of its own. It belongs to the account
     // that is leaving, so the Watch is asked to end it and save it to Apple
     // Health rather than keep it running into the guest space or throw it
     // away; the member is told what was asked, and only that (review RN2-03).
+    // Keep the departing store until this choice has checked its known discards.
     let watchEnd = await watch.end(save: true)
+    store = guestStore
     // The departing member's workout marker goes (legal review RL2-02). An end
     // the Watch didn't get stays: it names only a Watch recording on this
     // device, and a recording the person discarded must still be discarded,

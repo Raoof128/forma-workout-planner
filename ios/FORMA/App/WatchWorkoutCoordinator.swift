@@ -551,7 +551,7 @@ final class WatchWorkoutCoordinator {
   /// save and the person is about to retry or discard on the Watch.
   func receivedEndNotice(_ notice: WatchEndedNotice) {
     let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
-    resolveDiscard(recording, discarded: notice.discarded)
+    if notice.confirmedDisposition { resolveDiscard(recording, discarded: notice.discarded) }
     // An end this iPhone asked for, which the Watch has now carried out (or
     // that recording ended some other way first): settled as the mirrored
     // final reading would. The same rule, so an end that never learned its
@@ -560,10 +560,10 @@ final class WatchWorkoutCoordinator {
     var askedHere = false
     for end in unsentEnds where end.pending.onEnded(recording) == .over {
       let own = end.pending.isOwed(by: recording) == true
-      if !own, end.fromWorkspaceStore { continue }
       // Only this recording's own end is news about an end asked for: a note
       // for a later recording is the person's own End on the Watch.
       if own { askedHere = true }
+      if end.fromWorkspaceStore, !own || !notice.confirmedDisposition { continue }
       endedOnWatch(end.pending, discarded: own ? notice.discarded : nil)
     }
     if notice.discarded { applyDiscard(of: recording) }
@@ -1064,7 +1064,8 @@ final class WatchWorkoutCoordinator {
       // The mirrored session didn't take it (it is gone, or the send failed):
       // ask over WatchConnectivity too, which also queues it for a Watch that
       // can't hear this iPhone now.
-      let answer = await askOverCompanion(pending)
+      let answer = await askOverCompanion(
+        pending, fromWorkspaceStore: existingDiscard?.fromWorkspaceStore == true)
       let isOriginalEnding = phase == .ending && followedInstance == instance
       switch answer {
       case .accepted:
@@ -1114,7 +1115,9 @@ final class WatchWorkoutCoordinator {
       // This app was relaunched (or the link dropped) and isn't following the
       // recording: the mirrored session can't carry it, WatchConnectivity can.
       if !save, existingDiscard == nil { remember(pending, instance: nil) }
-      switch await askOverCompanion(pending) {
+      switch await askOverCompanion(
+        pending, fromWorkspaceStore: existingDiscard?.fromWorkspaceStore == true)
+      {
       case .accepted:
         settleSentFinishes(recording: known, instance: nil)
         return .delivered(save: save)
@@ -1162,7 +1165,12 @@ final class WatchWorkoutCoordinator {
   /// the recording), and always a queued copy otherwise, which the Watch acts
   /// on when it runs. Both name the recording, so the Watch ends it once and
   /// never ends another.
-  private func askOverCompanion(_ pending: PendingWatchEnd) async -> CompanionAnswer {
+  private func askOverCompanion(
+    _ pending: PendingWatchEnd, fromWorkspaceStore: Bool
+  ) async -> CompanionAnswer {
+    // A mirrored send may have suspended across an account/store switch. Its
+    // captured operation no longer authorizes a new companion transmission.
+    guard !fromWorkspaceStore || isRegisteredCommittedDiscard(pending) else { return .notAccepted }
     let request = WatchEndRequest(
       recordingID: pending.recording.id, recordingStart: pending.recording.start,
       save: pending.save, requestedAt: pending.requestedAt)
@@ -1181,8 +1189,12 @@ final class WatchWorkoutCoordinator {
         if let ended = WatchEndRequest.endedRecording(from: info),
           pending.recording.relation(to: WatchRecordingKey(id: ended.id)) == .same
         {
-          resolveDiscard(WatchRecordingKey(id: ended.id), discarded: ended.discarded)
-          return .endedOnWatch(discarded: ended.discarded)
+          if ended.confirmedDisposition {
+            resolveDiscard(WatchRecordingKey(id: ended.id), discarded: ended.discarded)
+          }
+          if ended.confirmedDisposition || !fromWorkspaceStore {
+            return .endedOnWatch(discarded: ended.discarded)
+          }
         }
       case .held?, nil:
         break
@@ -1190,6 +1202,7 @@ final class WatchWorkoutCoordinator {
     }
     // A receipt or an owning-store switch could have removed this discard
     // while the live request was awaiting its reply. Do not queue it again.
+    if fromWorkspaceStore, !isRegisteredCommittedDiscard(pending) { return .notAccepted }
     if !pending.save, !unsentEnds.contains(where: { $0.pending == pending }) {
       return .notAccepted
     }
@@ -1201,6 +1214,10 @@ final class WatchWorkoutCoordinator {
       lastCompanionQueued = true
     }
     return .notAccepted
+  }
+
+  private func isRegisteredCommittedDiscard(_ pending: PendingWatchEnd) -> Bool {
+    unsentEnds.contains { $0.fromWorkspaceStore && $0.pending == pending }
   }
 
   /// What asking the Watch over WatchConnectivity came to.
@@ -1226,7 +1243,7 @@ final class WatchWorkoutCoordinator {
     for end in unsentEnds {
       guard unsentEnds.contains(where: { $0.pending == end.pending }) else { continue }
       if !end.recording.isKnown, end.save, unsentEnds.contains(where: { !$0.save }) { continue }
-      switch await askOverCompanion(end.pending) {
+      switch await askOverCompanion(end.pending, fromWorkspaceStore: end.fromWorkspaceStore) {
       case .accepted:
         if end.save { unsentEnds.removeAll { $0.pending == end.pending } }
       case .endedOnWatch(let discarded): endedOnWatch(end.pending, discarded: discarded)

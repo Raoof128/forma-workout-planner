@@ -625,7 +625,8 @@ final class WorkoutManager {
     // The newer note, which the iPhone also uses to settle an end it asked
     // for and to know the recording is over. No numbers: it is discarded.
     if let ended = WatchEndedNotice(
-      recordingID: metrics.recordingID, start: metrics.startedAt, discarded: true)
+      recordingID: metrics.recordingID, start: metrics.startedAt, discarded: true,
+      confirmedDisposition: true)
     {
       sendNotice(ended.userInfo)
     }
@@ -640,7 +641,8 @@ final class WorkoutManager {
       let ended = WatchEndedNotice(
         recordingID: metrics.recordingID, start: metrics.startedAt, discarded: false,
         elapsed: metrics.elapsed, averageHeartRate: metrics.averageHeartRate,
-        maxHeartRate: metrics.maxHeartRate, activeEnergy: metrics.activeEnergy)
+        maxHeartRate: metrics.maxHeartRate, activeEnergy: metrics.activeEnergy,
+        confirmedDisposition: true)
     else { return }
     if let id = metrics.recordingID { lastEnded = (id, false) }
     sendNotice(ended.userInfo)
@@ -1270,7 +1272,8 @@ private final class WorkoutBridge: NSObject, HKWorkoutSessionDelegate, HKLiveWor
       let ended = owner?.lastEndedRecording
       reply.value(
         WatchEndRequest.replyInfo(
-          outcome, endedRecording: ended?.id, endedDiscarded: ended?.discarded))
+          outcome, endedRecording: ended?.id, endedDiscarded: ended?.discarded,
+          confirmedDisposition: ended != nil))
     }
   }
 

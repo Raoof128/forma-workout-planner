@@ -13,6 +13,7 @@ private final class FakeChannel: WatchCompanionChannel {
   var reply: WatchEndRequest.Reply? = .accepted
   /// What the Watch says it ended last, alongside its reply.
   var endedRecording: (id: UUID, discarded: Bool)?
+  var endedDispositionConfirmed = false
   var beforeReply: (() async -> Void)?
   private(set) var messages: [WatchEndRequest] = []
   private(set) var queued: [WatchEndRequest] = []
@@ -23,7 +24,8 @@ private final class FakeChannel: WatchCompanionChannel {
     await beforeReply?()
     return reply.map {
       WatchEndRequest.replyInfo(
-        $0, endedRecording: endedRecording?.id, endedDiscarded: endedRecording?.discarded)
+        $0, endedRecording: endedRecording?.id, endedDiscarded: endedRecording?.discarded,
+        confirmedDisposition: endedDispositionConfirmed)
     }
   }
 
@@ -37,6 +39,7 @@ private final class FakeChannel: WatchCompanionChannel {
 /// A mirrored session that records every message, both kinds.
 private final class SyncSession: MirroredWorkoutSession, @unchecked Sendable {
   var fails = false
+  var beforeFailure: (@MainActor () async -> Void)?
   private let lock = NSLock()
   private var endMessages: [WatchWorkoutMessage] = []
   private var setMessages: [WatchSetMessage] = []
@@ -46,7 +49,10 @@ private final class SyncSession: MirroredWorkoutSession, @unchecked Sendable {
   /// Sends run on their own tasks, so they can land in any order, as they can
   /// over the air.
   func sendToRemoteWorkoutSession(data: Data) async throws {
-    if fails { throw CocoaError(.featureUnsupported) }
+    if fails {
+      await beforeFailure?()
+      throw CocoaError(.featureUnsupported)
+    }
     lock.withLock {
       if let message = WatchWorkoutMessage.decode(data) { endMessages.append(message) }
       if let message = WatchSetMessage(data: data) { setMessages.append(message) }
@@ -392,7 +398,8 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertNil(coordinator.endReport)
 
     coordinator.receivedEndNotice(
-      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
+      try XCTUnwrap(WatchEndedNotice(
+        recordingID: recordingA, start: start, discarded: false, confirmedDisposition: true)))
     XCTAssertNil(coordinator.unsentEnd)
     XCTAssertEqual(resolved, [keyA])
     XCTAssertNotNil(coordinator.endReport, "Only the terminal note says it was saved")
@@ -403,6 +410,7 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     channel.isReachable = true
     channel.reply = .notThisRecording
     channel.endedRecording = (recordingA, true)
+    channel.endedDispositionConfirmed = true
     let coordinator = coordinator(channel: channel)
     let original = SyncSession()
     original.fails = true
@@ -427,6 +435,72 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertEqual(coordinator.followedRecording?.id, recordingB)
     XCTAssertEqual(coordinator.phase, .ending, "The replacement's own stop stays intact")
     XCTAssertTrue(replacement.ends.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testLegacyDiscardNoticeAndCompanionReplyCannotClearTheSQLiteDebt() async throws {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .nothingRecording
+    channel.endedRecording = (recordingA, true)
+    let coordinator = coordinator(channel: channel)
+    var hidden: [WatchRecordingKey] = []
+    var resolved: [WatchRecordingKey] = []
+    coordinator.onRecordingDiscarded = { recording, _ in hidden.append(recording) }
+    coordinator.onDiscardResolved = { resolved.append($0) }
+    let oldNotice = try XCTUnwrap(
+      WatchEndedNotice(recordingID: recordingA, start: start, discarded: true))
+    coordinator.receivedEndNotice(oldNotice)
+    let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row), "An old note is not cached as terminal")
+    coordinator.receivedEndNotice(oldNotice)
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertEqual(hidden, [keyA], "Legacy data still protects the workout summary")
+    XCTAssertTrue(resolved.isEmpty)
+    XCTAssertEqual(coordinator.unsentEnd?.recording, keyA)
+
+    channel.endedDispositionConfirmed = true
+    await coordinator.deliverOwedOverCompanion()
+    XCTAssertEqual(resolved.map(\.id), [recordingA])
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testRevokingTheStoreWhileMirrorSendFailsDoesNotSendACompanionFallback() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    let coordinator = coordinator(channel: channel)
+    let mirror = SyncSession()
+    mirror.fails = true
+    mirror.beforeFailure = {
+      await Task.yield()
+      coordinator.clearCommittedDiscardRegistrations()
+    }
+    coordinator.follow(mirror)
+    hear(coordinator, recording: recordingA)
+    let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+    await coordinator.deliverCommittedDiscard(keyA)
+    mirror.beforeFailure = nil
+    XCTAssertTrue(channel.messages.isEmpty)
+    XCTAssertTrue(channel.queued.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testRevokingTheStoreWhileCompanionReplyIsPendingDoesNotQueueIt() async {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = nil
+    let coordinator = coordinator(channel: channel)
+    let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+    channel.beforeReply = {
+      await Task.yield()
+      coordinator.clearCommittedDiscardRegistrations()
+    }
+    await coordinator.deliverOwedOverCompanion()
+    channel.beforeReply = nil
+    XCTAssertEqual(channel.messages.map(\.recordingID), [recordingA])
+    XCTAssertTrue(channel.queued.isEmpty)
     XCTAssertNil(coordinator.unsentEnd)
   }
 

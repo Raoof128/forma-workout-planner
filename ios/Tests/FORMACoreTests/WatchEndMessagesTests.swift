@@ -148,6 +148,27 @@ final class WatchEndMessagesTests: XCTestCase {
     XCTAssertNil(notice.activeEnergy)
   }
 
+  func testOnlyAnExplicitConfirmationEstablishesTheTerminalDisposition() throws {
+    let modern = try XCTUnwrap(WatchEndedNotice(
+      recordingID: id, start: start, discarded: true, confirmedDisposition: true))
+    var notice = modern.userInfo
+    var reply = WatchEndRequest.replyInfo(
+      .nothingRecording, endedRecording: id, endedDiscarded: true, confirmedDisposition: true)
+    XCTAssertEqual(WatchEndedNotice(userInfo: notice), modern)
+    XCTAssertEqual(WatchEndRequest.endedRecording(from: reply)?.confirmedDisposition, true)
+
+    for oldOrFalse in [nil, false] as [Bool?] {
+      notice["confirmedDisposition"] = oldOrFalse
+      reply["confirmedDisposition"] = oldOrFalse
+      let oldNotice = try XCTUnwrap(WatchEndedNotice(userInfo: notice))
+      let oldReply = try XCTUnwrap(WatchEndRequest.endedRecording(from: reply))
+      XCTAssertTrue(oldNotice.discarded, "Privacy decisions still read the legacy outcome")
+      XCTAssertTrue(oldReply.discarded)
+      XCTAssertFalse(oldNotice.confirmedDisposition)
+      XCTAssertFalse(oldReply.confirmedDisposition)
+    }
+  }
+
   func testAnEndedNoticeIsNeverGuessed() throws {
     // Without the discard flag it could finish a workout for a discarded recording.
     var info = try XCTUnwrap(WatchEndedNotice(recordingID: id, start: nil, discarded: false)).userInfo

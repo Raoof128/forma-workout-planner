@@ -110,27 +110,32 @@ public struct WatchEndRequest: Equatable, Sendable {
   public static let replyKey = "formaReply"
   static let endedIdentifierKey = "endedRecordingID"
   static let endedDiscardedKey = "endedDiscarded"
+  fileprivate static let confirmedDispositionKey = "confirmedDisposition"
 
   /// `endedRecording`: the recording the Watch ended last, and whether it
   /// threw it away, so a request for a recording that is already over can be
   /// settled by the iPhone instead of staying owed.
   public static func replyInfo(
-    _ reply: Reply, endedRecording: UUID? = nil, endedDiscarded: Bool? = nil
+    _ reply: Reply, endedRecording: UUID? = nil, endedDiscarded: Bool? = nil,
+    confirmedDisposition: Bool = false
   ) -> [String: Any] {
     var info: [String: Any] = [replyKey: reply.rawValue]
     if let endedRecording, let endedDiscarded {
       info[endedIdentifierKey] = endedRecording.uuidString
       info[endedDiscardedKey] = endedDiscarded
+      if confirmedDisposition { info[confirmedDispositionKey] = true }
     }
     return info
   }
 
   /// The recording the Watch last ended, from a reply that says so.
-  public static func endedRecording(from info: [String: Any]) -> (id: UUID, discarded: Bool)? {
+  public static func endedRecording(from info: [String: Any]) -> (
+    id: UUID, discarded: Bool, confirmedDisposition: Bool
+  )? {
     guard let id = (info[endedIdentifierKey] as? String).flatMap(UUID.init(uuidString:)),
       let discarded = info[endedDiscardedKey] as? Bool
     else { return nil }
-    return (id, discarded)
+    return (id, discarded, info[confirmedDispositionKey] as? Bool == true)
   }
 
   /// Whether a recovered recording that had already stopped is saved: a
@@ -271,6 +276,9 @@ public struct WatchEndedNotice: Equatable, Sendable {
   /// matched to the recording that was running when it was asked.
   public let start: Date?
   public let discarded: Bool
+  /// Older Watches sent a discard notice when a discard failed. A confirmed
+  /// disposition says the Watch finished the HealthKit save or discard.
+  public let confirmedDisposition: Bool
   public let elapsed: TimeInterval?
   public let averageHeartRate: Double?
   public let maxHeartRate: Double?
@@ -280,7 +288,8 @@ public struct WatchEndedNotice: Equatable, Sendable {
   /// discarded recording and when they are not finite.
   public init?(
     recordingID: UUID?, start: Date?, discarded: Bool, elapsed: TimeInterval? = nil,
-    averageHeartRate: Double? = nil, maxHeartRate: Double? = nil, activeEnergy: Double? = nil
+    averageHeartRate: Double? = nil, maxHeartRate: Double? = nil, activeEnergy: Double? = nil,
+    confirmedDisposition: Bool = false
   ) {
     guard recordingID != nil || start != nil else { return nil }
     func finite(_ value: Double?) -> Double? {
@@ -290,6 +299,7 @@ public struct WatchEndedNotice: Equatable, Sendable {
     self.recordingID = recordingID
     self.start = start
     self.discarded = discarded
+    self.confirmedDisposition = confirmedDisposition
     self.elapsed = finite(elapsed)
     self.averageHeartRate = finite(averageHeartRate)
     self.maxHeartRate = finite(maxHeartRate)
@@ -304,6 +314,7 @@ public struct WatchEndedNotice: Equatable, Sendable {
     if let averageHeartRate { info[Self.averageKey] = averageHeartRate }
     if let maxHeartRate { info[Self.maximumKey] = maxHeartRate }
     if let activeEnergy { info[Self.energyKey] = activeEnergy }
+    if confirmedDisposition { info[WatchEndRequest.confirmedDispositionKey] = true }
     return info
   }
 
@@ -321,7 +332,8 @@ public struct WatchEndedNotice: Equatable, Sendable {
       discarded: discarded, elapsed: userInfo[Self.elapsedKey] as? Double,
       averageHeartRate: userInfo[Self.averageKey] as? Double,
       maxHeartRate: userInfo[Self.maximumKey] as? Double,
-      activeEnergy: userInfo[Self.energyKey] as? Double)
+      activeEnergy: userInfo[Self.energyKey] as? Double,
+      confirmedDisposition: userInfo[WatchEndRequest.confirmedDispositionKey] as? Bool == true)
   }
 }
 

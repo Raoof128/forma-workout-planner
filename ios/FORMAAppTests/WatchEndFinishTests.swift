@@ -438,13 +438,27 @@ final class WatchEndFinishTests: XCTestCase {
     let afterPrivacyNotice = try await reopened.pendingWatchDiscards()
     XCTAssertEqual(afterPrivacyNotice, [discard], "The privacy notice can precede a completed discard")
     model.watch.receivedEndNotice(
-      try XCTUnwrap(WatchEndedNotice(recordingID: recordingID, start: started, discarded: true)))
+      try XCTUnwrap(WatchEndedNotice(
+        recordingID: recordingID, start: started, discarded: true, confirmedDisposition: true)))
     for _ in 0..<100 {
       if try await reopened.pendingWatchDiscards().isEmpty { break }
       try await Task.sleep(for: .milliseconds(10))
     }
     let settled = try await reopened.pendingWatchDiscards()
     XCTAssertTrue(settled.isEmpty)
+  }
+
+  func testStoreSwitchInvalidatesWatchRegistrationsWhileTheWorkspaceIsMissing() async throws {
+    let (model, _) = try await model(done: 1)
+    let old = CommittedWatchDiscard(sessionID: "workout", recording: key, requestedAt: .now)
+    XCTAssertTrue(model.watch.registerCommittedDiscard(old))
+    model.workspace = nil
+    XCTAssertNotNil(model.watch.unsentEnd, "The previous owner is still open")
+
+    model.store = try WorkspaceStore(
+      url: try directory().appendingPathComponent("next-owner.sqlite"), catalog: catalog)
+    XCTAssertNil(model.workspace, "The new owner's workspace has not downloaded")
+    XCTAssertNil(model.watch.unsentEnd, "The previous owner's SQLite registration was revoked")
   }
 
 

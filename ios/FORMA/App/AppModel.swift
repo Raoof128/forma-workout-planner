@@ -34,7 +34,6 @@ final class AppModel {
         Task { await applyWatchSummaryReceipts() }
       }
       if workspace != nil, store !== loadedWatchDiscardStore {
-        if let store { scopeWatchDiscardRows(to: store) }
         Task { await restoreCommittedWatchDiscards() }
       }
     }
@@ -118,7 +117,16 @@ final class AppModel {
   var appearance: AppearancePreference = .system { didSet { savePreferences() } }
   /// The store the screens are editing: the guest store, or a signed-in
   /// member's own saved copy (see AppModel+Account.swift).
-  var store: WorkspaceStore?
+  var store: WorkspaceStore? {
+    didSet {
+      guard oldValue !== store else { return }
+      // A member's workspace can be nil while it downloads. Switching its
+      // store still ends authority to replay the previous owner's outbox.
+      watch.clearCommittedDiscardRegistrations()
+      loadedWatchDiscardStore = nil
+      watchDiscardRows.removeAll()
+    }
+  }
   private(set) var loading = false
   private var preferencesURL: URL?
   private var loadingPreferences = false
@@ -192,7 +200,6 @@ final class AppModel {
   /// any end the Watch never got.
   let watchRecording: WatchRecordingMarker
   @ObservationIgnored private var loadedWatchDiscardStore: WorkspaceStore?
-  @ObservationIgnored private var watchDiscardStore: WorkspaceStore?
   @ObservationIgnored private var watchDiscardRows: [UUID: CommittedWatchDiscard] = [:]
   /// The mirrored session the marker's workout started alongside, so the
   /// recording it names can be filled in once that session says which it is.
@@ -325,7 +332,6 @@ final class AppModel {
     do {
       let rows = try await store.pendingWatchDiscards()
       guard workspace != nil, self.store === store, loadedWatchDiscardStore !== store else { return }
-      scopeWatchDiscardRows(to: store)
       loadedWatchDiscardStore = store
       for row in rows { registerCommittedWatchDiscard(row, store: store) }
     } catch {
@@ -337,18 +343,8 @@ final class AppModel {
 
   private static let watchDiscardLog = Logger(subsystem: "dev.raoufabedini.forma", category: "watch")
 
-  private func scopeWatchDiscardRows(to store: WorkspaceStore) {
-    if watchDiscardStore !== store {
-      watch.clearCommittedDiscardRegistrations()
-      watchDiscardStore = store
-      loadedWatchDiscardStore = nil
-      watchDiscardRows.removeAll()
-    }
-  }
-
   private func registerCommittedWatchDiscard(_ row: CommittedWatchDiscard, store: WorkspaceStore) {
     guard self.store === store else { return }
-    scopeWatchDiscardRows(to: store)
     guard watchDiscardRows[row.id] == nil else { return }
     watchDiscardRows[row.id] = row
     // Mark the discard owed synchronously before sign-out or another workout
@@ -361,7 +357,7 @@ final class AppModel {
   }
 
   private func acknowledgeCommittedWatchDiscards(recording: WatchRecordingKey) {
-    guard let store = watchDiscardStore, self.store === store else { return }
+    guard let store else { return }
     let matching = watchDiscardRows.values.filter { $0.recording.relation(to: recording) == .same }
     guard !matching.isEmpty else { return }
     Task { [weak self] in
@@ -369,7 +365,7 @@ final class AppModel {
         guard let self, self.store === store else { return }
         do {
           try await store.acknowledgeWatchDiscard(row.id, recording: recording)
-          if self.watchDiscardStore === store { self.watchDiscardRows.removeValue(forKey: row.id) }
+          if self.store === store { self.watchDiscardRows.removeValue(forKey: row.id) }
         } catch {
           Self.watchDiscardLog.error(
             "Watch discard acknowledgement not stored: \(error.localizedDescription, privacy: .private)")
