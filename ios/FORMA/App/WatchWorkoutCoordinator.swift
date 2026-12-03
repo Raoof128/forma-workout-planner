@@ -1284,8 +1284,14 @@ final class WatchWorkoutCoordinator {
       guard !couldOweDiscard(to: pending.recording) else { return }
       remember(pending, instance: instance)
     } else if let index = unsentEnds.firstIndex(where: { $0.pending == pending }), let notice {
-      unsentEnds[index].notice = notice
-      unsentEnds[index].acknowledged = false
+      // The latest retry (and its refreshed notice) belongs at the end of
+      // the alert queue. Keep the original request and its scope intact.
+      var ends = unsentEnds
+      var retried = ends.remove(at: index)
+      retried.notice = notice
+      retried.acknowledged = false
+      ends.append(retried)
+      unsentEnds = ends
     }
   }
 

@@ -491,10 +491,15 @@ final class LaunchRecoveryTests: XCTestCase {
       liveActivity: WorkoutLiveActivityController(host: InertWorkoutActivityHost()),
       watchRecording: WatchRecordingMarker(defaults: defaults))
     await before.watch.end(save: false, recordingExpected: true, expectedRecording: recordingKey)
-    // The recording ends on the Watch without the Discard: maybe saved.
+    // A final reading alone could follow a failed Health save. The Watch's
+    // matching terminal outcome is what settles the Discard and raises the report.
     before.watch.apply(
       metrics: WatchMetrics(
         state: .ended, startedAt: recording, elapsed: 600, recordingID: recordingID))
+    XCTAssertNil(before.watch.endReport)
+    XCTAssertNotNil(before.watch.unsentEnd)
+    before.watch.receivedEndNotice(try XCTUnwrap(WatchEndedNotice(
+      recordingID: recordingID, start: recording, discarded: false, confirmedDisposition: true)))
     XCTAssertNotNil(before.watch.endReport)
     XCTAssertNil(before.watch.unsentEnd)
 
