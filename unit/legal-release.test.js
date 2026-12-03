@@ -116,7 +116,7 @@ test("HealthKit purpose strings say the summary is saved and synced", async () =
   }
 });
 
-test("the app privacy manifest declares Other User Content with the account data", async () => {
+test("the app privacy manifest declares content and retained session data", async () => {
   const manifest = await read("ios/FORMA/Resources/PrivacyInfo.xcprivacy");
   const types = [
     ...manifest.matchAll(/<string>(NSPrivacyCollectedDataType\w+?)<\/string>/g),
@@ -128,15 +128,16 @@ test("the app privacy manifest declares Other User Content with the account data
     "NSPrivacyCollectedDataTypeFitness",
     "NSPrivacyCollectedDataTypeHealth",
     "NSPrivacyCollectedDataTypeName",
+    "NSPrivacyCollectedDataTypeOtherDataTypes",
     "NSPrivacyCollectedDataTypeOtherUserContent",
     "NSPrivacyCollectedDataTypeUserID",
   ]);
 });
 
-test("release build 1.0.0 (2) and complete extension Info.plists", async () => {
+test("release build 1.0.0 (3) and complete extension Info.plists", async () => {
   const project = await read("ios/project.yml");
   assert.match(project, /^ {4}MARKETING_VERSION: "1\.0\.0"$/m);
-  assert.match(project, /^ {4}CURRENT_PROJECT_VERSION: 2$/m);
+  assert.match(project, /^ {4}CURRENT_PROJECT_VERSION: 3$/m);
   // One project-wide value: no target may override it.
   assert.equal(project.match(/CURRENT_PROJECT_VERSION/g).length, 1);
   for (const path of [

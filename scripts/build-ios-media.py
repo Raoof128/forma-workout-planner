@@ -22,10 +22,9 @@ Generated paths (do not hand-edit):
     ios/FORMA/Resources/Fonts/*.ttf     the web's display font, from its WOFF2
 
 The web catalogues (src/catalog/media.json, demos.json) stay authoritative.
-The manifest is deterministic and checked in CI. HEIC encoding is not
-byte-stable across macOS releases, so `--check` verifies each sheet exists and
-has the source's pixel size rather than comparing bytes; a sheet is re-encoded
-only when its source checksum changes.
+The manifest is deterministic and checked in CI. HEIC encoding varies by
+macOS release. The read-only check verifies each sheet's dimensions, source
+checksum and generation stamp without re-encoding the image.
 """
 
 from __future__ import annotations
@@ -185,12 +184,18 @@ def build(check: bool) -> int:
     text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     target = MEDIA / "media.json"
     problems: list[str] = []
+    stamps = json.loads(STAMPS.read_text()) if STAMPS.exists() else {}
 
     if check:
         if not target.exists() or target.read_text() != text:
             problems.append(f"{target.relative_to(ROOT)} is out of date")
         for name, meta in document["sheets"].items():
+            source = sheet_files[name]
             sheet = MEDIA / "sheets" / f"{name}.heic"
+            if not source.is_file() or sha256(source) != meta["sha256"]:
+                problems.append(f"{source.relative_to(ROOT)} does not match its catalogue checksum")
+            if stamps.get(name) != meta["sha256"]:
+                problems.append(f"{sheet.relative_to(ROOT)} was generated from an older source")
             if not sheet.exists():
                 problems.append(f"missing {sheet.relative_to(ROOT)}")
             elif pixel_size(sheet) != (meta["width"], meta["height"]):
@@ -203,7 +208,6 @@ def build(check: bool) -> int:
             for name in (bundled, licence):
                 if not (FONTS / name).exists():
                     problems.append(f"missing {(FONTS / name).relative_to(ROOT)}")
-        stamps = json.loads(STAMPS.read_text()) if STAMPS.exists() else {}
         for exercise_id, meta in document["animations"].items():
             for ext in ("mp4", "heic"):
                 if not (MEDIA / "animations" / f"{exercise_id}.{ext}").exists():
@@ -231,15 +235,14 @@ def build(check: bool) -> int:
     # Re-encode a sheet only when its source changed, so unchanged sheets keep
     # their bytes and the diff shows real media changes only.
     stamps_path = STAMPS
-    stamps = json.loads(stamps_path.read_text()) if stamps_path.exists() else {}
     with tempfile.TemporaryDirectory() as scratch:
         for name, source in sorted(sheet_files.items()):
             sheet = MEDIA / "sheets" / f"{name}.heic"
             digest = document["sheets"][name]["sha256"]
-            if sheet.exists() and stamps.get(name) == digest:
-                continue
             if sha256(source) != digest:
                 raise SystemExit(f"{source} does not match its catalogue checksum")
+            if sheet.exists() and stamps.get(name) == digest:
+                continue
             temporary = Path(scratch) / f"{name}.heic"
             subprocess.run(
                 ["sips", "-s", "format", "heic", "-s", "formatOptions", HEIC_QUALITY,

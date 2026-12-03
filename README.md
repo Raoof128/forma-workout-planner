@@ -47,8 +47,8 @@ Browser or iPhone app
 | `ios/`    | SwiftUI iPhone app, watchOS companion, WidgetKit extension and workout Live Activity              |
 | `docs/`   | Architecture, account and security references, and dated audit and release evidence               |
 
-Staging and production are separate stacks. Guest mode keeps working when the
-API is unreachable. [Architecture](docs/architecture.md) and
+Guest mode keeps working when the API is unreachable. The staging stack was
+retired on 18 November 2026. [Architecture](docs/architecture.md) and
 [account infrastructure](docs/accounts-infrastructure.md) give the detail, and
 the [native app guide](ios/README.md) covers the iPhone and Watch targets.
 

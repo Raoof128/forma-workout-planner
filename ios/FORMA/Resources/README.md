@@ -42,8 +42,8 @@ The original generated FORMA site photographs, if separately adopted, have
 provenance in `docs/research/site-visuals/`; they are decorative imagery rather
 than verified exercise instruction.
 
-`legal.json` preserves the existing website Privacy Policy version 1.4 and Terms
-of Use version 1.0 without silently rewriting them. A separate
+`legal.json` preserves the current website Privacy Policy and Terms of Use
+from `src/legal/content.js`. A separate
 `nativeGuestNotice` explains the app's local Application Support
 storage, readable JSON exports, the optional FORMA account (what is sent, the
 Keychain session, the saved copy, deletion) and lack of analytics. Despite its

@@ -231,6 +231,7 @@ APP_COLLECTED_TYPES = {
     "NSPrivacyCollectedDataTypeHealth",
     "NSPrivacyCollectedDataTypeFitness",
     "NSPrivacyCollectedDataTypeOtherUserContent",
+    "NSPrivacyCollectedDataTypeOtherDataTypes",
     "NSPrivacyCollectedDataTypeUserID",
 }
 APP_FUNCTIONALITY = ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]

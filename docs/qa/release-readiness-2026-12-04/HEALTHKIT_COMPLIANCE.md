@@ -1,0 +1,25 @@
+# HealthKit compliance on build 3
+
+SOL-06 traced permission and storage at the baseline. Both targets request
+workout, heart-rate and active-energy writes and heart-rate and energy reads.
+The phone consent path begins on the paired Watch route and the Watch prompts
+at Start. The phone launches the mirroring handler without requesting access.
+Guest phone-only training does not need authorization.
+
+The system authorization prompt, persistence consent and member sync are
+distinct controls. Account registration requires an express-consent checkbox,
+but the registration request carries no consent version or timestamp. Confirm
+when existing members gave permission for syncing Watch summaries and how
+they can withdraw it before treating the consent gate as verified.
+
+Confirm D1 to D3 and grant, denial, revocation, restart and disconnect journeys
+in a paired QA context. Independently verify read grants and write grants.
+The display flag follows the write permission while the builder handles
+statistics separately. A disabled display alone proves neither data access nor
+storage behavior. A synthetic fixture can test the client flow without writing
+fabricated measurements to Apple Health.
+
+[Health data flow](HEALTH_DATA_FLOW.md) · [HealthKit](https://developer.apple.com/documentation/healthkit/) ·
+[Health and fitness](https://developer.apple.com/health-fitness/) ·
+[WatchKit](https://developer.apple.com/documentation/watchkit/) ·
+[App Review 5.1.3](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research)

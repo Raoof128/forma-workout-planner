@@ -53,3 +53,6 @@ e7ac7deaa0ae2c0483127278f79f553248b1b02b:ios/FORMAAppTests/AccountLifecycleTests
 e7ac7deaa0ae2c0483127278f79f553248b1b02b:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:713
 fd262fd023ee67511cd037f8435793980083ce99:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:507
 fd262fd023ee67511cd037f8435793980083ce99:ios/FORMAAppTests/AccountLifecycleTests.swift:generic-api-key:561
+# Fixed literals in synthetic Watch message compatibility tests, unrelated to account credentials.
+4d68bd9f1d2a537cc296f617ef68d93270e7ef2e:ios/Tests/FORMACoreTests/WatchSetMessageTests.swift:generic-api-key:193
+4d68bd9f1d2a537cc296f617ef68d93270e7ef2e:ios/Tests/FORMACoreTests/WatchSetMessageTests.swift:generic-api-key:204

@@ -49,9 +49,9 @@ Browser -> Worker (static assets + /api gateway)
 | Staging     | `forma-staging.raoufabedini.dev` | `forma-api-staging.raoufabedini.dev` |
 | Dashboard   | `forma-ops.raoufabedini.dev`     | owner-only, behind Cloudflare Access |
 
-Staging and production are fully separate (Worker, Tunnel, Access policy, service
-token, database, roles, secrets, backup bucket). `workers.dev` and preview URLs are
-disabled.
+Staging was retired on 18 November 2026. Its hostnames and configuration are
+historical. Use the [release and rollback record](docs/qa/release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md)
+for production. `workers.dev` and preview URLs are disabled.
 
 ### Guest versus account builds
 
@@ -371,9 +371,10 @@ xcodebuild test -project ios/FORMA.xcodeproj -scheme FORMA \
 
 ## Deploy and release
 
-**Staging before production, always.** When the API image changes (catalogue/IDs,
-`src/storage.js`, server, auth, Node base bumps), release the API before the matching
-frontend, in each environment: an older API rejects new IDs.
+Run isolated local and CI checks before requesting production approval. When
+the API image changes (catalogue/IDs, `src/storage.js`, server, auth, Node base
+bumps), release the API before the matching frontend. An older API rejects new
+IDs.
 
 **Explicit owner approval is required, per action, for:** any production deploy
 (Worker or API: agent sessions in auto mode are refused these; do not work around it,
@@ -386,7 +387,6 @@ tests, builds, a feature-branch commit when asked) needs no extra approval.
 ### Worker
 
 ```sh
-npm run worker:deploy:staging       # account-mode build, then scripts/deploy-public.mjs --staging
 npm run worker:deploy:production    # same, production (owner approval)
 npm run worker:deploy:dashboard     # ops dashboard; no staging env; behind Access
 ```
@@ -394,8 +394,9 @@ npm run worker:deploy:dashboard     # ops dashboard; no staging env; behind Acce
 - `scripts/deploy-public.mjs` uses a management token from the environment
   (`CLOUDFLARE_API_TOKEN`) to mint a one-hour scoped token and revokes it on every
   exit path. Keep the token in a mode-0600 file outside the repo.
-- Verify staging (site loads, `/api/health` 200, anonymous `/api/workspace` 401, live
-  asset hashes) before production. Keep the previous Worker version for rollback.
+- Verify the production rollout (site loads, `/api/health` 200, anonymous
+  `/api/workspace` 401, live asset hashes). Keep the previous Worker version for
+  rollback.
 - Mac gotchas: Node's fetch can stall over IPv6, so set
   `NODE_OPTIONS=--dns-result-order=ipv4first`; Wrangler may need `CLOUDFLARE_ACCOUNT_ID`
   when a login sees two accounts; a failed custom-domain update after "Uploaded" can
@@ -432,7 +433,7 @@ npm run worker:deploy:dashboard     # ops dashboard; no staging env; behind Acce
   migration ledger is `forma_schema_migrations`; the Tunnel token file must be owned by
   UID/GID 65532, mode 0400, or Cloudflare returns 1033.
 
-### API release recipe (per environment, staging first)
+### API release recipe
 
 1. Build the image off-host for `linux/amd64` (the host is too small), save and gzip
    it, transfer, verify the SHA-256, `docker load`. Use a unique tag; keep the previous

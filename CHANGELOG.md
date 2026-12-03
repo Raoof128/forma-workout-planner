@@ -4,6 +4,23 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch
+
+- **Scope:** iPhone, Watch, widget and Live Activity release qualification,
+  including the supporting web, API, security and submission checks.
+- **Summary:** preserve build-2 evidence and the separate Watch work-in-progress
+  branch. Run the new Codex specialists and candidate tests. Align the
+  manifest with retained session metadata and reject stale native media in CI.
+- **Files:** `.codex/`, iOS privacy and submission docs, CI/media tooling,
+  the dependency lockfile, `docs/qa/release-readiness-2026-12-04/`,
+  `AGENT.md` and `CHANGELOG.md`.
+- **Verification:** the dated evidence records commands, exact build identity,
+  baseline and final test results, and remaining gates.
+- **Follow-ups:** use the final gate table for device, signing, reviewer and
+  publication evidence. Production and App Store Connect remain under owner
+  approval.
+
+
 ### Raouf: 2026-12-02 — Release gauntlet finished, production released, App Store record and build 2 uploaded
 
 - **Scope:** finish the 30 November App Store gauntlet for FORMA 1.0.0 (iPhone and

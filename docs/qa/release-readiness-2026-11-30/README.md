@@ -1,5 +1,10 @@
 # App Store 1.0.0 (2) release readiness — 30 November to 1 December 2026
 
+For the qualification of build 1.0.0 (3), see the
+[4 December release evidence](../release-readiness-2026-12-04/RELEASE_READINESS.md).
+The [signing record](SIGNING_AND_RELEASE.md) and [production receipt](DEPLOYMENT_AND_ROLLBACK.md)
+capture the later build-2 upload and production rollout.
+
 The owner asked for a full App Store production-readiness pass on FORMA 1.0.0 (2):
 the iPhone app, the Apple Watch app, the widget, the workout Live Activity, and
 the web app, API and Worker behind them. Specialist agents audited the code. Fixes

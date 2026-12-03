@@ -1,0 +1,11 @@
+name = "sol_05"
+description = "Apple Watch workout lifecycle"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Verify identity, mirroring, recovery, start/end/discard and set delivery. Record hardware coverage separately.
+
+File ownership when assigned: Watch app, WatchConnectivity protocol and Watch coordination tests.
+
+Start with repository guidance and identify the exact commit. Begin read-only. Edit only after the orchestrator assigns an isolated worktree and exclusive file paths. Use synthetic data and keep credentials, private device details, raw logs and signed artifacts out of Git. Report scope, actual model where observable, inspected and modified paths, findings with lines and severity, evidence, root cause, corrections, commands, test counts, blockers and disposition. Complete when evidence accounts for the assigned surface and every unresolved claim is identified.
+"""
