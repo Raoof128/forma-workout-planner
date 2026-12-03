@@ -13,12 +13,14 @@ private final class FakeChannel: WatchCompanionChannel {
   var reply: WatchEndRequest.Reply? = .accepted
   /// What the Watch says it ended last, alongside its reply.
   var endedRecording: (id: UUID, discarded: Bool)?
+  var beforeReply: (() async -> Void)?
   private(set) var messages: [WatchEndRequest] = []
   private(set) var queued: [WatchEndRequest] = []
 
   func sendMessage(_ info: [String: Any]) async -> [String: Any]? {
     guard isReachable, let request = WatchEndRequest(userInfo: info) else { return nil }
     messages.append(request)
+    await beforeReply?()
     return reply.map {
       WatchEndRequest.replyInfo(
         $0, endedRecording: endedRecording?.id, endedDiscarded: endedRecording?.discarded)
@@ -373,17 +375,83 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertNotNil(coordinator.unsentEnd)
   }
 
-  /// L5: a Discard that arrives while the Watch is saving was not carried out.
-  func testADiscardThatArrivedWhileTheWatchWasSavingIsReportedNotSettledSilently() async {
+  func testAlreadySavingDoesNotAcknowledgeACommittedDiscard() async throws {
     let channel = FakeChannel()
     channel.isReachable = true
     channel.reply = .alreadySaving
     let coordinator = coordinator(channel: channel)
+    let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+    var resolved: [WatchRecordingKey] = []
+    coordinator.onDiscardResolved = { resolved.append($0) }
     let outcome = await coordinator.end(
       save: false, recordingExpected: true, expectedRecording: keyA)
-    XCTAssertEqual(outcome, .endedOnWatch)
+    XCTAssertEqual(outcome, .held)
+    XCTAssertEqual(coordinator.unsentEnd?.recording, keyA)
+    XCTAssertTrue(resolved.isEmpty)
+    XCTAssertNil(coordinator.endReport)
+
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)))
     XCTAssertNil(coordinator.unsentEnd)
-    XCTAssertNotNil(coordinator.endReport, "It may be in Apple Health")
+    XCTAssertEqual(resolved, [keyA])
+    XCTAssertNotNil(coordinator.endReport, "Only the terminal note says it was saved")
+  }
+
+  func testLateCompanionOutcomeSettlesOriginalDiscardWithoutEndingReplacement() async throws {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .notThisRecording
+    channel.endedRecording = (recordingA, true)
+    let coordinator = coordinator(channel: channel)
+    let original = SyncSession()
+    original.fails = true
+    coordinator.follow(original)
+    hear(coordinator, recording: recordingA)
+    let committed = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(committed))
+    var resolved: [WatchRecordingKey] = []
+    coordinator.onDiscardResolved = { resolved.append($0) }
+
+    let replacement = SyncSession()
+    channel.beforeReply = {
+      await Task.yield()
+      coordinator.follow(replacement)
+      self.hear(coordinator, recording: self.recordingB)
+      coordinator.didChange(to: .stopped, from: replacement)
+    }
+    let outcome = await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    channel.beforeReply = nil
+    XCTAssertEqual(outcome, .endedOnWatch)
+    XCTAssertEqual(resolved.map(\.id), [recordingA])
+    XCTAssertEqual(coordinator.followedRecording?.id, recordingB)
+    XCTAssertEqual(coordinator.phase, .ending, "The replacement's own stop stays intact")
+    XCTAssertTrue(replacement.ends.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+  }
+
+  func testCommittedDiscardsNeverPersistToDefaultsAndReplaceOnlyAnExactLegacyCopy() {
+    let coordinator = coordinator(channel: FakeChannel())
+    let other = WatchRecordingKey(id: recordingB, start: start)
+    let legacyA = OwedWatchEnd(
+      pending: PendingWatchEnd(recording: keyA, save: false, requestedAt: start), acknowledged: false)
+    let legacyB = OwedWatchEnd(
+      pending: PendingWatchEnd(recording: other, save: false, requestedAt: start), acknowledged: false)
+    var persisted: [OwedWatchEnd] = []
+    coordinator.onOwedStateChanged = { ends, _ in persisted = ends }
+    coordinator.restoreOwedState([legacyA, legacyB], reportUnread: false)
+    XCTAssertEqual(persisted, [legacyA, legacyB])
+
+    let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+    XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+    XCTAssertEqual(persisted, [legacyB])
+    coordinator.restoreOwedState([legacyA, legacyB], reportUnread: false)
+    XCTAssertEqual(persisted, [legacyB])
+    XCTAssertEqual(coordinator.unsentEnds.filter(\.fromWorkspaceStore).map(\.recording), [keyA])
+
+    coordinator.clearCommittedDiscardRegistrations()
+    XCTAssertEqual(coordinator.unsentEnds.map(\.recording), [other])
+    XCTAssertEqual(persisted, [legacyB])
   }
 
   /// M2d: the note arrived before the app could read what was owed.
@@ -552,6 +620,30 @@ final class WatchSyncCoordinatorTests: XCTestCase {
       XCTAssertTrue(channel.messages.isEmpty)
       XCTAssertTrue(channel.queued.isEmpty)
       XCTAssertNil(coordinator.unsentEnd)
+    }
+  }
+
+  func testAnUnnamedWorkoutCannotFinishBeforeACommittedDiscardIsIdentified() async throws {
+    for sameRecording in [true, false] {
+      let channel = FakeChannel()
+      let coordinator = coordinator(channel: channel)
+      let row = CommittedWatchDiscard(sessionID: "workout", recording: keyA, requestedAt: start)
+      XCTAssertTrue(coordinator.registerCommittedDiscard(row))
+      let session = SyncSession()
+      coordinator.follow(session)
+      let original = try XCTUnwrap(coordinator.followedInstance)
+      XCTAssertTrue(coordinator.isOwedAnEnd(recording: nil, instance: original))
+
+      let outcome = await coordinator.end(save: true, recordingExpected: true, expectedInstance: original)
+      XCTAssertEqual(outcome, .held)
+      XCTAssertTrue(session.ends.isEmpty)
+      XCTAssertTrue(channel.queued.isEmpty)
+      XCTAssertEqual(coordinator.unsentEnds.map(\.recording), [keyA])
+
+      let actual = sameRecording ? recordingA : recordingB
+      hear(coordinator, recording: actual)
+      await coordinator.resend?.value
+      XCTAssertEqual(session.ends, [.end(save: !sameRecording, recording: actual)])
     }
   }
 }

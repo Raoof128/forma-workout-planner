@@ -591,7 +591,7 @@ final class WorkoutManager {
     // final reading, so the iPhone may not hear this one. The notice below
     // is queued by WatchConnectivity and does reach it (review R5-01).
     send(force: true)
-    announceDiscard()
+    announceDiscard(completed: true)
     failedDiscard = false
     heartbeatTask?.cancel()
     clearSets()
@@ -613,12 +613,15 @@ final class WorkoutManager {
   /// Tells the iPhone, on a channel that outlives the workout session, that
   /// this recording was discarded, so it keeps none of its numbers (review
   /// R5-01). Only the recording's identifier, or its start without one.
-  private func announceDiscard() {
+  private func announceDiscard(completed: Bool) {
     guard WCSession.isSupported(), let metrics else { return }
-    if let id = metrics.recordingID { lastEnded = (id, true) }
     if let notice = WatchDiscardNotice(recordingID: metrics.recordingID, start: metrics.startedAt) {
       sendNotice(notice.userInfo)
     }
+    // A failure still requests removal of the iPhone's measurements. The
+    // terminal notice and reply cache wait until HealthKit accepted the discard.
+    guard completed else { return }
+    if let id = metrics.recordingID { lastEnded = (id, true) }
     // The newer note, which the iPhone also uses to settle an end it asked
     // for and to know the recording is over. No numbers: it is discarded.
     if let ended = WatchEndedNotice(
@@ -802,7 +805,7 @@ final class WorkoutManager {
       // (OPUS-23 O23-02). A later "Discard recording" here says so again.
       if !saveWhenStopped {
         metrics?.discarded = true
-        announceDiscard()
+        announceDiscard(completed: false)
       }
       await sendFinal(on: session)
       if session.state != .ended { session.end() }
@@ -817,7 +820,7 @@ final class WorkoutManager {
     failedDiscard = false
     if !saveWhenStopped {
       metrics?.discarded = true
-      announceDiscard()
+      announceDiscard(completed: true)
     } else {
       announceSaved()
     }
@@ -854,7 +857,7 @@ final class WorkoutManager {
       // never a save, and tell the iPhone it is discarded (review R7-03).
       failedDiscard = true
       metrics?.discarded = true
-      announceDiscard()
+      announceDiscard(completed: false)
       phase = .failed(Self.message(for: error, doing: .discard))
       return
     }

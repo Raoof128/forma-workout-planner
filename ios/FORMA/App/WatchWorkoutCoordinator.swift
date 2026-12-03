@@ -119,7 +119,7 @@ final class WatchWorkoutCoordinator {
   /// app root shows the latest once the workout screen has closed.
   private(set) var unsentEnds: [UnsentEnd] = [] {
     didSet {
-      guard unsentEnds.map(\.owed) != oldValue.map(\.owed) else { return }
+      guard Self.legacyOwed(unsentEnds) != Self.legacyOwed(oldValue) else { return }
       persistOwedState()
     }
   }
@@ -137,6 +137,8 @@ final class WatchWorkoutCoordinator {
     /// The mirrored session whose recording was last checked against it, so
     /// each session is checked (and resent to) once.
     var checkedInstance: UUID?
+    /// SQLite is the only durable source for a committed local discard.
+    var fromWorkspaceStore = false
 
     /// Finish saves the recording; Discard throws it away.
     var save: Bool { pending.save }
@@ -156,7 +158,11 @@ final class WatchWorkoutCoordinator {
   }
 
   private func persistOwedState() {
-    onOwedStateChanged?(unsentEnds.map(\.owed), endReport != nil)
+    onOwedStateChanged?(Self.legacyOwed(unsentEnds), endReport != nil)
+  }
+
+  private static func legacyOwed(_ ends: [UnsentEnd]) -> [OwedWatchEnd] {
+    ends.filter { !$0.fromWorkspaceStore }.map(\.owed)
   }
 
   /// Which recording the mirrored session belongs to, as its own snapshots
@@ -387,11 +393,12 @@ final class WatchWorkoutCoordinator {
     // A reconnect delivers a new instance of the same workout: keep one
     // logical recording and never start a second FORMA workout for it.
     let first = mirrored == nil && phase != .recording
-    let ending = phase == .ending
+    let ending = phase == .ending && mirrored === session
     if mirrored !== session {
       mirrored = session
       followedInstance = UUID()
       followedRecording = nil
+      heldScopedFinishInstance = nil
     }
     if startAwaitingIdentity != nil {
       // Still waiting for the mirrored recording to say which one it is.
@@ -424,23 +431,34 @@ final class WatchWorkoutCoordinator {
     let instance = followedInstance
     var owedHere = false
     for index in unsentEnds.indices.reversed() where unsentEnds[index].checkedInstance != instance {
-      unsentEnds[index].checkedInstance = instance
       let end = unsentEnds[index]
       switch end.pending.onLive(recording) {
       case .resend:
+        unsentEnds[index].checkedInstance = instance
         // The recording it was meant for is back. An end that didn't know its
         // recording takes the one the Watch named.
         if !end.recording.isKnown { unsentEnds[index].pending.recording = recording }
         owedHere = true
       case .over:
-        endedOnWatch(end.pending, discarded: nil)
+        unsentEnds[index].checkedInstance = instance
+        if !end.fromWorkspaceStore { endedOnWatch(end.pending, discarded: nil) }
       case .wait:
         break
       }
     }
-    if owedHere { resend = Task { [weak self] in await self?.deliverUnsentEnd() } }
+    if owedHere {
+      if heldScopedFinishInstance == instance { heldScopedFinishInstance = nil }
+      resend = Task { [weak self] in await self?.deliverUnsentEnd() }
+    } else if let instance, heldScopedFinishInstance == instance, !couldOweDiscard(to: recording) {
+      heldScopedFinishInstance = nil
+      resend = Task { [weak self] in
+        guard let self, self.followedInstance == instance else { return }
+        await self.end(
+          save: true, recordingExpected: true, expectedRecording: recording, expectedInstance: instance)
+      }
+    }
     if let waiting = startAwaitingIdentity,
-      !unsentEnds.contains(where: { $0.pending.isOwed(by: recording) == true })
+      !isOwedAnEnd(recording: recording, instance: instance)
     {
       // Not a recording owed an end: it is the start the person asked for.
       watchStarted(waiting.routineID)
@@ -495,7 +513,6 @@ final class WatchWorkoutCoordinator {
   @ObservationIgnored private var reportedDiscards: [WatchRecordingKey] = []
 
   private func reportDiscard(_ recording: WatchRecordingKey, instance: UUID?) {
-    resolveDiscard(recording, discarded: true)
     guard !reportedDiscards.contains(where: { $0.relation(to: recording) == .same }) else { return }
     reportedDiscards = Array((reportedDiscards + [recording]).suffix(8))
     onRecordingDiscarded?(recording, instance)
@@ -509,10 +526,9 @@ final class WatchWorkoutCoordinator {
   }
 
   private func applyDiscard(of recording: WatchRecordingKey) {
-    // Only ends that name this very recording: a queued notice can arrive
-    // after a later recording began, so an end that never knew its recording
-    // is left to that recording's own snapshots (review R6-02).
-    for end in unsentEnds where end.recording.relation(to: recording) == .same {
+    // This legacy notice protects the summary even while a Watch is still
+    // retrying its discard. SQLite waits for an explicit terminal outcome.
+    for end in unsentEnds where !end.fromWorkspaceStore && end.recording.relation(to: recording) == .same {
       endedOnWatch(end.pending, discarded: true)
     }
     // The latest reading is from a recording now thrown away: it must never
@@ -540,7 +556,7 @@ final class WatchWorkoutCoordinator {
   /// save and the person is about to retry or discard on the Watch.
   func receivedEndNotice(_ notice: WatchEndedNotice) {
     let recording = WatchRecordingKey(id: notice.recordingID, start: notice.start)
-    if !notice.discarded { resolveDiscard(recording, discarded: false) }
+    resolveDiscard(recording, discarded: notice.discarded)
     // An end this iPhone asked for, which the Watch has now carried out (or
     // that recording ended some other way first): settled as the mirrored
     // final reading would. The same rule, so an end that never learned its
@@ -549,6 +565,7 @@ final class WatchWorkoutCoordinator {
     var askedHere = false
     for end in unsentEnds where end.pending.onEnded(recording) == .over {
       let own = end.pending.isOwed(by: recording) == true
+      if !own, end.fromWorkspaceStore { continue }
       // Only this recording's own end is news about an end asked for: a note
       // for a later recording is the person's own End on the Watch.
       if own { askedHere = true }
@@ -594,17 +611,27 @@ final class WatchWorkoutCoordinator {
   func registerCommittedDiscard(_ discard: CommittedWatchDiscard) -> Bool {
     let recording = discard.recording
     guard recording.isKnown else { return false }
+    // Earlier candidates could have put the same debt in defaults. Once its
+    // owning SQLite row is validated, that copy must no longer be restored.
+    unsentEnds.removeAll {
+      !$0.fromWorkspaceStore && $0.recording.relation(to: recording) == .same
+    }
     if let old = discardOutcomes.last(where: { $0.recording.relation(to: recording) == .same }) {
       if !old.discarded { reportEndedBeforeDiscard() }
       onDiscardResolved?(old.recording)
       return false
     }
     if !unsentEnds.contains(where: { !$0.save && $0.recording.relation(to: recording) == .same }) {
-      remember(
-        PendingWatchEnd(recording: recording, save: false, requestedAt: discard.requestedAt),
-        instance: nil, unchecked: true)
+      unsentEnds.append(
+        UnsentEnd(
+          pending: PendingWatchEnd(recording: recording, save: false, requestedAt: discard.requestedAt),
+          notice: Self.failureNotice(for: .end, connected: mirrored != nil), fromWorkspaceStore: true))
     }
     return true
+  }
+
+  func clearCommittedDiscardRegistrations() {
+    unsentEnds.removeAll { $0.fromWorkspaceStore }
   }
 
   func deliverCommittedDiscard(_ recording: WatchRecordingKey) async {
@@ -653,6 +680,15 @@ final class WatchWorkoutCoordinator {
   func isOwedAnEnd(recording: WatchRecordingKey?, instance: UUID?) -> Bool {
     unsentEnds.contains { owes($0, recording: recording, instance: instance) }
       || (recording == nil && unsentEnds.contains { !$0.recording.isKnown })
+      || couldOweDiscard(to: recording)
+  }
+
+  private func couldOweDiscard(to recording: WatchRecordingKey?) -> Bool {
+    unsentEnds.contains { end in
+      guard !end.save else { return false }
+      guard let recording else { return true }
+      return end.pending.isOwed(by: recording) != false
+    }
   }
 
   /// Whether the Watch said `recording` was discarded, in this run. A key
@@ -844,6 +880,7 @@ final class WatchWorkoutCoordinator {
       // what is owed (review RN2-11).
       for end in unsentEnds where end.pending.onEnded(recording) == .over {
         let own = end.pending.isOwed(by: recording) == true
+        if end.fromWorkspaceStore { continue }
         // A failed Health save also sends an ended snapshot. Only an explicit
         // discard or a later recording's end is conclusive here.
         if own, !end.save, snapshot.discarded != true { continue }
@@ -944,6 +981,8 @@ final class WatchWorkoutCoordinator {
     case held
   }
 
+  @ObservationIgnored private var heldScopedFinishInstance: UUID?
+
   /// Ask the Watch to end its recording. Command delivery is not a Health save
   /// acknowledgement, and a failed send leaves the recording recoverable: it
   /// is kept as `unsentEnd`, shown at the app root and sent again when the
@@ -962,6 +1001,11 @@ final class WatchWorkoutCoordinator {
     // different mirror that arrived during the local store commit.
     if let expectedInstance {
       guard expectedInstance == followedInstance, mirrored != nil else { return .nothingToEnd }
+      if save, expectedRecording?.isKnown != true, couldOweDiscard(to: followedRecording) {
+        heldScopedFinishInstance = expectedInstance
+        post(Self.heldNotice, from: .command)
+        return .held
+      }
       if followedRecording == nil, expectedRecording?.isKnown != true {
         // This command can address the original HealthKit instance once, but
         // no other transport can prove which recording it is. Never persist or
@@ -1033,22 +1077,28 @@ final class WatchWorkoutCoordinator {
       // ask over WatchConnectivity too, which also queues it for a Watch that
       // can't hear this iPhone now.
       let answer = await askOverCompanion(pending)
-      // The Watch may have ended while the send was in flight; then nothing is owed.
-      guard phase == .ending else { return .endedOnWatch }
+      let isOriginalEnding = phase == .ending && followedInstance == instance
       switch answer {
       case .accepted:
         // The Watch is ending it. With no mirrored session to say so, the
         // Watch's own note moves the phase on (`receivedEndNotice`).
-        clearNotice(from: .command)
+        if isOriginalEnding { clearNotice(from: .command) }
         settleSentFinishes(recording: recording, instance: instance)
         return .delivered(save: save)
       case .endedOnWatch(let discarded):
         // Over already (or saved before this Discard arrived).
-        endedOnWatch(pending, discarded: discarded)
-        markEndedWithoutSession()
+        endedOnWatch(pending, discarded: discarded, clearingNotice: isOriginalEnding)
+        if isOriginalEnding { markEndedWithoutSession() }
         return .endedOnWatch
+      case .alreadySaving:
+        return .held
       case .notAccepted:
         break
+      }
+      if !isOriginalEnding {
+        if followedInstance == instance, phase == .ended { return .endedOnWatch }
+        if pending.recording.isKnown, pending.save { remember(pending, instance: instance) }
+        return .notDelivered
       }
       phase = .recording
       post(
@@ -1083,6 +1133,8 @@ final class WatchWorkoutCoordinator {
       case .endedOnWatch(let discarded):
         endedOnWatch(pending, discarded: discarded)
         return .endedOnWatch
+      case .alreadySaving:
+        return .held
       case .notAccepted:
         break
       }
@@ -1132,9 +1184,9 @@ final class WatchWorkoutCoordinator {
       case .accepted?:
         return .accepted
       case .alreadySaving?:
-        // The Discard came after the Watch began saving: it was saved.
-        if !pending.save { resolveDiscard(pending.recording, discarded: false) }
-        return .endedOnWatch(discarded: false)
+        // HealthKit may still fail, or recovery may apply the Discard. Only a
+        // recording-specific terminal result can clear it from SQLite.
+        return .alreadySaving
       case .nothingRecording?, .notThisRecording?:
         // The Watch may say which recording it ended last: if that is the
         // one owed, it is over, and nothing more can be sent to it.
@@ -1147,6 +1199,11 @@ final class WatchWorkoutCoordinator {
       case .held?, nil:
         break
       }
+    }
+    // A receipt or an owning-store switch could have removed this discard
+    // while the live request was awaiting its reply. Do not queue it again.
+    if !pending.save, !unsentEnds.contains(where: { $0.pending == pending }) {
+      return .notAccepted
     }
     let key = "\(request.recordingID?.uuidString ?? "-")|\(request.recordingStart?.timeIntervalSince1970 ?? 0)|\(request.save)|\(request.requestedAt.timeIntervalSince1970)"
     if queuedEndKeys.contains(key) {
@@ -1165,6 +1222,7 @@ final class WatchWorkoutCoordinator {
     /// The recording is already over on the Watch, and `discarded` says
     /// whether it was thrown away: nothing more can be sent to it.
     case endedOnWatch(discarded: Bool)
+    case alreadySaving
     /// Queued if it could be, and still owed.
     case notAccepted
   }
@@ -1178,12 +1236,13 @@ final class WatchWorkoutCoordinator {
     deliveringOverCompanion = true
     defer { deliveringOverCompanion = false }
     for end in unsentEnds {
+      guard unsentEnds.contains(where: { $0.pending == end.pending }) else { continue }
       if !end.recording.isKnown, end.save, unsentEnds.contains(where: { !$0.save }) { continue }
       switch await askOverCompanion(end.pending) {
       case .accepted:
         if end.save { unsentEnds.removeAll { $0.pending == end.pending } }
       case .endedOnWatch(let discarded): endedOnWatch(end.pending, discarded: discarded)
-      case .notAccepted: break
+      case .alreadySaving, .notAccepted: break
       }
     }
     if unsentEnds.isEmpty { clearNotice(from: .command) }
@@ -1234,14 +1293,14 @@ final class WatchWorkoutCoordinator {
     unsentEnds.append(
       UnsentEnd(
         pending: pending, notice: notice, instance: instance, checkedInstance: checkedInstance))
-    if unsentEnds.count > Self.maximumUnsentEnds {
+    if Self.legacyOwed(unsentEnds).count > Self.maximumUnsentEnds {
       // Settle the oldest Finish first, so a Discard (which a held Finish may
       // be waiting on) is kept; only when every end is a Discard does the
       // oldest go, and then it is reported (review R4-02). The end just added
       // is never the one settled: when it is the only Finish, it is kept one
       // over the limit, so its notice stays and it is still sent (R5-04).
-      while unsentEnds.count > Self.maximumUnsentEnds {
-        let older = unsentEnds.dropLast()
+      while Self.legacyOwed(unsentEnds).count > Self.maximumUnsentEnds {
+        let older = unsentEnds.dropLast().filter { !$0.fromWorkspaceStore }
         guard let victim = older.first(where: { $0.save }) ?? (pending.save ? nil : older.first)
         else { break }
         // The notice just posted is about the new end, so it stays (R4-04).
@@ -1261,6 +1320,9 @@ final class WatchWorkoutCoordinator {
     let before = ends.count
     defer { if ends.count != before { persistOwedState() } }
     ends.removeAll { end in
+      if unsentEnds.contains(where: {
+        $0.fromWorkspaceStore && $0.recording.relation(to: end.pending.recording) == .same
+      }) { return true }
       if let announced = announcedEnds.first(where: {
         $0.recording.relation(to: end.pending.recording) == .same
       }) {
@@ -1269,12 +1331,12 @@ final class WatchWorkoutCoordinator {
       }
       return reportedDiscards.contains { $0.relation(to: end.pending.recording) == .same }
     }
-    if unsentEnds.isEmpty {
-      unsentEnds = ends.suffix(Self.maximumUnsentEnds + 1).map {
+    if Self.legacyOwed(unsentEnds).isEmpty {
+      unsentEnds.append(contentsOf: ends.suffix(Self.maximumUnsentEnds + 1).map {
         UnsentEnd(
           pending: $0.pending, notice: Self.failureNotice(for: .end, connected: false),
           acknowledged: $0.acknowledged)
-      }
+      })
     }
     if reportUnread, endReport == nil { endReport = Self.unsentDiscardReport }
     if !unsentEnds.isEmpty { Task { await deliverOwedOverCompanion() } }

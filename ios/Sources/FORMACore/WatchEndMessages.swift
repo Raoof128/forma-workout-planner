@@ -102,8 +102,8 @@ public struct WatchEndRequest: Equatable, Sendable {
     /// The Watch is still starting or restoring a recording and kept the
     /// request to apply when it is running.
     case held
-    /// A Discard arrived while the Watch was already saving the recording to
-    /// Health, so it was saved. The iPhone must not take the Discard as done.
+    /// A Discard arrived while the Watch was already saving to Health. The
+    /// recording has no terminal outcome yet.
     case alreadySaving
   }
 

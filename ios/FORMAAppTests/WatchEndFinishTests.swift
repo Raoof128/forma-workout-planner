@@ -379,12 +379,17 @@ final class WatchEndFinishTests: XCTestCase {
     await model.restoreCommittedWatchDiscards()
     try await settle { !session.sent.isEmpty }
     XCTAssertEqual(session.sent, [.end(save: false, recording: recordingID)])
+    XCTAssertTrue(model.watchRecording.owedState.ends.isEmpty, "SQLite owns the discard")
 
     model.watch.receivedDiscardNotice(try XCTUnwrap(WatchDiscardNotice(recordingID: UUID(), start: nil)))
     let stillPending = try await reopened.pendingWatchDiscards()
     XCTAssertEqual(stillPending, [discard])
     model.watch.receivedDiscardNotice(
       try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
+    let afterPrivacyNotice = try await reopened.pendingWatchDiscards()
+    XCTAssertEqual(afterPrivacyNotice, [discard], "The privacy notice can precede a completed discard")
+    model.watch.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingID, start: started, discarded: true)))
     for _ in 0..<100 {
       if try await reopened.pendingWatchDiscards().isEmpty { break }
       try await Task.sleep(for: .milliseconds(10))

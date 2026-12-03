@@ -31,6 +31,7 @@ final class AppModel {
       // A Watch end that arrived while the training was still opening.
       if workspace != nil, !pendingWatchEnds.isEmpty { Task { await processWatchEnds() } }
       if workspace != nil, store !== loadedWatchDiscardStore {
+        if let store { scopeWatchDiscardRows(to: store) }
         Task { await restoreCommittedWatchDiscards() }
       }
     }
@@ -332,8 +333,8 @@ final class AppModel {
     do {
       let rows = try await store.pendingWatchDiscards()
       guard workspace != nil, self.store === store, loadedWatchDiscardStore !== store else { return }
-      loadedWatchDiscardStore = store
       scopeWatchDiscardRows(to: store)
+      loadedWatchDiscardStore = store
       for row in rows { registerCommittedWatchDiscard(row, store: store) }
     } catch {
       // Keep the rows. Another unlock or subsequent launch can read them.
@@ -346,7 +347,9 @@ final class AppModel {
 
   private func scopeWatchDiscardRows(to store: WorkspaceStore) {
     if watchDiscardStore !== store {
+      watch.clearCommittedDiscardRegistrations()
       watchDiscardStore = store
+      loadedWatchDiscardStore = nil
       watchDiscardRows.removeAll()
     }
   }
