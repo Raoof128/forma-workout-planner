@@ -36,8 +36,10 @@ struct StartWorkoutSheet: View {
         VStack(alignment: .leading, spacing: FormaSpacing.xl) {
           VStack(alignment: .leading, spacing: FormaSpacing.xs) {
             EditorialTitle(text: routine.name)
-            Text("\(countPhrase(routine.exercises.count, "exercise")) · about \(routine.minutes) min")
-              .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+            Text(
+              "\(countPhrase(routine.exercises.count, "exercise")) · about \(routine.minutes) min"
+            )
+            .font(.subheadline).foregroundStyle(FormaTheme.secondary)
           }
           status
             .formaAnimation(FormaMotion.state, value: model.watch.availability)
@@ -61,11 +63,17 @@ struct StartWorkoutSheet: View {
         // the pinned actions rather than sitting in a narrow centred column.
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(FormaSpacing.xl)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          contentHeight = $0
+        }
       }
       .onGeometryChange(for: CGFloat.self) {
         $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
-      } action: { chromeHeight = $0 }
+      } action: {
+        chromeHeight = $0
+      }
       // Pinned, so the actions stay in reach at the medium detent and at the
       // largest text sizes however long the copy above them grows.
       .formaBottomBar {
@@ -209,12 +217,13 @@ struct StartWorkoutSheet: View {
   }
 
   private var startOnIPhone: some View {
-    Button {
+    let watchTarget = model.watchStartTarget
+    return Button {
       starting = true
       failure = nil
       model.errorMessage = nil
       Task {
-        await model.start(routine)
+        await model.start(routine, alongside: watchTarget)
         // Only this start's own failure is shown here, and taken from the
         // model so the root alert doesn't show it again once the sheet closes.
         // Anything else app-wide stays with the root alert.
@@ -227,9 +236,7 @@ struct StartWorkoutSheet: View {
     } label: {
       HStack(spacing: FormaSpacing.xs) {
         if starting { ProgressView() }
-        Text(
-          Self.watchAlreadyRecording(model.watch)
-            ? "Start and log sets here" : "Start on iPhone only")
+        Text(watchTarget != nil ? "Start and log sets here" : "Start on iPhone only")
       }
       .frame(maxWidth: .infinity, minHeight: 44)
     }
@@ -414,20 +421,20 @@ struct WatchRecordingStrip: View {
   }
 
   @ViewBuilder private func readings(_ metrics: WatchMetrics?) -> some View {
-        Image(systemName: "applewatch").foregroundStyle(FormaTheme.accent)
-        // A reading the Watch has stopped sending is labelled as old, never
-        // shown as if it were live. A lost link also shows the notice below.
-        if let rate = model.watch.liveHeartRate {
-          Label("\(Int(rate.rounded())) bpm", systemImage: "heart.fill")
-        } else if model.watch.isReadingStale, let last = model.watch.lastHeartRate {
-          Label("Last \(Int(last.rounded())) bpm", systemImage: "heart.slash")
-            .foregroundStyle(FormaTheme.secondary)
-        }
-        if let energy = metrics?.activeEnergy {
-          Label("\(Int(energy.rounded())) kcal", systemImage: "flame.fill")
-        }
-        if metrics == nil { Text("Recording on Apple Watch") }
-        if metrics?.state == .paused { Text("Paused").foregroundStyle(FormaTheme.secondary) }
+    Image(systemName: "applewatch").foregroundStyle(FormaTheme.accent)
+    // A reading the Watch has stopped sending is labelled as old, never
+    // shown as if it were live. A lost link also shows the notice below.
+    if let rate = model.watch.liveHeartRate {
+      Label("\(Int(rate.rounded())) bpm", systemImage: "heart.fill")
+    } else if model.watch.isReadingStale, let last = model.watch.lastHeartRate {
+      Label("Last \(Int(last.rounded())) bpm", systemImage: "heart.slash")
+        .foregroundStyle(FormaTheme.secondary)
+    }
+    if let energy = metrics?.activeEnergy {
+      Label("\(Int(energy.rounded())) kcal", systemImage: "flame.fill")
+    }
+    if metrics == nil { Text("Recording on Apple Watch") }
+    if metrics?.state == .paused { Text("Paused").foregroundStyle(FormaTheme.secondary) }
   }
 
   /// The strip's spoken label. It replaces the combined children, so it must

@@ -367,9 +367,55 @@ final class WatchEndFinishTests: XCTestCase {
       model.watch.isOwedAnEnd(
         recording: model.watch.followedRecording, instance: model.watch.followedInstance))
 
-    await model.start(routine)
+    await model.start(routine, alongside: model.watchStartTarget)
     let active = try XCTUnwrap(model.workspace?.active)
-    XCTAssertFalse(model.watchRecording.isRecording(active.id), "Not bound to a recording about to end")
+    XCTAssertFalse(
+      model.watchRecording.isRecording(active.id), "Not bound to a recording about to end")
+  }
+
+  func testStartOnIPhoneOnlyDoesNotAdoptALaterWatchRecording() async throws {
+    let (model, session) = try await model(done: 0, following: false)
+    let cleared = await model.discardActive()
+    XCTAssertTrue(cleared)
+    let routine = Routine(
+      id: "legs", name: "Legs", exercises: [Prescription(exerciseId: "squat", sets: 2)])
+    let selectedWatch = model.watchStartTarget
+    XCTAssertNil(selectedWatch)
+
+    model.watch.follow(session)
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+      from: model.watch.followedInstance)
+    await model.start(routine, alongside: selectedWatch)
+
+    let active = try XCTUnwrap(model.workspace?.active)
+    XCTAssertFalse(model.watchRecording.isRecording(active.id))
+  }
+
+  func testStartAlongsideAWatchDoesNotAdoptAReplacementRecording() async throws {
+    let (model, _) = try await model(done: 0, following: false)
+    let cleared = await model.discardActive()
+    XCTAssertTrue(cleared)
+    let routine = Routine(
+      id: "legs", name: "Legs", exercises: [Prescription(exerciseId: "squat", sets: 2)])
+
+    model.watch.follow(EndSession())
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+      from: model.watch.followedInstance)
+    let selectedWatch = try XCTUnwrap(model.watchStartTarget)
+    model.watch.follow(EndSession())
+    model.watch.apply(
+      metrics: WatchMetrics(
+        state: .running, startedAt: started.addingTimeInterval(120), elapsed: 10,
+        recordingID: UUID()),
+      from: model.watch.followedInstance)
+    await model.start(routine, alongside: selectedWatch)
+
+    let active = try XCTUnwrap(model.workspace?.active)
+    XCTAssertFalse(model.watchRecording.isRecording(active.id))
   }
 
   /// M3: a note that settles an end this iPhone asked for is not news about

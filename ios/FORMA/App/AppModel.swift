@@ -199,8 +199,7 @@ final class AppModel {
   @ObservationIgnored var protectedDataLocking = false
   private var presentWorkoutAfterSheet = false
   /// Only touched on the main actor and in `deinit`, as in `WidgetSnapshotBridge`.
-  @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver:
-    (any NSObjectProtocol)?
+  @ObservationIgnored nonisolated(unsafe) private var protectedDataObserver: (any NSObjectProtocol)?
   @ObservationIgnored nonisolated(unsafe) private var protectedDataLockObserver:
     (any NSObjectProtocol)?
 
@@ -216,9 +215,10 @@ final class AppModel {
         let routine = self.workspace?.routines.first(where: { $0.id == routineID })
       else { return }
       let owner = self.storeIdentity
+      let watchTarget = self.watchStartTarget
       Task {
         guard owner == self.storeIdentity else { return }
-        await self.start(routine)
+        await self.start(routine, alongside: watchTarget)
       }
     }
     watch.onRecordingEnded = { [weak self] summary, recording, instance in
@@ -654,34 +654,53 @@ final class AppModel {
     }
   }
 
-  func start(_ routine: Routine) async {
+  struct WatchStartTarget {
+    let instance: UUID
+    let recording: WatchRecordingKey?
+
+    func matches(_ live: WatchStartTarget) -> Bool {
+      if let recording {
+        return live.recording.map { recording.relation(to: $0) == .same } ?? false
+      }
+      return instance == live.instance
+    }
+  }
+
+  var watchStartTarget: WatchStartTarget? {
+    let recording = watch.followedRecording
+    guard watch.isFollowingLiveRecording, let instance = watch.followedInstance,
+      !watch.isOwedAnEnd(recording: recording, instance: instance)
+    else { return nil }
+    return WatchStartTarget(instance: instance, recording: recording)
+  }
+
+  func start(_ routine: Routine, alongside selectedWatch: WatchStartTarget? = nil) async {
     if workspace?.active != nil {
       receipt = nil
       presentWorkout()
       return
     }
+    var startedSessionID: String?
     if await commit({ value in
-      if value.active == nil {
-        value.active = try WorkoutEngine.start(
-          routine: routine, now: Self.now, restSeconds: value.profile.restSeconds, catalog: catalog)
-      }
+      guard value.active == nil else { return }
+      let session = try WorkoutEngine.start(
+        routine: routine, now: Self.now, restSeconds: value.profile.restSeconds, catalog: catalog)
+      startedSessionID = session.id
+      value.active = session
     }) {
       receipt = nil
+      guard let id = startedSessionID, workspace?.active?.id == id else {
+        presentWorkout()
+        return
+      }
       watchEndNotice = nil
       lastBoundWatchEnd = nil
-      // Started while the Watch records (from its Start, or on this iPhone
-      // during a Watch-only recording): remember it and which recording it is,
-      // so Finish can still ask that recording to stop after a relaunch. Not
-      // while the Watch is only saving an earlier recording (`.ending`).
-      // Not a recording that has an end owed: it is about to be ended, and
-      // its end would otherwise finish this workout.
-      if watch.isFollowingLiveRecording, let id = workspace?.active?.id,
-        !watch.isOwedAnEnd(recording: watch.followedRecording, instance: watch.followedInstance)
-      {
-        // Which recording, if the Watch has said yet; filled in when it does.
-        watchRecording.remember(id, recording: watch.followedRecording)
-        markedInstance = watch.followedInstance
-        // The Watch now shows this workout's first set.
+      markedInstance = nil
+      // A different recording can appear while SQLite saves. Only the
+      // recording chosen when Start was offered may be linked to this workout.
+      if let selectedWatch, let live = watchStartTarget, selectedWatch.matches(live) {
+        watchRecording.remember(id, recording: live.recording)
+        markedInstance = live.instance
         syncWatchSetProgress()
       }
       haptic(.started)
@@ -900,7 +919,8 @@ final class AppModel {
     unremovedWatchSummary = target
     let removed = await commit(
       reportingFailure: false,
-      { value in value = WorkoutEngine.removeWatchSummary(fromFinished: target.sessionID, in: value) })
+      { value in value = WorkoutEngine.removeWatchSummary(fromFinished: target.sessionID, in: value)
+      })
     guard removed else { return }
     if unremovedWatchSummary?.sessionID == target.sessionID { unremovedWatchSummary = nil }
     if receipt?.id == target.sessionID {
@@ -1350,7 +1370,10 @@ final class WatchRecordingMarker {
   /// The latest end the Watch never got. Setting it replaces them all (tests).
   var unsentEnd: (pending: PendingWatchEnd, acknowledged: Bool)? {
     get { record.ends.last.map { ($0.pending, $0.acknowledged) } }
-    set { record.ends = newValue.map { [OwedWatchEnd(pending: $0.pending, acknowledged: $0.acknowledged)] } ?? [] }
+    set {
+      record.ends =
+        newValue.map { [OwedWatchEnd(pending: $0.pending, acknowledged: $0.acknowledged)] } ?? []
+    }
   }
 }
 
