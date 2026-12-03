@@ -12,6 +12,7 @@ private final class FakeActivityHost: WorkoutActivityHost {
   var isForeground = true
   var areActivitiesEnabled = true
   var requestError: Error?
+  var onEnd: (() -> Void)?
   var activities: [RunningWorkoutActivity] = []
   private(set) var log: [String] = []
   private var counter = 0
@@ -42,6 +43,7 @@ private final class FakeActivityHost: WorkoutActivityHost {
   func end(id: String) async {
     activities.removeAll { $0.id == id }
     log.append("end \(id)")
+    onEnd?()
   }
 
   func phases(of id: String) -> AsyncStream<RunningWorkoutActivity.Phase> {
@@ -75,7 +77,7 @@ final class WorkoutLiveActivityControllerTests: XCTestCase {
     WorkoutActivityState(
       .init(
         sessionID: session, title: "Upper body", exercise: "Bench press", exerciseIndex: 0,
-        exerciseCount: 2, exerciseDoneSets: done, exerciseSetCount: 3, doneSets: done,
+        exerciseCount: 2, nextSetIndex: done, exerciseSetCount: 3, doneSets: done,
         totalSets: 6, startedAt: now.addingTimeInterval(-300), restEnd: nil,
         restPausedSeconds: nil, restSeconds: 90),
       now: now)
@@ -194,6 +196,7 @@ final class WorkoutLiveActivityControllerTests: XCTestCase {
   func testRelaunchAdoptsTheMatchingActivityAndEndsEveryOther() async {
     let (controller, host) = make()
     let current = host.leaveBehind(session: "s1", epoch: "owner-a", state: state("s1"))
+    host.leaveBehind(session: "s1", epoch: "owner-a", state: state("s1"))
     host.leaveBehind(session: "old", epoch: "owner-a", state: state("old"))
     host.leaveBehind(session: "s1", epoch: "other-owner", state: state("s1"))
     controller.sync(target())
@@ -201,6 +204,19 @@ final class WorkoutLiveActivityControllerTests: XCTestCase {
     XCTAssertEqual(host.activities.map(\.id), [current])
     XCTAssertFalse(host.log.contains { $0.hasPrefix("request") }, "adopted, not restarted")
     XCTAssertFalse(host.log.contains { $0.hasPrefix("update") }, "same state, nothing to send")
+  }
+
+  func testRevocationDuringOrphanCleanupDoesNotStartTheOldTarget() async {
+    let (controller, host) = make()
+    let orphan = host.leaveBehind(session: "old", epoch: "other-owner", state: state("old"))
+    host.onEnd = { [weak controller] in controller?.sync(nil) }
+
+    controller.sync(target())
+    await controller.settle()
+    await controller.settle()
+
+    XCTAssertEqual(host.log, ["end \(orphan)"])
+    XCTAssertTrue(host.activities.isEmpty)
   }
 
   func testRelaunchAdoptionRefreshesAStaleOrOutOfDateActivity() async {
@@ -291,7 +307,8 @@ final class WorkoutLiveActivityMappingTests: XCTestCase {
   private let names = ["squat": "Back squat", "bench": "Bench press", "row": "Cable row"]
 
   private func state(_ session: WorkoutSession) -> WorkoutActivityState {
-    WorkoutLiveActivityMapping.state(for: session, exerciseName: { names[$0] }, now: now)
+    WorkoutLiveActivityMapping.state(
+      for: session, revision: 7, exerciseName: { names[$0] }, now: now)
   }
 
   func testCurrentExerciseIsTheOneTheWorkoutScreenOpensOn() {
@@ -305,6 +322,17 @@ final class WorkoutLiveActivityMappingTests: XCTestCase {
     XCTAssertEqual(value.totalSets, 10)
     XCTAssertEqual(value.title, "Upper body")
     XCTAssertEqual(value.startedAt, now.addingTimeInterval(-600))
+  }
+
+  func testOutOfOrderCompletionShowsTheFirstUnfinishedSet() {
+    var workout = session(firstDone: 0)
+    workout.exercises[1].sets[1].done = true
+    workout.exercises[1].sets[3].done = true
+    let value = state(workout)
+
+    XCTAssertEqual(value.setLabel, "Set 1 of 4")
+    XCTAssertEqual(value.doneSets, 5)
+    XCTAssertEqual(value.actionRevision, 7)
   }
 
   func testRunningRestIsMappedAndAnExpiredOneIsNot() {
@@ -324,8 +352,10 @@ final class WorkoutLiveActivityMappingTests: XCTestCase {
 
   func testUnknownExerciseAndEmptySessionsFallBackSafely() {
     XCTAssertEqual(
-      WorkoutLiveActivityMapping.state(for: session(), exerciseName: { _ in nil }, now: now)
-        .exercise, "Exercise")
+      WorkoutLiveActivityMapping.state(
+        for: session(), revision: 7, exerciseName: { _ in nil }, now: now
+      )
+      .exercise, "Exercise")
     let empty = WorkoutSession(id: "e", name: "Empty", startedAt: nowMilliseconds)
     let value = state(empty)
     XCTAssertEqual(value.exerciseCount, 0)
@@ -342,6 +372,7 @@ final class WorkoutLiveActivityMappingTests: XCTestCase {
     }
     let value = state(done)
     XCTAssertTrue(value.isFinishedAllSets)
+    XCTAssertNil(value.actionRevision)
     XCTAssertEqual(value.exercise, "Cable row", "the last exercise stays on screen")
   }
 
@@ -367,7 +398,9 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
   }
 
   /// Real commits against disposable SQLite, with no account transport or system activity host.
-  private func isolatedModel() async throws -> (AppModel, WorkspaceStore) {
+  private func isolatedModel(
+    restPaused: Double? = nil, sets: [LoggedSet] = [LoggedSet(done: false)]
+  ) async throws -> (AppModel, WorkspaceStore) {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
@@ -377,7 +410,8 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
     let store = try WorkspaceStore(
       url: directory.appendingPathComponent("activity-fixture.sqlite"), catalog: catalog)
     var workout = session("shared-session-id")
-    workout.restEnd = AppModel.now + 90_000
+    workout.restPaused = restPaused
+    workout.exercises[0].sets = sets
     let model = AppModel(liveActivity: WorkoutLiveActivityController(host: FakeActivityHost()))
     model.store = store
     model.workspace = try await store.load(seed: workspace(active: workout))
@@ -427,7 +461,7 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
       state: WorkoutActivityState(
         .init(
           sessionID: session, title: "Legs", exercise: "Squat", exerciseIndex: 0,
-          exerciseCount: 1, exerciseDoneSets: 0, exerciseSetCount: 1, doneSets: 0, totalSets: 1,
+          exerciseCount: 1, nextSetIndex: 0, exerciseSetCount: 1, doneSets: 0, totalSets: 1,
           startedAt: .now, restEnd: nil, restPausedSeconds: nil, restSeconds: 90),
         now: .now))
   }
@@ -442,6 +476,17 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
     await model.liveActivity.settle()
     XCTAssertEqual(host.activities.count, 1)
     XCTAssertFalse(host.log.contains { $0.hasPrefix("end") })
+  }
+
+  func testRestoredAccountWaitingForItsWorkspaceEndsAnOldActivity() async {
+    let host = FakeActivityHost()
+    leftover(host)
+    let model = AppModel(liveActivity: WorkoutLiveActivityController(host: host))
+    model.accountGate = .loading
+    model.workspace = nil
+    await model.liveActivity.settle()
+
+    XCTAssertTrue(host.activities.isEmpty)
   }
 
   func testALoadFailureEndsTheActivity() async {
@@ -488,114 +533,197 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
     XCTAssertEqual(host.activities.map(\.sessionID), ["a"])
   }
 
-  func testButtonPressForAnotherWorkoutDoesNothing() async {
-    let model = AppModel(liveActivity: WorkoutLiveActivityController(host: FakeActivityHost()))
-    model.workspace = workspace(active: session("a"))
-    await model.perform(.completeSet(sessionID: "not-this-one", ownerEpoch: model.widgets.epoch))
-    await model.perform(.skipRest(sessionID: "not-this-one", ownerEpoch: model.widgets.epoch))
-    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.done, false)
+  func testButtonPressForAnotherWorkoutDoesNothing() async throws {
+    let (model, store) = try await isolatedModel()
+    let original = try XCTUnwrap(model.workspace)
+    await model.perform(
+      .completeSet(
+        sessionID: "not-this-one", ownerEpoch: model.widgets.epoch, revision: original.revision))
+    XCTAssertEqual(model.workspace, original)
+    let persisted = try await store.load(seed: Workspace())
+    XCTAssertEqual(persisted, original)
   }
 
   func testButtonsRejectThePreviousOwnersEpochEvenWhenTheSessionIDMatches() async throws {
-    let (model, store) = try await isolatedModel()
+    let (model, store) = try await isolatedModel(restPaused: 30)
     let previousEpoch = model.widgets.epoch
     model.widgets.selectOwner("another-synthetic-owner")
     XCTAssertNotEqual(model.widgets.epoch, previousEpoch)
     let original = try XCTUnwrap(model.workspace)
 
-    await model.perform(.completeSet(sessionID: "shared-session-id", ownerEpoch: previousEpoch))
-    await model.perform(.skipRest(sessionID: "shared-session-id", ownerEpoch: previousEpoch))
-
+    await model.perform(
+      .skipRest(
+        sessionID: "shared-session-id", ownerEpoch: previousEpoch, revision: original.revision))
     XCTAssertEqual(model.workspace, original)
     let persisted = try await store.load(seed: Workspace())
     XCTAssertEqual(persisted, original)
   }
 
-  func testButtonsWithoutAnOwnerEpochFailClosed() async throws {
+  func testMissingIntentContextFailsClosed() async throws {
     let (model, store) = try await isolatedModel()
     let original = try XCTUnwrap(model.workspace)
-    await model.perform(.completeSet(sessionID: "shared-session-id", ownerEpoch: ""))
-    await model.perform(.skipRest(sessionID: "shared-session-id", ownerEpoch: ""))
+
+    await model.perform(
+      .completeSet(
+        sessionID: "shared-session-id", ownerEpoch: "", revision: original.revision))
+    await model.perform(
+      .completeSet(
+        sessionID: "shared-session-id", ownerEpoch: model.widgets.epoch, revision: -1))
+
     XCTAssertEqual(model.workspace, original)
     let persisted = try await store.load(seed: Workspace())
     XCTAssertEqual(persisted, original)
   }
 
-  func testIntentsWithoutAnOwnerEpochDefaultToAnEmptyValue() {
+  func testLegacyIntentParametersDefaultToInvalidValues() {
     XCTAssertEqual(CompleteSetIntent().ownerEpoch, "")
     XCTAssertEqual(SkipRestIntent().ownerEpoch, "")
+    XCTAssertEqual(CompleteSetIntent().revision, -1)
+    XCTAssertEqual(SkipRestIntent().revision, -1)
   }
 
   func testCurrentOwnerButtonsCommitToTheIsolatedTrainingStore() async throws {
-    let (model, store) = try await isolatedModel()
+    let sets = [LoggedSet(done: false), LoggedSet(done: true), LoggedSet(done: false)]
+    let (model, store) = try await isolatedModel(sets: sets)
     let epoch = model.widgets.epoch
-    await model.perform(.completeSet(sessionID: "shared-session-id", ownerEpoch: epoch))
-    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.done, true)
+    let revision = try XCTUnwrap(model.workspace).revision
+
+    await model.perform(
+      .completeSet(sessionID: "shared-session-id", ownerEpoch: epoch, revision: revision))
+    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.map(\.done), [true, true, false])
     XCTAssertNotNil(model.workspace?.active?.restEnd)
-    await model.perform(.skipRest(sessionID: "shared-session-id", ownerEpoch: epoch))
+    let restRevision = try XCTUnwrap(model.workspace).revision
+
+    await model.perform(
+      .skipRest(sessionID: "shared-session-id", ownerEpoch: epoch, revision: restRevision))
     XCTAssertNil(model.workspace?.active?.restEnd)
     XCTAssertNil(model.errorMessage)
     let persisted = try await store.load(seed: Workspace())
     XCTAssertEqual(persisted, model.workspace)
-    XCTAssertEqual(persisted.active?.exercises.first?.sets.first?.done, true)
-    XCTAssertNil(persisted.active?.restEnd)
   }
 
   func testQueuedButtonsRecheckEpochAtTheSerializedCommitBoundary() async throws {
     for completingSet in [true, false] {
-      let (model, store) = try await isolatedModel()
+      let (model, store) = try await isolatedModel(restPaused: completingSet ? nil : 30)
       let epoch = model.widgets.epoch
       let original = try XCTUnwrap(model.workspace)
       let action: LiveActivityAction =
         completingSet
-        ? .completeSet(sessionID: "shared-session-id", ownerEpoch: epoch)
-        : .skipRest(sessionID: "shared-session-id", ownerEpoch: epoch)
+        ? .completeSet(
+          sessionID: "shared-session-id", ownerEpoch: epoch, revision: original.revision)
+        : .skipRest(sessionID: "shared-session-id", ownerEpoch: epoch, revision: original.revision)
       await model.mutationGate.acquire()
       let queued = Task { await model.perform(action) }
-      for _ in 0..<1_000 {
-        if model.pendingMutations > 0 { break }
-        await Task.yield()
-      }
-      let reachedCommit = model.pendingMutations == 1
-      // A reset can rotate the epoch without changing storeIdentity. Only a second epoch
-      // check after the gate prevents this already-validated action from crossing the boundary.
+      let reachedCommit = await waitForQueuedMutations(in: model, count: 1)
+      // Reset can rotate the owner epoch without changing the store identity.
       model.widgets.selectOwner("new-epoch-same-store-identity")
-      XCTAssertNotEqual(model.widgets.epoch, epoch)
       model.mutationGate.release()
       await queued.value
 
       XCTAssertTrue(reachedCommit)
+      XCTAssertNotEqual(model.widgets.epoch, epoch)
       XCTAssertEqual(model.workspace, original)
       let persisted = try await store.load(seed: Workspace())
       XCTAssertEqual(persisted, original)
-      XCTAssertNil(model.errorMessage, "A stale external button is silently ignored")
+      XCTAssertNil(model.errorMessage)
     }
   }
 
-  func testConcurrentCompleteButtonsDoNotReopenTheSameSet() async throws {
-    let (model, store) = try await isolatedModel()
-    let epoch = model.widgets.epoch
-    let originalRevision = try XCTUnwrap(model.workspace).revision
+  func testConcurrentCompleteButtonsCannotTickTheNextSet() async throws {
+    let (model, store) = try await isolatedModel(sets: [LoggedSet(), LoggedSet()])
+    let revision = try XCTUnwrap(model.workspace).revision
     let action = LiveActivityAction.completeSet(
-      sessionID: "shared-session-id", ownerEpoch: epoch)
+      sessionID: "shared-session-id", ownerEpoch: model.widgets.epoch, revision: revision)
     await model.mutationGate.acquire()
     let first = Task { await model.perform(action) }
     let duplicate = Task { await model.perform(action) }
-    for _ in 0..<1_000 {
-      if model.pendingMutations == 2 { break }
-      await Task.yield()
-    }
-    let bothQueued = model.pendingMutations == 2
+    let bothQueued = await waitForQueuedMutations(in: model, count: 2)
     model.mutationGate.release()
     await first.value
     await duplicate.value
 
     XCTAssertTrue(bothQueued)
-    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.done, true)
-    XCTAssertEqual(model.workspace?.revision, originalRevision + 1)
+    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.map(\.done), [true, false])
+    XCTAssertEqual(model.workspace?.revision, revision + 1)
     XCTAssertNil(model.errorMessage)
     let persisted = try await store.load(seed: Workspace())
     XCTAssertEqual(persisted, model.workspace)
+  }
+
+  func testQueuedCompleteDoesNotTickAnIdenticalRowThatReplacedTheDeletedSet() async throws {
+    let (model, store) = try await isolatedModel(
+      sets: [LoggedSet(done: true), LoggedSet(), LoggedSet()])
+    let revision = try XCTUnwrap(model.workspace).revision
+    let action = LiveActivityAction.completeSet(
+      sessionID: "shared-session-id", ownerEpoch: model.widgets.epoch, revision: revision)
+    await model.mutationGate.acquire()
+    let deletion = Task {
+      await model.commit { _ = $0.active?.exercises[0].sets.remove(at: 1) }
+    }
+    let deletionQueued = await waitForQueuedMutations(in: model, count: 1)
+    let staleTap = Task { await model.perform(action) }
+    let bothQueued = await waitForQueuedMutations(in: model, count: 2)
+    model.mutationGate.release()
+    let deleted = await deletion.value
+    await staleTap.value
+
+    XCTAssertTrue(deletionQueued && bothQueued && deleted)
+    XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.map(\.done), [true, false])
+    XCTAssertEqual(model.workspace?.revision, revision + 1)
+    XCTAssertNil(model.errorMessage)
+    let persisted = try await store.load(seed: Workspace())
+    XCTAssertEqual(persisted, model.workspace)
+  }
+
+  func testQueuedSkipDoesNotClearAReplacementRestWithTheSameDuration() async throws {
+    let (model, store) = try await isolatedModel(restPaused: 30)
+    let revision = try XCTUnwrap(model.workspace).revision
+    let action = LiveActivityAction.skipRest(
+      sessionID: "shared-session-id", ownerEpoch: model.widgets.epoch, revision: revision)
+    await model.mutationGate.acquire()
+    let clear = Task { await model.commit { $0.active?.restPaused = nil } }
+    let clearQueued = await waitForQueuedMutations(in: model, count: 1)
+    let replace = Task { await model.commit { $0.active?.restPaused = 30 } }
+    let replaceQueued = await waitForQueuedMutations(in: model, count: 2)
+    let staleTap = Task { await model.perform(action) }
+    let tapQueued = await waitForQueuedMutations(in: model, count: 3)
+    model.mutationGate.release()
+    let cleared = await clear.value
+    let replaced = await replace.value
+    await staleTap.value
+
+    XCTAssertTrue(clearQueued && replaceQueued && tapQueued && cleared && replaced)
+    XCTAssertEqual(model.workspace?.active?.restPaused, 30)
+    XCTAssertEqual(model.workspace?.revision, revision + 2)
+    XCTAssertNil(model.errorMessage)
+    let persisted = try await store.load(seed: Workspace())
+    XCTAssertEqual(persisted, model.workspace)
+  }
+
+  func testQueuedButtonCannotSaveAfterTurningOffTheLiveActivity() async throws {
+    let (model, store) = try await isolatedModel()
+    let original = try XCTUnwrap(model.workspace)
+    let action = LiveActivityAction.completeSet(
+      sessionID: "shared-session-id", ownerEpoch: model.widgets.epoch, revision: original.revision)
+    await model.mutationGate.acquire()
+    let staleTap = Task { await model.perform(action) }
+    let reachedCommit = await waitForQueuedMutations(in: model, count: 1)
+    model.liveActivityEnabled = false
+    model.mutationGate.release()
+    await staleTap.value
+
+    XCTAssertTrue(reachedCommit)
+    XCTAssertEqual(model.workspace, original)
+    let persisted = try await store.load(seed: Workspace())
+    XCTAssertEqual(persisted, original)
+  }
+
+  private func waitForQueuedMutations(in model: AppModel, count: Int) async -> Bool {
+    for _ in 0..<1_000 {
+      if model.pendingMutations == count { return true }
+      await Task.yield()
+    }
+    return false
   }
 
   func testWidgetSharingRefreshKeepsAnAllowedActivityOnTheCurrentEpoch() async {

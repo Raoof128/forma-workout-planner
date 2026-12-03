@@ -17,11 +17,11 @@ final class WorkoutActivityRenderingTests: XCTestCase {
     WorkoutActivityState(
       .init(
         sessionID: "s1", title: "Upper body strength", exercise: exercise, exerciseIndex: 1,
-        exerciseCount: 5, exerciseDoneSets: allDone ? 4 : 2, exerciseSetCount: 4,
+        exerciseCount: 5, nextSetIndex: allDone ? nil : 2, exerciseSetCount: 4,
         doneSets: allDone ? 18 : 7, totalSets: 18, startedAt: now.addingTimeInterval(-1_800),
         restEnd: rest == .running ? now.addingTimeInterval(75) : nil,
         restPausedSeconds: rest == .paused ? 45 : nil, restSeconds: 90),
-      now: now)
+      now: now, actionRevision: 12)
   }
 
   enum Rest { case none, running, paused }

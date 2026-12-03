@@ -3,12 +3,13 @@ import Foundation
 
 /// A button press on the Lock Screen or in the Dynamic Island.
 enum LiveActivityAction: Sendable, Equatable {
-  case completeSet(sessionID: String, ownerEpoch: String)
-  case skipRest(sessionID: String, ownerEpoch: String)
+  case completeSet(sessionID: String, ownerEpoch: String, revision: Int)
+  case skipRest(sessionID: String, ownerEpoch: String, revision: Int)
 
-  var ownerEpoch: String {
+  var context: (sessionID: String, ownerEpoch: String, revision: Int) {
     switch self {
-    case .completeSet(_, let epoch), .skipRest(_, let epoch): epoch
+    case .completeSet(let id, let epoch, let revision), .skipRest(let id, let epoch, let revision):
+      (id, epoch, revision)
     }
   }
 }
@@ -40,16 +41,19 @@ struct CompleteSetIntent: LiveActivityIntent {
   @Parameter(title: "Workout") var sessionID: String
   /// A session ID can be preserved by import; only this opaque epoch identifies its owner.
   @Parameter(title: "Training space", default: "") var ownerEpoch: String
+  @Parameter(title: "Workout revision", default: -1) var revision: Int
 
   init() {}
-  init(sessionID: String, ownerEpoch: String) {
+  init(sessionID: String, ownerEpoch: String, revision: Int) {
     self.sessionID = sessionID
     self.ownerEpoch = ownerEpoch
+    self.revision = revision
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    await LiveActivityActions.run(.completeSet(sessionID: sessionID, ownerEpoch: ownerEpoch))
+    await LiveActivityActions.run(
+      .completeSet(sessionID: sessionID, ownerEpoch: ownerEpoch, revision: revision))
     return .result()
   }
 }
@@ -63,16 +67,19 @@ struct SkipRestIntent: LiveActivityIntent {
 
   @Parameter(title: "Workout") var sessionID: String
   @Parameter(title: "Training space", default: "") var ownerEpoch: String
+  @Parameter(title: "Workout revision", default: -1) var revision: Int
 
   init() {}
-  init(sessionID: String, ownerEpoch: String) {
+  init(sessionID: String, ownerEpoch: String, revision: Int) {
     self.sessionID = sessionID
     self.ownerEpoch = ownerEpoch
+    self.revision = revision
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    await LiveActivityActions.run(.skipRest(sessionID: sessionID, ownerEpoch: ownerEpoch))
+    await LiveActivityActions.run(
+      .skipRest(sessionID: sessionID, ownerEpoch: ownerEpoch, revision: revision))
     return .result()
   }
 }

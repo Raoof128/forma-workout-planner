@@ -66,7 +66,7 @@ final class LiveActivitySystemEndTests: XCTestCase {
       state: WorkoutActivityState(
         .init(
           sessionID: "s1", title: "Upper body", exercise: "Bench press", exerciseIndex: 0,
-          exerciseCount: 2, exerciseDoneSets: done, exerciseSetCount: 3, doneSets: done,
+          exerciseCount: 2, nextSetIndex: done, exerciseSetCount: 3, doneSets: done,
           totalSets: 6, startedAt: now.addingTimeInterval(-300), restEnd: nil,
           restPausedSeconds: nil, restSeconds: 90),
         now: now))
@@ -120,7 +120,7 @@ final class LiveActivityReEnableTests: XCTestCase {
       state: WorkoutActivityState(
         .init(
           sessionID: "s1", title: "Upper body", exercise: "Bench press", exerciseIndex: 0,
-          exerciseCount: 2, exerciseDoneSets: 0, exerciseSetCount: 3, doneSets: 0,
+          exerciseCount: 2, nextSetIndex: 0, exerciseSetCount: 3, doneSets: 0,
           totalSets: 6, startedAt: now.addingTimeInterval(-300), restEnd: nil,
           restPausedSeconds: nil, restSeconds: 90),
         now: now))

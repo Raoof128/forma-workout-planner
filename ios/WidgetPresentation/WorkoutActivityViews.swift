@@ -181,9 +181,8 @@
     }
   }
 
-  /// One action at a time, as the HIG prefers for a Live Activity: "Skip rest" while a rest is on
-  /// screen, otherwise "Complete set". Two buttons side by side invited a wrong tap mid-set, and
-  /// both intents save after Face ID, so a miss was not caught. Complete set stays in the app.
+  /// Show the one action that matches the rendered workout state. The revision sent with
+  /// that button makes a tap on old content harmless even if the workout is still active.
   struct WorkoutActions: View {
     var sessionID: String
     var ownerEpoch: String
@@ -193,16 +192,23 @@
 
     var body: some View {
       if state.isResting, !state.restIsOver(isStale: isStale) {
-        Button(intent: SkipRestIntent(sessionID: sessionID, ownerEpoch: ownerEpoch)) {
-          Label("Skip rest", systemImage: "forward.end.fill")
+        if let revision = state.actionRevision {
+          Button(
+            intent: SkipRestIntent(sessionID: sessionID, ownerEpoch: ownerEpoch, revision: revision)
+          ) {
+            Label("Skip rest", systemImage: "forward.end.fill")
+          }
+          .buttonStyle(WorkoutActionStyle(palette: palette, prominent: true))
         }
-        .buttonStyle(WorkoutActionStyle(palette: palette, prominent: true))
       } else if state.isFinishedAllSets {
         Text("All sets done. Finish in FORMA.")
           .font(.subheadline.weight(.medium)).foregroundStyle(palette.secondary)
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-      } else {
-        Button(intent: CompleteSetIntent(sessionID: sessionID, ownerEpoch: ownerEpoch)) {
+      } else if let revision = state.actionRevision, state.setCount > 0 {
+        Button(
+          intent: CompleteSetIntent(
+            sessionID: sessionID, ownerEpoch: ownerEpoch, revision: revision)
+        ) {
           Label("Complete set", systemImage: "checkmark")
         }
         .buttonStyle(WorkoutActionStyle(palette: palette, prominent: true))
