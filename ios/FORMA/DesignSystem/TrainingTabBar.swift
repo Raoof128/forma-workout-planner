@@ -346,7 +346,7 @@ private struct TabSymbol: View {
       image.symbolEffect(.bounce.up.byLayer, options: .nonRepeating, value: trigger)
     case .progress:
       if animated {
-        ChartSweep(trigger: trigger, symbol: image)
+        ChartSweep(trigger: trigger) { image }
       } else {
         image
       }
@@ -365,9 +365,9 @@ private struct TabSymbol: View {
 /// lift as it lands. SF Symbols' Draw On needs drawing data this symbol does
 /// not have (it played nothing on device), so the reveal is FORMA's own; it
 /// runs on every supported system and only changes opacity and a mask.
-private struct ChartSweep: View {
+private struct ChartSweep<Symbol: View>: View {
   let trigger: Int
-  let symbol: Image
+  @ViewBuilder let symbol: Symbol
 
   private struct Sweep {
     var reveal = 1.0
