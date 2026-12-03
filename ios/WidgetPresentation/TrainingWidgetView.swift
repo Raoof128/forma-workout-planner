@@ -72,11 +72,14 @@
       default: false
       }
     }
+    private var route: WidgetRoute {
+      model.route(
+        progressOnly: family == .accessoryCircular, privacyRedacted: redaction.contains(.privacy))
+    }
+
     var body: some View {
       let layout = model.layout(
         privacyRedacted: redaction.contains(.privacy), compact: usesCompactLayout)
-      let route = model.route(
-        progressOnly: family == .accessoryCircular, privacyRedacted: layout == .privacyFallback)
       content(layout)
         // Only personal content is redacted. The generic privacy and fallback messages carry
         // no data and must stay readable on the Lock Screen and in StandBy.
