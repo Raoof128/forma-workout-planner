@@ -51,10 +51,14 @@ final class ProgressYouPresentationTests: XCTestCase {
   }
 
   func testTheChartDescriptorNamesWorkoutsNotSessionIDs() throws {
-    let titles = ["1 Nov · Upper", "2 Nov · Lower", "2 Nov · Lower"]
+    let titles = ["2 Nov · Lower", "2 Nov · Lower", "2 Nov · Lower, workout 2"]
     let categories = VolumeChart.categories(titles)
     XCTAssertEqual(
-      categories, ["1 Nov · Upper", "2 Nov · Lower, workout 2", "2 Nov · Lower, workout 3"])
+      categories, [
+        "Workout 1, 2 Nov · Lower", "Workout 2, 2 Nov · Lower",
+        "Workout 3, 2 Nov · Lower, workout 2",
+      ])
+    XCTAssertEqual(VolumeChart.categories(["1 Nov · Upper"]), ["1 Nov · Upper"])
     let peak = 3_000.25
     let descriptor = VolumeChartDescriptor(
       categories: categories, volumes: [1_000, 1_999.75, peak], peak: peak,

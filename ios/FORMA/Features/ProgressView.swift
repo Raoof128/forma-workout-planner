@@ -223,13 +223,13 @@ struct VolumeChart: View {
             "\(bar.volume.formatted(.number.precision(.fractionLength(0...2)))) kg × reps"
           ViewThatFits(in: .horizontal) {
             HStack {
-              Text(bar.title)
+              Text(spokenCategories[bar.index])
               Spacer()
               Text(value)
                 .monospacedDigit()
             }.fixedSize(horizontal: true, vertical: false)
             VStack(alignment: .leading, spacing: 6) {
-              Text(bar.title)
+              Text(spokenCategories[bar.index])
               Text(value).monospacedDigit()
             }
           }.font(.subheadline).padding(.vertical, 6).accessibilityElement(children: .combine)
@@ -400,13 +400,12 @@ struct VolumeChart: View {
     )
   }
 
-  /// The x-axis categories for assistive technologies: each bar's date and
-  /// name, numbered when two workouts would otherwise read the same.
+  /// The chart and values list use the same ordered labels. A fixed prefix
+  /// keeps categories unique even when a workout name includes a number.
   nonisolated static func categories(_ titles: [String]) -> [String] {
-    var seen: [String: Int] = [:]
-    for title in titles { seen[title, default: 0] += 1 }
+    guard Set(titles).count != titles.count else { return titles }
     return titles.enumerated().map { index, title in
-      seen[title, default: 0] > 1 ? "\(title), workout \(index + 1)" : title
+      "Workout \(index + 1), \(title)"
     }
   }
 }
