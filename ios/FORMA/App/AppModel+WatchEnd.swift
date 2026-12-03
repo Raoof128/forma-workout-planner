@@ -71,6 +71,13 @@ extension AppModel {
     }
     for event in events {
       guard let active = workspace?.active, isLoggedAlongside(event, active) else { continue }
+      // The Watch can deliver the same receipt on both channels, including
+      // after the iPhone has restarted and the user has logged more sets.
+      if let ended = watchRecording.endedRecording(for: active.id), ended.handled,
+        ended.recording.relation(to: event.recording) == .same
+      {
+        continue
+      }
       // Protected defaults may have been unavailable when the note arrived.
       keepBoundWatchEnd(event)
       lastBoundWatchEnd = event

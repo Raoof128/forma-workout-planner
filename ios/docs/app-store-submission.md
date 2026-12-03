@@ -104,16 +104,11 @@ These need a lawyer or the owner before submission. None is settled here.
    Either leave all EU storefronts off and declare non-trader, or assess trader
    status with counsel first (an individual trader's address, phone and email
    are published).
-5. **Policy notice.** Policy 1.4 (Apple Watch heart-rate summaries) went live on
-   13 November 2026 and Policy 1.5 (coach access, iPhone and Watch scope) is new.
-   The policy promises account holders notice of significant changes; confirm
-   whether notice of 1.4 was sent and send notice of 1.5 before it takes effect.
-   Terms 1.1 only widens members' rights over third-party material.
-   **Effective date (owner):** `src/legal/content.js` says Policy 1.5 and Terms
-   1.1 are effective 30 November 2026. At deploy time, set the effective date to
-   the day the Worker publishes them, after account holders have been given the
-   notice the policy promises and after the API with the coach-token Watch
-   exclusion is in production (API before Worker).
+5. **Policy notice.** Privacy Policy 1.5 and Terms 1.1 took effect on
+   1 December 2026. Confirm whether members received the notice promised for
+   Policies 1.4 and 1.5. The publication date provides no delivery evidence.
+   Establish the scope of HealthKit sync consent for prior members with the
+   owner and counsel before treating the gate as verified.
 6. **Consent record.** Whether the account service should store when each member
    agreed and to which policy version (it stores neither today).
 

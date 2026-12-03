@@ -537,12 +537,16 @@ test("housekeeping removes expired auth rows in batches and leaves active rows a
     "now() - interval '31 days'",
   );
   const recentlyRevokedCoach = await coachRow(
-    "now() - interval '31 days'",
+    "now() + interval '10 days'",
     "now() - interval '1 day'",
   );
   const revokedButUnexpiredCoach = await coachRow(
     "now() + interval '10 days'",
     "now() - interval '31 days'",
+  );
+  const expiredBeforeRevocation = await coachRow(
+    "now() - interval '31 days'",
+    "now() - interval '1 day'",
   );
   const activeCoach = (
     await issueCoachToken(pool, config.authSecret, owner.id, "Active coach")
@@ -583,6 +587,7 @@ test("housekeeping removes expired auth rows in batches and leaves active rows a
   assert.equal(coachIds.includes(staleCoach), false);
   assert.equal(coachIds.includes(staleRevokedCoach), false);
   assert.ok(coachIds.includes(recentlyRevokedCoach));
-  assert.ok(coachIds.includes(revokedButUnexpiredCoach));
+  assert.equal(coachIds.includes(revokedButUnexpiredCoach), false);
+  assert.equal(coachIds.includes(expiredBeforeRevocation), false);
   assert.ok(coachIds.includes(activeCoach));
 });

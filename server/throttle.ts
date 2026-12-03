@@ -273,7 +273,7 @@ const PRUNE_STATEMENTS = [
       LIMIT $1 FOR UPDATE SKIP LOCKED)`,
   `DELETE FROM member_coach_token WHERE ctid IN (
      SELECT ctid FROM member_coach_token
-      WHERE GREATEST(expires_at, COALESCE(revoked_at, expires_at))
+      WHERE LEAST(expires_at, COALESCE(revoked_at, expires_at))
             < now() - interval '30 days'
       LIMIT $1 FOR UPDATE SKIP LOCKED)`,
 ] as const;
@@ -281,8 +281,9 @@ const PRUNE_STATEMENTS = [
 /**
  * Housekeeping for auth-side rows that are no longer usable: sessions expired
  * more than a day ago or older than SESSION_RECORD_MAX_DAYS, expired verification rows (reset, delete-account, trust
- * device, 2FA challenge), and coach tokens whose last relevant time (expiry or
- * revocation) is over 30 days old. Active rows are never matched.
+ * device, 2FA challenge), and coach tokens that stopped being usable more
+ * than 30 days ago, through expiry or earlier revocation. Active rows are
+ * never matched.
  */
 let pruning: Promise<void> | null = null;
 

@@ -168,6 +168,11 @@ update their tools.
   with `removesSessions`. Without the exact count it is refused with
   `400 history_removal_unconfirmed` and `removedSessions`. This stops a tool
   that only read the recent summary from erasing older history by accident.
+- A retained workout keeps its start time, completion date and duration.
+  A coach edit that changes those fields returns
+  `400 history_session_time_changed` for every retained workout. Members can
+  still edit those times through the member workspace. The coach response
+  contains no recording identifiers or health data.
 - To finish a workout, send `active: null` and a `history` that adds the
   session with `date` and `duration`. Unilateral sets keep `reps` as the total
   of `sides: { left, right }`.

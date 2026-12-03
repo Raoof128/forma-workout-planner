@@ -430,8 +430,10 @@ final class WatchEndFinishTests: XCTestCase {
 
     let third = relaunched(
       marker: marker, store: second.store, workspace: try XCTUnwrap(second.workspace))
+    third.watch.receivedEndNotice(try saved())
+    await third.processWatchEnds()
     try await Task.sleep(for: .milliseconds(150))
-    XCTAssertNotNil(third.workspace?.active, "Not finished by itself")
+    XCTAssertNotNil(third.workspace?.active, "A redelivered receipt must not finish later sets")
     XCTAssertTrue(third.pendingWatchEnds.isEmpty)
     XCTAssertNil(third.watchEndedRequest)
     XCTAssertTrue(third.workspace?.history.isEmpty == true)

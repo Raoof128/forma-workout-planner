@@ -270,7 +270,20 @@ test("password recovery, sessions, authenticator recovery, and deletion use real
       newEmail,
       "delete-account",
     );
-    await secondPage.goto(deletion.url);
+    const deletionCode = new URL(deletion.url).searchParams.get("token");
+    expect(deletionCode).toBeTruthy();
+    await secondPage.goto(
+      `/#delete-account?token=${encodeURIComponent(deletionCode)}`,
+    );
+    expect(await getSessionUser(secondPage)).toBeTruthy();
+    await secondPage
+      .getByRole("button", { name: "Permanently delete account" })
+      .click();
+    await expect(
+      secondPage.getByRole("heading", {
+        name: "Your account has been deleted",
+      }),
+    ).toBeVisible();
     await expect.poll(() => getSessionUser(secondPage)).toBeNull();
   } finally {
     await firstContext.close();

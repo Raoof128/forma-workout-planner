@@ -33,18 +33,17 @@ headers.
 
 Production serves `forma.raoufabedini.dev` in account mode. Public accounts were
 activated after the hosted operational gates passed; see the
-[production launch record](accounts/production-launch.md). Private staging uses
-`forma-staging.raoufabedini.dev` and the Access-protected
-`forma-api-staging.raoufabedini.dev`. Both use separate private backends and
-credentials. A local Wrangler run does not test the real Access token, Tunnel,
-or remote API. Older guest-only release records describe historical deployments.
+[production launch record](accounts/production-launch.md). The former staging
+domains `forma-staging.raoufabedini.dev` and
+`forma-api-staging.raoufabedini.dev` are historical. The
+staging stack was retired on 18 November 2026. A local Wrangler run
+exercises the local boundary only. Hosted production needs its own checks.
 
 For frontend updates, verify the account build and use the one-hour scoped token
 helper; its token is held in memory and revoked in `finally`:
 
 ```sh
-npm run worker:deploy:staging
-# Verify staging before releasing production.
+# Run the isolated suite and obtain production approval first.
 npm run worker:deploy:production
 ```
 

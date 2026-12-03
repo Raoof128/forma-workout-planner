@@ -93,7 +93,7 @@ jobs:
       - name: Check generated native resources
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test unit/ios-resources.test.js unit/ios-validation-boundaries.test.js
+          node --test unit/ios-resources.test.js unit/ios-validation-boundaries.test.js unit/legal-release.test.js
           node scripts/build-ios-resources.mjs
           git diff --exit-code -- ios/FORMA/Resources ios/Fixtures
           # The website's media in the app: index current, every file present.

@@ -1,10 +1,11 @@
 # Account service operations
 
-Public accounts, separate private staging/production backends, encrypted remote
-backups and monitoring are deployed. See the [current launch record](production-launch.md)
-for verified versions, recovery evidence and operating limits. Earlier setup
-constraints below are historical; Cloudflare Access SSH now provides maintenance
-access without changing unrelated backends.
+Public accounts, the private production backend, encrypted remote backups and
+monitoring are deployed. Staging was retired on 18 November 2026.
+See the [production launch record](production-launch.md) for the original
+recovery evidence and operating limits, and the
+[release guide](../deployment.md#cloudflare-worker) for current rollout steps.
+Earlier environment setup and access evidence below is historical.
 
 ### Historical external-access blockers
 
@@ -12,8 +13,7 @@ The four original infrastructure bindings are present in the runtime and match
 the supplied `.env`. The owner subsequently supplied a burner SSH key and
 explicitly requested a local environment file. `/workspace/.env`, outside this
 repository, now contains those bindings plus `DROPLET_SSH_USER=eoiadmin`,
-`DROPLET_SSH_PORT=22`, and the multiline `DROPLET_SSH_PRIVATE_KEY`, with mode
-0600. OpenSSH parsed the key and its fingerprint matched the owner's reference.
+`DROPLET_SSH_PORT=22`, and the multiline `DROPLET_SSH_PRIVATE_KEY`, with mode 0600. OpenSSH parsed the key and its fingerprint matched the owner's reference.
 This local file is not evidence that the platform imported the key into its
 managed secret store. Do not copy it into Git, a Docker build context, or Vite.
 
@@ -122,10 +122,10 @@ are described in the [database reference](database.md).
 
 `wrangler.jsonc` defines the following existing, separate environments:
 
-| Environment | Application origin | Protected API origin |
-| --- | --- | --- |
-| Staging | `https://forma-staging.raoufabedini.dev` | `https://forma-api-staging.raoufabedini.dev` |
-| Production | `https://forma.raoufabedini.dev` | `https://forma-api.raoufabedini.dev` |
+| Environment | Application origin                       | Protected API origin                         |
+| ----------- | ---------------------------------------- | -------------------------------------------- |
+| Staging     | `https://forma-staging.raoufabedini.dev` | `https://forma-api-staging.raoufabedini.dev` |
+| Production  | `https://forma.raoufabedini.dev`         | `https://forma-api.raoufabedini.dev`         |
 
 Each uses its own Worker, Tunnel, Access policy, service credentials and backend
 stack. `workers.dev` and preview URLs are disabled. The candidate hostnames
@@ -164,9 +164,8 @@ npm run build
 npx wrangler deploy --env staging
 ```
 
-These commands require the selected environment's existing origins and Worker
-secrets. The scoped release helpers and staging-first sequence are in
-[deployment](../deployment.md#cloudflare-worker). See the
+These commands are from the previous staging setup. The current scoped release
+helpers are in [deployment](../deployment.md#cloudflare-worker). See the
 [infrastructure guide](../accounts-infrastructure.md) for the request boundary
 and the limits of local Worker checks.
 
@@ -208,19 +207,19 @@ repository, readable only to the service operator, and separate each
 environment. Worker `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET`, and
 `FORMA_WORKER_SECRET` are Wrangler secret bindings, not backend env vars.
 
-| Name                                       | Component            | Purpose                                                                                              |
-| ------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `APP_ORIGIN`                               | API                  | Exact allowed public app origin and Better Auth base URL.                                            |
-| `AUTH_SECRET`                              | API                  | Better Auth cryptographic secret and opaque session-reference HMAC key.                              |
-| `ORIGIN_SHARED_SECRET`                     | API                  | Worker-to-origin shared service credential; matches `FORMA_WORKER_SECRET`.                           |
-| `DATABASE_URL`                             | API                  | Runtime PostgreSQL role.                                                                             |
-| `MIGRATION_DATABASE_URL`                   | Migration service    | Separate schema-owner role.                                                                          |
-| `EMAIL_FROM`, `CLOUDFLARE_EMAIL_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | API | Onboarded transactional sender, dedicated Email Sending: Edit token, and account ID. Production rejects the local email sink. |
-| `POSTGRES_ADMIN_PASSWORD_FILE`             | Compose DB bootstrap | Protected file consumed by the PostgreSQL container.                                                 |
-| `CLOUDFLARE_TUNNEL_TOKEN_FILE`             | cloudflared          | Protected connector token file.                                                                      |
-| `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` | Worker               | Access service token for the origin policy.                                                          |
-| `FORMA_WORKER_SECRET`                      | Worker               | Shared origin credential; separate from Access token.                                                |
-| `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTE`    | Backup operator      | Encryption recipient and access-controlled `rclone` destination.                                     |
+| Name                                                                | Component            | Purpose                                                                                                                       |
+| ------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ORIGIN`                                                        | API                  | Exact allowed public app origin and Better Auth base URL.                                                                     |
+| `AUTH_SECRET`                                                       | API                  | Better Auth cryptographic secret and opaque session-reference HMAC key.                                                       |
+| `ORIGIN_SHARED_SECRET`                                              | API                  | Worker-to-origin shared service credential; matches `FORMA_WORKER_SECRET`.                                                    |
+| `DATABASE_URL`                                                      | API                  | Runtime PostgreSQL role.                                                                                                      |
+| `MIGRATION_DATABASE_URL`                                            | Migration service    | Separate schema-owner role.                                                                                                   |
+| `EMAIL_FROM`, `CLOUDFLARE_EMAIL_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | API                  | Onboarded transactional sender, dedicated Email Sending: Edit token, and account ID. Production rejects the local email sink. |
+| `POSTGRES_ADMIN_PASSWORD_FILE`                                      | Compose DB bootstrap | Protected file consumed by the PostgreSQL container.                                                                          |
+| `CLOUDFLARE_TUNNEL_TOKEN_FILE`                                      | cloudflared          | Protected connector token file.                                                                                               |
+| `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET`                          | Worker               | Access service token for the origin policy.                                                                                   |
+| `FORMA_WORKER_SECRET`                                               | Worker               | Shared origin credential; separate from Access token.                                                                         |
+| `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTE`                             | Backup operator      | Encryption recipient and access-controlled `rclone` destination.                                                              |
 
 ## Backups, restore, and incident handling
 
