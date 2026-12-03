@@ -409,9 +409,13 @@ final class AccountModel {
           : "Some changes hadn’t reached your account. They stay saved on this iPhone and send when you sign in again."
       )
     }
-    notice = parts.isEmpty ? nil : parts.joined(separator: " ")
-    await app?.accountDidSignOut(removeLocalCopy: removeLocalCopy && !unsent)
+    let shouldRemove = removeLocalCopy && !unsent
+    let removed = await app?.accountDidSignOut(removeLocalCopy: shouldRemove)
     await app?.refreshSavedAccountCopy()
+    if shouldRemove, removed == false {
+      parts.append("FORMA couldn’t confirm removal from this iPhone. Check for a saved account copy below.")
+    }
+    notice = parts.isEmpty ? nil : parts.joined(separator: " ")
     return confirmed
   }
 
@@ -422,9 +426,11 @@ final class AccountModel {
     guard !busy else { throw actionInProgress }
     busy = true
     endingSession = true
+    endedDuringOwnSignOut = false
     defer {
       busy = false
       endingSession = false
+      endedDuringOwnSignOut = false
     }
     sessionGeneration &+= 1
     do {
@@ -432,6 +438,9 @@ final class AccountModel {
     } catch let failure as AccountFailure where failure.endsSession {
       // Already over at the account: finish signing out here.
       await client.endLocalSession()
+    } catch {
+      await settleSessionEndedMeanwhile()
+      throw error
     }
     phase = .signedOut
     unconfirmedDeletionMember = nil
@@ -629,6 +638,9 @@ final class AccountModel {
     // Still signed in is not proof the account survives: a dropped request
     // can still be running at the account when this check arrives (RA2-03).
     unconfirmedDeletionMember = leaving.id
+    if await settleSessionEndedMeanwhile() {
+      throw AccountFailure(kind: kind, message: Self.deletionSignedOutMeanwhileNotice)
+    }
     throw AccountFailure(
       kind: kind,
       message: cause == .dropped
@@ -664,8 +676,8 @@ final class AccountModel {
   static let deletionSignedOutMeanwhileNotice =
     "Your FORMA session ended while the deletion was being checked, so you’ve been signed out and nothing was removed from this iPhone. Sign in again to check whether your account still exists; if it does, finish the deletion again."
 
-  /// The sync engine reported the session over while this deletion held
-  /// `endingSession`, and the deletion left the session in place here: run the
+  /// Sync reported the session over while another account action held
+  /// `endingSession`, and the action left the session in place here: run the
   /// sign-out that report was owed instead of dropping it (RA2-04).
   /// True when it signed out.
   @discardableResult

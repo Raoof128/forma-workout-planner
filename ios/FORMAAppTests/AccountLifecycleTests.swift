@@ -772,6 +772,100 @@ final class AccountLifecycleTests: XCTestCase {
     XCTAssertNil(header, "signed out on this iPhone")
   }
 
+  func testASessionEndWhileAnUnconfirmedDeletionStillShowsAMemberSignsOut() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let started = holdNextRequest()
+    let deleting = Task {
+      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+    }
+    await fulfillment(of: [started], timeout: 5)
+    let stillSignedIn = sessionBody()
+    HeldAccountRequest.state.withLock { state in
+      state.started = nil
+      state.response = { _ in (stillSignedIn, nil) }
+    }
+
+    await account.sessionEnded(.sessionEnded)
+    let pending = try XCTUnwrap(HeldAccountRequest.state.withLock { $0.pending })
+    pending.fail(URLError(.networkConnectionLost))
+
+    do {
+      try await deleting.value
+      XCTFail("Expected an unconfirmed deletion error")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.message, AccountModel.deletionSignedOutMeanwhileNotice)
+    }
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertTrue(account.notice?.hasSuffix(AccountModel.unconfirmedDeletionNote) == true)
+    XCTAssertFalse(account.busy)
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
+  }
+
+  func testASessionEndDuringAFailedSignOutEverywhereClearsLocalSession() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let account = AccountModel()
+    account.attach(environment)
+    let started = holdNextRequest()
+    let revoking = Task { try await account.signOutEverywhere() }
+    await fulfillment(of: [started], timeout: 5)
+
+    await account.sessionEnded(.sessionEnded)
+    XCTAssertEqual(account.phase, .signedIn(first))
+    let pending = try XCTUnwrap(HeldAccountRequest.state.withLock { $0.pending })
+    pending.fail(URLError(.networkConnectionLost))
+
+    do {
+      try await revoking.value
+      XCTFail("Expected the remote revocation error")
+    } catch let failure as AccountFailure {
+      XCTAssertEqual(failure.kind, .offline)
+    }
+    XCTAssertEqual(account.phase, .signedOut)
+    XCTAssertFalse(account.busy)
+    let header = await environment.jar.header()
+    XCTAssertNil(header)
+  }
+
+  func testRequestedRemovalReportsWhenALateSaveKeepsTheAccountCopy() async throws {
+    let (environment, _, directory) = try await deletionEnvironment()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let guest = try WorkspaceStore(
+      url: directory.appendingPathComponent("guest.sqlite"), catalog: [])
+    let memberURL = directory.appendingPathComponent("member.sqlite")
+    let member = try WorkspaceStore(url: memberURL, catalog: [])
+    let seed = Workspace(profile: Profile(name: "Guest training", goal: 5))
+    let model = AppModel()
+    model.guestStore = guest
+    model.seedWorkspace = seed
+    model.dataDirectory = directory
+    model.accountEnvironment = environment
+    model.store = member
+    model.activeMember = first.id
+    let original = try await member.load(seed: Workspace(profile: Profile(name: "Account")))
+    model.workspace = original
+    model.sync = AccountSync(store: member, transport: OfflineAccount())
+    model.account.attach(environment)
+    let started = holdNextRequest()
+    let signingOut = Task { try await model.account.signOut(removeLocalCopy: true) }
+    await fulfillment(of: [started], timeout: 5)
+
+    var late = original
+    late.profile.name = "Later edit"
+    _ = try await member.save(late, expectedRevision: original.revision, markingDirty: true)
+    try release(body: "{}")
+    _ = try await signingOut.value
+
+    XCTAssertEqual(model.account.phase, .signedOut)
+    XCTAssertEqual(model.workspace?.profile.name, "Guest training")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: memberURL.path))
+    XCTAssertTrue(model.account.notice?.contains("confirm removal") == true)
+  }
+
   /// M-2: while the member's own sign-out is in flight, the sync engine's
   /// "signed out" must not run a second, forced sign-out with an alert.
   func testSessionEndingDuringARequestedSignOutDoesNotForceASecondSignOut() async throws {
