@@ -32,6 +32,14 @@ struct WatchRootView: View {
       }
     }
     .onChange(of: screenIsOn, initial: true) { _, isOn in manager.screenChanged(isOn: isOn) }
+    .alert(
+      "Couldn't discard recording",
+      isPresented: Bindable(manager).discardIntentSaveFailed
+    ) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text("Your recording is still on this Watch. Try discarding it again.")
+    }
     // A short cross-fade between screens; the same fade serves Reduce Motion.
     // Always On is still, so nothing animates while the display is dimmed.
     .animation(luminanceReduced ? nil : Animation.easeOut(duration: 0.16), value: screen)
@@ -659,7 +667,7 @@ private struct SetsPage: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
           if let rest = progress.rest {
-            RestPanel(rest: rest, canSkip: canSkip(progress))
+            RestPanel(rest: rest, sessionID: progress.sessionID, canSkip: canSkip(progress))
           }
           if let set = progress.set {
             SetHeader(exercise: progress.exercise, set: set, upNext: progress.rest != nil)
@@ -686,7 +694,7 @@ private struct SetsPage: View {
   }
 
   private func canSkip(_ progress: WatchSetProgress) -> Bool {
-    manager.mirrored && progress.blocked == nil
+    manager.mirrored && progress.blocked == nil && progress.rest?.skipRevision != nil
   }
 }
 
@@ -750,6 +758,7 @@ private struct RestPanel: View {
   @Environment(\.locale) private var locale
   @WatchMotionAllowed private var barMoves
   let rest: WatchRest
+  let sessionID: String
   let canSkip: Bool
 
   var body: some View {
@@ -792,9 +801,9 @@ private struct RestPanel: View {
         .accessibilityLabel("Rest remaining")
         .accessibilityAddTraits(.updatesFrequently)
       Spacer(minLength: 0)
-      if canSkip {
+      if canSkip, let revision = rest.skipRevision {
         Button {
-          manager.skipRest()
+          manager.skipRest(sessionID: sessionID, revision: revision)
         } label: {
           Image(systemName: "forward.end.fill").font(.body.weight(.bold))
             .frame(width: 44, height: 44)

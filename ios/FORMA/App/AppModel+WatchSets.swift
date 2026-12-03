@@ -38,7 +38,7 @@ extension AppModel {
     workoutFollowedByWatch.map { session in
       WatchSetProgress(
         session: session, exercise: { self.exercise($0) }, now: date,
-        blocked: canSaveForWatch ? nil : .iPhoneLocked)
+        blocked: canSaveForWatch ? nil : .iPhoneLocked, revision: workspace?.revision)
     }
   }
 
@@ -82,9 +82,9 @@ extension AppModel {
     case .complete(let identity):
       let outcome = await completeSetFromWatch(identity)
       watch.answerSet(identity, outcome, to: instance)
-    case .skipRest(let sessionID):
-      await skipRestFromWatch(sessionID)
-    case .requestProgress, .progress, .cleared, .answer, .unavailable:
+    case .skipRestAtRevision(let sessionID, let revision):
+      await skipRestFromWatch(sessionID, revision: revision)
+    case .skipRest, .requestProgress, .progress, .cleared, .answer, .unavailable:
       break
     }
     syncWatchSetProgress(force: true)
@@ -136,15 +136,18 @@ extension AppModel {
     return .alreadyLogged
   }
 
-  /// Skip on the Watch, as the Live Activity's: only a rest this workout has.
-  private func skipRestFromWatch(_ sessionID: String) async {
+  /// Skip the rest the Watch saw. Even identical paused rests can belong to
+  /// different workout revisions, so a queued tap cannot clear the next rest.
+  private func skipRestFromWatch(_ sessionID: String, revision: Int) async {
     guard canSaveForWatch, let session = workoutFollowedByWatch, session.id == sessionID,
-      WorkoutEngine.isResting(session, now: Self.now)
+      workspace?.revision == revision, WorkoutEngine.isResting(session, now: Self.now)
     else { return }
     let saved = await commit(
       forActiveSession: sessionID, reportingFailure: false,
       { value in
-        guard let active = value.active, WorkoutEngine.isResting(active, now: Self.now) else {
+        guard value.revision == revision, let active = value.active,
+          WorkoutEngine.isResting(active, now: Self.now)
+        else {
           throw WatchSetRequestStale()
         }
         value = try WorkoutEngine.skipRest(in: value)

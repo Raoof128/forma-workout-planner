@@ -55,10 +55,48 @@ final class WatchEndMessagesTests: XCTestCase {
     XCTAssertFalse(
       unnamed.isFor(recordingID: other, startedAt: start.addingTimeInterval(60)),
       "A recording that started after the request can't be the one it was for")
-    // A restored recording without its identifier is matched by time too.
+    // A request with a known UUID cannot turn into an unnamed end.
     let named = WatchEndRequest(recordingID: id, save: true, requestedAt: start)
-    XCTAssertTrue(named.isFor(recordingID: nil, startedAt: start.addingTimeInterval(-60)))
+    XCTAssertFalse(named.isFor(recordingID: nil, startedAt: start.addingTimeInterval(-60)))
     XCTAssertFalse(named.isFor(recordingID: nil, startedAt: start.addingTimeInterval(60)))
+  }
+
+  func testAnEndForAKnownStartNeverFallsBackToTheRequestTime() throws {
+    let request = WatchEndRequest(
+      recordingID: nil, recordingStart: start, save: false,
+      requestedAt: start.addingTimeInterval(600))
+    let decoded = try XCTUnwrap(WatchEndRequest(userInfo: request.userInfo))
+    XCTAssertEqual(decoded, request)
+    XCTAssertTrue(decoded.isFor(recordingID: nil, startedAt: start.addingTimeInterval(0.5)))
+    XCTAssertFalse(decoded.isFor(recordingID: other, startedAt: start.addingTimeInterval(120)))
+    var invalid = request.userInfo
+    invalid["recordingStart"] = nil
+    XCTAssertNil(WatchEndRequest(userInfo: invalid))
+    invalid = request.userInfo
+    invalid["recordingID"] = "malformed"
+    XCTAssertNil(WatchEndRequest(userInfo: invalid))
+  }
+
+  func testAConfirmedDiscardSurvivesRelaunchAndOnlyMatchesItsOwnRecording() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("discard-intent.json")
+    let store = WatchDiscardIntentStore(url: url)
+    XCTAssertNil(try store.load())
+
+    for fromPhone in [false, true] {
+      let consent = WatchDiscardIntent(recordingID: id, startedAt: start, fromPhone: fromPhone)
+      try store.save(consent)
+      let restoredStore = WatchDiscardIntentStore(url: url)
+      let restored = try XCTUnwrap(try restoredStore.load())
+      XCTAssertEqual(restored, consent)
+      XCTAssertTrue(restored.isFor(recordingID: id, startedAt: start))
+      XCTAssertTrue(restored.isFor(recordingID: nil, startedAt: start.addingTimeInterval(0.5)))
+      XCTAssertFalse(restored.isFor(recordingID: other, startedAt: start))
+      XCTAssertFalse(restored.isFor(recordingID: nil, startedAt: start.addingTimeInterval(60)))
+    }
+    try store.clear()
+    XCTAssertNil(try store.load())
   }
 
   func testTheWatchsReplyRoundTrips() {

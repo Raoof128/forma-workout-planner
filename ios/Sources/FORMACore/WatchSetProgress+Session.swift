@@ -8,7 +8,7 @@ extension WatchSetProgress {
   /// first exercise that has one.
   public init(
     session: WorkoutSession, exercise: (String) -> Exercise?, now: Date,
-    blocked: Blocked? = nil, locale: Locale = .current
+    blocked: Blocked? = nil, locale: Locale = .current, revision: Int? = nil
   ) {
     let index = WorkoutEngine.resumeIndex(session)
     let entry = session.exercises.indices.contains(index) ? session.exercises[index] : nil
@@ -28,13 +28,13 @@ extension WatchSetProgress {
     self.init(
       sessionID: session.id, sentAt: now,
       exercise: Self.clipped(details?.name ?? "", fallback: "Exercise"), set: pending,
-      rest: Self.rest(of: session, now: now), blocked: blocked)
+      rest: Self.rest(of: session, now: now, revision: revision), blocked: blocked)
   }
 
   /// The engine's rule (`WorkoutEngine.isResting`) and the Live Activity's
   /// span: a deadline decides when there is one, and the span grows to the
   /// time left when "+15 s" took it past the programmed rest.
-  static func rest(of session: WorkoutSession, now: Date) -> WatchRest? {
+  static func rest(of session: WorkoutSession, now: Date, revision: Int?) -> WatchRest? {
     let length = WorkoutEngine.restLength(session)
     if let end = session.restEnd {
       let endsAt = Date(timeIntervalSince1970: end / 1_000)
@@ -42,13 +42,13 @@ extension WatchSetProgress {
       let left = Int(endsAt.timeIntervalSince(now).rounded(.up))
       return WatchRest(
         endsAt: endsAt, pausedSeconds: nil,
-        totalSeconds: min(WatchSetLimits.restSeconds, max(1, length, left)))
+        totalSeconds: min(WatchSetLimits.restSeconds, max(1, length, left)), skipRevision: revision)
     }
     guard let paused = session.restPaused, paused > 0 else { return nil }
     let seconds = min(WatchSetLimits.restSeconds, max(1, Int(paused.rounded(.up))))
     return WatchRest(
       endsAt: nil, pausedSeconds: seconds,
-      totalSeconds: min(WatchSetLimits.restSeconds, max(seconds, length)))
+      totalSeconds: min(WatchSetLimits.restSeconds, max(seconds, length)), skipRevision: revision)
   }
 
   /// Where `identity` is in `session`, only while it is still exactly the set

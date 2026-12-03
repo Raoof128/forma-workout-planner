@@ -464,6 +464,22 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertNotNil(coordinator.endReport, "A Discard that came too late is reported")
   }
 
+  func testEndingAnOldWorkoutBeforeTheNewMirrorIdentifiesItselfSendsNothing() async {
+    let coordinator = coordinator(channel: FakeChannel())
+    let replacement = SyncSession()
+    coordinator.follow(replacement)
+
+    let outcome = await coordinator.end(save: false, recordingExpected: true, expectedRecording: keyA)
+    XCTAssertEqual(outcome, .held)
+    XCTAssertTrue(replacement.ends.isEmpty)
+    XCTAssertEqual(coordinator.unsentEnd?.pending.recording, keyA)
+
+    hear(coordinator, recording: recordingB)
+    XCTAssertTrue(replacement.ends.isEmpty)
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertEqual(coordinator.phase, .recording)
+  }
+
   func testEndingTheFollowedRecordingStillEndsIt() async {
     let coordinator = coordinator(channel: FakeChannel())
     let session = SyncSession()

@@ -80,11 +80,14 @@ public struct WatchRest: Codable, Equatable, Sendable {
   /// The span the countdown is measured against: the programmed rest, or the
   /// time left when it was extended past that.
   public var totalSeconds: Int
+  /// The iPhone workspace snapshot that offered this rest. Old iPhones omit it.
+  public var skipRevision: Int?
 
-  public init(endsAt: Date?, pausedSeconds: Int?, totalSeconds: Int) {
+  public init(endsAt: Date?, pausedSeconds: Int?, totalSeconds: Int, skipRevision: Int? = nil) {
     self.endsAt = endsAt
     self.pausedSeconds = pausedSeconds
     self.totalSeconds = totalSeconds
+    self.skipRevision = skipRevision
   }
 
   var isValid: Bool {
@@ -92,6 +95,7 @@ public struct WatchRest: Codable, Equatable, Sendable {
       && (endsAt.map { $0.timeIntervalSince1970.isFinite } ?? true)
       && (pausedSeconds.map { (1...WatchSetLimits.restSeconds).contains($0) } ?? true)
       && (1...WatchSetLimits.restSeconds).contains(totalSeconds)
+      && (skipRevision.map(WatchSetLimits.revision.contains) ?? true)
   }
 }
 
@@ -187,8 +191,10 @@ public enum WatchSetMessage: Equatable, Sendable {
   case complete(WatchSetIdentity)
   /// iPhone to Watch: what became of `complete` for this set.
   case answer(WatchSetIdentity, WatchSetOutcome)
-  /// Watch to iPhone: end this workout's rest now.
+  /// Older Watches asked without identifying the rest. The phone just refreshes progress.
   case skipRest(sessionID: String)
+  /// Watch to iPhone: end exactly the rest the iPhone offered.
+  case skipRestAtRevision(sessionID: String, revision: Int)
   /// Watch to iPhone: send the progress again (after a reconnect).
   case requestProgress
 
@@ -201,6 +207,7 @@ public enum WatchSetMessage: Equatable, Sendable {
     var progress: WatchSetProgress?
     var identity: WatchSetIdentity?
     var sessionID: String?
+    var revision: Int?
     var sentAt: Date?
     var outcome: String?
     var reason: String?
@@ -229,6 +236,11 @@ public enum WatchSetMessage: Equatable, Sendable {
     case .skipRest(let sessionID):
       envelope.kind = "skipRest"
       envelope.sessionID = sessionID
+    case .skipRestAtRevision(let sessionID, let revision):
+      // An older phone must ignore this instead of applying it to any rest.
+      envelope.kind = "skipRestAtRevision"
+      envelope.sessionID = sessionID
+      envelope.revision = revision
     case .requestProgress:
       envelope.kind = "requestProgress"
     }
@@ -271,6 +283,11 @@ public enum WatchSetMessage: Equatable, Sendable {
       guard let id = envelope.sessionID, WatchSetLimits.fits(id, WatchSetLimits.identifier)
       else { return nil }
       self = .skipRest(sessionID: id)
+    case "skipRestAtRevision":
+      guard let id = envelope.sessionID, WatchSetLimits.fits(id, WatchSetLimits.identifier),
+        let revision = envelope.revision, WatchSetLimits.revision.contains(revision)
+      else { return nil }
+      self = .skipRestAtRevision(sessionID: id, revision: revision)
     case "requestProgress":
       self = .requestProgress
     default:
@@ -302,6 +319,7 @@ enum WatchSetLimits {
   static let text = 160
   static let sets = 1_000
   static let restSeconds = 3_600
+  static let revision = 0...9_007_199_254_740_991
 
   static func fits(_ text: String, _ limit: Int) -> Bool {
     !text.isEmpty && text.utf8.count <= limit

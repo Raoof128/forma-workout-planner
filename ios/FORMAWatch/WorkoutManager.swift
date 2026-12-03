@@ -67,6 +67,7 @@ final class WorkoutManager {
   /// The failed end was a Discard: the person is offered Discard again, never
   /// a save they didn't ask for (review R5-02).
   private(set) var failedDiscard = false
+  var discardIntentSaveFailed = false
   /// The iPhone asked for the end (its Finish or Discard), so the FORMA workout
   /// is already finished there. Ending here leaves it for the iPhone to finish.
   private(set) var endedFromPhone = false
@@ -114,6 +115,8 @@ final class WorkoutManager {
   }
 
   private let healthStore = HKHealthStore()
+  private let discardIntent = WatchDiscardIntentStore(
+    url: URL.applicationSupportDirectory.appendingPathComponent("discard-intent.json"))
   @ObservationIgnored private let bridge = WorkoutBridge()
   @ObservationIgnored private var session: HKWorkoutSession?
   @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
@@ -389,6 +392,7 @@ final class WorkoutManager {
     do {
       guard let session = try await healthStore.recoverActiveWorkoutSession() else {
         pendingPhoneEnd = nil
+        clearDiscardIntent()
         // Nothing was running: put back what the screen showed before.
         if case .failed = before {
           phase = routineName == nil ? .idle : .ready
@@ -401,6 +405,7 @@ final class WorkoutManager {
       let action = WatchRecovery.action(for: session.state)
       if action == .nothingToRecover {
         pendingPhoneEnd = nil
+        clearDiscardIntent()
         // Already ended: nothing to reattach, save or end. Put back what the
         // screen showed before, as when nothing was running.
         if case .failed = before {
@@ -411,6 +416,11 @@ final class WorkoutManager {
         return
       }
       let builder = session.associatedWorkoutBuilder()
+      let startedAt = builder.startDate ?? session.startDate ?? .now
+      let recordingID = Self.recordingID(in: builder)
+      let persistedDiscard = try discardIntent.load().flatMap { intent in
+        intent.isFor(recordingID: recordingID, startedAt: startedAt) ? intent : nil
+      }
       if builder.dataSource == nil {
         builder.dataSource = HKLiveWorkoutDataSource(
           healthStore: healthStore, workoutConfiguration: session.workoutConfiguration)
@@ -422,15 +432,14 @@ final class WorkoutManager {
       clearSets()
       metrics = WatchMetrics(
         state: action == .paused ? .paused : .running,
-        startedAt: builder.startDate ?? session.startDate ?? .now, elapsed: builder.elapsedTime,
-        recordingID: Self.recordingID(in: builder))
+        startedAt: startedAt, elapsed: builder.elapsedTime, recordingID: recordingID)
       collectionEnded = false
       stoppedAt = nil
       if action == .finishStopped {
         // FORMA quit while saving. The session is already stopped, so no
         // `.stopped` callback will come: finish the save now rather than show
-        // Running, whose End could never complete. A discard chosen before the
-        // quit isn't known, so the recording is kept, never thrown away.
+        // Running, whose End could never complete. A confirmed Discard follows
+        // the recording across the relaunch.
         // Collection that already ended is not ended again (that would fail
         // the save, and every retry, the same way), and an open one ends when
         // the recording stopped, not at this relaunch.
@@ -440,19 +449,30 @@ final class WorkoutManager {
           latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
-        // A Discard the iPhone asked for while this was restoring decides; a
-        // Discard that was chosen before the quit and never reached here is
-        // still unknown, so the recording is otherwise kept, never thrown away.
-        saveWhenStopped = WatchEndRequest.savesRecoveredRecording(
-          held: pendingPhoneEnd, recordingID: metrics?.recordingID,
-          startedAt: metrics?.startedAt ?? .distantPast)
-        if pendingPhoneEnd != nil { endedFromPhone = true }
+        let held = pendingPhoneEnd.flatMap { request in
+          request.isFor(recordingID: recordingID, startedAt: startedAt) ? request : nil
+        }
+        saveWhenStopped = persistedDiscard == nil && WatchEndRequest.savesRecoveredRecording(
+          held: pendingPhoneEnd, recordingID: recordingID, startedAt: startedAt)
+        endedFromPhone = persistedDiscard?.fromPhone ?? (held != nil)
         pendingPhoneEnd = nil
+        if !saveWhenStopped, persistedDiscard == nil, !keepDiscardIntent(fromPhone: true) {
+          failedDiscard = true
+          phase = .failed("Your recording couldn't be discarded yet. Discard it again.")
+          return
+        }
         phase = .ending
         await finish(at: stop, session: session)
         return
       }
       phase = action == .paused ? .paused : .running
+      if let persistedDiscard {
+        // Restored before HealthKit had acted on stop; the choice was already
+        // written, so replay it without depending on another disk write.
+        pendingPhoneEnd = nil
+        stop(session, save: false, fromPhone: persistedDiscard.fromPhone)
+        return
+      }
       heartRateOff = healthStore.authorizationStatus(for: Self.heartRateType) == .sharingDenied
       activeEnergyOff =
         healthStore.authorizationStatus(for: Self.activeEnergyType) == .sharingDenied
@@ -496,15 +516,42 @@ final class WorkoutManager {
   /// Stop, wait for HealthKit to report stopped, then end collection, save
   /// (or discard) and end the session, in the order HealthKit requires.
   @discardableResult
-  func end(save: Bool) -> Bool {
+  func end(save: Bool, fromPhone: Bool = false) -> Bool {
     guard let session, phase == .running || phase == .paused else { return false }
-    endedFromPhone = false
+    guard save || keepDiscardIntent(fromPhone: fromPhone) else { return false }
+    stop(session, save: save, fromPhone: fromPhone)
+    return true
+  }
+
+  private func stop(_ session: HKWorkoutSession, save: Bool, fromPhone: Bool) {
+    endedFromPhone = fromPhone
     saveWhenStopped = save
     phase = .ending
     heartbeatTask?.cancel()
     restAlarm?.cancel()
     session.stopActivity(with: .now)
-    return true
+  }
+
+  private func keepDiscardIntent(fromPhone: Bool) -> Bool {
+    guard let metrics else { return false }
+    do {
+      try discardIntent.save(
+        WatchDiscardIntent(
+          recordingID: metrics.recordingID, startedAt: metrics.startedAt, fromPhone: fromPhone))
+      return true
+    } catch {
+      Self.log.error("Discard choice not kept: \(error.localizedDescription, privacy: .private)")
+      discardIntentSaveFailed = true
+      return false
+    }
+  }
+
+  private func clearDiscardIntent() {
+    do {
+      try discardIntent.clear()
+    } catch {
+      Self.log.error("Discard choice not cleared: \(error.localizedDescription, privacy: .private)")
+    }
   }
 
   /// Try the Health save again after it failed. The recording is still held by
@@ -535,10 +582,12 @@ final class WorkoutManager {
   /// delegate error alone must never silently throw away unsaved Health data.
   func discardFailedRecording() {
     guard hasFailedRecording, !savingRecording, let session else { return }
-    session.end()
+    guard keepDiscardIntent(fromPhone: endedFromPhone) else { return }
     // HealthKit discards the workout result; samples already added to Health
     // are retained by the system. This is not a deletion of Health history.
     builder?.discardWorkout()
+    session.end()
+    if session.state == .ended { clearDiscardIntent() }
     metrics?.state = .ended
     metrics?.discarded = true
     // Best effort: the failed save already ended the session and sent its
@@ -643,8 +692,8 @@ final class WorkoutManager {
       if phase == .ending, saveWhenStopped, !request.save { return .alreadySaving }
       // Only when this request is the one that ended it: an End already under
       // way on the Watch keeps its own wording and save choice.
-      if end(save: request.save) { endedFromPhone = true }
-      return .accepted
+      if phase == .ending { return .accepted }
+      return end(save: request.save, fromPhone: true) ? .accepted : .held
     case .recovering, .starting, .preparing:
       pendingPhoneEnd = request
       return .held
@@ -777,6 +826,7 @@ final class WorkoutManager {
     // reading must be delivered first, not queued behind `end()`.
     await sendFinal(on: session)
     session.end()
+    if !saveWhenStopped, session.state == .ended { clearDiscardIntent() }
     let summary = metrics ?? WatchMetrics(state: .ended, startedAt: stopped, elapsed: 0)
     heartbeatTask?.cancel()
     clearSets()
@@ -857,7 +907,7 @@ final class WorkoutManager {
         }
         // Only when this request is the one that ended it: an End already
         // under way on the Watch keeps its own wording and save choice.
-        if end(save: save) { endedFromPhone = true }
+        _ = end(save: save, fromPhone: true)
       case .metrics: break
       }
     }
@@ -877,7 +927,7 @@ final class WorkoutManager {
       case .answer(let identity, let outcome):
         heardSetMessage()
         answered(identity, outcome)
-      case .complete, .skipRest, .requestProgress: break
+      case .complete, .skipRest, .skipRestAtRevision, .requestProgress: break
       }
     }
   }
@@ -906,13 +956,14 @@ final class WorkoutManager {
   }
 
   /// End the rest on the iPhone; the countdown here follows its answer.
-  func skipRest() {
+  func skipRest(sessionID: String, revision: Int) {
     guard (phase == .running || phase == .paused), mirrored, setProgress?.blocked == nil,
-      let progress = setProgress, progress.rest != nil
+      setProgress?.sessionID == sessionID, setProgress?.rest?.skipRevision == revision
     else { return }
     setNotice = nil
     Task {
-      guard !(await sendSet(.skipRest(sessionID: progress.sessionID))) else { return }
+      guard !(await sendSet(.skipRestAtRevision(sessionID: sessionID, revision: revision)))
+      else { return }
       setNotice = "Couldn’t reach your iPhone. Skip the rest there instead."
     }
   }

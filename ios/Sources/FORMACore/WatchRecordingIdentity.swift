@@ -78,7 +78,7 @@ public struct PendingWatchEnd: Codable, Equatable, Sendable {
     case .same: return true
     case .different: return false
     case .unknown:
-      guard let otherStart = other.start else { return nil }
+      guard !recording.isKnown, let otherStart = other.start else { return nil }
       return otherStart <= requestedAt
     }
   }

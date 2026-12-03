@@ -45,6 +45,10 @@ final class WatchRecordingIdentityTests: XCTestCase {
       discard.onLive(WatchRecordingKey(id: two, start: start.addingTimeInterval(1_800))), .over,
       "A different recording is live: the owed one has ended, and the new one is left alone")
     XCTAssertEqual(discard.onLive(.unknown), .wait, "Can't tell: never send")
+    let onlyID = PendingWatchEnd(
+      recording: WatchRecordingKey(id: one), save: false,
+      requestedAt: start.addingTimeInterval(900))
+    XCTAssertEqual(onlyID.onLive(WatchRecordingKey(start: start)), .wait)
   }
 
   /// RN2-07: an end asked for before the Watch said which recording it was

@@ -18,12 +18,16 @@ import Foundation
 public struct WatchEndRequest: Equatable, Sendable {
   public static let kindKey = "formaNotice"
   public static let kind = "endRecording"
+  private static let identifiedKind = "endIdentifiedRecording"
   static let identifierKey = "recordingID"
+  private static let recordingStartKey = "recordingStart"
   static let saveKey = "save"
   static let requestedAtKey = "requestedAt"
 
   /// The recording the end is meant for, when the iPhone knows it.
   public let recordingID: UUID?
+  /// The Watch's start of that recording, for recovery without a UUID.
+  public let recordingStart: Date?
   /// Finish saves the recording to Health; Discard throws it away.
   public let save: Bool
   /// When the person asked, on the iPhone's clock. Decides, only when an
@@ -35,39 +39,55 @@ public struct WatchEndRequest: Equatable, Sendable {
   /// difference between them.
   public static let clockTolerance: TimeInterval = 5
 
-  public init(recordingID: UUID?, save: Bool, requestedAt: Date) {
+  public init(
+    recordingID: UUID?, recordingStart: Date? = nil, save: Bool, requestedAt: Date
+  ) {
     self.recordingID = recordingID
+    self.recordingStart = recordingStart
     self.save = save
     self.requestedAt = requestedAt
   }
 
   public var userInfo: [String: Any] {
     var info: [String: Any] = [
-      Self.kindKey: Self.kind, Self.saveKey: save,
+      Self.kindKey: recordingStart == nil ? Self.kind : Self.identifiedKind, Self.saveKey: save,
       Self.requestedAtKey: requestedAt.timeIntervalSince1970,
     ]
     if let recordingID { info[Self.identifierKey] = recordingID.uuidString }
+    if let recordingStart { info[Self.recordingStartKey] = recordingStart.timeIntervalSince1970 }
     return info
   }
 
   /// Nil for any other message, or one that doesn't say whether to save.
   public init?(userInfo: [String: Any]) {
-    guard userInfo[Self.kindKey] as? String == Self.kind,
+    guard let kind = userInfo[Self.kindKey] as? String,
+      kind == Self.kind || kind == Self.identifiedKind,
       let save = userInfo[Self.saveKey] as? Bool,
       let seconds = userInfo[Self.requestedAtKey] as? Double, seconds.isFinite
     else { return nil }
+    let identifier = (userInfo[Self.identifierKey] as? String).flatMap(UUID.init(uuidString:))
+    guard userInfo[Self.identifierKey] == nil || identifier != nil else { return nil }
+    let recordingStart: Date?
+    if kind == Self.identifiedKind {
+      // Older Watch versions must ignore this kind. They could otherwise use
+      // the request time to end a different recording when one UUID is absent.
+      guard let start = userInfo[Self.recordingStartKey] as? Double, start.isFinite else { return nil }
+      recordingStart = Date(timeIntervalSince1970: start)
+    } else {
+      recordingStart = nil
+    }
     self.init(
-      recordingID: (userInfo[Self.identifierKey] as? String).flatMap(UUID.init(uuidString:)),
-      save: save, requestedAt: Date(timeIntervalSince1970: seconds))
+      recordingID: identifier, recordingStart: recordingStart, save: save,
+      requestedAt: Date(timeIntervalSince1970: seconds))
   }
 
   /// Whether this request is for the recording the Watch has now, which has
   /// `recordingID` (nil when a relaunch restored it without one) and started
-  /// at `startedAt`. Identifiers decide when both sides have one; otherwise
-  /// the request must have been made after the recording started, so a
-  /// request that waited in the queue can never end a later workout.
+  /// at `startedAt`. A known target needs a positive UUID or start match.
   public func isFor(recordingID own: UUID?, startedAt: Date) -> Bool {
     if let recordingID, let own { return recordingID == own }
+    if let recordingStart { return sameWatchStart(recordingStart, startedAt) }
+    guard recordingID == nil else { return false }
     return requestedAt.timeIntervalSince(startedAt) >= -Self.clockTolerance
   }
 
@@ -125,6 +145,59 @@ public struct WatchEndRequest: Equatable, Sendable {
 
   public static func reply(from info: [String: Any]) -> Reply? {
     (info[replyKey] as? String).flatMap(Reply.init(rawValue:))
+  }
+}
+
+private func sameWatchStart(_ first: Date, _ second: Date) -> Bool {
+  abs(first.timeIntervalSince(second)) <= 1
+}
+
+/// The Watch's confirmed choice to discard. HealthKit can restore a stopped
+/// session without preserving the choice that stopped it.
+public struct WatchDiscardIntent: Codable, Equatable, Sendable {
+  public let recordingID: UUID?
+  public let startedAt: Date
+  public let fromPhone: Bool
+
+  public init(recordingID: UUID?, startedAt: Date, fromPhone: Bool) {
+    self.recordingID = recordingID
+    self.startedAt = startedAt
+    self.fromPhone = fromPhone
+  }
+
+  public func isFor(recordingID own: UUID?, startedAt start: Date) -> Bool {
+    if let recordingID, let own { return recordingID == own }
+    return sameWatchStart(startedAt, start)
+  }
+}
+
+public struct WatchDiscardIntentStore: Sendable {
+  private let url: URL
+
+  public init(url: URL) { self.url = url }
+
+  /// Write before stopping the workout. A crash leaves either the previous
+  /// recording's intent or the complete intent for this one.
+  public func save(_ intent: WatchDiscardIntent) throws {
+    try FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try JSONEncoder().encode(intent).write(to: url, options: .atomic)
+  }
+
+  public func load() throws -> WatchDiscardIntent? {
+    do {
+      return try JSONDecoder().decode(WatchDiscardIntent.self, from: Data(contentsOf: url))
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+      return nil
+    }
+  }
+
+  public func clear() throws {
+    do {
+      try FileManager.default.removeItem(at: url)
+    } catch let error as CocoaError where error.code == .fileNoSuchFile {
+      return
+    }
   }
 }
 

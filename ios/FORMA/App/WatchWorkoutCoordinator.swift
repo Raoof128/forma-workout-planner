@@ -647,7 +647,8 @@ final class WatchWorkoutCoordinator {
     guard mirrored === session, let instance else { return }
     for request in data.compactMap(WatchSetMessage.init(data:)) {
       switch request {
-      case .complete, .skipRest, .requestProgress: onSetRequest?(request, instance)
+      case .complete, .skipRest, .skipRestAtRevision, .requestProgress:
+        onSetRequest?(request, instance)
       case .progress, .cleared, .answer, .unavailable: break
       }
     }
@@ -913,12 +914,23 @@ final class WatchWorkoutCoordinator {
       // this iPhone follows now (its end note is late, and the Watch has a new
       // recording): never end the live one. The Watch records one at a time,
       // so the expected one is over, as when a recording says it is a different one.
-      if let expected = expectedRecording, expected.isKnown, let live = recording,
-        expected.relation(to: live) == .different
-      {
-        endedOnWatch(
-          PendingWatchEnd(recording: expected, save: save, requestedAt: .now), discarded: nil)
-        return .endedOnWatch
+      if let expected = expectedRecording, expected.isKnown {
+        let relation = recording.map { expected.relation(to: $0) } ?? .unknown
+        let pending = PendingWatchEnd(recording: expected, save: save, requestedAt: .now)
+        switch relation {
+        case .different:
+          endedOnWatch(pending, discarded: nil)
+          return .endedOnWatch
+        case .unknown:
+          // A new mirrored session has not identified its recording yet. Keep
+          // the target and let its first snapshot decide. Do not bind the end
+          // to the session instance that happened to reconnect first.
+          post(Self.heldNotice, from: .command)
+          remember(pending, instance: nil, unchecked: true)
+          return .held
+        case .same:
+          break
+        }
       }
       if save, recording == nil,
         unsentEnds.contains(where: { !$0.save && !($0.instance != nil && $0.instance == instance) })
@@ -1027,7 +1039,8 @@ final class WatchWorkoutCoordinator {
   /// never ends another.
   private func askOverCompanion(_ pending: PendingWatchEnd) async -> CompanionAnswer {
     let request = WatchEndRequest(
-      recordingID: pending.recording.id, save: pending.save, requestedAt: pending.requestedAt)
+      recordingID: pending.recording.id, recordingStart: pending.recording.start,
+      save: pending.save, requestedAt: pending.requestedAt)
     lastCompanionQueued = false
     if channel.isReachable, let info = await channel.sendMessage(request.userInfo) {
       switch WatchEndRequest.reply(from: info) {
@@ -1048,7 +1061,7 @@ final class WatchWorkoutCoordinator {
         break
       }
     }
-    let key = "\(request.recordingID?.uuidString ?? "-")|\(request.save)|\(request.requestedAt.timeIntervalSince1970)"
+    let key = "\(request.recordingID?.uuidString ?? "-")|\(request.recordingStart?.timeIntervalSince1970 ?? 0)|\(request.save)|\(request.requestedAt.timeIntervalSince1970)"
     if queuedEndKeys.contains(key) {
       lastCompanionQueued = true
     } else if channel.queue(request.userInfo) {
