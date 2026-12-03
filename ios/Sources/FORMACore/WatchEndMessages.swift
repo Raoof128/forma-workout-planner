@@ -223,9 +223,20 @@ public struct WatchDiscardIntentStore: Sendable {
   /// Write before stopping the workout. A crash leaves either the previous
   /// recording's intent or the complete intent for this one.
   public func save(_ intent: WatchDiscardIntent) throws {
+    let directory = url.deletingLastPathComponent()
     try FileManager.default.createDirectory(
-      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      at: directory, withIntermediateDirectories: true)
+    #if os(watchOS)
+      // The folder inherits backup exclusion across atomic replacement of the intent.
+      var localOnly = directory
+      var resourceValues = URLResourceValues()
+      resourceValues.isExcludedFromBackup = true
+      try localOnly.setResourceValues(resourceValues)
+      try JSONEncoder().encode(intent).write(
+        to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    #else
     try JSONEncoder().encode(intent).write(to: url, options: .atomic)
+    #endif
   }
 
   public func load() throws -> WatchDiscardIntent? {
