@@ -259,6 +259,63 @@ final class StoreSetAsideTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: archive), Data("two".utf8))
   }
 
+  func testCopyForRecoveryReadsBothSidesOfTheIntentWithoutResumingIt() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let pending = folder.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+    let journal = folder.appendingPathComponent("workspace.sqlite-journal.unreadable-42")
+    let intent = Data(#"{"version":1,"stamp":42,"suffixes":["-journal",""]}"#.utf8)
+    try intent.write(to: pending)
+    try Data("database".utf8).write(to: store)
+    try Data("journal".utf8).write(to: journal)
+    let destination = try directory().appendingPathComponent("copy.sqlite")
+
+    let copies = try StoreSetAside.copyForRecovery(store, to: destination)
+
+    XCTAssertEqual(copies.map(\.lastPathComponent), ["copy.sqlite-journal", "copy.sqlite"])
+    XCTAssertEqual(try Data(contentsOf: copies[0]), Data("journal".utf8))
+    XCTAssertEqual(try Data(contentsOf: copies[1]), Data("database".utf8))
+    XCTAssertEqual(try Data(contentsOf: pending), intent)
+    XCTAssertEqual(try names(in: folder), Set([store, pending, journal].map(\.lastPathComponent)))
+  }
+
+  func testAnInterruptedMemberRecoveryKeepsItsNoticeAfterReopening() throws {
+    let folder = try directory()
+    let store = WorkspaceStore.memberStoreURL(directory: folder, memberReference: "original")
+    let other = WorkspaceStore.memberStoreURL(directory: folder, memberReference: "other")
+    let pending = folder.appendingPathComponent(store.lastPathComponent + ".set-aside-pending.json")
+    let intent = Data(#"{"version":1,"stamp":42,"suffixes":[""],"memberNotice":"confirmed"}"#.utf8)
+    try intent.write(to: pending)
+    try Data("original".utf8).write(to: store)
+
+    _ = try WorkspaceStore(url: store, catalog: Fixtures.catalog)
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
+    XCTAssertNil(try StoreSetAside.memberNotice(for: other))
+    XCTAssertEqual(try StoreSetAside.memberNotice(for: store), .confirmed)
+    try StoreSetAside.acknowledgeMemberNotice(for: store)
+    XCTAssertNil(try StoreSetAside.memberNotice(for: store))
+  }
+
+  func testGuestArchiveRemovalRequiresAnOwnedFileAndPreservesOtherNames() throws {
+    let folder = try directory()
+    let store = folder.appendingPathComponent("workspace.sqlite")
+    let legacy = folder.appendingPathComponent(
+      "workspace.sqlite.unreadable-42.recovery-\(UUID()).json")
+    let unowned = folder.appendingPathComponent("workspace.sqlite-journal.unreadable-keep")
+    let unexpectedDirectory = folder.appendingPathComponent("workspace.sqlite.unreadable-43")
+    try Data().write(to: legacy)
+    try Data().write(to: unowned)
+    try FileManager.default.createDirectory(
+      at: unexpectedDirectory, withIntermediateDirectories: false)
+
+    XCTAssertThrowsError(try StoreSetAside.removeSetAside(for: store))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: legacy.path))
+    try FileManager.default.removeItem(at: unexpectedDirectory)
+    try StoreSetAside.removeSetAside(for: store)
+    XCTAssertEqual(try names(in: folder), Set([unowned.lastPathComponent]))
+  }
+
   /// RN-03: removing the store removes everything set aside with it, preserved
   /// snapshot copies included.
   func testRemovingTheStoreLeavesNoSetAsideCopy() throws {

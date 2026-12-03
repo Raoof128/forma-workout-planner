@@ -37,28 +37,6 @@ import os
 // workspace is reloaded from the store, because a screen holding an older local
 // revision would otherwise fail its next save with `conflictingRevision`.
 
-/// Member copies set aside as unreadable that may have held unsent changes,
-/// so the member is told once sync starts for them. Written from the launch
-/// path off the main actor, read on it.
-final class SetAsideNotices: @unchecked Sendable {
-  static let shared = SetAsideNotices()
-  private let lock = NSLock()
-  /// Member reference -> whether unsent changes were certainly there.
-  private var notices: [String: Bool] = [:]
-
-  func record(member: String, certain: Bool) {
-    lock.lock()
-    defer { lock.unlock() }
-    notices[member] = certain || (notices[member] ?? false)
-  }
-
-  func take(member: String) -> Bool? {
-    lock.lock()
-    defer { lock.unlock() }
-    return notices.removeValue(forKey: member)
-  }
-}
-
 /// A signed-in member whose saved copy is not on this iPhone yet.
 enum AccountGate: Equatable {
   case loading
@@ -363,20 +341,19 @@ extension AppModel {
       // changes cannot be trusted or sent, so the member is told about them.
       // Read through a read-only connection: the file is evidence.
       let unsent = WorkspaceStore.unsentChanges(inDamagedStoreAt: url)
-      // All or nothing, side files first: a new store must never open beside
-      // the old store's write-ahead log. If the rename fails, everything stays
-      // where it was and opening fails as it did, rather than opening a new
-      // store beside half of the old one (review RN2-08). The damaged-store
-      // error is what the person is shown, not the rename's.
+      let notice: StoreSetAside.MemberNotice? =
+        if let unsent { unsent ? .confirmed : nil } else { .possible }
+      // Keep the warning with the archive intent so a restart that finishes
+      // the move still tells the member about edits that may be unsent.
       do {
-        try StoreSetAside.setAside(url, stamp: Int(Date.now.timeIntervalSince1970))
+        try StoreSetAside.setAside(
+          url, stamp: Int(Date.now.timeIntervalSince1970), memberNotice: notice)
       } catch let setAsideError {
         Logger(subsystem: "dev.raoufabedini.forma", category: "storage").error(
           "Member copy set-aside failed: \(setAsideError.localizedDescription, privacy: .private)")
         throw error
       }
       opened = try await open()
-      if unsent != false { SetAsideNotices.shared.record(member: member, certain: unsent == true) }
     }
     protectFiles(in: directory)
     return opened
@@ -439,14 +416,18 @@ extension AppModel {
     let status = fresh ? await sync.initialFetch() : await sync.refresh()
     guard generation == syncGeneration else { return }
     await reloadWorkspaceFromStore(after: status)
+    guard generation == syncGeneration else { return }
     attempted(status, generation: generation)
-    if let member = activeMember, let certain = SetAsideNotices.shared.take(member: member) {
-      reportFailure(
-        "Some changes weren’t sent",
-        certain
-          ? "This iPhone’s copy of your account couldn’t be read, so FORMA loaded your account again. Changes made on this iPhone that hadn’t been sent yet couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
-          : "This iPhone’s copy of your account couldn’t be read, so FORMA loaded your account again. If this iPhone had changes that hadn’t been sent yet, they couldn’t be recovered and weren’t sent. The unreadable copy is kept on this iPhone."
-      )
+    if let member = activeMember, let directory = accountEnvironment?.storage.directory {
+      let url = WorkspaceStore.memberStoreURL(directory: directory, memberReference: member)
+      do {
+        if let notice = try StoreSetAside.memberNotice(for: url) {
+          reportMemberRecoveryNotice(notice, for: url)
+        }
+      } catch {
+        Logger(subsystem: "dev.raoufabedini.forma", category: "storage").error(
+          "Member recovery notice unavailable: \(error.localizedDescription, privacy: .private)")
+      }
     }
     if !fresh { await account.refreshSession() }
   }

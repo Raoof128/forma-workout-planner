@@ -355,17 +355,10 @@ public actor WorkspaceStore {
     else { return false }
     let names = StoreSetAside.sqliteSuffixes.map { storeURL.lastPathComponent + $0 }
     let name = file.lastPathComponent
-    if names.contains(name) || name == storeURL.lastPathComponent + StoreSetAside.pendingSuffix
-      || isRecoveryFile(file, for: storeURL)
-    {
-      return true
-    }
-    return names.contains { base in
-      let prefix = base + ".unreadable-"
-      guard name.hasPrefix(prefix) else { return false }
-      let stamp = name.dropFirst(prefix.count)
-      return !stamp.isEmpty && stamp.utf8.allSatisfy { (48...57).contains($0) }
-    }
+    return names.contains(name)
+      || name == storeURL.lastPathComponent + StoreSetAside.pendingSuffix
+      || name == storeURL.lastPathComponent + StoreSetAside.noticeSuffix
+      || isRecoveryFile(file, for: storeURL) || StoreSetAside.isArchive(file, for: storeURL)
   }
 
   private static func removalTargets(for url: URL) throws -> [URL] {

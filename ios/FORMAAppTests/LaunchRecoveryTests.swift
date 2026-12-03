@@ -190,6 +190,50 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertEqual(copies.map(\.lastPathComponent), ["FORMA training store.sqlite"])
   }
 
+  func testRecoveryExportDoesNotResumeAnInterruptedArchive() async throws {
+    let directory = try temporaryDirectory()
+    let store = directory.appendingPathComponent("workspace.sqlite")
+    let journal = directory.appendingPathComponent("workspace.sqlite-journal.unreadable-42")
+    let pending = directory.appendingPathComponent("workspace.sqlite.set-aside-pending.json")
+    let intent = Data(#"{"version":1,"stamp":42,"suffixes":["-journal",""]}"#.utf8)
+    let original = Data("original database".utf8)
+    let originalJournal = Data("original journal".utf8)
+    try intent.write(to: pending)
+    try original.write(to: store)
+    try originalJournal.write(to: journal)
+
+    let copies = try await StoreRecovery.exportCopies(
+      of: store, catalog: catalog, into: directory.appendingPathComponent("export"))
+
+    XCTAssertEqual(
+      copies.map(\.lastPathComponent),
+      ["FORMA training store.sqlite", "FORMA training store.sqlite-journal"])
+    XCTAssertEqual(try Data(contentsOf: copies[0]), original)
+    XCTAssertEqual(try Data(contentsOf: copies[1]), originalJournal)
+    XCTAssertEqual(try Data(contentsOf: store), original)
+    XCTAssertEqual(try Data(contentsOf: journal), originalJournal)
+    XCTAssertEqual(try Data(contentsOf: pending), intent)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: store.path + ".unreadable-42"))
+  }
+
+  func testOnlyDismissalOfTheMemberRecoveryAlertAcknowledgesTheNotice() throws {
+    let directory = try temporaryDirectory()
+    let member = WorkspaceStore.memberStoreURL(directory: directory, memberReference: "member")
+    try Data("original database".utf8).write(to: member)
+    try StoreSetAside.setAside(member, stamp: 42, memberNotice: .confirmed)
+    let model = model()
+    model.reportMemberRecoveryNotice(.confirmed, for: member)
+    model.reportFailure("Another alert", "Unrelated failure")
+
+    model.dismissFailureAlert()
+    XCTAssertNil(model.errorMessage)
+    XCTAssertEqual(try StoreSetAside.memberNotice(for: member), .confirmed)
+
+    model.reportMemberRecoveryNotice(.confirmed, for: member)
+    model.dismissFailureAlert()
+    XCTAssertNil(try StoreSetAside.memberNotice(for: member))
+  }
+
   func testTheLastGoodSaveExportsAsABackup() async throws {
     let directory = try temporaryDirectory()
     let url = directory.appendingPathComponent("workspace.sqlite")
