@@ -50,6 +50,13 @@ final class TrainingPresentationTests: XCTestCase {
     XCTAssertFalse(TrainingPresentation.privacyFallback.detail.isEmpty)
   }
 
+  func testPrivacyFallbackUsesAnUnparameterizedTodayRoute() {
+    for value in [presentation(snapshot()), presentation(snapshot(active: true))] {
+      XCTAssertEqual(value.route(privacyRedacted: true).url.absoluteString, "forma://widget/today")
+      XCTAssertEqual(value.route(progressOnly: true, privacyRedacted: true), .today)
+    }
+  }
+
   // Wg-M1: the label must match where the tap goes.
   func testActionLabelFollowsTheRoute() {
     let cases: [(TrainingPresentation, WidgetRoute, String)] = [

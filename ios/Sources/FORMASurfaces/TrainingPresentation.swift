@@ -41,7 +41,8 @@ public struct TrainingPresentation: Equatable, Sendable {
   // MARK: Destination and action
 
   /// `progressOnly` is the circular Lock Screen gauge, which only ever shows the weekly count.
-  public func route(progressOnly: Bool = false) -> WidgetRoute {
+  public func route(progressOnly: Bool = false, privacyRedacted: Bool = false) -> WidgetRoute {
+    if privacyRedacted { return .today }
     if progressOnly, snapshot.state == .ready { return .progress }
     guard snapshot.state == .ready else {
       if awaitingUnlock { return .today }

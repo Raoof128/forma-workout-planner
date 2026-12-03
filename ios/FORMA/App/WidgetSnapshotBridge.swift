@@ -16,8 +16,9 @@ final class WidgetSnapshotBridge {
   private(set) var sharing = false
   private(set) var epoch = UUID().uuidString
   private var consentError: String?
+  private var revocationError: String?
   private var publicationError: String?
-  var status: String? { consentError ?? publicationError }
+  var status: String? { revocationError ?? consentError ?? publicationError }
   @ObservationIgnored private let writeConsent: (Data, URL) throws -> Void
   @ObservationIgnored private let removeConsent: (URL) throws -> Void
   @ObservationIgnored private let reloadTimelines: () -> Void
@@ -42,12 +43,14 @@ final class WidgetSnapshotBridge {
       guard LaunchIsolation.current != .hostedTests else { return }
       WidgetCenter.shared.reloadTimelines(ofKind: TrainingSnapshot.kind)
     },
-    notifications: NotificationCenter = .default
+    notifications: NotificationCenter = .default,
+    writer: SnapshotFileWriter? = nil
   ) {
     self.writeConsent = writeConsent
     self.removeConsent = removeConsent
     self.reloadTimelines = reloadTimelines
     self.notifications = notifications
+    self.writer = writer
   }
 
   deinit { observers.forEach(notifications.removeObserver) }
@@ -56,6 +59,7 @@ final class WidgetSnapshotBridge {
   @ObservationIgnored private var writer: SnapshotFileWriter?
   @ObservationIgnored private var sequence: UInt64 = 0
   @ObservationIgnored private var publicationTask: Task<Void, Never>?
+  @ObservationIgnored private var suppressPersonalPublication = false
 
   /// The group file uses Complete protection, so a widget read while the iPhone is locked fails
   /// and the extension shows a short-lived "updating" tile (see `TrainingTimelinePlan`). The
@@ -128,16 +132,28 @@ final class WidgetSnapshotBridge {
   func selectOwner(_ owner: String) {
     if consent?.owner != owner {
       consent = Consent(owner: owner, epoch: UUID().uuidString, sharing: false)
+      suppressPersonalPublication = false
     }
     sharing = consent?.sharing ?? false
     epoch = consent?.epoch ?? UUID().uuidString
-    if !persistConsent() { sharing = false }
+    if !sharing { _ = revokeSnapshot(epoch: epoch) }
+    if !persistConsent(), sharing {
+      sharing = false
+      _ = revokeSnapshot(epoch: epoch)
+    }
   }
 
   func setSharing(_ value: Bool, workspace: Workspace?) {
     guard let previous = consent else { return }
+    let nextEpoch = value ? previous.epoch : UUID().uuidString
+    if !value {
+      suppressPersonalPublication = true
+      guard revokeSnapshot(epoch: nextEpoch) else { return }
+    } else if revocationError != nil {
+      guard revokeSnapshot(epoch: nextEpoch) else { return }
+    }
     consent?.sharing = value
-    if !value { consent?.epoch = UUID().uuidString }
+    consent?.epoch = nextEpoch
     if persistConsent() {
       sharing = value
     } else if !value, let preferencesURL {
@@ -157,7 +173,28 @@ final class WidgetSnapshotBridge {
       sharing = previous.sharing
     }
     epoch = consent?.epoch ?? UUID().uuidString
-    publish(workspace)
+    if value && sharing {
+      suppressPersonalPublication = false
+      publish(workspace)
+    }
+  }
+
+  /// Disk invalidation is synchronous. WidgetKit can still show a cached view until it reloads.
+  private func revokeSnapshot(epoch: String) -> Bool {
+    guard let writer else { return false }
+    publicationTask?.cancel()
+    sequence += 1
+    do {
+      try writer.invalidate(epoch: epoch, sequence: sequence)
+      revocationError = nil
+      publicationError = nil
+      reloadTimelines()
+      return true
+    } catch {
+      revocationError =
+        "The widget’s previous data couldn’t be cleared. Unlock your iPhone and try again. Remove the widget to hide it now."
+      return false
+    }
   }
 
   @discardableResult
@@ -175,6 +212,10 @@ final class WidgetSnapshotBridge {
 
   func publish(_ workspace: Workspace?, at now: Date = .now, unavailable: Bool = false) {
     guard let writer else { return }
+    guard !sharing || !suppressPersonalPublication || unavailable else { return }
+    if revocationError != nil && !sharing {
+      guard revokeSnapshot(epoch: epoch), unavailable else { return }
+    }
     sequence += 1
     let publication = sequence
     let enabled = sharing

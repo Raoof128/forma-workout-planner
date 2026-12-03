@@ -125,15 +125,34 @@ final class TrainingSnapshotTests: XCTestCase {
     let writer = SnapshotFileWriter(url: url)
     var old = fixture()
     old.revision = 900
-    let hidden = TrainingSnapshot(
-      epoch: "new-owner", generatedAt: now,
-      expiresAt: now, state: .hidden)
     let first = try await writer.publish(old, sequence: 1)
-    let second = try await writer.publish(hidden, sequence: 3)
+    try writer.invalidate(epoch: "new-owner", at: now, sequence: 3)
     let delayed = try await writer.publish(old, sequence: 2)
     XCTAssertTrue(first)
-    XCTAssertTrue(second)
     XCTAssertFalse(delayed)
-    XCTAssertEqual(try TrainingSnapshot.decode(Data(contentsOf: url), at: now), hidden)
+    let hidden = try TrainingSnapshot.decode(Data(contentsOf: url), at: now)
+    XCTAssertEqual(hidden.state, .hidden)
+    XCTAssertEqual(hidden.epoch, "new-owner")
+    XCTAssertNil(hidden.routine)
+    XCTAssertNil(hidden.active)
+    XCTAssertNil(hidden.week)
+  }
+
+  func testInvalidationRemovesOldSnapshotWhenReplacingItFails() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let url = directory.appendingPathComponent(TrainingSnapshot.filename)
+    let old = fixture()
+    try JSONEncoder().encode(old).write(to: url)
+    let writer = SnapshotFileWriter(url: url) { _, _ in
+      throw CocoaError(.fileWriteNoPermission)
+    }
+
+    try writer.invalidate(epoch: "new-owner", at: now, sequence: 3)
+
+    XCTAssertEqual(SnapshotReader.read(url: url, at: now), .unavailable)
+    let delayed = try await writer.publish(old, sequence: 2)
+    XCTAssertFalse(delayed)
   }
 }

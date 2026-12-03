@@ -127,6 +127,31 @@ final class WidgetProjectionTests: XCTestCase {
     XCTAssertEqual(model.widgetDestination(for: .plan), .plan)
   }
 
+  func testOwnerChangeInvalidatesPersonalSnapshotBeforeReturning() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let url = directory.appendingPathComponent(TrainingSnapshot.filename)
+    let bridge = WidgetSnapshotBridge(writer: SnapshotFileWriter(url: url))
+    let workspace = Workspace(
+      routines: [.init(id: "first-routine", name: "First owner’s routine")],
+      profile: .init(name: "Test", goal: 4))
+    bridge.configure(directory: directory, owner: "first")
+    bridge.setSharing(true, workspace: workspace)
+    let now = Date.now
+    let old = WidgetSnapshotBridge.project(workspace, sharing: true, epoch: bridge.epoch, at: now)
+    try JSONEncoder().encode(old).write(to: url, options: .atomic)
+    XCTAssertEqual(try TrainingSnapshot.decode(Data(contentsOf: url), at: now).state, .ready)
+
+    bridge.selectOwner("second")
+
+    let hidden = try TrainingSnapshot.decode(Data(contentsOf: url), at: .now)
+    XCTAssertEqual(hidden.state, .hidden)
+    XCTAssertNil(hidden.routine)
+    XCTAssertNotEqual(hidden.epoch, old.epoch)
+    XCTAssertEqual(hidden.epoch, bridge.epoch)
+  }
+
   /// Audit 2026-11-02 H1: a tap on the Live Activity opens the workout even with widget sharing
   /// off, and only for the workout and owner it was drawn for.
   func testLiveActivityLinkOpensTheActiveWorkoutWithoutWidgetSharing() throws {
@@ -168,6 +193,38 @@ final class WidgetProjectionTests: XCTestCase {
     let relaunched = WidgetSnapshotBridge()
     relaunched.configure(directory: directory, owner: "test")
     XCTAssertFalse(relaunched.sharing, "An earlier opt-in must not survive the deletion fallback")
+  }
+
+  func testOptOutRetriesWhenTheGroupSnapshotCannotBeCleared() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let url = directory.appendingPathComponent(TrainingSnapshot.filename)
+    let bridge = WidgetSnapshotBridge(writer: SnapshotFileWriter(url: url))
+    bridge.configure(directory: directory, owner: "test")
+    bridge.setSharing(true, workspace: nil)
+    try FileManager.default.removeItem(at: url)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+    let unexpectedFile = url.appendingPathComponent("unrelated")
+    try Data([1]).write(to: unexpectedFile)
+
+    bridge.setSharing(false, workspace: nil)
+
+    XCTAssertTrue(bridge.sharing, "The toggle must report that opt-out has not completed")
+    XCTAssertTrue(bridge.status?.contains("previous data couldn’t be cleared") == true)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: unexpectedFile.path))
+    let relaunched = WidgetSnapshotBridge(writer: SnapshotFileWriter(url: url))
+    relaunched.configure(directory: directory, owner: "test")
+    XCTAssertTrue(relaunched.sharing)
+
+    try FileManager.default.removeItem(at: url)
+    bridge.setSharing(false, workspace: nil)
+
+    XCTAssertFalse(bridge.sharing)
+    XCTAssertNil(bridge.status)
+    let snapshot = try TrainingSnapshot.decode(Data(contentsOf: url), at: .now)
+    XCTAssertEqual(snapshot.state, .hidden)
+    XCTAssertEqual(snapshot.epoch, bridge.epoch)
   }
 
   func testDoubleConsentIOFailureReportsActualPersistedState() throws {
