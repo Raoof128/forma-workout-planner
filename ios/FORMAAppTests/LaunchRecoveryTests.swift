@@ -470,9 +470,9 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertNil(model.workspace?.active)
     let unsent = try XCTUnwrap(model.watch.unsentEnd, "The person is told to end it on the Watch")
     XCTAssertTrue(unsent.save)
-    XCTAssertEqual(unsent.recording, storedKey, "Owed to that recording only")
+    XCTAssertEqual(unsent.recording, recordingKey, "Owed to that recording only")
     XCTAssertTrue(unsent.notice.contains("isn't connected"), unsent.notice)
-    XCTAssertEqual(model.watchSummaryTarget?.recording, storedKey)
+    XCTAssertEqual(model.watchSummaryTarget?.recording, recordingKey)
     XCTAssertFalse(model.watchRecording.isRecording("watched"))
     XCTAssertEqual(
       model.watchRecording.unsentEnd?.pending, unsent.pending,
@@ -498,7 +498,7 @@ final class LaunchRecoveryTests: XCTestCase {
       watchRecording: WatchRecordingMarker(defaults: defaults))
     let restored = try XCTUnwrap(after.watch.unsentEnd, "Still owed after the relaunch")
     XCTAssertFalse(restored.save)
-    XCTAssertEqual(restored.recording, storedKey)
+    XCTAssertEqual(restored.recording, recordingKey)
 
     // The recording mirrors again, and the person starts a FORMA workout
     // alongside it; its Finish still discards, never saves.
@@ -514,6 +514,9 @@ final class LaunchRecoveryTests: XCTestCase {
     session.fails = false
     await after.watch.end(save: true)
     XCTAssertEqual(session.sent, [.end(save: false, recording: recordingID)])
+    XCTAssertNotNil(after.watch.unsentEnd, "Mirrored delivery does not acknowledge the discard")
+    after.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
     XCTAssertNil(after.watch.unsentEnd)
     XCTAssertNil(WatchRecordingMarker(defaults: defaults).unsentEnd, "Nothing left to keep")
   }
@@ -616,7 +619,7 @@ final class LaunchRecoveryTests: XCTestCase {
     XCTAssertFalse(marker.isRecording("a"))
     marker.remember("a", recording: recordingKey)
     XCTAssertTrue(marker.isRecording("a"))
-    XCTAssertEqual(marker.recording(for: "a"), storedKey)
+    XCTAssertEqual(marker.recording(for: "a"), recordingKey)
     XCTAssertNil(marker.recording(for: "b"))
     XCTAssertFalse(marker.isRecording("b"))
     marker.remember("c", recording: nil)
@@ -626,7 +629,7 @@ final class LaunchRecoveryTests: XCTestCase {
     marker.unsentEnd = (owed, false)
     marker.forget()
     XCTAssertFalse(marker.isRecording("c"))
-    XCTAssertEqual(marker.unsentEnd?.pending.recording, storedKey)
+    XCTAssertEqual(marker.unsentEnd?.pending.recording, recordingKey)
     XCTAssertEqual(marker.unsentEnd?.pending.save, false, "Forgetting the workout keeps the end")
     marker.unsentEnd = nil
     XCTAssertNil(marker.unsentEnd)
