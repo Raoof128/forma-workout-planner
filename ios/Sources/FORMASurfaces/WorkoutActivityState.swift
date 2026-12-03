@@ -28,12 +28,14 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
   public var restPausedSeconds: Int?
   /// Every set is ticked: the person is about to finish in the app.
   public var isFinishedAllSets: Bool
+  /// Local saved revision for the buttons on this card. Older content decodes without actions.
+  public var actionRevision: Int?
 
   public init(
     sessionID: String, title: String, exercise: String, exerciseIndex: Int, exerciseCount: Int,
     setNumber: Int, setCount: Int, doneSets: Int, totalSets: Int, startedAt: Date,
     restEnd: Date? = nil, restTotalSeconds: Int? = nil, restPausedSeconds: Int? = nil,
-    isFinishedAllSets: Bool = false
+    isFinishedAllSets: Bool = false, actionRevision: Int? = nil
   ) {
     self.sessionID = sessionID
     self.title = title
@@ -49,6 +51,7 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
     self.restTotalSeconds = restTotalSeconds
     self.restPausedSeconds = restPausedSeconds
     self.isFinishedAllSets = isFinishedAllSets
+    self.actionRevision = actionRevision
   }
 
   /// Plain values from a saved session. The app fills these from `WorkoutSession`.
@@ -59,8 +62,8 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
     public var exercise: String?
     public var exerciseIndex: Int
     public var exerciseCount: Int
-    /// Ticked and total sets in the current exercise only.
-    public var exerciseDoneSets: Int
+    /// First unfinished set in the current exercise, or nil when there is none.
+    public var nextSetIndex: Int?
     public var exerciseSetCount: Int
     public var doneSets: Int
     public var totalSets: Int
@@ -73,7 +76,7 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
 
     public init(
       sessionID: String, title: String, exercise: String?, exerciseIndex: Int, exerciseCount: Int,
-      exerciseDoneSets: Int, exerciseSetCount: Int, doneSets: Int, totalSets: Int,
+      nextSetIndex: Int?, exerciseSetCount: Int, doneSets: Int, totalSets: Int,
       startedAt: Date, restEnd: Date?, restPausedSeconds: Double?, restSeconds: Int
     ) {
       self.sessionID = sessionID
@@ -81,7 +84,7 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
       self.exercise = exercise
       self.exerciseIndex = exerciseIndex
       self.exerciseCount = exerciseCount
-      self.exerciseDoneSets = exerciseDoneSets
+      self.nextSetIndex = nextSetIndex
       self.exerciseSetCount = exerciseSetCount
       self.doneSets = doneSets
       self.totalSets = totalSets
@@ -102,10 +105,10 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
   public static let idleStaleInterval: TimeInterval = 3 * 3_600
 
   /// `now` decides only whether a rest is still counting down; an expired rest is not resting.
-  public init(_ input: Input, now: Date) {
+  public init(_ input: Input, now: Date, actionRevision: Int? = nil) {
     let exerciseCount = max(0, input.exerciseCount)
     let setCount = max(0, input.exerciseSetCount)
-    let done = min(max(0, input.exerciseDoneSets), setCount)
+    let setIndex = input.nextSetIndex ?? (setCount - 1)
     let totalSets = max(0, input.totalSets)
     let doneSets = min(max(0, input.doneSets), totalSets)
     var restEnd: Date?
@@ -132,10 +135,12 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
       exercise: Self.clipped(input.exercise ?? "", fallback: "Exercise"),
       exerciseIndex: min(max(0, input.exerciseIndex), max(0, exerciseCount - 1)),
       exerciseCount: exerciseCount,
-      setNumber: setCount == 0 ? 0 : min(done + 1, setCount), setCount: setCount,
+      setNumber: setCount == 0 ? 0 : min(max(0, setIndex), setCount - 1) + 1, setCount: setCount,
       doneSets: doneSets, totalSets: totalSets, startedAt: input.startedAt,
       restEnd: restEnd, restTotalSeconds: restTotal, restPausedSeconds: restPaused,
-      isFinishedAllSets: totalSets > 0 && doneSets == totalSets)
+      isFinishedAllSets: totalSets > 0 && doneSets == totalSets,
+      actionRevision: input.nextSetIndex != nil || restEnd != nil || restPaused != nil
+        ? actionRevision : nil)
   }
 
   private static func clipped(_ text: String, fallback: String) -> String {

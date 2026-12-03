@@ -278,6 +278,9 @@ final class WorkoutLiveActivityController {
       }
       await finish(activity)
     }
+    // Ending an orphan can suspend. Never start or refresh the old target if the owner left
+    // or the preference changed during that wait.
+    guard wanted == target else { return }
     if let match {
       watch(match)
       // A stale activity is refreshed too: the person is using the app, so it is current again.

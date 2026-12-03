@@ -38,7 +38,7 @@ private final class LeftoverActivityHost: WorkoutActivityHost {
     let state = WorkoutActivityState(
       .init(
         sessionID: session, title: "Legs", exercise: "Squat", exerciseIndex: 0,
-        exerciseCount: 1, exerciseDoneSets: 0, exerciseSetCount: 1, doneSets: 0, totalSets: 1,
+        exerciseCount: 1, nextSetIndex: 0, exerciseSetCount: 1, doneSets: 0, totalSets: 1,
         startedAt: .now, restEnd: nil, restPausedSeconds: nil, restSeconds: 90),
       now: .now)
     activities.append(

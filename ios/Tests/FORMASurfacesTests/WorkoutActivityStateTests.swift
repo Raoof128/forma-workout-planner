@@ -8,12 +8,12 @@ final class WorkoutActivityStateTests: XCTestCase {
 
   private func input(
     exercise: String? = "Bench press", exerciseIndex: Int = 1, exerciseCount: Int = 5,
-    exerciseDone: Int = 2, exerciseSets: Int = 4, done: Int = 7, total: Int = 18,
+    nextSetIndex: Int? = 2, exerciseSets: Int = 4, done: Int = 7, total: Int = 18,
     restEnd: Date? = nil, restPaused: Double? = nil, restSeconds: Int = 90
   ) -> WorkoutActivityState.Input {
     .init(
       sessionID: "session-1", title: "Upper body", exercise: exercise,
-      exerciseIndex: exerciseIndex, exerciseCount: exerciseCount, exerciseDoneSets: exerciseDone,
+      exerciseIndex: exerciseIndex, exerciseCount: exerciseCount, nextSetIndex: nextSetIndex,
       exerciseSetCount: exerciseSets, doneSets: done, totalSets: total,
       startedAt: now.addingTimeInterval(-600), restEnd: restEnd, restPausedSeconds: restPaused,
       restSeconds: restSeconds)
@@ -33,7 +33,7 @@ final class WorkoutActivityStateTests: XCTestCase {
   func testAnExerciseWithNoSetsAndASessionWithNoExercisesAreSafe() {
     let empty = WorkoutActivityState(
       input(
-        exercise: nil, exerciseIndex: 0, exerciseCount: 0, exerciseDone: 0, exerciseSets: 0,
+        exercise: nil, exerciseIndex: 0, exerciseCount: 0, nextSetIndex: nil, exerciseSets: 0,
         done: 0, total: 0),
       now: now)
     XCTAssertEqual(empty.exercise, "Exercise")
@@ -45,7 +45,7 @@ final class WorkoutActivityStateTests: XCTestCase {
 
   func testEveryExerciseSetTickedStaysOnTheLastSetAndAllDoneIsReported() {
     let allDone = WorkoutActivityState(
-      input(exerciseDone: 4, exerciseSets: 4, done: 18, total: 18), now: now)
+      input(nextSetIndex: nil, exerciseSets: 4, done: 18, total: 18), now: now)
     XCTAssertEqual(allDone.setLabel, "Set 4 of 4")
     XCTAssertTrue(allDone.isFinishedAllSets)
   }
@@ -91,7 +91,7 @@ final class WorkoutActivityStateTests: XCTestCase {
   func testOutOfRangeCountsAreClamped() {
     let state = WorkoutActivityState(
       input(
-        exerciseIndex: 9, exerciseCount: 3, exerciseDone: 9, exerciseSets: 4, done: 99, total: 5),
+        exerciseIndex: 9, exerciseCount: 3, nextSetIndex: 9, exerciseSets: 4, done: 99, total: 5),
       now: now)
     XCTAssertEqual(state.exerciseIndex, 2)
     XCTAssertEqual(state.setNumber, 4)
@@ -111,25 +111,34 @@ final class WorkoutActivityStateTests: XCTestCase {
     // Worst case: longest names (multi-scalar characters), a running rest, big counts.
     var value = input(
       exercise: String(repeating: "🏋🏽‍♀️", count: 200), exerciseIndex: 40, exerciseCount: 41,
-      exerciseDone: 11, exerciseSets: 12, done: 400, total: 480,
+      nextSetIndex: 11, exerciseSets: 12, done: 400, total: 480,
       restEnd: now.addingTimeInterval(600),
       restSeconds: 600)
     value.title = String(repeating: "é", count: 200)
-    let state = WorkoutActivityState(value, now: now)
+    let state = WorkoutActivityState(value, now: now, actionRevision: 9)
     let data = try JSONEncoder().encode(state)
     XCTAssertLessThan(data.count, 1_024, "ActivityKit allows 4 KB for static plus dynamic data")
     XCTAssertEqual(try JSONDecoder().decode(WorkoutActivityState.self, from: data), state)
   }
 
   func testPayloadHoldsNothingPrivateBeyondTheNames() throws {
-    let data = try JSONEncoder().encode(WorkoutActivityState(input(), now: now))
+    let data = try JSONEncoder().encode(
+      WorkoutActivityState(input(), now: now, actionRevision: 9))
     let keys = Set(try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
     XCTAssertEqual(
       keys,
       [
         "sessionID", "title", "exercise", "exerciseIndex", "exerciseCount", "setNumber",
-        "setCount", "doneSets", "totalSets", "startedAt", "isFinishedAllSets",
+        "setCount", "doneSets", "totalSets", "startedAt", "isFinishedAllSets", "actionRevision",
       ])
+  }
+
+  func testLegacyActivityContentDecodesWithoutAnActionRevision() throws {
+    let legacy = WorkoutActivityState(input(), now: now)
+    let data = try JSONEncoder().encode(legacy)
+    let restored = try JSONDecoder().decode(WorkoutActivityState.self, from: data)
+    XCTAssertEqual(restored.setLabel, "Set 3 of 4")
+    XCTAssertNil(restored.actionRevision)
   }
 
   func testStaleDateEndsWithTheRestAndOtherwiseLapsesAfterIdleHours() {

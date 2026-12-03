@@ -12,7 +12,7 @@ final class ExtendedRestActivityTests: XCTestCase {
   private func input(restEnd: Date?, restSeconds: Int) -> WorkoutActivityState.Input {
     .init(
       sessionID: "session-1", title: "Upper body", exercise: "Bench press", exerciseIndex: 0,
-      exerciseCount: 3, exerciseDoneSets: 1, exerciseSetCount: 3, doneSets: 1, totalSets: 9,
+      exerciseCount: 3, nextSetIndex: 1, exerciseSetCount: 3, doneSets: 1, totalSets: 9,
       startedAt: now.addingTimeInterval(-600), restEnd: restEnd, restPausedSeconds: nil,
       restSeconds: restSeconds)
   }
