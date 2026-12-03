@@ -441,19 +441,32 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertNotNil(third.watch.endReport)
   }
 
-  /// A late note for an earlier recording never replaces a later one's.
-  func testAStaleEndNoteNeverReplacesTheRecordingAlreadyKept() async throws {
+  func testAnUnrelatedEndNoteNeverCreatesOrReplacesABoundEnd() throws {
     let marker = try persistentMarker()
-    marker.remember("watched", recording: key)
+    let bound = WatchRecordingKey(id: recordingID, start: started)
+    marker.remember("watched", recording: bound)
     let earlier = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(-7_200))
-    let later = WatchRecordingKey(id: UUID(), start: started)
-    marker.noteEnded(later, discarded: false)
+    let later = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(600))
+    marker.noteEnded(later, discarded: false, fromOriginalInstance: true)
     marker.noteEnded(earlier, discarded: true)
-    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, later.id)
+    XCTAssertNil(marker.endedRecording(for: "watched"))
+
+    marker.noteEnded(WatchRecordingKey(start: started), discarded: false)
+    marker.noteEnded(earlier, discarded: true)
+    marker.noteEnded(later, discarded: true)
+    XCTAssertEqual(marker.recording(for: "watched"), bound)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, recordingID)
     XCTAssertEqual(marker.endedRecording(for: "watched")?.discarded, false)
-    // A newer one does replace it.
-    let newest = WatchRecordingKey(id: UUID(), start: started.addingTimeInterval(600))
-    marker.noteEnded(newest, discarded: false)
-    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, newest.id)
+  }
+
+  func testOnlyTheOriginalMirrorCanIdentifyAnUnnamedBindingAtItsEnd() throws {
+    let marker = try persistentMarker()
+    marker.remember("watched", recording: nil)
+    let bound = WatchRecordingKey(id: recordingID, start: started)
+    marker.noteEnded(bound, discarded: false)
+    XCTAssertNil(marker.endedRecording(for: "watched"))
+    marker.noteEnded(bound, discarded: false, fromOriginalInstance: true)
+    XCTAssertEqual(marker.recording(for: "watched"), bound)
+    XCTAssertEqual(marker.endedRecording(for: "watched")?.recording.id, recordingID)
   }
 }

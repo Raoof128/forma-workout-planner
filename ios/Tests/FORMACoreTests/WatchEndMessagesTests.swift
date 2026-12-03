@@ -109,6 +109,21 @@ final class WatchEndMessagesTests: XCTestCase {
     XCTAssertNil(WatchEndRequest.reply(from: ["formaReply": "somethingNewer"]))
   }
 
+  func testRecoveryChoosesTheMatchingDiscardRegardlessOfRequestOrder() {
+    let discard = WatchEndRequest(recordingID: id, recordingStart: start, save: false, requestedAt: start)
+    let finish = WatchEndRequest(recordingID: id, save: true, requestedAt: start)
+    let unrelated = WatchEndRequest(recordingID: other, save: true, requestedAt: start)
+    for ordering in [[discard, unrelated, finish], [finish, unrelated, discard]] {
+      var candidates = WatchPendingEndRequests()
+      for request in ordering { candidates.hold(request) }
+      XCTAssertEqual(candidates.take(recordingID: id, startedAt: start), discard)
+      XCTAssertNil(candidates.take(recordingID: id, startedAt: start))
+
+      for request in ordering { candidates.hold(request) }
+      XCTAssertEqual(candidates.take(recordingID: nil, startedAt: start), discard)
+    }
+  }
+
   // MARK: - Ended notice
 
   func testAnEndedNoticeCarriesTheNumbersOfARecordingThatWasKept() throws {

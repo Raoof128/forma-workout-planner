@@ -1197,12 +1197,14 @@ final class WatchRecordingMarker {
 
   /// `recording` nil: the Watch hasn't said which recording yet.
   func remember(_ sessionID: String, recording: WatchRecordingKey?) {
+    var record = record
     record.session = sessionID
     record.recording = recording?.isKnown == true ? recording : nil
     // A new binding: whatever ended before belongs to no workout of this one.
     record.endedRecording = nil
     record.endedDiscarded = nil
     record.endedHandled = nil
+    self.record = record
   }
 
   /// The Watch said the recording this workout is logged alongside ended.
@@ -1210,17 +1212,25 @@ final class WatchRecordingMarker {
   /// before the workout is finished knows the Watch has nothing left to be
   /// asked, and can finish the workout the person ended on the Watch. Only
   /// while a workout is bound, and gone with it (`forget`).
-  func noteEnded(_ recording: WatchRecordingKey, discarded: Bool) {
+  func noteEnded(
+    _ recording: WatchRecordingKey, discarded: Bool, fromOriginalInstance: Bool = false
+  ) {
     var record = record
-    guard record.session != nil else { return }
-    // A late note for an earlier recording never replaces a later one's.
-    if let kept = record.endedRecording, recording.isFollowed(by: kept) == true { return }
+    guard record.session != nil, recording.isKnown else { return }
+    if let bound = record.recording {
+      guard bound.relation(to: recording) == .same else { return }
+    } else {
+      guard fromOriginalInstance else { return }
+    }
     if let kept = record.endedRecording, kept.relation(to: recording) == .same,
       record.endedHandled == true
     {
       return
     }
-    record.endedRecording = recording
+    let bound = WatchRecordingKey(
+      id: record.recording?.id ?? recording.id, start: record.recording?.start ?? recording.start)
+    record.recording = bound
+    record.endedRecording = bound
     record.endedDiscarded = discarded
     record.endedHandled = nil
     self.record = record
@@ -1239,7 +1249,9 @@ final class WatchRecordingMarker {
     for sessionID: String
   ) -> (recording: WatchRecordingKey, discarded: Bool, handled: Bool)? {
     let record = record
-    guard record.session == sessionID, let ended = record.endedRecording else { return nil }
+    guard record.session == sessionID, let ended = record.endedRecording,
+      record.recording?.relation(to: ended) == .same
+    else { return nil }
     return (ended, record.endedDiscarded == true, record.endedHandled == true)
   }
   func isRecording(_ sessionID: String) -> Bool { record.session == sessionID }

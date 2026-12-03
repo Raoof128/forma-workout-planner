@@ -255,6 +255,33 @@ final class WatchSyncCoordinatorTests: XCTestCase {
     XCTAssertNotNil(coordinator.endReport)
   }
 
+  func testMirroredDeliveryKeepsADiscardOwedWhenTheWatchCannotPersistIt() async throws {
+    let channel = FakeChannel()
+    channel.isReachable = true
+    channel.reply = .held
+    let coordinator = coordinator(channel: channel)
+    let session = SyncSession()
+    coordinator.follow(session)
+    hear(coordinator, recording: recordingA)
+
+    let outcome = await coordinator.end(save: false)
+    XCTAssertEqual(outcome, .delivered(save: false), "HealthKit accepted the message")
+    XCTAssertEqual(session.ends, [.end(save: false, recording: recordingA)])
+    XCTAssertEqual(coordinator.unsentEnd?.recording, keyA)
+
+    coordinator.didChange(to: .ended, from: session)
+    XCTAssertEqual(coordinator.unsentEnd?.recording, keyA, "The transport ended without an outcome")
+    await coordinator.deliverOwedOverCompanion()
+    for _ in 0..<20 where channel.queued.isEmpty {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertEqual(channel.queued.first?.recordingID, recordingA)
+    coordinator.receivedEndNotice(
+      try XCTUnwrap(WatchEndedNotice(recordingID: recordingA, start: start, discarded: true)))
+    XCTAssertNil(coordinator.unsentEnd)
+    XCTAssertNil(coordinator.endReport)
+  }
+
   // MARK: - The Watch's page follows the iPhone
 
   /// Report 3: a send that failed was never tried again until something else

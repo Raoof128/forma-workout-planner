@@ -34,7 +34,7 @@ extension AppModel {
     // a note lost to a suspension is still known on the next launch.
     // An end this iPhone asked for says nothing new about an open workout.
     guard !event.askedByThisIPhone else { return }
-    watchRecording.noteEnded(event.recording, discarded: event.discarded)
+    keepBoundWatchEnd(event)
     if watchEndAllowance == nil { watchEndAllowance = BackgroundAllowance(name: "forma.watch.end") }
     pendingWatchEnds.append(event)
     Task { await processWatchEnds() }
@@ -71,6 +71,8 @@ extension AppModel {
     }
     for event in events {
       guard let active = workspace?.active, isLoggedAlongside(event, active) else { continue }
+      // Protected defaults may have been unavailable when the note arrived.
+      keepBoundWatchEnd(event)
       lastBoundWatchEnd = event
       if event.discarded {
         watchRecording.forget()
@@ -90,6 +92,12 @@ extension AppModel {
       // there is nothing typed to lose.
       if !workoutPresented { await finishAfterWatchEnd() }
     }
+  }
+
+  private func keepBoundWatchEnd(_ event: WatchEndEvent) {
+    let originalInstance = event.instance.map { $0 == markedInstance } ?? false
+    watchRecording.noteEnded(
+      event.recording, discarded: event.discarded, fromOriginalInstance: originalInstance)
   }
 
   /// Finishes the workout the Watch ended the recording of. The request stays

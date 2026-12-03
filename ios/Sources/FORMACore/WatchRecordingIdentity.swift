@@ -272,20 +272,15 @@ public struct WatchRecordingRecord: Codable, Equatable, Sendable {
   }
 
   /// The value to store, or nil when there is nothing to keep. Kept minimal
-  /// (legal review RL2-02): the app's defaults are in device backups, so a
-  /// recording is kept by the Watch's random identifier alone, and its start
-  /// time only when the Watch gave it no identifier (an older Watch build).
-  /// No measurement is ever kept here.
+  /// because the app's defaults are in device backups. The active binding and
+  /// owed ends keep the Watch's start as a fallback if HealthKit restores the
+  /// Watch's recording without its UUID. A settled end needs only the UUID
+  /// when one exists. No measurement is ever kept here.
   public func stored() -> String? {
     guard !isEmpty else { return nil }
     var kept = self
-    kept.recording = recording.map(Self.minimal)
     kept.endedRecording = endedRecording.map(Self.minimal)
-    kept.ends = ends.map { end in
-      var end = end
-      end.pending.recording = Self.minimal(end.pending.recording)
-      return end
-    }
+    kept.ends = ends
     if discardReportUnread != true { kept.discardReportUnread = nil }
     guard let data = try? JSONEncoder().encode(kept) else { return nil }
     return String(decoding: data, as: UTF8.self)

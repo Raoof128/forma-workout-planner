@@ -60,7 +60,7 @@ final class WorkoutManager {
   @ObservationIgnored private var unsentNotices: [[String: Any]] = []
   /// The iPhone's end request arrived while the recording was still starting
   /// or being restored (a relaunch): applied once it is running.
-  @ObservationIgnored private var pendingPhoneEnd: WatchEndRequest?
+  @ObservationIgnored private var pendingPhoneEnds = WatchPendingEndRequests()
   /// The recording this Watch ended last and whether it threw it away, so an
   /// end request that arrives after the fact can be answered with that.
   @ObservationIgnored private var lastEnded: (id: UUID, discarded: Bool)?
@@ -391,7 +391,7 @@ final class WorkoutManager {
     recoveryFailed = false
     do {
       guard let session = try await healthStore.recoverActiveWorkoutSession() else {
-        pendingPhoneEnd = nil
+        pendingPhoneEnds = WatchPendingEndRequests()
         clearDiscardIntent()
         // Nothing was running: put back what the screen showed before.
         if case .failed = before {
@@ -404,7 +404,7 @@ final class WorkoutManager {
       }
       let action = WatchRecovery.action(for: session.state)
       if action == .nothingToRecover {
-        pendingPhoneEnd = nil
+        pendingPhoneEnds = WatchPendingEndRequests()
         clearDiscardIntent()
         // Already ended: nothing to reattach, save or end. Put back what the
         // screen showed before, as when nothing was running.
@@ -449,13 +449,10 @@ final class WorkoutManager {
           latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
-        let held = pendingPhoneEnd.flatMap { request in
-          request.isFor(recordingID: recordingID, startedAt: startedAt) ? request : nil
-        }
+        let held = pendingPhoneEnds.take(recordingID: recordingID, startedAt: startedAt)
         saveWhenStopped = persistedDiscard == nil && WatchEndRequest.savesRecoveredRecording(
-          held: pendingPhoneEnd, recordingID: recordingID, startedAt: startedAt)
+          held: held, recordingID: recordingID, startedAt: startedAt)
         endedFromPhone = persistedDiscard?.fromPhone ?? (held != nil)
-        pendingPhoneEnd = nil
         if !saveWhenStopped, persistedDiscard == nil, !keepDiscardIntent(fromPhone: true) {
           failedDiscard = true
           phase = .failed("Your recording couldn't be discarded yet. Discard it again.")
@@ -469,7 +466,7 @@ final class WorkoutManager {
       if let persistedDiscard {
         // Restored before HealthKit had acted on stop; the choice was already
         // written, so replay it without depending on another disk write.
-        pendingPhoneEnd = nil
+        pendingPhoneEnds = WatchPendingEndRequests()
         stop(session, save: false, fromPhone: persistedDiscard.fromPhone)
         return
       }
@@ -695,7 +692,7 @@ final class WorkoutManager {
       if phase == .ending { return .accepted }
       return end(save: request.save, fromPhone: true) ? .accepted : .held
     case .recovering, .starting, .preparing:
-      pendingPhoneEnd = request
+      pendingPhoneEnds.hold(request)
       return .held
     case .idle, .ready, .summary, .failed:
       return .nothingRecording
@@ -705,8 +702,10 @@ final class WorkoutManager {
   fileprivate var lastEndedRecording: (id: UUID, discarded: Bool)? { lastEnded }
 
   private func applyPendingPhoneEnd() {
-    guard let request = pendingPhoneEnd else { return }
-    pendingPhoneEnd = nil
+    guard let metrics,
+      let request = pendingPhoneEnds.take(
+        recordingID: metrics.recordingID, startedAt: metrics.startedAt)
+    else { return }
     _ = receivedPhoneEnd(request)
   }
 

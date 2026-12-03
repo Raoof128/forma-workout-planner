@@ -116,15 +116,12 @@ final class WatchRecordingIdentityTests: XCTestCase {
       session: "s", recording: WatchRecordingKey(id: one, start: start), ends: [discard, finish],
       discardReportUnread: true)
     let stored = try XCTUnwrap(record.stored())
-    // RL2-02: only the Watch's identifier is kept for a recording that has one.
-    var minimalDiscard = discard
-    minimalDiscard.pending.recording = WatchRecordingKey(id: one)
     let read = try XCTUnwrap(WatchRecordingRecord(stored: stored))
     XCTAssertEqual(read.session, "s")
-    XCTAssertEqual(read.recording, WatchRecordingKey(id: one))
-    XCTAssertEqual(read.ends, [minimalDiscard, finish], "RN3-02: every owed end, oldest first")
+    XCTAssertEqual(read.recording, WatchRecordingKey(id: one, start: start))
+    XCTAssertEqual(read.ends, [discard, finish], "RN3-02: every owed end, oldest first")
     XCTAssertEqual(read.discardReportUnread, true, "RN3-04: an unread report is kept")
-    XCTAssertFalse(stored.contains("\"start\""), stored)
+    XCTAssertEqual(read.ends.first?.pending.isOwed(by: WatchRecordingKey(start: start)), true)
     let noIdentifier = WatchRecordingRecord(session: "s", recording: WatchRecordingKey(start: start))
     XCTAssertEqual(
       WatchRecordingRecord(stored: try XCTUnwrap(noIdentifier.stored())), noIdentifier,

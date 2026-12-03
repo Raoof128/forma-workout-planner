@@ -377,6 +377,8 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
       back.sent, [.end(save: false, recording: recordingA)],
       "The same Discard goes as soon as it can")
     XCTAssertEqual(coordinator.phase, .ending)
+    XCTAssertNotNil(coordinator.unsentEnd, "A transport send is still awaiting the Watch's decision")
+    hear(coordinator, recording: recordingA, state: .ended, discarded: true)
     XCTAssertNil(coordinator.unsentEnd)
   }
 
@@ -506,6 +508,8 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
       expectedRecording: WatchRecordingKey(id: recordingA, start: start))
     saved.apply(
       metrics: WatchMetrics(state: .ended, startedAt: start, elapsed: 600, recordingID: recordingA))
+    XCTAssertNotNil(saved.unsentEnd, "A final reading can come from a failed Health save")
+    saved.receivedEndNotice(WatchEndedNotice(recordingID: recordingA, start: start, discarded: false)!)
     XCTAssertNil(saved.unsentEnd)
     XCTAssertNotNil(saved.endReport, "Ended on the Watch without the Discard: maybe saved")
   }
@@ -528,6 +532,8 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     hear(coordinator, recording: recordingA)
     await coordinator.resend?.value
     XCTAssertEqual(back.sent, [.end(save: false, recording: recordingA)], "Discarded, not saved")
+    XCTAssertEqual(coordinator.unsentEnds.map(\.save), [false])
+    hear(coordinator, recording: recordingA, state: .ended, discarded: true)
     XCTAssertTrue(coordinator.unsentEnds.isEmpty)
     XCTAssertNil(coordinator.endReport)
 
@@ -683,8 +689,9 @@ final class WatchWorkoutCoordinatorTests: XCTestCase {
     XCTAssertEqual(old.sent, [.end(save: false, recording: recordingA)])
     XCTAssertTrue(started.isEmpty, "The old recording is not the start the person asked for")
     XCTAssertEqual(coordinator.phase, .waiting(routineID: "legs", routineName: "Legs"))
+    hear(coordinator, recording: recordingA, state: .ended, discarded: true)
     coordinator.didChange(to: .ended, from: old)
-    XCTAssertNil(coordinator.endReport, "Its Discard was delivered")
+    XCTAssertNil(coordinator.endReport, "The Watch confirmed its Discard")
 
     let new = FakeMirroredSession()
     coordinator.follow(new)

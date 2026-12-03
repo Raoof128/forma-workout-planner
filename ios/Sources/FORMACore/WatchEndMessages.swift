@@ -148,6 +148,45 @@ public struct WatchEndRequest: Equatable, Sendable {
   }
 }
 
+/// End requests can reach the Watch before HealthKit restores the recording's
+/// identity. Keep distinct candidates until the Watch can match them.
+public struct WatchPendingEndRequests: Sendable {
+  private static let limit = 8
+  private var requests: [WatchEndRequest] = []
+
+  public init() {}
+
+  public mutating func hold(_ request: WatchEndRequest) {
+    if let index = requests.firstIndex(where: { current in
+      if let id = current.recordingID, let other = request.recordingID { return id == other }
+      if let start = current.recordingStart, let other = request.recordingStart {
+        return sameWatchStart(start, other)
+      }
+      return current.recordingID == nil && request.recordingID == nil
+        && current.recordingStart == nil && request.recordingStart == nil
+        && current.requestedAt == request.requestedAt
+    }) {
+      // A later Finish for the same recording cannot override a Discard.
+      let current = requests[index]
+      requests[index] = WatchEndRequest(
+        recordingID: current.recordingID ?? request.recordingID,
+        recordingStart: current.recordingStart ?? request.recordingStart,
+        save: current.save && request.save, requestedAt: min(current.requestedAt, request.requestedAt))
+      return
+    }
+    requests.append(request)
+    if requests.count > Self.limit {
+      requests.remove(at: requests.firstIndex(where: \.save) ?? 0)
+    }
+  }
+
+  public mutating func take(recordingID: UUID?, startedAt: Date) -> WatchEndRequest? {
+    defer { requests.removeAll() }
+    let matches = requests.filter { $0.isFor(recordingID: recordingID, startedAt: startedAt) }
+    return matches.first(where: { !$0.save }) ?? matches.first
+  }
+}
+
 private func sameWatchStart(_ first: Date, _ second: Date) -> Bool {
   abs(first.timeIntervalSince(second)) <= 1
 }
