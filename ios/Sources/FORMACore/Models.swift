@@ -432,10 +432,11 @@ public struct LoggedSet: Codable, Equatable, Sendable {
 
   public var hasBlankMeasurements: Bool { SetField.allCases.contains(where: isBlank) }
 
+  /// Required inputs with no value, whether the web sent an empty string or omitted the key.
   public func hasBlankRequiredMeasurements(metric: String?) -> Bool {
     isBlank(.weight) || isBlank(.reps) || isBlank(.left) || isBlank(.right)
-      || ((metric == "duration" || metric == "duration_distance") && isBlank(.durationSeconds))
-      || ((metric == "load_distance" || metric == "duration_distance") && isBlank(.distanceMeters))
+      || (SetField.durationSeconds.isRequiredByMetric(metric) && durationSeconds == nil)
+      || (SetField.distanceMeters.isRequiredByMetric(metric) && distanceMeters == nil)
   }
 
   mutating func updateSideTotal() {

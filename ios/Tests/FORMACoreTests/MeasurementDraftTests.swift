@@ -147,4 +147,56 @@ final class MeasurementDraftTests: XCTestCase {
     XCTAssertEqual(both.sides, SetSides(left: 7, right: 9))
     XCTAssertEqual(both.value(of: .reps), 16)
   }
+
+  func testMissingRequiredMeasurementsStayAbsentUntilEntered() throws {
+    let partial = try JSONDecoder().decode(
+      LoggedSet.self,
+      from: Data(#"{"weight":0,"reps":1,"distanceMeters":"","done":false}"#.utf8))
+    let metric = "duration_distance"
+    var draft = MeasurementDraft(partial, metric: metric)
+    XCTAssertEqual(draft.seconds, "")
+    XCTAssertEqual(draft.distance, "")
+    XCTAssertEqual(draft.invalidField(for: partial), "seconds")
+    XCTAssertEqual(MeasurementDraft(partial).seconds, "60")
+
+    draft.weight = "2"
+    let saved = try draft.value(from: partial, retainingSavedBlanks: true)
+    XCTAssertNil(saved.durationSeconds)
+    XCTAssertFalse(saved.isBlank(.durationSeconds))
+    XCTAssertTrue(saved.isBlank(.distanceMeters))
+    XCTAssertTrue(saved.hasBlankRequiredMeasurements(metric: metric))
+    XCTAssertFalse(saved.hasBlankRequiredMeasurements(metric: "load_reps"))
+
+    var workspace = Fixtures.active(now: 1_000)
+    workspace.active?.exercises = [SessionEntry(exerciseId: "rower", sets: [saved])]
+    try workspace.validate(catalog: Fixtures.catalog)
+    XCTAssertThrowsError(
+      try WorkoutEngine.setCompletion(
+        in: workspace, entryIndex: 0, setIndex: 0, done: true, now: 2_000,
+        catalog: Fixtures.catalog))
+
+    draft.seconds = "30"
+    let timed = try draft.value(from: saved, retainingSavedBlanks: true)
+    XCTAssertEqual(timed.durationSeconds, 30)
+    XCTAssertTrue(timed.isBlank(.distanceMeters))
+    XCTAssertTrue(timed.hasBlankRequiredMeasurements(metric: metric))
+
+    draft.distance = "100"
+    let ready = try draft.value(from: timed, retainingSavedBlanks: true)
+    XCTAssertEqual(ready.distanceMeters, 100)
+    XCTAssertFalse(ready.hasBlankRequiredMeasurements(metric: metric))
+    workspace.active?.exercises[0].sets[0] = ready
+    let completed = try WorkoutEngine.setCompletion(
+      in: workspace, entryIndex: 0, setIndex: 0, done: true, now: 2_000, catalog: Fixtures.catalog)
+    XCTAssertEqual(completed.active?.exercises[0].sets[0].done, true)
+
+    let absentDistance = LoggedSet(reps: 1)
+    var distanceOnly = MeasurementDraft(absentDistance, metric: "load_distance")
+    XCTAssertEqual(distanceOnly.distance, "")
+    XCTAssertTrue(absentDistance.hasBlankRequiredMeasurements(metric: "load_distance"))
+    distanceOnly.distance = "200"
+    let editedDistance = try distanceOnly.value(from: absentDistance)
+    XCTAssertEqual(editedDistance.distanceMeters, 200)
+    XCTAssertNil(editedDistance.durationSeconds)
+  }
 }

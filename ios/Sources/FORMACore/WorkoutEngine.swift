@@ -586,11 +586,11 @@ private func checkSet(_ set: LoggedSet, metric: String?) throws {
   }
   if let rpe = set.rpe { try checkProgramming(rpe: rpe, rest: nil, note: nil, group: nil) }
   guard set.done else { return }
-  if metric == "duration" || metric == "duration_distance" {
+  if SetField.durationSeconds.isRequiredByMetric(metric) {
     try check(
       (set.durationSeconds ?? 0) >= 1, "Enter at least one second before completing this set.")
   }
-  if metric == "duration_distance" || metric == "load_distance" {
+  if SetField.distanceMeters.isRequiredByMetric(metric) {
     try check(
       (set.distanceMeters ?? 0) >= 1, "Enter at least one metre before completing this set.")
   }

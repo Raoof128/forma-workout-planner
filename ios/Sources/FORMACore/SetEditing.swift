@@ -8,6 +8,16 @@ public enum SetField: String, Sendable, CaseIterable {
   /// Whether a typed value may flow on to later sets. RPE is always per set
   /// (`updateSet` in `src/components/Workout.jsx` never fills it).
   public var fills: Bool { self != .rpe }
+
+  /// Time and distance may be omitted on an open set, but the exercise's
+  /// measurement type can require them before it is completed.
+  func isRequiredByMetric(_ metric: String?) -> Bool {
+    switch self {
+    case .durationSeconds: metric == "duration" || metric == "duration_distance"
+    case .distanceMeters: metric == "load_distance" || metric == "duration_distance"
+    default: false
+    }
+  }
 }
 
 extension LoggedSet {

@@ -10,16 +10,21 @@ public struct MeasurementDraft: Equatable, Sendable {
   public var left: String
   public var right: String
   private let locale: Locale
+  private let metric: String?
 
   /// The web logger's limit for one side (`sideFields` in `src/exerciseMetrics.js`); the two
   /// sides together stay within the 100-rep set bound.
   public static let sideRepetitionLimit = 50
 
-  public init(_ set: LoggedSet, locale: Locale = .current) {
+  public init(_ set: LoggedSet, locale: Locale = .current, metric: String? = nil) {
     self.locale = locale
+    self.metric = metric
     func text(_ field: SetField, defaultValue: Double) -> String {
-      guard !set.isBlank(field) else { return "" }
-      return MeasurementNumberInput.display(set.value(of: field) ?? defaultValue, locale: locale)
+      if let value = set.value(of: field) {
+        return MeasurementNumberInput.display(value, locale: locale)
+      }
+      guard !set.isBlank(field), !field.isRequiredByMetric(metric) else { return "" }
+      return MeasurementNumberInput.display(defaultValue, locale: locale)
     }
     weight = text(.weight, defaultValue: 0)
     reps = text(.reps, defaultValue: 1)
@@ -40,8 +45,8 @@ public struct MeasurementDraft: Equatable, Sendable {
     return draft.firstProblem(original, retainingSavedBlanks: retainingSavedBlanks)?.field
   }
 
-  /// A workspace edit may keep a blank it received from the web. This does not
-  /// turn newly erased native drafts into saved fields or bypass completion checks.
+  /// A workspace edit may retain a measurement that was already blank or absent.
+  /// Erasing a previously saved number still requires a valid replacement.
   public func value(from original: LoggedSet, retainingSavedBlanks: Bool = false) throws -> LoggedSet {
     if let problem = firstProblem(original, retainingSavedBlanks: retainingSavedBlanks) {
       throw FormaError.invalid(problem.message)
@@ -61,14 +66,10 @@ public struct MeasurementDraft: Equatable, Sendable {
     } else if let repetitions = parse(reps) {
       set.reps = Int(repetitions)
     }
-    if original.durationSeconds != nil || original.isBlank(.durationSeconds),
-      let time = parse(seconds)
-    {
+    if includes(.durationSeconds, in: original), let time = parse(seconds) {
       set.durationSeconds = time
     }
-    if original.distanceMeters != nil || original.isBlank(.distanceMeters),
-      let metres = parse(distance)
-    {
+    if includes(.distanceMeters, in: original), let metres = parse(distance) {
       set.distanceMeters = metres
     }
     return set
@@ -77,7 +78,7 @@ public struct MeasurementDraft: Equatable, Sendable {
   // MARK: One set of rules for saving and for naming the field
 
   private func reading(_ locale: Locale) -> MeasurementDraft {
-    var copy = MeasurementDraft(LoggedSet(weight: 0, reps: 1), locale: locale)
+    var copy = MeasurementDraft(LoggedSet(weight: 0, reps: 1), locale: locale, metric: metric)
     copy.weight = weight
     copy.reps = reps
     copy.seconds = seconds
@@ -91,6 +92,10 @@ public struct MeasurementDraft: Equatable, Sendable {
     MeasurementNumberInput.parse(input, locale: locale)
   }
 
+  private func includes(_ field: SetField, in original: LoggedSet) -> Bool {
+    field.isRequiredByMetric(metric) || original.isBlank(field) || original.value(of: field) != nil
+  }
+
   private static func unreadable(_ label: String) -> String {
     "Enter a valid \(label). Use your decimal separator, a point or a comma, without thousands separators."
   }
@@ -99,7 +104,8 @@ public struct MeasurementDraft: Equatable, Sendable {
     _ original: LoggedSet, retainingSavedBlanks: Bool
   ) -> (field: String, message: String)? {
     func keepsBlank(_ text: String, field: SetField) -> Bool {
-      retainingSavedBlanks && original.isBlank(field)
+      retainingSavedBlanks && (original.isBlank(field) || field.isRequiredByMetric(metric))
+        && original.value(of: field) == nil
         && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     if !keepsBlank(weight, field: .weight) {
@@ -137,17 +143,13 @@ public struct MeasurementDraft: Equatable, Sendable {
         return ("reps", "Reps must be a whole number from 1 to 100.")
       }
     }
-    if (original.durationSeconds != nil || original.isBlank(.durationSeconds)),
-      !keepsBlank(seconds, field: .durationSeconds)
-    {
+    if includes(.durationSeconds, in: original), !keepsBlank(seconds, field: .durationSeconds) {
       guard let time = parse(seconds) else { return ("seconds", Self.unreadable("time in seconds")) }
       guard (0...86_400).contains(time) else {
         return ("seconds", "Time must be from 0 to 86,400 seconds.")
       }
     }
-    if (original.distanceMeters != nil || original.isBlank(.distanceMeters)),
-      !keepsBlank(distance, field: .distanceMeters)
-    {
+    if includes(.distanceMeters, in: original), !keepsBlank(distance, field: .distanceMeters) {
       guard let metres = parse(distance) else {
         return ("distance", Self.unreadable("distance in metres"))
       }

@@ -88,6 +88,14 @@ final class WatchSetMessageTests: XCTestCase {
     XCTAssertNil(WatchSetProgress.place(of: incompleteSet.identity, in: workout))
   }
 
+  func testOmittedRequiredDurationBlocksCompletionOnWatch() throws {
+    var workout = session(done: [true, true, true])
+    workout.exercises[1].sets[0].durationSeconds = nil
+    let incomplete = progress(workout)
+    XCTAssertEqual(incomplete.blocked, .incompleteMeasurements)
+    XCTAssertEqual(try XCTUnwrap(incomplete.set).target, "Measurements needed")
+  }
+
   func testRestIsADeadlinePausedSecondsOrNothing() throws {
     let end = now.addingTimeInterval(75)
     let running = try XCTUnwrap(
