@@ -778,8 +778,9 @@ final class AccountLifecycleTests: XCTestCase {
     let account = AccountModel()
     account.attach(environment)
     let started = holdNextRequest()
+    let confirmationCode = UUID().uuidString.replacingOccurrences(of: "-", with: "")
     let deleting = Task {
-      try await account.confirmDeletion(token: "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6")
+      try await account.confirmDeletion(token: confirmationCode)
     }
     await fulfillment(of: [started], timeout: 5)
     let stillSignedIn = sessionBody()
