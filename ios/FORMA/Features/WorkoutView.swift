@@ -892,15 +892,15 @@ struct WorkoutView: View {
     defer { finishingWorkout = false }
     guard await saveDrafts(), drafts.isEmpty, matchesCurrentWorkout(basis) else { return }
     if let watchEndID {
-      await model.finishAfterWatchEnd(expecting: basis, requestID: watchEndID)
+      await model.finishAfterWatchEnd(expecting: basis, requestID: watchEndID) { drafts.isEmpty }
     } else {
-      await model.finish(expecting: basis)
+      await model.finish(expecting: basis) { drafts.isEmpty }
     }
   }
 
   private func closeWorkout() async {
     guard !finishingWorkout, canLeaveTimedSet() else { return }
-    if await saveDrafts(), drafts.isEmpty {
+    if await saveDrafts(), !finishingWorkout, drafts.isEmpty {
       // Any earlier failure was already shown inline here; don't
       // replay it as an alert once the workout screen closes.
       model.errorMessage = nil

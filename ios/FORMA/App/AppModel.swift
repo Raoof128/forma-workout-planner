@@ -924,10 +924,12 @@ final class AppModel {
   /// have ended is found from `lastBoundWatchEnd`.
   @discardableResult
   func finish(
-    afterWatchEnd given: WatchEndEvent? = nil, expecting basis: WorkoutDraftBasis? = nil
+    afterWatchEnd given: WatchEndEvent? = nil, expecting basis: WorkoutDraftBasis? = nil,
+    watchRequestID: UUID? = nil, editorReady: () -> Bool = { true }
   ) async -> Bool {
     guard let active = workspace?.active,
-      basis?.matches(workspace, generation: workoutReloadGeneration) != false
+      basis?.matches(workspace, generation: workoutReloadGeneration) != false,
+      editorReady()
     else { return false }
     let id = active.id
     // iOS may have woken the app only to deliver the Watch's note: keep it
@@ -943,9 +945,18 @@ final class AppModel {
     // save can add its summary, even when it arrives after an app relaunch.
     let waitingForSummary = ended?.summary == nil && recording?.isKnown == true ? recording : nil
     if await commit(
-      forActiveSession: id, watchSummaryRecording: waitingForSummary,
+      forActiveSession: id, reportingFailure: watchRequestID == nil,
+      watchSummaryRecording: waitingForSummary,
       { value in
         try requireWorkoutBasis(basis, in: value)
+        if let watchRequestID {
+          guard let request = watchEndedRequest, request.id == watchRequestID,
+            let current = value.active, isLoggedAlongside(request.event, current)
+          else { throw CancellationError() }
+        }
+        guard editorReady() else {
+          throw AppFailure("Keep your newest edits before finishing this workout.")
+        }
         let summary = ended.flatMap { event in
           event.discarded || watch.wasDiscarded(event.recording) ? nil : event.summary
         }
@@ -970,7 +981,7 @@ final class AppModel {
       watchEndedRequest = nil
       return true
     }
-    if given != nil {
+    if given != nil, watchRequestID == nil || watchEndedRequest?.id == watchRequestID {
       // The Watch ended its recording but this workout couldn't be finished
       // yet (a failed save, or the iPhone locked). The request is kept, and
       // the person is told: Finish workout under the strip tries again.

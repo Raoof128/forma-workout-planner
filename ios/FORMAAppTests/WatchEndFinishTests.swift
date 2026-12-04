@@ -112,6 +112,32 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertEqual(model.workspace?.history.count, 1, "One finished workout")
   }
 
+  func testSupersededWatchFinishLeavesTheCurrentRequestPendingAfterWaiting() async throws {
+    let (model, _) = try await model(done: 1)
+    model.workoutPresented = true
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.watchEndedRequest != nil }
+    let request = try XCTUnwrap(model.watchEndedRequest)
+    let replacement = WatchEndedRequest(sessionID: request.sessionID, event: request.event)
+
+    await model.mutationGate.acquire()
+    let finishing = Task { await model.finishAfterWatchEnd() }
+    do {
+      try await settle { model.pendingMutations > 0 }
+      XCTAssertGreaterThan(model.pendingMutations, 0)
+    } catch {
+      model.mutationGate.release()
+      throw error
+    }
+    model.watchEndedRequest = replacement
+    model.mutationGate.release()
+    await finishing.value
+
+    XCTAssertEqual(model.watchEndedRequest, replacement)
+    XCTAssertEqual(model.workspace?.active?.id, request.sessionID)
+    XCTAssertTrue(model.workspace?.history.isEmpty == true)
+  }
+
   func testClosingTheWorkoutScreenAfterTheWatchEndedFinishesIt() async throws {
     let (model, _) = try await model(done: 1)
     model.workoutPresented = true

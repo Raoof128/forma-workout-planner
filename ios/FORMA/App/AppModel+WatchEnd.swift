@@ -110,7 +110,8 @@ extension AppModel {
   /// Finishes the workout the Watch ended the recording of. The request stays
   /// until the workout is finished, so a save that failed is tried again.
   func finishAfterWatchEnd(
-    expecting basis: WorkoutDraftBasis? = nil, requestID: UUID? = nil
+    expecting basis: WorkoutDraftBasis? = nil, requestID: UUID? = nil,
+    editorReady: () -> Bool = { true }
   ) async {
     guard let request = watchEndedRequest, requestID == nil || request.id == requestID else {
       return
@@ -121,7 +122,9 @@ extension AppModel {
       watchEndedRequest = nil
       return
     }
-    await finish(afterWatchEnd: request.event, expecting: basis)
+    await finish(
+      afterWatchEnd: request.event, expecting: basis, watchRequestID: request.id,
+      editorReady: editorReady)
   }
 
   /// Whether `active` is the workout logged alongside the recording the event
