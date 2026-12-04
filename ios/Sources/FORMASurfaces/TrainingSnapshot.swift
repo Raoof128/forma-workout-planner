@@ -113,7 +113,14 @@ public struct TrainingSnapshot: Codable, Equatable, Sendable {
   /// as pre-built entries so content leaves on time without a reload.
   public func visibilityBoundaries(after now: Date) -> [Date] {
     guard state == .ready else { return [] }
-    return [expiresAt, expiresAt.addingTimeInterval(Self.carryWindow)].filter { $0 > now }
+    let carryEnd = expiresAt.addingTimeInterval(Self.carryWindow)
+    var boundaries = [expiresAt, carryEnd]
+    if let weekEnd = TrainingCalendar.calendar.dateInterval(of: .weekOfYear, for: generatedAt)?.end,
+      expiresAt < weekEnd, weekEnd < carryEnd
+    {
+      boundaries.insert(weekEnd, at: 1)
+    }
+    return boundaries.filter { $0 > now }
   }
 
   public func visible(at now: Date) -> Self {

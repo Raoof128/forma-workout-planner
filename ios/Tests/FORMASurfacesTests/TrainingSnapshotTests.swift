@@ -67,6 +67,14 @@ final class TrainingSnapshotTests: XCTestCase {
     XCTAssertEqual(
       monday.week, .init(sessions: 0, goal: 4, days: Array(repeating: false, count: 7)))
     XCTAssertEqual(monday.routine, value.routine)
+
+    let plan = TrainingTimelinePlan.make(from: .snapshot(value), at: sunday)
+    let carryEnd = value.expiresAt.addingTimeInterval(TrainingSnapshot.carryWindow)
+    XCTAssertEqual(
+      plan.entries.map(\.date), [sunday, value.expiresAt, week.end, carryEnd])
+    XCTAssertEqual(plan.entries[2].snapshot.week, midnight.week)
+    XCTAssertEqual(plan.entries[2].snapshot.routine, value.routine)
+    XCTAssertEqual(value.visibilityBoundaries(after: week.end).count, 1)
   }
 
   func testCorruptFutureUnsupportedAndUnboundedPayloadsFailClosed() throws {
