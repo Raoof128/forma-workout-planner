@@ -446,3 +446,84 @@ test("a late reply from an earlier deletion link leaves the newer confirmation a
   );
   await expect(confirm).toBeEnabled();
 });
+
+test("a deletion confirmation and its late reply stay with the original member", async ({
+  page,
+  baseURL,
+}) => {
+  const state = fixtureState();
+  await installAccountRoutes(page, state, baseURL);
+  const started = deferred();
+  const reply = deferred();
+  await page.route("**/api/auth/delete-user", async (route) => {
+    started.resolve();
+    await reply.promise;
+    await route.fulfill({ json: { success: true } });
+  });
+
+  await page.goto("/#delete-account?token=synthetic-original-member");
+  const confirm = page.getByRole("button", {
+    name: "Permanently delete account",
+  });
+  await expect(page).toHaveURL(/#delete-account$/);
+  await confirm.click();
+  await started.promise;
+
+  state.user = {
+    ...state.user,
+    id: "mem_replacement",
+    email: "replacement@example.test",
+  };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const incomplete = page.getByRole("heading", {
+    name: "This deletion link is incomplete",
+  });
+  await expect(incomplete).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+
+  const sessionReads = () =>
+    state.requests.filter(({ path }) => path === "/api/auth/get-session")
+      .length;
+  const beforeReply = sessionReads();
+  reply.resolve();
+  await expect.poll(sessionReads).toBeGreaterThan(beforeReply);
+  await expect(page).toHaveURL(/#delete-account$/);
+  await expect(incomplete).toBeVisible();
+});
+
+test("the same member can retry a held deletion link after signing back in", async ({
+  page,
+  baseURL,
+}) => {
+  const state = fixtureState();
+  await installAccountRoutes(page, state, baseURL);
+  await page.route("**/api/auth/delete-user", (route) =>
+    route.fulfill({ status: 429, json: { code: "RATE_LIMITED" } }),
+  );
+  await page.goto("/#delete-account?token=synthetic-same-member");
+  const confirm = page.getByRole("button", {
+    name: "Permanently delete account",
+  });
+  await expect(confirm).toBeEnabled();
+  await expect(page).toHaveURL(/#delete-account$/);
+
+  state.signedIn = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page.getByRole("heading", {
+      name: "Sign in to finish deleting your account",
+    }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#delete-account$/);
+
+  state.signedIn = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(confirm).toBeEnabled();
+  await expect(page).toHaveURL(/#delete-account$/);
+  const retry = page.waitForRequest("**/api/auth/delete-user");
+  await confirm.click();
+  expect((await retry).postDataJSON().token).toBe("synthetic-same-member");
+  await expect(
+    page.getByText("Too many requests. Wait a minute and try again."),
+  ).toBeVisible();
+});

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "./UI";
 import Loading from "./Loading.jsx";
 import {
@@ -7,7 +13,6 @@ import {
   deletionOutcomeUnknown,
   deletionTokenFromHash,
   forgetDeletionToken,
-  restoreDeletionToken,
 } from "../account/deletionLink.js";
 import { pageFromHash } from "../publicPages.js";
 import { supportContact } from "../supportContact.js";
@@ -162,20 +167,20 @@ const subscribeToHash = (update) => {
 };
 const currentHash = () => window.location.hash;
 
-// What the deletion page holds in memory. It outlives the page's own state
-// because a sign-out remounts the whole workspace (App keys it by member),
-// which is exactly when "the outcome is unknown" must not be forgotten. It is
-// cleared as soon as the member leaves the page, and never reaches the
-// address, history or storage.
+// Held token and outcome can survive a sign-out on this route, because App
+// remounts the workspace. They belong to the member who took in the link.
+// A pending reply belongs to its specific mounted confirmation.
 // `seen` is the last link token this page took in, so a remount (or a newer
 // link) is told apart from the same link coming back.
 const deletionMemory = {
+  memberId: null,
   token: null,
   unconfirmed: false,
   seen: null,
   attempt: null,
 };
 function forgetDeletionMemory() {
+  deletionMemory.memberId = null;
   deletionMemory.token = null;
   deletionMemory.unconfirmed = false;
   deletionMemory.seen = null;
@@ -194,6 +199,7 @@ function ownsDeletionAttempt(attempt) {
   const link = deletionTokenFromHash(hash);
   return (
     deletionMemory.attempt === attempt &&
+    deletionMemory.memberId === attempt.memberId &&
     pageFromHash(hash) === "delete-account" &&
     (!link || link === attempt.token)
   );
@@ -209,17 +215,22 @@ export function AccountDeletion({ account, onNavigate }) {
   const linkToken = deletionTokenFromHash(
     useSyncExternalStore(subscribeToHash, currentHash),
   );
+  const memberId = account.status === "authenticated" ? account.user?.id : null;
+  const canReadHeldLink = !memberId || memberId === deletionMemory.memberId;
+  const [visit] = useState(() => Symbol());
   // Once a signed-in member sees the confirmation, the token leaves the
   // address (and history) and is kept here, in memory only, so "try again"
   // still works and no way off the page leaves it behind.
-  const [heldToken, setHeldTokenState] = useState(() => deletionMemory.token);
+  const [heldToken, setHeldTokenState] = useState(() =>
+    canReadHeldLink ? deletionMemory.token : null,
+  );
   const [spent, setSpent] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   // An attempt from this page got no definite answer: the account may have
   // been deleted, so no screen may say it was not.
-  const [unconfirmed, setUnconfirmedState] = useState(
-    () => deletionMemory.unconfirmed,
+  const [heldUnconfirmed, setUnconfirmedState] = useState(
+    () => canReadHeldLink && deletionMemory.unconfirmed,
   );
   const setHeldToken = useCallback((value) => {
     deletionMemory.token = value;
@@ -229,22 +240,31 @@ export function AccountDeletion({ account, onNavigate }) {
     deletionMemory.unconfirmed = value;
     setUnconfirmedState(value);
   }, []);
-  const token = linkToken ?? heldToken;
+  const token = linkToken ?? (canReadHeldLink ? heldToken : null);
+  const unconfirmed = canReadHeldLink && heldUnconfirmed;
   const title = "Finish deleting your account";
-  const authenticated = account.status === "authenticated";
   const signedOut =
-    !authenticated &&
+    account.status !== "authenticated" &&
     account.status !== "loading" &&
     account.status !== "error";
 
+  useLayoutEffect(() => {
+    if (
+      memberId &&
+      deletionMemory.memberId &&
+      deletionMemory.memberId !== memberId
+    )
+      forgetDeletionMemory();
+    // Cleanup runs during the account remount, before an old reply can act on
+    // the replacement confirmation at the same scrubbed address.
+    return () => {
+      if (deletionMemory.attempt?.visit === visit)
+        deletionMemory.attempt = null;
+    };
+  }, [memberId, visit]);
+
   useEffect(() => {
-    if (!linkToken) {
-      // Signed out with the token held in memory (the member signed out in
-      // another tab): put it back so the page's "come back with Back" works.
-      if (signedOut && heldToken && !unconfirmed)
-        restoreDeletionToken(heldToken);
-      return;
-    }
+    if (!linkToken) return;
     if (linkToken !== deletionMemory.seen) {
       // A newer emailed link opened in this tab: drop the last link's message.
       // An unknown outcome stays: if an earlier attempt may have deleted the
@@ -256,24 +276,17 @@ export function AccountDeletion({ account, onNavigate }) {
     if (forgetSupersededAttempt(linkToken)) setWorking(false);
     // Signed out, the link stays so the member can sign in and come back
     // with Back. Signed in, it moves to memory now, before any way off.
-    if (GUEST_BUILD || !authenticated) return;
+    if (GUEST_BUILD || !memberId) return;
+    deletionMemory.memberId = memberId;
     setHeldToken(linkToken);
     forgetDeletionToken();
-  }, [
-    linkToken,
-    authenticated,
-    signedOut,
-    heldToken,
-    unconfirmed,
-    setHeldToken,
-  ]);
+  }, [linkToken, memberId, setHeldToken]);
 
   // Leaving the page (app navigation, Back) drops what it held. This acts
   // on the address change itself, not on React unmounting the page: React
   // renders a hashchange in a later task, so a quick return (Back right after
   // leaving) can land before that render, and the page would never unmount
-  // and would still hold the token. A remount while the address still shows
-  // this page (a sign-out) keeps it.
+  // and would still hold the token.
   useEffect(() => {
     const followLocation = (event) => {
       // Use the event's destination so a quick Back cannot hide a departure
@@ -387,8 +400,9 @@ export function AccountDeletion({ account, onNavigate }) {
         <ol>
           <li>Sign in to FORMA in this browser.</li>
           <li>
-            Come back to this page with your browser’s Back button, or open the
-            link in the email again.
+            {linkToken
+              ? "Come back to this page with your browser’s Back button, or open the link in the email again."
+              : "Open the link in the email again after signing in."}
           </li>
           <li>Confirm the deletion.</li>
         </ol>
@@ -407,8 +421,9 @@ export function AccountDeletion({ account, onNavigate }) {
     );
 
   async function confirm() {
-    if (working || !token) return;
-    const attempt = { token };
+    if (working || !memberId || !token) return;
+    const attempt = { token, memberId, visit };
+    deletionMemory.memberId = memberId;
     deletionMemory.attempt = attempt;
     setWorking(true);
     setError("");
@@ -419,13 +434,8 @@ export function AccountDeletion({ account, onNavigate }) {
       deletionMemory.attempt = null;
       const outcome = deletionFailureOutcome(failure);
       const unknown = outcome === "retry" && deletionOutcomeUnknown(failure);
-      // A member who must sign in again comes back with Back, as from the
-      // signed-out page, so the link returns to the address for that one
-      // case, unless an earlier attempt may already have deleted the
-      // account. Otherwise it stays out of history.
-      if (outcome === "sign-in" && !unconfirmed) restoreDeletionToken(token);
-      else forgetDeletionToken();
-      setHeldToken(outcome === "retry" ? token : null);
+      forgetDeletionToken();
+      setHeldToken(outcome === "spent" ? null : token);
       setSpent(outcome === "spent");
       if (unknown) setUnconfirmed(true);
       setError(deletionFailureMessage(failure, { unconfirmed }));
