@@ -70,6 +70,12 @@ final class WorkoutCopyTests: XCTestCase {
     XCTAssertEqual(SetRow.firstBlankField(set), "right")
   }
 
+  func testMissingRequiredMetricPointsToTheInput() {
+    let set = LoggedSet(weight: 0, reps: 1)
+    XCTAssertEqual(SetRow.firstBlankField(set, metric: "duration_distance"), "seconds")
+    XCTAssertEqual(SetRow.firstBlankField(set, metric: "load_distance"), "distance")
+  }
+
   @MainActor
   func testTheHoldToneShipsInTheAppBundle() {
     XCTAssertNotNil(Bundle.main.url(forResource: HoldTone.fileName, withExtension: "caf"))

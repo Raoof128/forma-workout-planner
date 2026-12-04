@@ -294,7 +294,7 @@ struct WorkoutView: View {
               perSide: entry.perSide,
               set: set,
               draft: Binding(
-                get: { drafts[key] ?? SetDraft(set, locale: locale) },
+                get: { drafts[key] ?? SetDraft(set, locale: locale, metric: exercise?.metric) },
                 set: { editDraft($0, set: index, of: entry) }),
               pendingChanges: drafts[key] != nil,
               busy: showsBusy,
@@ -957,7 +957,7 @@ struct WorkoutView: View {
         let exercise = model.exercise(session.exercises[entry].exerciseId)
         if row.hasBlankRequiredMeasurements(metric: exercise?.metric) {
           throw SetDraftFailure(
-            rowKey: rowKey, field: SetRow.firstBlankField(row),
+            rowKey: rowKey, field: SetRow.firstBlankField(row, metric: exercise?.metric),
             setNumber: set + 1, reason: "Enter the missing measurements to complete this set.")
         }
       }
@@ -1047,7 +1047,10 @@ struct WorkoutView: View {
   /// web's `updateSetValue`); they save with the next save, as any draft does.
   private func editDraft(_ draft: SetDraft, set index: Int, of entry: SessionEntry) {
     let keys = entry.sets.indices.map { draftKey(entry: entry, set: $0) }
-    let rows = entry.sets.indices.map { drafts[keys[$0]] ?? SetDraft(entry.sets[$0], locale: locale) }
+    let metric = model.exercise(entry.exerciseId)?.metric
+    let rows = entry.sets.indices.map {
+      drafts[keys[$0]] ?? SetDraft(entry.sets[$0], locale: locale, metric: metric)
+    }
     let changes = SetFill.changes(
       rows: rows, done: entry.sets.map(\.done), editing: index, to: draft,
       fill: model.workspace?.profile.fillSets ?? true, locale: locale)
@@ -1827,11 +1830,17 @@ struct SetRow: View {
     (.durationSeconds, "seconds"), (.distanceMeters, "distance"),
   ]
 
-  static func firstBlankField(_ set: LoggedSet) -> String? {
-    guard let (field, name) = blankFieldNames.first(where: { set.isBlank($0.0) }) else {
-      return nil
+  static func firstBlankField(_ set: LoggedSet, metric: String? = nil) -> String? {
+    if let (field, name) = blankFieldNames.first(where: { set.isBlank($0.0) }) {
+      return field == .reps && set.sides != nil ? "left" : name
     }
-    return field == .reps && set.sides != nil ? "left" : name
+    if (metric == "duration" || metric == "duration_distance"), set.durationSeconds == nil {
+      return "seconds"
+    }
+    if (metric == "load_distance" || metric == "duration_distance"), set.distanceMeters == nil {
+      return "distance"
+    }
+    return nil
   }
 
   private func fieldLabel(_ name: String, spoken: Bool = false) -> String {
