@@ -175,4 +175,12 @@ Submission** status and manual release selected.
 Private evidence is in `archive/build-3-distribution.HVami6/` within the
 release evidence backup. It contains the IPA, verification results, Xcode
 export and upload receipts, and the App Store Connect readback summary.
-The [release decision](FINAL_GO_NO_GO.md) records the remaining review gates.
+
+## App Review receipt
+
+The owner authorised submission after Apple accepted the media, contact and
+reviewer materials and the updated privacy label was published. App Store
+Connect received the iOS 1.0 submission at 19:28 AEDT on 4 December 2026.
+The evening readback showed Waiting for Review. Manual release was verified
+immediately before submission. The [release decision](FINAL_GO_NO_GO.md)
+records the receipt and outstanding public release gates.

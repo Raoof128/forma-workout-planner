@@ -269,7 +269,7 @@ it and the version draft retained build 3 and manual release after reload.
 The published label lists six data types. The Other Data Types answers are
 prepared in the privacy form awaiting owner attestation and publication.
 The device inventory reports the iPhone Air and Apple Watch Ultra 3
-disconnected. App Review remains in Prepare for Submission.
+disconnected. The version was in Prepare for Submission at this checkpoint.
 [Signing and upload receipts](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026) ·
 [Remaining gates](RELEASE_GATES.md)
 
@@ -284,3 +284,11 @@ updated privacy label, and Apple showed seven published categories. The
 orchestrator verified build 3 and manual release before submitting.
 The private review receipt and asset checksums are in `apple-review.jrDjXc/`.
 [Submission decision](FINAL_GO_NO_GO.md)
+
+## Evening handover recheck
+
+On 4 December App Store Connect still showed one iOS 1.0 submission in
+Waiting for Review. The production API health response returned OK. The
+release branch retains the exact shipping source and the device, signing,
+privacy and publication evidence remains documented in the release record.
+[Submission checklist](SUBMISSION_CHECKLIST.md) · [Release gates](RELEASE_GATES.md)

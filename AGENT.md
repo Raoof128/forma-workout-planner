@@ -60,9 +60,10 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
 
-- Apple confirmed Waiting for Review for version 1.0 after owner approval.
-  Manual release was verified. The disposable reviewer sign-in, required
-  screenshots and corrected privacy label were confirmed.
+- Apple accepted version 1.0 with build 3 at 19:28 AEDT after owner approval.
+  The evening readback confirmed Waiting for Review. Manual release was
+  verified, and Apple accepted the reviewer details and screenshot set.
+  The owner-approved seven-category privacy label was published.
   [Review decision](docs/qa/release-readiness-2026-12-04/FINAL_GO_NO_GO.md)
 
 ### Raouf: 2026-12-04 — Verify App Store signing and attach build 3
@@ -70,8 +71,8 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 - Xcode signed and exported the `5732eee` archive for the owner’s Developer
   team. All four targets passed strict signature, profile and dSYM checks.
 - Apple processed the upload. The iOS draft retained build 3 and manual
-  release after reload. The Other Data Types privacy update awaits
-  publication. [Signing and release evidence](docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md)
+  release after reload. The privacy update was prepared at this checkpoint.
+  [Signing and release evidence](docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md)
 
 ### Raouf: 2026-12-04 — Recheck the release candidate on iPhone Air
 
@@ -82,8 +83,8 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 - The isolated 1.0.0 (3) QA build passed all 394 iPhone Air hosted cases
   after the fix. The device also completed a guest workout and recovered its
   completed set and paused rest after process termination. XCTest UI setup
-  timed out twice. The corrected development archive and IPA verified, and
-  App Store distribution signing remains blocked.
+  timed out twice. The corrected development archive and IPA verified. The
+  first App Store export lacked distribution signing.
   [Device and release evidence](docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md)
 
 ### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch

@@ -7,7 +7,9 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 ### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
 
 - App Store Connect accepted the reviewer information and screenshot set.
-  Build 3 is Waiting for Review with manual release selected.
+  Apple received build 3 at 19:28 AEDT and displayed Waiting for Review
+  on the evening recheck. The corrected privacy label lists seven types.
+  Manual release is selected.
   [Review evidence](docs/qa/release-readiness-2026-12-04/FINAL_GO_NO_GO.md)
 
 ### Raouf: 2026-12-04 — Validate build 3 for App Store distribution

@@ -28,15 +28,17 @@ the manifest signature. An isolated restore establishes current ciphertext
 integrity and the database fingerprint. Preserve the previous monitor code
 and state until the updated checks and alert delivery are verified.
 
-## TestFlight and submission plan
+## App Review and TestFlight
 
-Build 3 is processed and attached to the App Store Connect draft with manual
-release selected. [Distribution receipt](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
+Apple received FORMA 1.0.0 (3) for App Review on 4 December 2026 at
+19:28 AEDT and showed Waiting for Review on the evening check. Manual
+release is selected. The same-day public API health response was OK.
+[Review and release decision](FINAL_GO_NO_GO.md)
 
 After the owner authorises TestFlight, add a small internal group and tie
 results and feedback to the build number. External groups may require TestFlight
 beta review. Monitor crashes and tester feedback in App Store Connect and
-record account, Watch and offline retests with synthetic data. Obtain owner
-approval for App Review after the release gates pass and use the verified
-review notes. Release manually after Apple approval and owner authorisation.
+record account, Watch and offline retests with synthetic data. Use the
+verified review notes for any Apple follow-up. Release manually after Apple
+approval, the remaining gate checks and owner authorisation.
 [Apple TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)

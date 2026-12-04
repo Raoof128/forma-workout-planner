@@ -132,3 +132,11 @@ and exit 0 for both Xcode distribution operations. The orchestrator checked
 the processed build and the saved submission draft in the owner’s Apple
 account. G26 passed. The remaining gates keep the release blocked for App
 Review. [Distribution evidence](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
+
+## App Review handover
+
+The orchestrator verified the reviewer account, media and approved privacy
+label, submitted the owner-authorised build and read back Waiting for Review.
+The existing independent distribution review applies to the submitted
+archive. The [review receipt summary](FINAL_GO_NO_GO.md) and [release gates](RELEASE_GATES.md)
+record the remaining public release evidence.

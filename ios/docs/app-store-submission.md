@@ -94,7 +94,7 @@ permission) is a Terms matter and separate from this rating.
 
 ## Counsel and owner items
 
-These need a lawyer or the owner before submission. None is settled here.
+These items still require owner or counsel follow-up for manual release.
 
 1. **CC BY-SA exercise guides.** The owner has decided they ship in 1.0. About
    500 selectable guides are CC BY-SA 3.0 or 4.0 adaptations from wger. Counsel

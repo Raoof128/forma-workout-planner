@@ -213,3 +213,15 @@ suite reported 561 passes and production smoke reported 175. Both the
 development-server and production-built account browser steps completed
 successfully. The full physical UI failure keeps G16 open.
 [CI run and browser reports](https://github.com/Raoof128/forma-workout-planner/actions/runs/47267871440)
+
+Both GitHub CI jobs also passed on the distribution documentation commit
+`d6ba857dfdc8cca602609cc0576736a5f3768185`.
+[Distribution documentation CI](https://github.com/Raoof128/forma-workout-planner/actions/runs/47292430830)
+
+## Reviewer access check
+
+The owner verified the disposable account email. A fresh sign-in to the live
+FORMA site authenticated the isolated account and showed the synced workspace.
+The matching credentials were saved in the Apple reviewer form. The pending
+native account and deletion journeys are recorded in the device matrix.
+[Device test results](DEVICE_TEST_RESULTS.md)

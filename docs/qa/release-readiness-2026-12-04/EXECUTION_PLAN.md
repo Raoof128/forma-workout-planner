@@ -28,5 +28,6 @@ submission and publication require separate owner authorisation. Private
 device evidence and signed products stay outside the repository.
 
 The [closeout checkpoint](SESSION_CHECKPOINT.md) records the baseline,
-integration and verification phases. The [gate matrix](RELEASE_GATES.md)
-tracks the remaining physical, compliance and distribution work.
+integration, verification and App Review phases. Apple received build 3
+on 4 December 2026. The [gate matrix](RELEASE_GATES.md) tracks the
+remaining physical and compliance work for manual release.
