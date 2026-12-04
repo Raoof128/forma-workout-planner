@@ -79,9 +79,10 @@ struct PlanView: View {
           routineRow(routine, position: position, ids: routines.map(\.id), full: full)
         }
         .onMove { source, destination in
-          var ids = routines.map(\.id)
+          let original = routines.map(\.id)
+          var ids = original
           ids.move(fromOffsets: source, toOffset: destination)
-          Task { await reorder(ids) }
+          Task { await reorder(ids, from: original) }
         }
         createButton(full: full)
       }
@@ -173,14 +174,17 @@ struct PlanView: View {
     guard ids.indices.contains(position), ids.indices.contains(target) else { return }
     var reordered = ids
     reordered.swapAt(position, target)
-    await reorder(reordered)
+    await reorder(reordered, from: ids)
   }
 
   /// Same contract as the web's `reorderRoutines`: the workspace order is the
   /// order every client shows, and archived routines keep their slots.
-  private func reorder(_ ids: [String]) async {
+  private func reorder(_ ids: [String], from original: [String]) async {
     await model.commit { workspace in
-      guard let next = RoutineDraftRules.reorder(workspace.routines, visibleIDs: ids) else {
+      let current = workspace.routines.filter { $0.archivedAt == nil }.map(\.id)
+      guard current == original,
+        let next = RoutineDraftRules.reorder(workspace.routines, visibleIDs: ids)
+      else {
         throw AppFailure("Your routines changed. Try moving it again.")
       }
       workspace.routines = next
