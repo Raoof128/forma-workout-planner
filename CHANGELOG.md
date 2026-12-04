@@ -4,6 +4,14 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-04 — Preserve Watch set-update ordering through fast iPhone writes
+
+- The iPhone reserves a full millisecond between Watch set-progress
+  timestamps so quickly sent updates stay distinguishable on receipt.
+- The isolated iPhone Air retest passed all 394 hosted cases and the manual
+  guest logging and relaunch check. XCTest UI setup still timed out.
+  [Device results](docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md)
+
 ### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch
 
 - Apple Watch discard persists before local removal, targets the chosen

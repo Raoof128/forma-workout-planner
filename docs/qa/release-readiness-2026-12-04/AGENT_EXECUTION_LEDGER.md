@@ -101,3 +101,18 @@ presence, signature handling and atomic state. Private infrastructure
 permissions, transport responses and a current restore drill remain
 deployment gates. All reviewed source and local smoke checks are linked
 from the [findings register](FINDINGS_REGISTER.md).
+
+## Independent iPhone Air follow-up
+
+Both new reviewers were dispatched with GPT-6.2 Sol and high reasoning.
+The runtime did not expose separate resolved-model telemetry to the reviewers.
+
+| Agent | Scope and result |
+| ----- | ---------------- |
+| `/root/sol_watch_clock_review` | Read the two-file `5732eee` diff, coordinator, wire encoder, Watch consumer and related tests. Verified the short forward clock step, serialization tolerance and independent rest deadline. `git diff --check` passed. Approved the source correction and kept paired validation open. |
+| `/root/sol_watch_fix_release_verification` | Parsed the device summaries and tree, verified the four signed archive and development IPA targets and dSYM UUIDs, and matched all 340 IPA payload files. Independently confirmed 394 physical hosted passes, the runner setup failure and App Store export exit 70. |
+
+Both reviews were read-only. The orchestrator ran the build, hardware tests,
+reproducer and archive. The release disposition remains blocked by the
+pending gates.
+[Test matrix](TEST_MATRIX.md) · [Signing](SIGNING_AND_RELEASE.md)

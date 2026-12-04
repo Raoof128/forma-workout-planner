@@ -58,6 +58,19 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### Raouf: 2026-12-04 — Recheck the release candidate on iPhone Air
+
+- `WatchSetClock` reserves a millisecond between progress stamps, including
+  when the wall clock advances by less than a millisecond. The deterministic
+  message round-trip reproduces the original hosted assertion. Keep the
+  ordering stamp independent from the actual rest deadline.
+- The isolated 1.0.0 (3) QA build passed all 394 iPhone Air hosted cases
+  after the fix. The device also completed a guest workout and recovered its
+  completed set and paused rest after process termination. XCTest UI setup
+  timed out twice. The corrected development archive and IPA verified, and
+  App Store distribution signing remains blocked.
+  [Device and release evidence](docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md)
+
 ### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch
 
 - **Scope:** iPhone, Watch, WidgetKit and Live Activities with supporting web,

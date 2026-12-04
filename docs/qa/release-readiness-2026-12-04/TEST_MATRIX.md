@@ -170,3 +170,27 @@ The native package commands were `swift test --package-path ios --jobs 2`,
 `node scripts/check-ios-contracts.mjs OUTPUT`. The two resource checks were
 `node scripts/build-ios-resources.mjs --check` and
 `python3 scripts/build-ios-media.py --check`.
+
+## iPhone Air follow-up at `5732eee`
+
+- On iPhone Air, the initial hosted run passed 393 cases and failed the Watch
+  spacing assertion. After the correction, the full hosted run passed 394 of
+  394 with zero skips. This includes the eight file-protection cases and
+  the Keychain account-origin isolation check. Both physical UI runners
+  stopped at initialisation with zero app cases executed.
+  [Device receipts and scope](DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026)
+- The new advancing-clock regression reproduced a 0.000100136-second gap
+  against a 0.0005-second threshold before the fix. The focused Watch suite
+  then passed 24 of 24, and the full SwiftPM execution passed 374 of 374
+  (326 core and 48 surface cases). The contract check accepted all 1,711
+  Swift-generated workouts. Use the preceding SwiftPM and contract commands
+  for reproduction.
+- On the signed isolated test build, the physical command uses
+  `xcodebuild test-without-building -xctestrun SPEC -destination DESTINATION
+  -parallel-testing-enabled NO -only-testing:FORMAAppTests
+  -resultBundlePath RESULT`. Run `FORMAUITests` separately for UI. Use a
+  new result path and the iPhone destination discovered by Xcode.
+- Device Hub independently exercised the manual guest journeys on that same
+  physical build. The 60-second hold, strength-set recovery and 15 physical
+  captures have their own receipt.
+  [Manual device results](DEVICE_TEST_RESULTS.md#device-hub-manual-checks-at-5732eee)

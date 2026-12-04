@@ -8,6 +8,10 @@ records its separate archive and upload on 1 December 2026.
 
 ## Open before submission
 
+The iPhone Air follow-up verified the local hosted suite and manual guest
+workouts. Use the evidence index for the pending physical, screenshot and
+distribution gates. [Current physical test record](../../docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026)
+
 1. Qualify the integrated build on iPhone and the paired Apple Watch. Check
    finish and discard, locked progress and actions, offline sync, account
    deletion and HealthKit grant, denial and revocation with isolated data.

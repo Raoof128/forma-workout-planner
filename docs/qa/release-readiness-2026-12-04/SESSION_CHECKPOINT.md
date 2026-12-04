@@ -224,3 +224,27 @@ decision is BLOCKED with six gates passed, one failed and 20 blocked.
 See [decision](FINAL_GO_NO_GO.md), [gate matrix](RELEASE_GATES.md) and
 [archive](SIGNING_AND_RELEASE.md) for the remaining owner actions and
 external dependencies.
+
+## iPhone Air became available on 4 December 2026
+
+Core Device reached the unlocked iPhone Air and installed and launched the
+isolated `091fd8a` FORMA QA variant. The full hosted run finished 393 passed,
+one failed and zero skipped. The eight protection tests and the Keychain
+origin case passed. The Watch clock spacing test failed. The new deterministic
+test reproduced it, and `5732eee` corrected the timestamp floor. The focused
+Watch suite, the 374-case SwiftPM suite and the 1,711 contract checks passed.
+The patched QA app reinstalled and passed all 394 hosted cases with zero
+failures and zero skips. `sol_watch_clock_review` approved the source fix.
+
+Both UI attempts exited 65 before the first app case with the same XCTest
+automation-mode timeout. The phone still reported unlocked. The owner was
+asked to check UI Automation in Developer settings, and a direct USB
+connection remains the next physical retry path. Xcode saw the paired Watch
+on the network. A paired and HealthKit-capable isolated rehearsal remains
+pending. The corrected Release archive and development IPA passed local
+checks. App Store export exited 70 with a missing distribution identity.
+Device Hub separately passed the guest workout, pause and relaunch, finish,
+history, routine creation and 60-second hold journeys. Fifteen genuine
+screenshots were retained privately. The submission decision remains BLOCKED.
+[Device receipts](DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026) ·
+[Release archive](SIGNING_AND_RELEASE.md#build-3-after-the-physical-iphone-recheck)

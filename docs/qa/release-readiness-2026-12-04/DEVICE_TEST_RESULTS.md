@@ -14,14 +14,11 @@ evidence file and whether the harness or the owner executed the step. The
 contains the journeys to rerun. Production member data stays outside testing.
 
 Use a disposable device or a development build with separate bundle and App
-Group identifiers for automated journeys that reset or mutate training. The
-Debug `--ui-testing` flag isolates the training database and account session.
-The widget bridge still addresses its configured App Group and the Watch
-recording marker still uses the app's defaults. Release ignores the test flag.
-The installed physical fixture supplies its own App Group and omits the
-extensions. Paired, widget and HealthKit acceptance need an isolated
-configuration that includes the relevant targets. Set widget test URLs to
-the isolated scheme before sending them through the system resolver.
+Group identifiers for journeys that reset or mutate training. The Debug
+`--ui-testing` flag isolates the training database and account session.
+The widget bridge addresses its configured App Group and the Watch recording
+marker uses the app's defaults. Release ignores the test flag. Use the QA
+scheme when testing widget links through the system resolver.
 
 ## Build 3 additions to the manual matrix
 
@@ -174,3 +171,68 @@ After cleanup, the retained `simulator/final-hosted-prebuilt-091fd8a.xcresult`
 was readable and independently confirmed the counts. The temporary iPhone
 Duo and its runtime were removed. Actual locked-device protection and the
 complete current UI target still need their own results.
+
+## Physical iPhone Air recheck on 4 December 2026
+
+Core Device reached the unlocked iPhone Air on iOS 27.2.1 (24B156) over the
+local network. Xcode 27.2 (27B52) built FORMA QA from `091fd8a` and later
+`5732eee`. Before both installs, the signed app passed checks for its separate
+bundle, App Group, URL scheme, invalid account origin and iPhone-only family.
+The QA configuration scopes the Keychain service separately and embeds only
+its own widget, with HealthKit entitlements removed. The device installed and
+launched this separate app with synthetic fixtures.
+
+| Source    | Device test target  | Passed | Failed | Skipped | Result                                                                    |
+| --------- | ------------------- | -----: | -----: | ------: | ------------------------------------------------------------------------- |
+| `091fd8a` | Hosted app (Debug)  |    393 |      1 |       0 | Sub-millisecond Watch progress timestamps failed the spacing assertion.   |
+| `5732eee` | Hosted app (Debug)  |    394 |      0 |       0 | The Watch spacing regression and all eight file-protection cases passed.  |
+| `091fd8a` | UI runner attempt 1 |      0 |      0 |       0 | Runner initialisation timed out before the first app test.                |
+| `5732eee` | UI runner attempt 2 |      0 |      0 |       0 | The same setup timeout recurred. Core Device still reported it unlocked. |
+
+All eight `StoreProtectionTests` passed on the phone in both hosted runs.
+They include all six cases that failed to establish file attributes on the
+simulator. The hosted account test also passed against the device Keychain
+with distinct synthetic account origins. Before-first-unlock and
+locked-after-first-unlock journeys still need direct testing. The Watch
+progress regression uses a fake mirrored session inside the hosted target.
+Xcode could see the paired Apple Watch Ultra 3 on watchOS 27.2.1 (24S132).
+No Watch or HealthKit journey ran.
+
+Each UI attempt exited 65 with XCTest `Timed out while enabling automation
+mode`. Each result bundle contains one runner-level failure entry and zero
+executed app test cases. The owner's UI Automation setting and a direct USB
+test connection are the next verifiable steps before rerunning the UI target.
+[Apple's UI automation setup](https://developer.apple.com/documentation/SiriEvaluations/evaluating-your-apps-integration-with-siri)
+
+Private receipts are in `device/iphone-air-return-091fd8a`, with the corrected
+run in `retest-5732eee`. Each has a signed isolation receipt, hosted and UI
+`.xcresult` bundles, summaries and logs.
+
+### Device Hub manual checks at `5732eee`
+
+Xcode Device Hub displayed the running physical iPhone. The orchestrator
+used its screen and keyboard controls with the already-installed FORMA QA
+app, launched with `--ui-testing`. All entries were synthetic guest data.
+[Device Hub controls](https://developer.apple.com/documentation/xcode/interacting-with-your-app-in-device-hub)
+
+| Journey | Observed result |
+| ------- | --------------- |
+| Guest dashboard, Plan and exercise guide | Opened the starter routine and the animated bench press technique guide. The start sheet offered the iPhone-only fallback. |
+| Decimal logging | Saved 42.5 kg and eight reps, observed values fill the remaining sets, and marked the first set complete. The 1:30 rest countdown started. |
+| Relaunch and timer controls | Paused at 1:21. Core Device terminated and relaunched the isolated app. Resume reopened the same completed set and paused timer at 1:21. Add 15 seconds showed 1:36, then resume and skip worked. |
+| Completion and history | Finished the strength workout once. The receipt, Progress and the single journal entry agreed on one set at 42.5 kg × 8 and 340 kg × reps of volume. |
+| Routine creation and exercise search | Searched for Plank, selected it, saved a new one-exercise routine and reopened it with three 60-second sets. |
+| Timed set and completion | The full 60-second hold logged exactly one set and started rest. Finish saved the timed session with one completed set and zero lifting volume. |
+
+The private `retest-5732eee/iphone-air-screenshots` folder contains 15 original
+1125 × 2436 PNGs and a manifest with their checksums. Captures include Today,
+Plan, technique, workout logging, rest recovery, exercise search, hold,
+receipts and history. These are QA evidence. Required final iPhone and Watch
+store sizes and release surfaces are pending.
+[Device Hub capture procedure](https://developer.apple.com/documentation/xcode/capturing-screenshots-and-videos-from-devices)
+
+Remaining physical checks include the automated UI suite, a live isolated
+account and offline cross-platform sync, first-unlock and locked behavior,
+WidgetKit installation and caching, Live Activities, accessibility and
+performance, and paired Watch and HealthKit. The iPhone-only run used the
+isolated account origin and took place with an active network connection.

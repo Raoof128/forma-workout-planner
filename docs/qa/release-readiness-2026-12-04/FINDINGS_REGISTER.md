@@ -60,3 +60,14 @@ gates pass. See [test matrix](TEST_MATRIX.md) for actual executions.
 
 The [device results](DEVICE_TEST_RESULTS.md) identify QA fixture isolation
 requirements. The [test matrix](TEST_MATRIX.md) records fixture limitations.
+
+## Physical iPhone Air follow-up
+
+| ID  | Severity | Finding | Disposition |
+| --- | -------- | ------- | ----------- |
+| F43 | Low      | `ios/Sources/FORMACore/WatchEndMessages.swift:386–397` at `091fd8a` reserved a millisecond when the wall clock stalled or moved backward. Three rapid progress updates on iPhone Air had distinct encoded times. The minimum gap failed the hosted comparator. | `5732eee` reserves a millisecond on every send. The deterministic round-trip test reproduced the gap and passed after the fix. Independent source review approved the change. The full 394-case physical hosted retest passed. Paired Watch delivery remains open. |
+
+The physical UI runner timed out during initialisation on both attempts.
+The failure began before app test code executed. See the device receipts for
+the blocked setting check and retest steps.
+[Physical results](DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026)

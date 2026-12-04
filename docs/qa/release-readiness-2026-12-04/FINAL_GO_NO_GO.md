@@ -11,19 +11,21 @@ build 2.
   specialist assignments plus the additional independent coverage.
   [Findings](FINDINGS_REGISTER.md) · [Coverage](FILE_COVERAGE_LEDGER.md) ·
   [Agent ledger](AGENT_EXECUTION_LEDGER.md)
-- The final browser public-page matrix passed 36 cases. The full exact
-  hosted run passed 388 and failed six Simulator protection cases.
-  The complete current UI target and physical journeys remain open.
+- The final browser public-page matrix passed 36 cases. The simulator
+  hosted run passed 388 cases and failed six protection cases. All eight
+  protection cases passed on iPhone Air. The 394-case physical hosted suite
+  passed after fixing the Watch timestamp gap.
   [Test matrix](TEST_MATRIX.md) · [Device test receipts](DEVICE_TEST_RESULTS.md)
-- An isolated QA app installed on iPhone Air. Its first launch required
-  unlock. The last inventory showed the iPhone unavailable and paired Watch
-  disconnected. Physical offline recovery, synchronisation, HealthKit,
-  accessibility, protection and complete performance tests remain open.
+- The signed QA app installed and launched on iPhone Air. Both UI attempts
+  timed out during automation setup before any app test ran. Device Hub
+  passed the guest strength and timed workout journeys, including rest
+  recovery after process termination. Paired Watch and HealthKit, offline
+  synchronisation, accessibility, lock-after-restart and performance remain
+  open.
   [Device matrix](DEVICE_TEST_RESULTS.md)
-- The exact `091fd8a` archive and development IPA passed local verification.
-  App Store export exited 70 because all four targets lacked distribution
-  signing. SOL-23 independently verified the archive and issued a
-  submission no-go. [Archive and signing](SIGNING_AND_RELEASE.md)
+- The `5732eee` Release archive and development IPA passed local
+  verification. App Store export exited 70 because all four targets lacked
+  distribution signing. [Archive and signing](SIGNING_AND_RELEASE.md)
 - Live privacy values, prior-member consent, outstanding rights, approved
   iPhone and Watch screenshots, and reviewer access need final evidence.
   [Apple matrix](APPLE_COMPLIANCE_MATRIX.md) · [Privacy](PRIVACY_DATA_INVENTORY.md) ·
@@ -31,10 +33,11 @@ build 2.
 
 ## Owner steps
 
-1. Connect and unlock iPhone Air, keep Developer Mode enabled and bring the
-   unlocked, paired Apple Watch Ultra 3 within reach. Authorise synthetic
-   device testing through the existing isolated setup. Keep the owner's
-   training and installed FORMA workspace intact.
+1. On iPhone Air, check **Settings → Developer → Enable UI Automation**.
+   Connect directly by USB and keep the phone unlocked through the UI run.
+   Bring the unlocked, paired Apple Watch Ultra 3 within reach for the
+   separate HealthKit and companion journeys.
+   [Apple's UI automation setup](https://developer.apple.com/documentation/SiriEvaluations/evaluating-your-apps-integration-with-siri)
 2. Sign in under **Xcode → Settings → Accounts** for the intended developer
    team. Make Apple Distribution signing and provisioning available for the
    four bundled targets, then qualify the local App Store export.

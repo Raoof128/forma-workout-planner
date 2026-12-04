@@ -103,9 +103,9 @@ App Store export exited 70. The exact attempt reported missing
 `iOS Distribution` signing for all four targets. Earlier attempts also
 reported `No Accounts`. App Store distribution validation remains open.
 
-## Final build 3 candidate
+## Build 3 before the physical iPhone recheck
 
-`091fd8a65a092fa5e6a86b38bd91a97ca4487f5a` produced the current Release
+`091fd8a65a092fa5e6a86b38bd91a97ca4487f5a` produced a Release
 archive with Xcode 27.2 (27B52) and the iOS and watchOS 27.2 SDKs. The
 retained Xcode summary reports zero errors and zero warnings. The archive
 includes the arm64 iPhone app, WidgetKit and Live Activity extensions and
@@ -130,3 +130,28 @@ App Store export exited 70 with four
 distribution requires a usable Apple Distribution identity for the team
 and the four provisioning profiles. The development IPA and local checks
 establish the archive's local signing and structure. G26 remains blocked.
+
+## Build 3 after the physical iPhone recheck
+
+The Release archive for `5732eeef4ff1b0c208e3dd3c79570e990e84ba41`
+built under Xcode 27.2 (27B52) with zero errors and zero warnings. All four
+targets passed strict signature checks, matching dSYM UUID checks
+and privacy manifest presence. The iPhone build includes the WidgetKit,
+Live Activity and Watch targets. The iPhone and Watch release deployment
+targets are 17.0 and 10.0. All report 1.0.0 (3). The widget bundle check and
+selected QA fixture string checks passed.
+
+The exported development IPA passed signature and widget inspection. It is
+27,209,230 bytes with SHA-256
+`4c03ac984abc4184c0dc8b9738179e660235a6da1ad9a873a30ced4fc9de4aa6`.
+An independent reviewer reproduced the checksum, matched all 340 IPA
+payload files and verified the signatures and dSYM UUIDs.
+The archive, dSYMs, result bundle and export proof are in the private
+`archive/FORMA-5732eee.xcarchive`, `archive/release-5732eee.xcresult`,
+`archive/development-export-5732eee/FORMA.ipa` and
+`archive/release-5732eee-status.tsv`.
+
+App Store export used `destination=export` and again exited 70 with a
+missing iOS Distribution identity for all four targets. Distribution
+qualification remains blocked pending the Apple Distribution identity
+and profiles. No App Store Connect upload or submission was performed.
