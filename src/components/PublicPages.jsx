@@ -169,11 +169,34 @@ const currentHash = () => window.location.hash;
 // address, history or storage.
 // `seen` is the last link token this page took in, so a remount (or a newer
 // link) is told apart from the same link coming back.
-const deletionMemory = { token: null, unconfirmed: false, seen: null };
+const deletionMemory = {
+  token: null,
+  unconfirmed: false,
+  seen: null,
+  attempt: null,
+};
 function forgetDeletionMemory() {
   deletionMemory.token = null;
   deletionMemory.unconfirmed = false;
   deletionMemory.seen = null;
+  deletionMemory.attempt = null;
+}
+
+function forgetSupersededAttempt(token) {
+  const attempt = deletionMemory.attempt;
+  if (!attempt || !token || attempt.token === token) return false;
+  deletionMemory.attempt = null;
+  return true;
+}
+
+function ownsDeletionAttempt(attempt) {
+  const { hash } = window.location;
+  const link = deletionTokenFromHash(hash);
+  return (
+    deletionMemory.attempt === attempt &&
+    pageFromHash(hash) === "delete-account" &&
+    (!link || link === attempt.token)
+  );
 }
 
 /**
@@ -230,6 +253,7 @@ export function AccountDeletion({ account, onNavigate }) {
       setError("");
       setSpent(false);
     }
+    if (forgetSupersededAttempt(linkToken)) setWorking(false);
     // Signed out, the link stays so the member can sign in and come back
     // with Back. Signed in, it moves to memory now, before any way off.
     if (GUEST_BUILD || !authenticated) return;
@@ -251,20 +275,30 @@ export function AccountDeletion({ account, onNavigate }) {
   // and would still hold the token. A remount while the address still shows
   // this page (a sign-out) keeps it.
   useEffect(() => {
-    const forgetIfLeft = () => {
-      if (pageFromHash(window.location.hash) === "delete-account") return;
+    const followLocation = (event) => {
+      // Use the event's destination so a quick Back cannot hide a departure
+      // or a newer link from an attempt whose response is still pending.
+      const hash = event?.newURL
+        ? new URL(event.newURL).hash
+        : window.location.hash;
+      if (pageFromHash(hash) === "delete-account") {
+        if (forgetSupersededAttempt(deletionTokenFromHash(hash)))
+          setWorking(false);
+        return;
+      }
       forgetDeletionMemory();
       setHeldTokenState(null);
       setUnconfirmedState(false);
       setSpent(false);
       setError("");
+      setWorking(false);
     };
-    window.addEventListener("hashchange", forgetIfLeft);
-    window.addEventListener("popstate", forgetIfLeft);
+    window.addEventListener("hashchange", followLocation);
+    window.addEventListener("popstate", followLocation);
     return () => {
-      window.removeEventListener("hashchange", forgetIfLeft);
-      window.removeEventListener("popstate", forgetIfLeft);
-      forgetIfLeft();
+      window.removeEventListener("hashchange", followLocation);
+      window.removeEventListener("popstate", followLocation);
+      followLocation();
     };
   }, []);
 
@@ -373,16 +407,16 @@ export function AccountDeletion({ account, onNavigate }) {
     );
 
   async function confirm() {
-    if (working) return;
+    if (working || !token) return;
+    const attempt = { token };
+    deletionMemory.attempt = attempt;
     setWorking(true);
     setError("");
     try {
       await account.confirmAccountDeletion(token);
-      // Replace the history entry so Back cannot reopen the spent link, then
-      // let the session check notice the account has gone.
-      window.location.replace("#account-deleted");
-      await account.refresh();
     } catch (failure) {
+      if (!ownsDeletionAttempt(attempt)) return;
+      deletionMemory.attempt = null;
       const outcome = deletionFailureOutcome(failure);
       const unknown = outcome === "retry" && deletionOutcomeUnknown(failure);
       // A member who must sign in again comes back with Back, as from the
@@ -396,10 +430,19 @@ export function AccountDeletion({ account, onNavigate }) {
       if (unknown) setUnconfirmed(true);
       setError(deletionFailureMessage(failure, { unconfirmed }));
       setWorking(false);
+      return;
     }
+    if (ownsDeletionAttempt(attempt)) {
+      deletionMemory.attempt = null;
+      // Replace only the history entry that owned this confirmation.
+      window.location.replace("#account-deleted");
+    }
+    // The server can delete the account even after the member leaves this page.
+    await account.refresh();
   }
 
   function keepAccount() {
+    forgetDeletionMemory();
     forgetDeletionToken();
     setHeldToken(null);
     onNavigate("account");

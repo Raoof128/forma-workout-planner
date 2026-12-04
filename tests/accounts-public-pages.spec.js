@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import {
+  deferred,
+  fixtureState,
+  installAccountRoutes,
+} from "./accounts-frontend-audit.helpers.js";
 
 // The App Store Privacy Policy and Support URLs must render whatever the
 // account API is doing, and an emailed deletion link must work in a browser
@@ -335,4 +340,109 @@ test("a signed-in deletion page keeps its token out of history and never overcla
   } finally {
     await context.close();
   }
+});
+
+for (const status of [200, 503]) {
+  test(`a late deletion reply (${status}) leaves another page and the old link alone`, async ({
+    page,
+    baseURL,
+  }) => {
+    const state = fixtureState();
+    await installAccountRoutes(page, state, baseURL);
+    const started = deferred();
+    const reply = deferred();
+    await page.route("**/api/auth/delete-user", async (route) => {
+      started.resolve();
+      await reply.promise;
+      await route.fulfill({
+        status,
+        json: status === 200 ? { success: true } : { error: "unavailable" },
+      });
+    });
+
+    await page.goto("/#delete-account?token=synthetic-first-link");
+    const confirm = page.getByRole("button", {
+      name: "Permanently delete account",
+    });
+    await expect(confirm).toBeEnabled();
+    await expect(page).toHaveURL(/#delete-account$/);
+    await confirm.click();
+    await started.promise;
+    await page.evaluate(() => {
+      window.location.hash = "support";
+    });
+    await expect(page.getByRole("heading", { name: "Support" })).toBeVisible();
+    const sessionReads = () =>
+      state.requests.filter(({ path }) => path === "/api/auth/get-session")
+        .length;
+    const beforeReply = sessionReads();
+    if (status === 200) state.signedIn = false;
+    const response = page.waitForResponse("**/api/auth/delete-user");
+    reply.resolve();
+    await (await response).finished();
+    if (status === 200) {
+      await expect.poll(sessionReads).toBeGreaterThan(beforeReply);
+    }
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await expect(page).toHaveURL(/#support$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/#delete-account$/);
+    await expect(
+      page.getByRole("heading", { name: "This deletion link is incomplete" }),
+    ).toBeVisible();
+  });
+}
+
+test("a late reply from an earlier deletion link leaves the newer confirmation alone", async ({
+  page,
+  baseURL,
+}) => {
+  await installAccountRoutes(page, fixtureState(), baseURL);
+  const firstStarted = deferred();
+  const firstReply = deferred();
+  const newerStarted = deferred();
+  const newerReply = deferred();
+  const newerToken = "synthetic-newer-link";
+  await page.route("**/api/auth/delete-user", async (route) => {
+    const { token } = route.request().postDataJSON();
+    if (token === "synthetic-first-link") {
+      firstStarted.resolve();
+      await firstReply.promise;
+      await route.fulfill({ status: 400, json: { code: "INVALID_TOKEN" } });
+    } else {
+      newerStarted.resolve(token);
+      await newerReply.promise;
+      await route.fulfill({ status: 429, json: { code: "RATE_LIMITED" } });
+    }
+  });
+
+  await page.goto("/#delete-account?token=synthetic-first-link");
+  const confirm = page.getByRole("button", {
+    name: "Permanently delete account",
+  });
+  await expect(page).toHaveURL(/#delete-account$/);
+  await confirm.click();
+  await firstStarted.promise;
+  await page.evaluate((token) => {
+    window.location.hash = `delete-account?token=${token}`;
+  }, newerToken);
+  await expect(page).toHaveURL(/#delete-account$/);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  expect(await newerStarted.promise).toBe(newerToken);
+
+  const response = page.waitForResponse(
+    (result) =>
+      result.url().endsWith("/api/auth/delete-user") && result.status() === 400,
+  );
+  firstReply.resolve();
+  await (await response).finished();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(confirm).toBeDisabled();
+  await expect(page).toHaveURL(/#delete-account$/);
+  newerReply.resolve();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Too many requests. Wait a minute and try again.",
+  );
+  await expect(confirm).toBeEnabled();
 });
