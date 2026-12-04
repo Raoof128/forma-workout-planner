@@ -349,10 +349,14 @@ function validateLocation(
     if (resolved.username || resolved.password) return null;
     if (resolved.origin === appOrigin.origin) return resolved.href;
     if (resolved.origin === backend.origin) {
-      return new URL(
-        `${resolved.pathname}${resolved.search}${resolved.hash}`,
-        appOrigin,
-      ).href;
+      const publicLocation = new URL(appOrigin.origin);
+      // Copy the path as data so URL resolution cannot reinterpret the authority.
+      publicLocation.pathname = resolved.pathname;
+      publicLocation.search = resolved.search;
+      publicLocation.hash = resolved.hash;
+      return publicLocation.origin === appOrigin.origin
+        ? publicLocation.href
+        : null;
     }
   } catch {
     // Invalid Location is rejected without returning the upstream body or credentials.
