@@ -224,8 +224,8 @@ struct ExerciseIllustration: View {
       // Smart Invert leaves pictures and video as they are; the frame with them.
       .accessibilityIgnoresInvertColors()
       .accessibilityElement(children: .ignore)
-      .accessibilityAddTraits(.isImage)
-      .accessibilityLabel(Self.label(name: name, illustration: illustration))
+      .accessibilityAddTraits(image == nil ? [] : .isImage)
+      .accessibilityLabel(imageLabel)
       if !illustration.caption.isEmpty {
         Text(illustration.caption).font(.footnote).foregroundStyle(FormaTheme.secondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -243,6 +243,12 @@ struct ExerciseIllustration: View {
         failed = loaded == nil
       }
     }
+  }
+
+  private var imageLabel: Text {
+    if image != nil { return Text(Self.label(name: name, illustration: illustration)) }
+    if failed { return Text("Image unavailable") }
+    return Text("Loading illustration")
   }
 
   /// The spoken description. Most illustrations are titled with the

@@ -127,9 +127,15 @@ struct PlanView: View {
       Divider()
       Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = routine }
     }
-    .accessibilityAction(named: "Edit") { editing = routine }
-    .accessibilityAction(named: "Move up") { Task { await move(position, by: -1, in: ids) } }
-    .accessibilityAction(named: "Move down") { Task { await move(position, by: 1, in: ids) } }
+    .accessibilityActions {
+      Button("Edit") { editing = routine }
+      if position > 0 {
+        Button("Move up") { Task { await move(position, by: -1, in: ids) } }
+      }
+      if position < ids.count - 1 {
+        Button("Move down") { Task { await move(position, by: 1, in: ids) } }
+      }
+    }
   }
 
   private func createButton(full: Bool) -> some View {
@@ -676,9 +682,15 @@ private struct RoutineEditorView: View {
         remove(at: IndexSet(integer: position))
       }
     }
-    .accessibilityAction(named: "Move up") { move(value.id, name: name, by: -1) }
-    .accessibilityAction(named: "Move down") { move(value.id, name: name, by: 1) }
-    .accessibilityAction(named: "Remove") { remove(at: IndexSet(integer: position)) }
+    .accessibilityActions {
+      if position > 0 {
+        Button("Move up") { move(value.id, name: name, by: -1) }
+      }
+      if position < draft.exercises.count - 1 {
+        Button("Move down") { move(value.id, name: name, by: 1) }
+      }
+      Button("Remove") { remove(at: IndexSet(integer: position)) }
+    }
   }
 
   private func move(_ id: String, name: String, by offset: Int) {
