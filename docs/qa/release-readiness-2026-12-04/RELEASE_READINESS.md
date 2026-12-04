@@ -10,8 +10,9 @@ The submission verdict is **BLOCKED** on the requirements in the decision
 and gate matrix. The iPhone Air passed all 394 hosted cases again. The full
 UI rerun passed 28, failed one and skipped two. The failed local-deletion
 case passed in isolation. Manual Device Hub testing passed guest workouts
-and timer recovery. The local Release archive and development export
-passed their checks. App Store export requires Apple Distribution signing.
+and timer recovery. The App Store distribution export passed strict signing
+checks, and Apple processed build 3. The saved submission draft has build 3
+attached and manual release selected. [Distribution evidence](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
 
 - [Decision](FINAL_GO_NO_GO.md) and [all release gates](RELEASE_GATES.md)
 - [Plan](EXECUTION_PLAN.md), [checkpoint](SESSION_CHECKPOINT.md),

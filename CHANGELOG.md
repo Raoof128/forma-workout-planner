@@ -4,6 +4,12 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-04 — Validate build 3 for App Store distribution
+
+- Uploaded the signed iPhone and Watch candidate. App Store Connect
+  processed 1.0.0 (3) and saved it on the version draft for manual release.
+  [Release evidence](docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md)
+
 ### Raouf: 2026-12-04 — Preserve Watch set-update ordering through fast iPhone writes
 
 - The iPhone reserves a full millisecond between Watch set-progress

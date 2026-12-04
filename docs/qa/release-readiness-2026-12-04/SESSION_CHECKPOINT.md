@@ -259,3 +259,16 @@ The initial button reachability failure remains in the full result. All
 three screenshot tours and both Debug performance cases passed. See the
 private test bundles, 15 additional screenshots and physical timing samples.
 [Rerun proof](DEVICE_TEST_RESULTS.md#iphone-air-automated-rerun)
+
+## Apple distribution on 4 December 2026
+
+Xcode and App Store Connect were signed in to the owner’s enrolled team.
+The team ID matched the four-target project and release archive. Xcode
+exported and uploaded the `5732eee` candidate as 1.0.0 (3). Apple processed
+it and the version draft retained build 3 and manual release after reload.
+The published label lists six data types. The Other Data Types answers are
+prepared in the privacy form awaiting owner attestation and publication.
+The device inventory reports the iPhone Air and Apple Watch Ultra 3
+disconnected. App Review remains in Prepare for Submission.
+[Signing and upload receipts](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026) ·
+[Remaining gates](RELEASE_GATES.md)

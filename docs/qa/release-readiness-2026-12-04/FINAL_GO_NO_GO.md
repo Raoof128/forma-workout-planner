@@ -1,9 +1,9 @@
 # Build 3 go or no-go
 
 **BLOCKED for App Store submission.** FORMA 1.0.0 (3), iPhone and Apple Watch.
-See [all 27 gates](RELEASE_GATES.md) for the evidence required to change the
-verdict. The preceding App Store Connect upload reported in the history was
-build 2.
+Apple processed build 3 and the App Store Connect version remains in
+**Prepare for Submission** with manual release selected. See
+[all 27 gates](RELEASE_GATES.md) for the evidence required to change the verdict.
 
 ## Evidence and dependencies
 
@@ -23,11 +23,12 @@ build 2.
   account synchronisation, assistive technologies, lock-after-restart and
   Release performance remain open.
   [Device matrix](DEVICE_TEST_RESULTS.md)
-- The `5732eee` Release archive and development IPA passed local
-  verification. App Store export exited 70 because all four targets lacked
-  distribution signing. [Archive and signing](SIGNING_AND_RELEASE.md)
-- Live privacy values, prior-member consent, outstanding rights, approved
-  iPhone and Watch screenshots, and reviewer access need final evidence.
+- The `5732eee` Release archive passed App Store distribution verification.
+  Xcode uploaded build 3 under the owner’s Developer team, and Apple
+  processed it. [Archive and signing](SIGNING_AND_RELEASE.md)
+- Publication of the updated privacy declaration, prior-member consent,
+  outstanding rights, final iPhone and Watch screenshots and reviewer access
+  need evidence.
   [Apple matrix](APPLE_COMPLIANCE_MATRIX.md) · [Privacy](PRIVACY_DATA_INVENTORY.md) ·
   [HealthKit](HEALTHKIT_COMPLIANCE.md) · [Content rights](CONTENT_LICENSING_AUDIT.md)
 
@@ -36,15 +37,12 @@ build 2.
 1. Bring the unlocked iPhone Air and paired Apple Watch Ultra 3 within reach
    for the remaining isolated companion, HealthKit and lock-state journeys.
    [Outstanding checks](DEVICE_TEST_RESULTS.md)
-2. Sign in under **Xcode → Settings → Accounts** for the intended developer
-   team. Make Apple Distribution signing and provisioning available for the
-   four bundled targets, then qualify the local App Store export.
-3. Verify the prior-member HealthKit notice and consent evidence or confirm
+2. Verify the prior-member HealthKit notice and consent evidence or confirm
    a re-consent approach. Confirm the outstanding asset rights and live
    App Privacy, copyright, accessibility, age, export and regional answers.
    Provide an authorised disposable reviewer account and review contact
    through the private review channel.
-4. Authorise the release backend promotion, App Store Connect upload, App
-   Review submission and publication separately once their gates pass.
+3. Authorise the privacy declaration, App Review submission and publication
+   once their requirements pass.
    [Submission checklist](SUBMISSION_CHECKLIST.md) ·
    [TestFlight and rollback procedure](DEPLOYMENT_AND_ROLLBACK.md)

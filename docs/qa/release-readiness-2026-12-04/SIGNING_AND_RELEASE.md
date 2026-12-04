@@ -151,7 +151,28 @@ The archive, dSYMs, result bundle and export proof are in the private
 `archive/development-export-5732eee/FORMA.ipa` and
 `archive/release-5732eee-status.tsv`.
 
-App Store export used `destination=export` and again exited 70 with a
-missing iOS Distribution identity for all four targets. Distribution
-qualification remains blocked pending the Apple Distribution identity
-and profiles. No App Store Connect upload or submission was performed.
+The initial App Store export used `destination=export` and exited 70 with
+a missing iOS Distribution identity for all four targets.
+
+## App Store distribution on 4 December 2026
+
+The signed-in owner’s Developer team matched `ios/project.yml` and the
+archive’s embedded provisioning. An automatic `app-store-connect` export
+with that team explicitly selected succeeded. The extended bundle checker,
+strict distribution signatures, App Store provisioning profiles, matching
+dSYM UUIDs and privacy manifests passed for the iPhone app, Watch app, WidgetKit
+extension and Live Activity extension. The iPhone family is 1, and all four
+bundles report 1.0.0 (3).
+
+The local distribution IPA is 30,758,916 bytes with SHA-256
+`67bf974822e218a79431bcb395a6cdc4b235f6b04d348c75b6abfabd8af9b9dc`.
+Xcode then exported the same archive with `destination=upload`, the same
+Developer team and version management disabled. It exited 0 after Apple’s
+upload checks. App Store Connect processed build 3 and listed it as **Ready to
+Submit**. The iOS 1.0 record read back build 3 after reload, with **Prepare for
+Submission** status and manual release selected.
+
+Private evidence is in `archive/build-3-distribution.HVami6/` within the
+release evidence backup. It contains the IPA, verification results, Xcode
+export and upload receipts, and the App Store Connect readback summary.
+The [release decision](FINAL_GO_NO_GO.md) records the remaining review gates.

@@ -116,3 +116,19 @@ Both reviews were read-only. The orchestrator ran the build, hardware tests,
 reproducer and archive. The release disposition remains blocked by the
 pending gates.
 [Test matrix](TEST_MATRIX.md) · [Signing](SIGNING_AND_RELEASE.md)
+
+## Independent App Store distribution review
+
+`/root/sol_26_distribution_audit` was dispatched with GPT-6.2 Sol and high
+reasoning. The reviewer reported that resolved-model telemetry was unavailable.
+It read the archive, distribution IPA, unpacked app, dSYMs, embedded profiles,
+release records and Apple upload receipt. It made no edits.
+
+ZIP integrity, SHA-256 and all 340 payload-file comparisons passed. Strict
+`codesign` verification, `security cms` profile checks, `dwarfdump` matches
+across five architecture slices, `xcresulttool` and the distribution bundle
+checker passed. The reviewer confirmed seven signed privacy declarations
+and exit 0 for both Xcode distribution operations. The orchestrator checked
+the processed build and the saved submission draft in the owner’s Apple
+account. G26 passed. The remaining gates keep the release blocked for App
+Review. [Distribution evidence](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)

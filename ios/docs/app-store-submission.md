@@ -9,8 +9,11 @@ records its separate archive and upload on 1 December 2026.
 ## Open before submission
 
 The iPhone Air follow-up verified the local hosted suite and manual guest
-workouts. Use the evidence index for the pending physical, screenshot and
-distribution gates. [Current physical test record](../../docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026)
+workouts. The signed build 3 is processed and attached to the App Store
+Connect draft with manual release selected. Use the evidence index for
+the pending physical and screenshot gates.
+[Physical test record](../../docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026) ·
+[Apple distribution evidence](../../docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
 
 1. Qualify the integrated build on iPhone and the paired Apple Watch. Check
    finish and discard, locked progress and actions, offline sync, account
@@ -18,10 +21,9 @@ distribution gates. [Current physical test record](../../docs/qa/release-readine
 2. Confirm backend availability and the v2 workspace and coach-token boundaries.
    The [1 December deployment receipt](../../docs/qa/release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md)
    records the API and Worker release that supplied those changes.
-3. Create a Release archive and export locally using
-   [signing and release](../../docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md).
-   Reconcile its privacy report and the record's App Privacy answers below.
-   Use separate owner authorisation before upload or submission.
+3. Verify the attached build, its release provenance and the App Privacy
+   answers below. The owner attests to the updated privacy declaration
+   and authorises App Review after the release gates pass.
 4. Verify the disposable review account and a separate deletion journey. Record
    the owner's review contact privately and use the
    [reviewer instructions](../../docs/qa/release-readiness-2026-12-04/REVIEWER_INSTRUCTIONS.md).

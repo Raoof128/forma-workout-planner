@@ -1,12 +1,18 @@
 # Build 3 deployment and rollback
 
 Staging was retired on 18 November. Use isolated local and CI validation.
-Production allows only public read-only checks during this task. On 4 December
-the homepage, API health and Apple association file each returned HTTP 200
-with curl. The [1 December API and Worker receipt](../release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md)
-records the account protocol and policy rollout. Retain the previous API image
-and Worker version and the encrypted verified backups. Apply the existing
-recovery procedure only after separate production authority.
+On 4 December the owner authorised the production rollout of the API and
+Worker from `6d62a99250d427c78004eeaab49396ce2140ec95`. The existing migrations
+completed, before and after table counts matched, and the backup procedure
+completed on both sides of promotion. Health and readiness passed. The live
+JS and CSS matched the deployed assets, the Apple association file returned
+200 and anonymous workspace and revision requests returned 401. GitHub CI
+completed successfully. [CI run](https://github.com/Raoof128/forma-workout-planner/actions/runs/47267871440)
+
+The previous API image, Worker version and encrypted backups are retained.
+The restricted operations receipt includes the exact versions and rollback
+commands. The [1 December API and Worker receipt](../release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md)
+records the prior account protocol and policy rollout.
 
 After a compatible iPhone build saves explicit empty-string drafts from the
 web, earlier numeric-only iPhone builds can fail to open that saved workspace.
@@ -24,14 +30,13 @@ and state until the updated checks and alert delivery are verified.
 
 ## TestFlight and submission plan
 
-After local qualification and owner upload approval, select the exact signed
-archive in Xcode Organizer and validate it. Export locally, verify the checksum,
-then send the selected build to the existing FORMA record using the authorised
-Apple distribution workflow. Complete export questions and wait for processing.
-Add a small internal group and keep results and feedback tied to the build
-number. External groups may require TestFlight beta review. Monitor crashes and
-tester feedback in App Store Connect and record account, Watch and offline
-retests with synthetic data. Set the selected build and review notes for App
-Review only after separate owner approval. Choose a manual release if the owner
-wants to retain the publication decision.
+Build 3 is processed and attached to the App Store Connect draft with manual
+release selected. [Distribution receipt](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
+
+After the owner authorises TestFlight, add a small internal group and tie
+results and feedback to the build number. External groups may require TestFlight
+beta review. Monitor crashes and tester feedback in App Store Connect and
+record account, Watch and offline retests with synthetic data. Obtain owner
+approval for App Review after the release gates pass and use the verified
+review notes. Release manually after Apple approval and owner authorisation.
 [Apple TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)

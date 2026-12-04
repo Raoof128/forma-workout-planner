@@ -58,6 +58,14 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### Raouf: 2026-12-04 — Verify App Store signing and attach build 3
+
+- Xcode signed and exported the `5732eee` archive for the owner’s Developer
+  team. All four targets passed strict signature, profile and dSYM checks.
+- Apple processed the upload. The iOS draft retained build 3 and manual
+  release after reload. The Other Data Types privacy update awaits
+  publication. [Signing and release evidence](docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md)
+
 ### Raouf: 2026-12-04 — Recheck the release candidate on iPhone Air
 
 - `WatchSetClock` reserves a millisecond between progress stamps, including

@@ -204,3 +204,12 @@ zero failures or skips. Use the same test command above with
 `-only-testing:FORMAUITests/OfflineWorkoutTests/testDeletingLocalTrainingClearsAnAlreadyOpenHistoryDetail`
 to reproduce the focused check.
 [Rerun receipts](DEVICE_TEST_RESULTS.md#iphone-air-automated-rerun)
+
+## Release branch CI
+
+GitHub CI on `6d62a99250d427c78004eeaab49396ce2140ec95` completed with both
+Verify application and Security scans successful. The development browser
+suite reported 561 passes and production smoke reported 175. Both the
+development-server and production-built account browser steps completed
+successfully. The full physical UI failure keeps G16 open.
+[CI run and browser reports](https://github.com/Raoof128/forma-workout-planner/actions/runs/47267871440)
