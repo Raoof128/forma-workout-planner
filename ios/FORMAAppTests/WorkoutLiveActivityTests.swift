@@ -700,6 +700,43 @@ final class WorkoutLiveActivityModelTests: XCTestCase {
     XCTAssertEqual(persisted, model.workspace)
   }
 
+  func testQueuedIPhoneRestControlDoesNotAffectAReplacementRest() async throws {
+    let (model, store) = try await isolatedModel(restPaused: 30)
+    let original = try XCTUnwrap(model.workspace)
+    let active = try XCTUnwrap(original.active)
+    let target = AppModel.RestControlTarget(
+      owner: model.storeIdentity, revision: original.revision, sessionID: active.id)
+    let originalHaptic = model.hapticEvent
+
+    await model.mutationGate.acquire()
+    let clear = Task { await model.commit { $0.active?.restPaused = nil } }
+    let clearQueued = await waitForQueuedMutations(in: model, count: 1)
+    let replace = Task { await model.commit { $0.active?.restPaused = 30 } }
+    let replaceQueued = await waitForQueuedMutations(in: model, count: 2)
+    let staleTap = Task { await model.applyRestControl(.skip, target: target) }
+    let tapQueued = await waitForQueuedMutations(in: model, count: 3)
+    model.mutationGate.release()
+    let cleared = await clear.value
+    let replaced = await replace.value
+    await staleTap.value
+
+    XCTAssertTrue(clearQueued && replaceQueued && tapQueued && cleared && replaced)
+    XCTAssertEqual(model.workspace?.active?.restPaused, 30)
+    XCTAssertEqual(model.workspace?.revision, original.revision + 2)
+    XCTAssertEqual(model.hapticEvent, originalHaptic)
+    XCTAssertNil(model.errorMessage)
+    let persisted = try await store.load(seed: Workspace())
+    XCTAssertEqual(persisted, model.workspace)
+
+    let freshTarget = AppModel.RestControlTarget(
+      owner: model.storeIdentity, revision: persisted.revision, sessionID: active.id)
+    await model.applyRestControl(.skip, target: freshTarget)
+
+    XCTAssertNil(model.workspace?.active?.restPaused)
+    XCTAssertEqual(model.workspace?.revision, original.revision + 3)
+    XCTAssertNotEqual(model.hapticEvent, originalHaptic)
+  }
+
   func testQueuedButtonCannotSaveAfterTurningOffTheLiveActivity() async throws {
     let (model, store) = try await isolatedModel()
     let original = try XCTUnwrap(model.workspace)

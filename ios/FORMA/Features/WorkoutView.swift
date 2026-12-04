@@ -2048,25 +2048,28 @@ struct RestDock: View {
   var showsBusy = false
 
   var body: some View {
-    let session = model.workspace?.active
+    let workspace = model.workspace
+    let session = workspace?.active
     let visible = session.map { $0.restEnd != nil || $0.restPaused != nil } ?? false
     let restEnd = session?.restEnd
     let active = scenePhase == .active
     // The container always exists, so the dock can enter and leave inside it;
     // when empty it is zero-sized, exactly as the bare `if` was.
     VStack(spacing: 0) {
-      if let session, visible {
+      if let workspace, let session, visible {
+        let target = AppModel.RestControlTarget(
+          owner: model.storeIdentity, revision: workspace.revision, sessionID: session.id)
         Group {
           // Tick only while a countdown is actually running, and stop at its
           // deadline. A paused or expired rest is static, so it no longer wakes
           // the dock once a second for the rest of the workout.
           if active, let restEnd = session.restEnd {
             TimelineView(CountdownSchedule(end: Date(timeIntervalSince1970: restEnd / 1_000))) {
-              context in panel(session, at: context.date)
+              context in panel(session, target: target, at: context.date)
             }
             .id(restEnd)
           } else {
-            panel(session, at: .now)
+            panel(session, target: target, at: .now)
           }
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
@@ -2137,49 +2140,15 @@ struct RestDock: View {
     .font(font).foregroundStyle(FormaTheme.primary)
   }
 
-  /// Taps during a save queue behind it. The target is what the person saw,
-  /// so a second tap on Pause finds the rest already paused (pauseRest and
-  /// resumeRest change nothing in their own state) instead of resuming it.
-  private func pauseOrResume(_ session: WorkoutSession) {
-    let resuming = session.restPaused != nil
-    Task {
-      var changed = false
-      let saved = await model.commit(forActiveSession: session.id) { value in
-        let before = value
-        value =
-          resuming
-          ? try WorkoutEngine.resumePausedRest(in: value, now: AppModel.now)
-          : try WorkoutEngine.pauseRest(in: value, now: AppModel.now)
-        changed = value != before
-      }
-      if saved, changed { model.haptic(resuming ? .started : .stopped) }
-    }
-  }
-
-  private func addFifteen(_ session: WorkoutSession) {
-    Task {
-      let saved = await model.commit(forActiveSession: session.id) {
-        $0 = try WorkoutEngine.adjustRest(in: $0, by: 15, now: AppModel.now)
-      }
-      if saved { model.haptic(.increased) }
-    }
-  }
-
-  private func skip(_ session: WorkoutSession, haptic: Bool = true) {
-    Task {
-      let saved = await model.commit(forActiveSession: session.id) {
-        $0 = try WorkoutEngine.skipRest(in: $0)
-      }
-      if saved, haptic { model.haptic(.stopped) }
-    }
+  private func apply(_ control: AppModel.RestControl, target: AppModel.RestControlTarget) {
+    Task { await model.applyRestControl(control, target: target) }
   }
 
   /// The controls keep a 44 pt target inside the button's own label, so the
   /// whole square answers a tap, not just the glyph.
-  private func pauseButton(_ session: WorkoutSession) -> some View {
-    let paused = session.restPaused != nil
-    return Button {
-      pauseOrResume(session)
+  private func pauseButton(_ target: AppModel.RestControlTarget, paused: Bool) -> some View {
+    Button {
+      apply(paused ? .resume : .pause, target: target)
     } label: {
       Image(systemName: paused ? "play.fill" : "pause.fill")
         .contentTransition(motion.allowsSpatialMotion ? .symbolEffect(.replace) : .opacity)
@@ -2190,9 +2159,9 @@ struct RestDock: View {
     .accessibilityIdentifier("rest-toggle")
   }
 
-  private func addButton(_ session: WorkoutSession) -> some View {
+  private func addButton(_ target: AppModel.RestControlTarget) -> some View {
     Button {
-      addFifteen(session)
+      apply(.addFifteen, target: target)
     } label: {
       Text("+15").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
@@ -2201,9 +2170,9 @@ struct RestDock: View {
     .accessibilityIdentifier("rest-add")
   }
 
-  private func skipButton(_ session: WorkoutSession) -> some View {
+  private func skipButton(_ target: AppModel.RestControlTarget) -> some View {
     Button {
-      skip(session)
+      apply(.skip, target: target)
     } label: {
       Text("Skip").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
@@ -2211,13 +2180,12 @@ struct RestDock: View {
     .accessibilityIdentifier("rest-skip")
   }
 
-  private func moreMenu(_ session: WorkoutSession) -> some View {
+  private func moreMenu(_ target: AppModel.RestControlTarget, paused: Bool) -> some View {
     Menu {
       Button(
-        session.restPaused != nil ? "Resume rest" : "Pause rest",
-        systemImage: session.restPaused != nil ? "play.fill" : "pause.fill"
-      ) { pauseOrResume(session) }
-      Button("Add 15 seconds", systemImage: "plus") { addFifteen(session) }
+        paused ? "Resume rest" : "Pause rest", systemImage: paused ? "play.fill" : "pause.fill"
+      ) { apply(paused ? .resume : .pause, target: target) }
+      Button("Add 15 seconds", systemImage: "plus") { apply(.addFifteen, target: target) }
     } label: {
       Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
@@ -2228,11 +2196,13 @@ struct RestDock: View {
 
   // MARK: Layout
 
-  private func panel(_ session: WorkoutSession, at date: Date) -> some View {
+  private func panel(
+    _ session: WorkoutSession, target: AppModel.RestControlTarget, at date: Date
+  ) -> some View {
     let now = date.timeIntervalSince1970 * 1_000
     let remaining = Int(ceil(WorkoutEngine.remainingRest(session, now: now)))
-    let phase: RestPhase =
-      remaining == 0 ? .over : session.restPaused != nil ? .paused : .running
+    let paused = session.restPaused != nil
+    let phase: RestPhase = remaining == 0 ? .over : paused ? .paused : .running
     // Ring value, from the persisted timestamps only. Running at full motion it
     // leads by one second so the linear glide lands on each tick; the length is
     // the programmed rest of the exercise that started it (the session's own
@@ -2248,11 +2218,11 @@ struct RestDock: View {
           HStack(spacing: 10) {
             status("Rest done", progress: progress, phase: phase)
             Spacer(minLength: 8)
-            dismissButton(session)
+            dismissButton(target)
           }
           VStack(alignment: .leading, spacing: 4) {
             status("Rest done", progress: progress, phase: phase)
-            dismissButton(session)
+            dismissButton(target)
           }
         }
       } else if compact {
@@ -2266,8 +2236,8 @@ struct RestDock: View {
           status(label, progress: progress, phase: phase)
           timer(remaining, font: .title.bold().monospacedDigit())
           HStack(spacing: 12) {
-            skipButton(session)
-            moreMenu(session)
+            skipButton(target)
+            moreMenu(target, paused: paused)
           }
         }
       } else {
@@ -2276,9 +2246,9 @@ struct RestDock: View {
             status(label, progress: progress, phase: phase)
             Spacer(minLength: 8)
             timer(remaining, font: .title2.bold().monospacedDigit())
-            pauseButton(session)
-            addButton(session)
-            skipButton(session)
+            pauseButton(target, paused: paused)
+            addButton(target)
+            skipButton(target)
           }
           VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -2287,9 +2257,9 @@ struct RestDock: View {
               timer(remaining, font: .title2.bold().monospacedDigit())
             }
             HStack(spacing: 8) {
-              pauseButton(session)
-              addButton(session)
-              skipButton(session)
+              pauseButton(target, paused: paused)
+              addButton(target)
+              skipButton(target)
               Spacer(minLength: 0)
             }
           }
@@ -2299,9 +2269,9 @@ struct RestDock: View {
     .font(.subheadline.weight(.semibold)).buttonStyle(.plain)
   }
 
-  private func dismissButton(_ session: WorkoutSession) -> some View {
+  private func dismissButton(_ target: AppModel.RestControlTarget) -> some View {
     Button {
-      skip(session, haptic: false)
+      apply(.dismiss, target: target)
     } label: {
       Text("Dismiss").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }

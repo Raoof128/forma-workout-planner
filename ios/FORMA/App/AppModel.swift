@@ -641,6 +641,7 @@ final class AppModel {
   @discardableResult
   func commit(
     forActiveSession expectedSessionID: String? = nil,
+    forDisplayedRest expectedRest: RestControlTarget? = nil,
     forOwnerEpoch expectedOwnerEpoch: String? = nil,
     reportingFailure: Bool = true,
     watchDiscard: CommittedWatchDiscard? = nil,
@@ -657,6 +658,13 @@ final class AppModel {
     // A task created by a dismissed guest/member screen can be queued behind
     // a store switch. It must never apply its edit to the next owner's data.
     guard owner == storeIdentity, var candidate = workspace, let store else { return false }
+    if let expectedRest {
+      // A replacement rest can have the same paused length. Bind the press to
+      // the saved revision the dock drew, checked only after any queued saves.
+      guard expectedRest.owner == owner, expectedRest.revision == candidate.revision,
+        expectedRest.sessionID == candidate.active?.id
+      else { return false }
+    }
     // Live Activity actions can also outlive a reset or consent change without a member switch.
     // Recheck their epoch after the queue, before touching either canonical or persisted data.
     if let expectedOwnerEpoch {
@@ -669,8 +677,8 @@ final class AppModel {
       }
       let revision = candidate.revision
       try change(&candidate)
-      // Duplicate/stale external intents are harmless no-ops, not another durable revision.
-      if expectedOwnerEpoch != nil, candidate == workspace { return false }
+      // Unchanged fenced controls do not need another durable revision.
+      if expectedOwnerEpoch != nil || expectedRest != nil, candidate == workspace { return false }
       if let watchDiscard { stagedVeto = try watch.stageSaveVeto(for: watchDiscard.recording) }
       // A signed-in store records "not yet sent" in the same transaction.
       let committed = try await store.save(
@@ -698,6 +706,37 @@ final class AppModel {
       haptic(.failed)
       return false
     }
+  }
+
+  struct RestControlTarget {
+    let owner: String
+    let revision: Int
+    let sessionID: String
+  }
+
+  enum RestControl {
+    case pause, resume, addFifteen, skip, dismiss
+  }
+
+  func applyRestControl(_ control: RestControl, target: RestControlTarget) async {
+    var feedback: FormaHaptic?
+    let saved = await commit(forDisplayedRest: target) { value in
+      switch control {
+      case .pause:
+        value = try WorkoutEngine.pauseRest(in: value, now: Self.now)
+        feedback = .stopped
+      case .resume:
+        value = try WorkoutEngine.resumePausedRest(in: value, now: Self.now)
+        feedback = .started
+      case .addFifteen:
+        value = try WorkoutEngine.adjustRest(in: value, by: 15, now: Self.now)
+        feedback = .increased
+      case .skip, .dismiss:
+        value = try WorkoutEngine.skipRest(in: value)
+        if control == .skip { feedback = .stopped }
+      }
+    }
+    if saved, let feedback { haptic(feedback) }
   }
 
   /// Plays `kind` once, if haptics are on. Call it after the change it
