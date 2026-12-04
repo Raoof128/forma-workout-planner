@@ -6,7 +6,6 @@ import {
   deletionOutcomeUnknown,
   deletionTokenFromHash,
   forgetDeletionToken,
-  restoreDeletionToken,
 } from "../src/account/deletionLink.js";
 import { isPublicPage, pageFromHash } from "../src/publicPages.js";
 import { supportContact } from "../src/supportContact.js";
@@ -143,29 +142,5 @@ test("forgetting the token replaces the history entry without the token", () => 
   for (const hash of ["#delete-account", "#account", ""]) {
     assert.equal(forgetDeletionToken({ ...location, hash }, history), false);
   }
-  assert.equal(calls.length, 1);
-});
-
-test("the token returns to the address only while this page is showing", () => {
-  const token = "k3v9q0w8e7r6t5y4u3i2o1p0a9s8d7f6";
-  const calls = [];
-  const history = {
-    state: { kept: true },
-    replaceState: (...args) => calls.push(args),
-  };
-  const location = { pathname: "/", search: "", hash: "#delete-account" };
-  assert.equal(restoreDeletionToken(token, location, history), true);
-  assert.deepEqual(calls, [
-    [{ kept: true }, "", `/#delete-account?token=${token}`],
-  ]);
-  // Navigated elsewhere meanwhile, or not a token: no other entry is touched.
-  for (const hash of ["#account", "#overview", "", "#delete-accounts"])
-    assert.equal(
-      restoreDeletionToken(token, { ...location, hash }, history),
-      false,
-      hash,
-    );
-  for (const bad of [null, "", "a<b", "a".repeat(257)])
-    assert.equal(restoreDeletionToken(bad, location, history), false);
   assert.equal(calls.length, 1);
 });

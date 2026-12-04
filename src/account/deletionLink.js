@@ -84,28 +84,3 @@ export function forgetDeletionToken(
   );
   return true;
 }
-
-/**
- * Puts the token back in this history entry after the session ended, the one
- * case where the link must outlive the page: the member signs in and comes
- * back with Back, as from the signed-out page, which keeps the link too. Acts
- * only while the address is still this page, so a member who navigated away
- * meanwhile never gets the token written into another page's entry.
- */
-export function restoreDeletionToken(
-  token,
-  location = window.location,
-  history = window.history,
-) {
-  const value = String(location.hash ?? "").replace(/^#/, "");
-  const onPage =
-    value === DELETION_ROUTE || value.startsWith(`${DELETION_ROUTE}?`);
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored single character class, at most 256 chars
-  if (!onPage || !TOKEN.test(String(token ?? ""))) return false;
-  history.replaceState(
-    history.state,
-    "",
-    `${location.pathname}${location.search}#${DELETION_ROUTE}?token=${token}`,
-  );
-  return true;
-}
