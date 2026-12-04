@@ -62,6 +62,14 @@ final class WorkoutCopyTests: XCTestCase {
     XCTAssertEqual(SetRow.firstBlankField(set), "seconds")
   }
 
+  func testWebSideDraftExposesTheMissingSideWithoutAnIndependentTotal() throws {
+    let data = Data(#"{"weight":20,"reps":"","sides":{"left":4,"right":""},"done":false}"#.utf8)
+    let set = try JSONDecoder().decode(LoggedSet.self, from: data)
+    XCTAssertEqual(
+      SetRow.fieldNames(exercise: nil, perSide: true, set: set), ["weight", "left", "right"])
+    XCTAssertEqual(SetRow.firstBlankField(set), "right")
+  }
+
   @MainActor
   func testTheHoldToneShipsInTheAppBundle() {
     XCTAssertNotNil(Bundle.main.url(forResource: HoldTone.fileName, withExtension: "caf"))

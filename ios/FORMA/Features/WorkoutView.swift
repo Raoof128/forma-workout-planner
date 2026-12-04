@@ -1815,7 +1815,8 @@ struct SetRow: View {
       if ["duration_distance", "load_distance"].contains(metric) { names.append("distance") }
     }
     // Web data can leave a field empty that native normally fills or hides.
-    for (field, name) in blankFieldNames where set.isBlank(field) && !names.contains(name) {
+    for (field, name) in blankFieldNames
+    where set.isBlank(field) && (field != .reps || set.sides == nil) && !names.contains(name) {
       names.append(name)
     }
     return names
@@ -1827,7 +1828,10 @@ struct SetRow: View {
   ]
 
   static func firstBlankField(_ set: LoggedSet) -> String? {
-    blankFieldNames.first { set.isBlank($0.0) }?.1
+    guard let (field, name) = blankFieldNames.first(where: { set.isBlank($0.0) }) else {
+      return nil
+    }
+    return field == .reps && set.sides != nil ? "left" : name
   }
 
   private func fieldLabel(_ name: String, spoken: Bool = false) -> String {
