@@ -177,7 +177,7 @@ test("readiness reports the database, while liveness stays process-only", async 
   }
 });
 
-test("a session store outage is 503, not a sign-out 401", async () => {
+test("a session store outage is retryable for workspace and account requests", async () => {
   assert.ok(databaseUrl);
   const member = await registerMember("Outage");
   const outagePool = new Pool({
@@ -188,18 +188,32 @@ test("a session store outage is 503, not a sign-out 401", async () => {
   await outageApp.ready();
   await outagePool.end();
   try {
-    const response = await outageApp.inject({
-      method: "GET",
-      url: "/api/workspace",
-      headers: {
-        ...apiHeaders,
-        cookie: member.cookie,
-        "x-forma-member": memberReference(member.userId, config.authSecret),
+    const headers = {
+      ...apiHeaders,
+      cookie: member.cookie,
+      "x-forma-member": memberReference(member.userId, config.authSecret),
+    };
+    for (const request of [
+      { method: "GET", url: "/api/workspace" },
+      { method: "GET", url: "/api/auth/get-session" },
+      {
+        method: "POST",
+        url: "/api/auth/revoke-other-sessions",
+        headers: { "content-type": "application/json" },
+        payload: {},
       },
-    });
-    assert.equal(response.statusCode, 503);
-    assert.equal(response.json().error, "temporarily_unavailable");
-    assert.equal(response.headers["retry-after"], "5");
+    ] as const) {
+      const response = await outageApp.inject({
+        ...request,
+        headers: {
+          ...headers,
+          ...("headers" in request ? request.headers : {}),
+        },
+      });
+      assert.equal(response.statusCode, 503, request.url);
+      assert.equal(response.json().error, "temporarily_unavailable");
+      assert.equal(response.headers["retry-after"], "5");
+    }
   } finally {
     await outageApp.close();
   }

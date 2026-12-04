@@ -727,9 +727,18 @@ export async function createApp({
         authPath === "get-session" ||
         authPath === "verify-email" ||
         memberBoundPathsAll.has(authPath);
-      const existingSession = needsSession
-        ? await resolveSession(auth, request).catch(() => null)
-        : null;
+      let existingSession: Awaited<ReturnType<typeof resolveSession>> = null;
+      if (needsSession) {
+        try {
+          existingSession = await resolveSession(auth, request);
+        } catch {
+          // A read failure cannot establish the member or confirm a missing session.
+          return reply
+            .code(503)
+            .header("retry-after", "5")
+            .send({ error: "temporarily_unavailable" });
+        }
+      }
       if (existingSession && sessionTooOld(existingSession.session.createdAt)) {
         // Past the absolute lifetime: end it so Better Auth sees no session.
         await expireSession(existingSession.session.id);
