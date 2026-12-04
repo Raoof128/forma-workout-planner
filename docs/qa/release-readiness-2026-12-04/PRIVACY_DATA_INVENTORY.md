@@ -16,12 +16,11 @@ The separate coach purpose, encrypted backup retention, first-unlock
 workspace access, user-controlled destination of exports and deletion
 survivors are part of the disclosure.
 
-On 4 December 2026 the owner’s live App Privacy record showed six data
-types, each linked to the user and used for app functionality. The signed
-archive also declares Other Data Types for retained session IP addresses
-and user agents. The Apple setup form has the seventh type selected, with
-App Functionality, linkage to the user and tracking set to No. Apple’s
-final Publish action requires an accuracy and compliance attestation.
-Publication and prior-member consent evidence remain open.
+On 4 December 2026 the owner approved Apple’s App Privacy attestation.
+The App Store Connect record showed publication and seven data types.
+The added Other Data Types declaration matches the signed archive’s
+retained session IP addresses and user agents. It uses App Functionality,
+links the data to the user and sets tracking to No. Prior-member consent
+evidence remains open. [HealthKit compliance](HEALTHKIT_COMPLIANCE.md)
 [Apple App Privacy details](https://developer.apple.com/app-store/app-privacy-details/) ·
 [Apple’s publication workflow](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/)

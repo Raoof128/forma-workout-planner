@@ -6,12 +6,12 @@ records qualification of the current candidate. The
 [build 2 signing record](../../docs/qa/release-readiness-2026-11-30/SIGNING_AND_RELEASE.md)
 records its separate archive and upload on 1 December 2026.
 
-## Open before submission
+## App Review status and remaining release checks
 
 The iPhone Air follow-up verified the local hosted suite and manual guest
-workouts. The signed build 3 is processed and attached to the App Store
-Connect draft with manual release selected. Use the evidence index for
-the pending physical and screenshot gates.
+workouts. The owner authorised submission of the signed build 3, and Apple
+shows Waiting for Review with manual release selected. Use the evidence
+index for pending physical and publication requirements.
 [Physical test record](../../docs/qa/release-readiness-2026-12-04/DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026) ·
 [Apple distribution evidence](../../docs/qa/release-readiness-2026-12-04/SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
 
@@ -21,14 +21,13 @@ the pending physical and screenshot gates.
 2. Confirm backend availability and the v2 workspace and coach-token boundaries.
    The [1 December deployment receipt](../../docs/qa/release-readiness-2026-11-30/DEPLOYMENT_AND_ROLLBACK.md)
    records the API and Worker release that supplied those changes.
-3. Verify the attached build, its release provenance and the App Privacy
-   answers below. The owner attests to the updated privacy declaration
-   and authorises App Review after the release gates pass.
+3. Verify the attached build and published App Privacy after any review
+   changes. The owner approved the current seven-category declaration.
 4. Verify the disposable review account and a separate deletion journey. Record
    the owner's review contact privately and use the
    [reviewer instructions](../../docs/qa/release-readiness-2026-12-04/REVIEWER_INSTRUCTIONS.md).
-5. Capture the required screen sizes from the final running app using synthetic
-   training data. Verify accessibility support against actual journeys.
+5. Review the accepted screenshot set after any product changes and verify
+   accessibility support against actual journeys.
 6. Resolve the owner and counsel items below and verify App Store Connect
    eligibility, compliance and storefront choices on the day of submission.
 

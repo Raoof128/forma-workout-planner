@@ -272,3 +272,15 @@ The device inventory reports the iPhone Air and Apple Watch Ultra 3
 disconnected. App Review remains in Prepare for Submission.
 [Signing and upload receipts](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026) ·
 [Remaining gates](RELEASE_GATES.md)
+
+## App Review submission at 19:28 AEDT
+
+Apple confirmed **1 Item Submitted** and displayed **Waiting for Review**
+for iOS 1.0. The owner authorised submission, supplied the contact and
+verified the dedicated reviewer email. A fresh live sign-in passed and
+the credentials were saved privately in the review form. Apple accepted
+seven iPhone screenshots and one Watch screenshot. The owner approved the
+updated privacy label, and Apple showed seven published categories. The
+orchestrator verified build 3 and manual release before submitting.
+The private review receipt and asset checksums are in `apple-review.jrDjXc/`.
+[Submission decision](FINAL_GO_NO_GO.md)

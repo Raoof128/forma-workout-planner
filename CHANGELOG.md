@@ -4,6 +4,12 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
+
+- App Store Connect accepted the reviewer information and screenshot set.
+  Build 3 is Waiting for Review with manual release selected.
+  [Review evidence](docs/qa/release-readiness-2026-12-04/FINAL_GO_NO_GO.md)
+
 ### Raouf: 2026-12-04 — Validate build 3 for App Store distribution
 
 - Uploaded the signed iPhone and Watch candidate. App Store Connect

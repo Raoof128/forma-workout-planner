@@ -1,9 +1,9 @@
 # Build 3 go or no-go
 
-**BLOCKED for App Store submission.** FORMA 1.0.0 (3), iPhone and Apple Watch.
-Apple processed build 3 and the App Store Connect version remains in
-**Prepare for Submission** with manual release selected. See
-[all 27 gates](RELEASE_GATES.md) for the evidence required to change the verdict.
+**Waiting for Review.** FORMA 1.0.0 (3) was submitted to Apple on 4 December
+2026 at 19:28 AEDT under the owner’s account. Manual release is selected.
+Public release qualification remains **BLOCKED** by the open requirements
+in the [release gate matrix](RELEASE_GATES.md).
 
 ## Evidence and dependencies
 
@@ -26,11 +26,13 @@ Apple processed build 3 and the App Store Connect version remains in
 - The `5732eee` Release archive passed App Store distribution verification.
   Xcode uploaded build 3 under the owner’s Developer team, and Apple
   processed it. [Archive and signing](SIGNING_AND_RELEASE.md)
-- Publication of the updated privacy declaration, prior-member consent,
-  outstanding rights, final iPhone and Watch screenshots and reviewer access
-  need evidence.
-  [Apple matrix](APPLE_COMPLIANCE_MATRIX.md) · [Privacy](PRIVACY_DATA_INVENTORY.md) ·
-  [HealthKit](HEALTHKIT_COMPLIANCE.md) · [Content rights](CONTENT_LICENSING_AUDIT.md)
+- App Store Connect accepted seven iPhone screenshots and one Apple Watch
+  screenshot. The disposable reviewer account passed a fresh sign-in and
+  the Apple draft contains the verified credentials, contact and walkthrough.
+  The corrected seven-category privacy label was published after owner approval.
+  [Submission material](APP_STORE_METADATA.md) · [Privacy](PRIVACY_DATA_INVENTORY.md)
+- Prior-member consent evidence and the remaining underlying content rights
+  review are open. [HealthKit](HEALTHKIT_COMPLIANCE.md) · [Content rights](CONTENT_LICENSING_AUDIT.md)
 
 ## Owner steps
 
@@ -38,11 +40,7 @@ Apple processed build 3 and the App Store Connect version remains in
    for the remaining isolated companion, HealthKit and lock-state journeys.
    [Outstanding checks](DEVICE_TEST_RESULTS.md)
 2. Verify the prior-member HealthKit notice and consent evidence or confirm
-   a re-consent approach. Confirm the outstanding asset rights and live
-   App Privacy, copyright, accessibility, age, export and regional answers.
-   Provide an authorised disposable reviewer account and review contact
-   through the private review channel.
-3. Authorise the privacy declaration, App Review submission and publication
-   once their requirements pass.
-   [Submission checklist](SUBMISSION_CHECKLIST.md) ·
-   [TestFlight and rollback procedure](DEPLOYMENT_AND_ROLLBACK.md)
+   a re-consent approach. Confirm remaining rights, accessibility and regional
+   answers. [Submission checklist](SUBMISSION_CHECKLIST.md)
+3. Review any Apple feedback and authorise manual release once Apple approves
+   and the release requirements pass. [Rollback procedure](DEPLOYMENT_AND_ROLLBACK.md)

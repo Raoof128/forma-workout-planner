@@ -6,13 +6,15 @@ Candidate: FORMA 1.0.0 (3), iPhone and Apple Watch. This record starts at
 the previous upload separately.
 
 The integrated shipping source is `5732eeef4ff1b0c208e3dd3c79570e990e84ba41`.
-The submission verdict is **BLOCKED** on the requirements in the decision
-and gate matrix. The iPhone Air passed all 394 hosted cases again. The full
-UI rerun passed 28, failed one and skipped two. The failed local-deletion
+Apple shows **Waiting for Review** after the owner authorised submission on
+4 December 2026. Manual release is selected. Public release qualification
+remains **BLOCKED** by the gate matrix. The iPhone Air passed all 394 hosted
+cases again. The full UI rerun passed 28, failed one and skipped two. The failed local-deletion
 case passed in isolation. Manual Device Hub testing passed guest workouts
 and timer recovery. The App Store distribution export passed strict signing
-checks, and Apple processed build 3. The saved submission draft has build 3
-attached and manual release selected. [Distribution evidence](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
+checks, and Apple processed build 3. The exact build was submitted to App
+Review after the screenshots, contact and reviewer login passed the Apple
+draft checks. [Distribution evidence](SIGNING_AND_RELEASE.md#app-store-distribution-on-4-december-2026)
 
 - [Decision](FINAL_GO_NO_GO.md) and [all release gates](RELEASE_GATES.md)
 - [Plan](EXECUTION_PLAN.md), [checkpoint](SESSION_CHECKPOINT.md),

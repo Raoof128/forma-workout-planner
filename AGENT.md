@@ -58,6 +58,13 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
+
+- Apple confirmed Waiting for Review for version 1.0 after owner approval.
+  Manual release was verified. The disposable reviewer sign-in, required
+  screenshots and corrected privacy label were confirmed.
+  [Review decision](docs/qa/release-readiness-2026-12-04/FINAL_GO_NO_GO.md)
+
 ### Raouf: 2026-12-04 — Verify App Store signing and attach build 3
 
 - Xcode signed and exported the `5732eee` archive for the owner’s Developer

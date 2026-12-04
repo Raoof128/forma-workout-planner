@@ -33,6 +33,8 @@ accessible mailbox. In **You → Account → Privacy & account**, choose
 link or code within one hour. Tap **Permanently delete account** and confirm
 **Delete account**. Keep the primary review account available.
 
-The owner supplies the verified demo account, deletion mailbox and review
-contact privately. Rehearse these steps on the final build before copying
-review notes to App Store Connect.
+App Store Connect holds the verified demo login, the owner’s review contact
+and the walkthrough. A fresh sign-in to the disposable reviewer account
+passed on the live web app. The full native review rehearsal and its
+separate deletion mailbox still require verification.
+[Device test results](DEVICE_TEST_RESULTS.md)

@@ -35,3 +35,14 @@ half of each device's set should show the app in use. iPhone Duo screenshots
 become required in April 2027 for iOS 27.1 SDK and later.
 [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) ·
 [2.3.3 screenshot guidance](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots)
+
+## Submitted assets on 4 December 2026
+
+Apple accepted seven 1179 × 2556 iPhone screenshots of Today, routine
+planning, active logging, technique, rest and hold timers, and progress.
+They came from the synthetic physical iPhone Air QA run of `5732eee`.
+The originals were resized proportionally and cropped by one or two
+side pixels for the required slot. A 422 × 514 screenshot came from the
+same source running as a Release build on an isolated Apple Watch Ultra 3
+simulator. The private receipt records checksums and source provenance.
+[Submission decision](FINAL_GO_NO_GO.md)
