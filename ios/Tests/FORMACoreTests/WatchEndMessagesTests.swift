@@ -231,6 +231,21 @@ final class WatchEndMessagesTests: XCTestCase {
     XCTAssertFalse(ordering.accept(same), "None of them can tie or pass a later one")
   }
 
+  func testSetMessagesStaySeparatedWhenTheClockAdvancesLessThanAMillisecond() throws {
+    var clock = WatchSetClock()
+    let unavailable = WatchSetMessage.unavailable(
+      sentAt: clock.next(at: start), reason: .iPhoneLocked)
+    let cleared = WatchSetMessage.cleared(sentAt: clock.next(at: start.addingTimeInterval(0.0001)))
+
+    guard
+      case .unavailable(let earlier, _)? = WatchSetMessage(data: try unavailable.encoded()),
+      case .cleared(let later)? = WatchSetMessage(data: try cleared.encoded())
+    else {
+      return XCTFail("Both set messages must decode")
+    }
+    XCTAssertGreaterThanOrEqual(later.timeIntervalSince(earlier), 0.0005)
+  }
+
   func testTheSetsPageIsStaleOnlyOnceAnAskWentUnansweredForAWhile() {
     var freshness = WatchSetFreshness()
     XCTAssertFalse(freshness.isStale(at: start), "Never asked is not stale")

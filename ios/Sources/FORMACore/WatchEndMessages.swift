@@ -380,17 +380,15 @@ public struct WatchSetOrdering: Equatable, Sendable {
   public mutating func reset() { newest = nil }
 }
 
-/// The iPhone's side of `WatchSetOrdering`: a moment for each set message that
-/// is later than the one before, even when the clock hasn't moved on or was
-/// set back a little.
+/// The iPhone's side of `WatchSetOrdering`: leave a millisecond between set
+/// messages so their timestamps remain distinct through encoding and decoding.
 public struct WatchSetClock: Equatable, Sendable {
   public private(set) var last: Date?
 
   public init() {}
 
   public mutating func next(at now: Date) -> Date {
-    var moment = now
-    if let last, moment <= last { moment = last.addingTimeInterval(0.001) }
+    let moment = last.map { max(now, $0.addingTimeInterval(0.001)) } ?? now
     last = moment
     return moment
   }
