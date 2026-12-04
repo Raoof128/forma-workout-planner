@@ -7,10 +7,18 @@ import Foundation
 /// app never disagree about where the person is.
 enum WorkoutLiveActivityMapping {
   static func state(
-    for session: WorkoutSession, revision: Int, exerciseName: (String) -> String?, now: Date
+    for session: WorkoutSession, revision: Int, exerciseName: (String) -> String?,
+    exerciseMetric: (String) -> String? = { _ in nil }, now: Date
   ) -> WorkoutActivityState {
     let (index, setIndex) = position(in: session)
     let entry = session.exercises.indices.contains(index) ? session.exercises[index] : nil
+    let needsMeasurements: Bool
+    if let entry, let setIndex {
+      needsMeasurements = entry.sets[setIndex].hasBlankRequiredMeasurements(
+        metric: exerciseMetric(entry.exerciseId))
+    } else {
+      needsMeasurements = false
+    }
     return WorkoutActivityState(
       .init(
         sessionID: session.id, title: session.name,
@@ -22,7 +30,7 @@ enum WorkoutLiveActivityMapping {
         restEnd: session.restEnd.map { Date(timeIntervalSince1970: $0 / 1_000) },
         restPausedSeconds: session.restPaused,
         // The programmed rest of the exercise that started it, not the session default.
-        restSeconds: WorkoutEngine.restLength(session)),
+        restSeconds: WorkoutEngine.restLength(session), needsMeasurements: needsMeasurements),
       now: now, actionRevision: revision)
   }
 

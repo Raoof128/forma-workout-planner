@@ -11,7 +11,8 @@ extension AppModel {
     return .init(
       sessionID: session.id, ownerEpoch: widgets.epoch,
       state: WorkoutLiveActivityMapping.state(
-        for: session, revision: workspace.revision, exerciseName: { exercise($0)?.name }, now: .now)
+        for: session, revision: workspace.revision, exerciseName: { exercise($0)?.name },
+        exerciseMetric: { exercise($0)?.metric }, now: .now)
     )
   }
 
@@ -54,6 +55,10 @@ extension AppModel {
       case .completeSet:
         let (entryIndex, setIndex) = WorkoutLiveActivityMapping.position(in: active)
         guard !resting, let setIndex else { return }
+        let entry = active.exercises[entryIndex]
+        guard !entry.sets[setIndex].hasBlankRequiredMeasurements(
+          metric: exercise(entry.exerciseId)?.metric)
+        else { return }
         value = try WorkoutEngine.setCompletion(
           in: value, entryIndex: entryIndex, setIndex: setIndex, done: true,
           now: now, catalog: catalog)

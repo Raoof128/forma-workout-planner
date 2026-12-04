@@ -875,10 +875,12 @@ struct WorkoutView: View {
         if let draft = submitted[key] {
           let original = session.exercises[entry].sets[set]
           do {
-            session.exercises[entry].sets[set] = try draft.value(from: original)
+            session.exercises[entry].sets[set] = try draft.value(
+              from: original, retainingSavedBlanks: true)
           } catch {
             throw SetDraftFailure(
-              rowKey: key, field: draft.invalidField(for: original, locale: locale),
+              rowKey: key,
+              field: draft.invalidField(for: original, locale: locale, retainingSavedBlanks: true),
               setNumber: set + 1, reason: error.localizedDescription)
           }
         }
@@ -951,6 +953,14 @@ struct WorkoutView: View {
       try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
       let wasDone = session.exercises[entry].sets[set].done
       let rowKey = draftKey(entry: session.exercises[entry], set: set)
+      if !wasDone, let row = candidate.active?.exercises[entry].sets[set] {
+        let exercise = model.exercise(session.exercises[entry].exerciseId)
+        if row.hasBlankRequiredMeasurements(metric: exercise?.metric) {
+          throw SetDraftFailure(
+            rowKey: rowKey, field: SetRow.firstBlankField(row),
+            setNumber: set + 1, reason: "Enter the missing measurements to complete this set.")
+        }
+      }
       // A set reopened to fix a value keeps the rest already running.
       let rest: WorkoutEngine.RestTrigger = reopened.contains(rowKey) ? .onlyIfIdle : .always
       let saved = await model.commit(forActiveSession: session.id) { value in
@@ -1795,15 +1805,29 @@ struct SetRow: View {
   static func fieldNames(exercise: Exercise?, perSide: Bool, set: LoggedSet) -> [String] {
     let metric = exercise?.metric ?? ""
     let hasLoad = exercise?.loadType != "none" || set.weight > 0
-    if exercise?.metric == "load_reps" || exercise == nil {
-      return (hasLoad ? ["weight"] : []) + (perSide ? ["left", "right"] : ["reps"])
-    }
-    let timed = ["duration", "duration_distance"].contains(metric)
     var names: [String] = []
-    if timed { names.append("seconds") }
-    if metric == "load_distance" || (timed && hasLoad) { names.append("weight") }
-    if ["duration_distance", "load_distance"].contains(metric) { names.append("distance") }
+    if exercise?.metric == "load_reps" || exercise == nil {
+      names = (hasLoad ? ["weight"] : []) + (perSide ? ["left", "right"] : ["reps"])
+    } else {
+      let timed = ["duration", "duration_distance"].contains(metric)
+      if timed { names.append("seconds") }
+      if metric == "load_distance" || (timed && hasLoad) { names.append("weight") }
+      if ["duration_distance", "load_distance"].contains(metric) { names.append("distance") }
+    }
+    // Web data can leave a field empty that native normally fills or hides.
+    for (field, name) in blankFieldNames where set.isBlank(field) && !names.contains(name) {
+      names.append(name)
+    }
     return names
+  }
+
+  private static let blankFieldNames: [(SetField, String)] = [
+    (.weight, "weight"), (.left, "left"), (.right, "right"), (.reps, "reps"),
+    (.durationSeconds, "seconds"), (.distanceMeters, "distance"),
+  ]
+
+  static func firstBlankField(_ set: LoggedSet) -> String? {
+    blankFieldNames.first { set.isBlank($0.0) }?.1
   }
 
   private func fieldLabel(_ name: String, spoken: Bool = false) -> String {

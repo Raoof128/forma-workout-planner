@@ -204,6 +204,10 @@
         Text("All sets done. Finish in FORMA.")
           .font(.subheadline.weight(.medium)).foregroundStyle(palette.secondary)
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      } else if state.needsMeasurements == true {
+        Text("Enter measurements in FORMA.")
+          .font(.subheadline.weight(.medium)).foregroundStyle(palette.secondary)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       } else if let revision = state.actionRevision, state.setCount > 0 {
         Button(
           intent: CompleteSetIntent(

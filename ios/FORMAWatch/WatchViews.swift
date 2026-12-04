@@ -699,7 +699,7 @@ private struct SetsPage: View {
   }
 
   private func canSkip(_ progress: WatchSetProgress) -> Bool {
-    manager.mirrored && progress.blocked == nil && progress.rest?.skipRevision != nil
+    manager.mirrored && progress.blocked != .iPhoneLocked && progress.rest?.skipRevision != nil
   }
 }
 
@@ -853,8 +853,12 @@ private struct SetStatusRow: View {
       Label("May be behind your iPhone. Check it there.", systemImage: "arrow.triangle.2.circlepath")
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
-    } else if progress.blocked != nil {
+    } else if progress.blocked == .iPhoneLocked {
       Label(WorkoutManager.lockedMessage, systemImage: "lock.fill")
+        .font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if progress.blocked == .incompleteMeasurements {
+      Label("Enter measurements on your iPhone.", systemImage: "iphone")
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
     } else if let notice = manager.setNotice {

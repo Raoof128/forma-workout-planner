@@ -30,12 +30,14 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
   public var isFinishedAllSets: Bool
   /// Local saved revision for the buttons on this card. Older content decodes without actions.
   public var actionRevision: Int?
+  /// A set with an unentered required value has to be edited in FORMA.
+  public var needsMeasurements: Bool?
 
   public init(
     sessionID: String, title: String, exercise: String, exerciseIndex: Int, exerciseCount: Int,
     setNumber: Int, setCount: Int, doneSets: Int, totalSets: Int, startedAt: Date,
     restEnd: Date? = nil, restTotalSeconds: Int? = nil, restPausedSeconds: Int? = nil,
-    isFinishedAllSets: Bool = false, actionRevision: Int? = nil
+    isFinishedAllSets: Bool = false, actionRevision: Int? = nil, needsMeasurements: Bool? = nil
   ) {
     self.sessionID = sessionID
     self.title = title
@@ -52,6 +54,7 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
     self.restPausedSeconds = restPausedSeconds
     self.isFinishedAllSets = isFinishedAllSets
     self.actionRevision = actionRevision
+    self.needsMeasurements = needsMeasurements
   }
 
   /// Plain values from a saved session. The app fills these from `WorkoutSession`.
@@ -73,11 +76,13 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
     public var restPausedSeconds: Double?
     /// The programmed rest length.
     public var restSeconds: Int
+    public var needsMeasurements: Bool
 
     public init(
       sessionID: String, title: String, exercise: String?, exerciseIndex: Int, exerciseCount: Int,
       nextSetIndex: Int?, exerciseSetCount: Int, doneSets: Int, totalSets: Int,
-      startedAt: Date, restEnd: Date?, restPausedSeconds: Double?, restSeconds: Int
+      startedAt: Date, restEnd: Date?, restPausedSeconds: Double?, restSeconds: Int,
+      needsMeasurements: Bool = false
     ) {
       self.sessionID = sessionID
       self.title = title
@@ -92,6 +97,7 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
       self.restEnd = restEnd
       self.restPausedSeconds = restPausedSeconds
       self.restSeconds = restSeconds
+      self.needsMeasurements = needsMeasurements
     }
   }
 
@@ -139,8 +145,9 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
       doneSets: doneSets, totalSets: totalSets, startedAt: input.startedAt,
       restEnd: restEnd, restTotalSeconds: restTotal, restPausedSeconds: restPaused,
       isFinishedAllSets: totalSets > 0 && doneSets == totalSets,
-      actionRevision: input.nextSetIndex != nil || restEnd != nil || restPaused != nil
-        ? actionRevision : nil)
+      actionRevision: (input.nextSetIndex != nil && !input.needsMeasurements)
+        || restEnd != nil || restPaused != nil ? actionRevision : nil,
+      needsMeasurements: input.needsMeasurements ? true : nil)
   }
 
   private static func clipped(_ text: String, fallback: String) -> String {

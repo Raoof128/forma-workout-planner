@@ -335,6 +335,22 @@ final class WorkoutLiveActivityMappingTests: XCTestCase {
     XCTAssertEqual(value.actionRevision, 7)
   }
 
+  func testBlankRequiredMeasurementOmitsCompletionButKeepsRestAction() throws {
+    var workout = session()
+    let data = Data(#"{"weight":"","reps":8,"done":false}"#.utf8)
+    workout.exercises[1].sets[3] = try JSONDecoder().decode(LoggedSet.self, from: data)
+
+    let incomplete = state(workout)
+    XCTAssertEqual(incomplete.setLabel, "Set 4 of 4")
+    XCTAssertEqual(incomplete.needsMeasurements, true)
+    XCTAssertNil(incomplete.actionRevision)
+
+    workout.restPaused = 40
+    let resting = state(workout)
+    XCTAssertEqual(resting.needsMeasurements, true)
+    XCTAssertEqual(resting.actionRevision, 7)
+  }
+
   func testRunningRestIsMappedAndAnExpiredOneIsNot() {
     let running = state(session(restEnd: nowMilliseconds + 30_000))
     XCTAssertTrue(running.isResting)
