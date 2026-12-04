@@ -85,10 +85,17 @@ public struct WatchEndRequest: Equatable, Sendable {
   /// `recordingID` (nil when a relaunch restored it without one) and started
   /// at `startedAt`. A known target needs a positive UUID or start match.
   public func isFor(recordingID own: UUID?, startedAt: Date) -> Bool {
-    if let recordingID, let own { return recordingID == own }
-    if let recordingStart { return sameWatchStart(recordingStart, startedAt) }
-    guard recordingID == nil else { return false }
+    if recordingID != nil || recordingStart != nil {
+      return matchesRecording(recordingID: own, startedAt: startedAt)
+    }
     return requestedAt.timeIntervalSince(startedAt) >= -Self.clockTolerance
+  }
+
+  /// A stopped recording needs positive identification before an end may settle it.
+  public func matchesRecording(recordingID own: UUID?, startedAt: Date?) -> Bool {
+    if let recordingID, let own { return recordingID == own }
+    guard let recordingStart, let startedAt else { return false }
+    return sameWatchStart(recordingStart, startedAt)
   }
 
   /// What the Watch answers to a `sendMessage` request.
@@ -99,8 +106,7 @@ public struct WatchEndRequest: Equatable, Sendable {
     case notThisRecording
     /// The Watch has no recording open.
     case nothingRecording
-    /// The Watch is still starting or restoring a recording and kept the
-    /// request to apply when it is running.
+    /// The recording is still starting, restoring, or waiting for the discard to settle.
     case held
     /// A Discard arrived while the Watch was already saving to Health. The
     /// recording has no terminal outcome yet.
@@ -138,16 +144,6 @@ public struct WatchEndRequest: Equatable, Sendable {
     return (id, discarded, info[confirmedDispositionKey] as? Bool == true)
   }
 
-  /// Whether a recovered recording that had already stopped is saved: a
-  /// Discard the iPhone asked for while it was being restored decides, when
-  /// it is for this recording; otherwise it is kept, never thrown away.
-  public static func savesRecoveredRecording(
-    held: WatchEndRequest?, recordingID: UUID?, startedAt: Date
-  ) -> Bool {
-    guard let held, held.isFor(recordingID: recordingID, startedAt: startedAt) else { return true }
-    return held.save
-  }
-
   public static func reply(from info: [String: Any]) -> Reply? {
     (info[replyKey] as? String).flatMap(Reply.init(rawValue:))
   }
@@ -163,9 +159,15 @@ public struct WatchPendingEndRequests: Sendable {
 
   public mutating func hold(_ request: WatchEndRequest) {
     if let index = requests.firstIndex(where: { current in
-      if let id = current.recordingID, let other = request.recordingID { return id == other }
+      // A start-only directive must remain available if a UUID-and-start directive conflicts
+      // with the recording's restored UUID.
+      if current.recordingID != nil || request.recordingID != nil {
+        return current.recordingID == request.recordingID
+          && (current.recordingStart == nil || request.recordingStart == nil
+            || current.recordingStart == request.recordingStart)
+      }
       if let start = current.recordingStart, let other = request.recordingStart {
-        return sameWatchStart(start, other)
+        return start == other
       }
       return current.recordingID == nil && request.recordingID == nil
         && current.recordingStart == nil && request.recordingStart == nil
@@ -185,9 +187,16 @@ public struct WatchPendingEndRequests: Sendable {
     }
   }
 
-  public mutating func take(recordingID: UUID?, startedAt: Date) -> WatchEndRequest? {
+  public mutating func take(
+    recordingID: UUID?, startedAt: Date?, requiresPositiveIdentity: Bool = false
+  ) -> WatchEndRequest? {
     defer { requests.removeAll() }
-    let matches = requests.filter { $0.isFor(recordingID: recordingID, startedAt: startedAt) }
+    let matches = requests.filter { request in
+      if !requiresPositiveIdentity, let startedAt {
+        return request.isFor(recordingID: recordingID, startedAt: startedAt)
+      }
+      return request.matchesRecording(recordingID: recordingID, startedAt: startedAt)
+    }
     return matches.first(where: { !$0.save }) ?? matches.first
   }
 }
@@ -209,8 +218,9 @@ public struct WatchDiscardIntent: Codable, Equatable, Sendable {
     self.fromPhone = fromPhone
   }
 
-  public func isFor(recordingID own: UUID?, startedAt start: Date) -> Bool {
+  public func isFor(recordingID own: UUID?, startedAt start: Date?) -> Bool {
     if let recordingID, let own { return recordingID == own }
+    guard let start else { return false }
     return sameWatchStart(startedAt, start)
   }
 }

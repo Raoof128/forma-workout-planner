@@ -23,7 +23,7 @@ struct WatchRootView: View {
   var body: some View {
     Group {
       switch manager.phase {
-      case .idle, .ready, .preparing, .starting, .recovering, .failed:
+      case .idle, .ready, .preparing, .starting, .recovering, .recoveredStopped, .failed:
         StartView().transition(.opacity)
       case .running, .paused, .ending:
         SessionView().transition(.opacity)
@@ -87,7 +87,7 @@ struct WatchRootView: View {
 
   private var screen: Screen {
     switch manager.phase {
-    case .idle, .ready, .preparing, .starting, .recovering, .failed: .start
+    case .idle, .ready, .preparing, .starting, .recovering, .recoveredStopped, .failed: .start
     case .running, .paused, .ending: .session
     case .summary: .summary
     }
@@ -131,8 +131,8 @@ private struct StartView: View {
           WatchLoadingMark(title: "Starting…")
         } else if manager.recoveryFailed {
           recoveryActions
-        } else if manager.hasFailedRecording {
-          failedRecording
+        } else if manager.hasRecordingToResolve {
+          retainedRecordingActions
         } else {
           startActions
         }
@@ -142,12 +142,12 @@ private struct StartView: View {
       // display's rounded corners (owner report on the Ultra 3, 1 December 2026).
       .scenePadding(.horizontal)
     }
-    .confirmationDialog("Discard this failed recording?", isPresented: $confirmingDiscard) {
-      Button("Discard recording", role: .destructive) { manager.discardFailedRecording() }
+    .confirmationDialog("Discard this recording?", isPresented: $confirmingDiscard) {
+      Button("Discard recording", role: .destructive) { manager.discardRetainedRecording() }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text(
-        "This failed workout won’t be saved. Health samples already recorded may remain. Your iPhone sets are unchanged."
+        "This workout won’t be saved. Health samples already recorded may remain. Your iPhone sets are unchanged."
       )
     }
   }
@@ -155,7 +155,8 @@ private struct StartView: View {
   private var heading: String {
     if manager.phase == .recovering { return "Restoring" }
     if manager.recoveryFailed { return "Couldn’t restore" }
-    if manager.hasFailedRecording { return "Recording stopped" }
+    if manager.phase == .recoveredStopped { return "Recording restored" }
+    if manager.hasRecordingToResolve { return "Recording stopped" }
     return manager.routineName == nil ? "FORMA" : "Ready"
   }
 
@@ -172,7 +173,7 @@ private struct StartView: View {
       .dimmedInAlwaysOn()
   }
 
-  @ViewBuilder private var failedRecording: some View {
+  @ViewBuilder private var retainedRecordingActions: some View {
     Text(
       manager.failedDiscard
         ? "Your recording is kept until you discard it. Your iPhone sets are separate."
@@ -192,9 +193,13 @@ private struct StartView: View {
       WatchLoadingMark(title: "Saving to Health…")
     } else {
       Button {
-        manager.retrySave()
+        manager.saveRetainedRecording()
       } label: {
-        Label("Try saving again", systemImage: "arrow.clockwise")
+        if manager.phase == .recoveredStopped {
+          Label("Save to Health", systemImage: "checkmark")
+        } else {
+          Label("Try saving again", systemImage: "arrow.clockwise")
+        }
       }
       .buttonStyle(WatchButtonStyle(.primary))
       .dimmedInAlwaysOn()

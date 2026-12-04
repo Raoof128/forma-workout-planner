@@ -20,6 +20,8 @@ final class WorkoutManager {
     case starting
     /// watchOS relaunched FORMA during a workout and the session is being reattached.
     case recovering
+    /// HealthKit restored a stopped workout without a known disposition.
+    case recoveredStopped
     case running
     case paused
     case ending
@@ -109,7 +111,8 @@ final class WorkoutManager {
       && setProgress?.set?.identity == identity && setProgress?.blocked == nil
   }
 
-  var hasFailedRecording: Bool {
+  var hasRecordingToResolve: Bool {
+    if phase == .recoveredStopped { return true }
     if case .failed = phase { return session != nil }
     return false
   }
@@ -419,10 +422,11 @@ final class WorkoutManager {
         return
       }
       let builder = session.associatedWorkoutBuilder()
-      let startedAt = builder.startDate ?? session.startDate ?? .now
+      let recordedStart = builder.startDate ?? session.startDate
+      let startedAt = recordedStart ?? .now
       let recordingID = Self.recordingID(in: builder)
       let persistedDiscard = try discardIntent.load().flatMap { intent in
-        intent.isFor(recordingID: recordingID, startedAt: startedAt) ? intent : nil
+        intent.isFor(recordingID: recordingID, startedAt: recordedStart) ? intent : nil
       }
       if builder.dataSource == nil {
         builder.dataSource = HKLiveWorkoutDataSource(
@@ -439,27 +443,30 @@ final class WorkoutManager {
       collectionEnded = false
       stoppedAt = nil
       if action == .finishStopped {
-        // FORMA quit while saving. The session is already stopped, so no
-        // `.stopped` callback will come: finish the save now rather than show
-        // Running, whose End could never complete. A confirmed Discard follows
-        // the recording across the relaunch.
-        // Collection that already ended is not ended again (that would fail
-        // the save, and every retry, the same way), and an open one ends when
-        // the recording stopped, not at this relaunch.
+        // Preserve the original stop instant and collection state for an explicit decision.
+        // Being stopped alone cannot prove that the person chose Save before FORMA quit.
         let stop = WatchRecovery.stopDate(
           sessionEnd: session.endDate, collectionEnd: builder.endDate,
           collectionStart: builder.startDate, elapsed: builder.elapsedTime,
           latestActivity: Self.latestActivity(in: builder), now: .now)
         collectionEnded = builder.endDate != nil
         stoppedAt = stop
-        let held = pendingPhoneEnds.take(recordingID: recordingID, startedAt: startedAt)
-        saveWhenStopped = persistedDiscard == nil && WatchEndRequest.savesRecoveredRecording(
-          held: held, recordingID: recordingID, startedAt: startedAt)
+        metrics?.state = .ended
+        let held = pendingPhoneEnds.take(
+          recordingID: recordingID, startedAt: recordedStart, requiresPositiveIdentity: true)
         endedFromPhone = persistedDiscard?.fromPhone ?? (held != nil)
-        if !saveWhenStopped, persistedDiscard == nil, !keepDiscardIntent(fromPhone: true) {
-          failedDiscard = true
-          phase = .failed(Self.discardFailedMessage)
+        saveWhenStopped = true
+        guard persistedDiscard != nil || held != nil else {
+          phase = .recoveredStopped
           return
+        }
+        if persistedDiscard != nil || held?.save == false {
+          guard persistedDiscard != nil || keepDiscardIntent(fromPhone: true) else {
+            failedDiscard = true
+            phase = .failed(Self.discardFailedMessage)
+            return
+          }
+          saveWhenStopped = false
         }
         phase = .ending
         await finish(at: stop, session: session)
@@ -554,10 +561,13 @@ final class WorkoutManager {
     }
   }
 
-  /// Try the Health save again after it failed. The recording is still held by
-  /// the builder; only an explicit discard abandons it.
-  func retrySave() {
-    guard hasFailedRecording, !failedDiscard, !savingRecording, let session else { return }
+  /// Save a retained builder after a failed save or a recovery that needs a decision.
+  @discardableResult
+  func saveRetainedRecording(fromPhone: Bool = false) -> Bool {
+    guard hasRecordingToResolve, !failedDiscard, !savingRecording, let session else {
+      return false
+    }
+    if fromPhone { endedFromPhone = true }
     saveWhenStopped = true
     metrics?.discarded = nil
     phase = .ending
@@ -568,6 +578,7 @@ final class WorkoutManager {
     default:
       Task { await finish(at: stoppedAt ?? .now, session: session) }
     }
+    return true
   }
 
   func dismissSummary() {
@@ -576,16 +587,19 @@ final class WorkoutManager {
     showMetrics()
   }
 
-  /// Only an explicit, confirmed discard may abandon a failed builder. A
+  /// Only an explicit, confirmed discard may abandon a retained builder. A
   /// delegate error alone must never silently throw away unsaved Health data.
-  func discardFailedRecording() {
-    guard hasFailedRecording, !savingRecording, let session, let builder,
-      keepDiscardIntent(fromPhone: endedFromPhone)
-    else { return }
-    discardFailedBuilder(builder, session: session)
+  func discardRetainedRecording() {
+    guard hasRecordingToResolve, !savingRecording, let session, let builder else { return }
+    failedDiscard = true
+    guard keepDiscardIntent(fromPhone: endedFromPhone) else {
+      phase = .failed(Self.discardFailedMessage)
+      return
+    }
+    discardRetainedBuilder(builder, session: session)
   }
 
-  private func discardFailedBuilder(_ builder: HKLiveWorkoutBuilder, session: HKWorkoutSession) {
+  private func discardRetainedBuilder(_ builder: HKLiveWorkoutBuilder, session: HKWorkoutSession) {
     // HealthKit discards the workout result; samples already added to Health
     // are retained by the system. This is not a deletion of Health history.
     builder.discardWorkout()
@@ -705,19 +719,25 @@ final class WorkoutManager {
     case .recovering, .starting, .preparing:
       pendingPhoneEnds.hold(request)
       return .held
-    case .failed where !request.save && hasFailedRecording:
-      // A retained builder can still save on Retry. Only a positively named
-      // Discard may take that option away.
-      guard let metrics, request.recordingID != nil || request.recordingStart != nil,
-        request.isFor(recordingID: metrics.recordingID, startedAt: metrics.startedAt)
+    case .recoveredStopped, .failed:
+      guard hasRecordingToResolve else { return .nothingRecording }
+      guard let metrics,
+        request.matchesRecording(
+          recordingID: metrics.recordingID, startedAt: builder?.startDate ?? session?.startDate)
       else { return .notThisRecording }
-      return discardFailedRecordingFromPhone()
-    case .idle, .ready, .summary, .failed:
+      if request.save {
+        // A failed save still requires Retry on the Watch. A recovered workout may
+        // accept an exact Finish if it has no Discard decision.
+        guard phase == .recoveredStopped else { return failedDiscard ? .held : .nothingRecording }
+        return saveRetainedRecording(fromPhone: true) ? .accepted : .held
+      }
+      return discardRetainedRecordingFromPhone()
+    case .idle, .ready, .summary:
       return .nothingRecording
     }
   }
 
-  private func discardFailedRecordingFromPhone() -> WatchEndRequest.Reply {
+  private func discardRetainedRecordingFromPhone() -> WatchEndRequest.Reply {
     guard let session, let builder else { return .nothingRecording }
     // A delegate failure can precede the actual result of finishWorkout.
     // Let HealthKit's result decide before accepting a Discard in that case.
@@ -736,7 +756,7 @@ final class WorkoutManager {
       failedFinishCleanup = .thenDiscard
       return .held
     }
-    discardFailedBuilder(builder, session: session)
+    discardRetainedBuilder(builder, session: session)
     // The live reply can include the terminal result now that the builder is gone.
     return .nothingRecording
   }
@@ -802,7 +822,7 @@ final class WorkoutManager {
       if phase == .running { phase = .paused }
       metrics?.state = .paused
       send(force: true)
-    case .stopped:
+    case .stopped where phase != .recoveredStopped:
       // `finish` sends the final snapshot; one here would only repeat the last.
       Task { await finish(at: date, session: session) }
     case .ended where phase == .preparing:
@@ -815,7 +835,9 @@ final class WorkoutManager {
   }
 
   private func finish(at date: Date, session: HKWorkoutSession) async {
-    guard self.session === session, let builder, !savingRecording else { return }
+    guard self.session === session, let builder, !savingRecording, phase != .recoveredStopped else {
+      return
+    }
     // A queued stop callback must also honor a failed write of the Discard intent.
     guard !failedDiscard || !saveWhenStopped else { return }
     savingRecording = true
@@ -855,7 +877,7 @@ final class WorkoutManager {
       }
       await sendFinal(on: session)
       if failedFinishCleanup == .thenDiscard {
-        discardFailedBuilder(builder, session: session)
+        discardRetainedBuilder(builder, session: session)
         return
       }
       if session.state != .ended { session.end() }
@@ -911,7 +933,7 @@ final class WorkoutManager {
       phase = .failed(Self.message(for: error, doing: .discard))
       return
     }
-    guard !failedDiscard else { return }
+    guard !failedDiscard, phase != .recoveredStopped else { return }
     phase = .failed(Self.message(for: error, doing: .record))
   }
 
@@ -960,8 +982,9 @@ final class WorkoutManager {
         }
         // Only when this request is the one that ended it: an End already
         // under way on the Watch keeps its own wording and save choice.
-        if !save, let recording, recording == metrics?.recordingID, hasFailedRecording {
-          _ = discardFailedRecordingFromPhone()
+        if hasRecordingToResolve, let recording {
+          _ = receivedPhoneEnd(
+            WatchEndRequest(recordingID: recording, save: save, requestedAt: .now))
         } else {
           _ = end(save: save, fromPhone: true)
         }

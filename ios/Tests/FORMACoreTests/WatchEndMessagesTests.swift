@@ -91,8 +91,10 @@ final class WatchEndMessagesTests: XCTestCase {
       let restored = try XCTUnwrap(try restoredStore.load())
       XCTAssertEqual(restored, consent)
       XCTAssertTrue(restored.isFor(recordingID: id, startedAt: start))
+      XCTAssertTrue(restored.isFor(recordingID: id, startedAt: nil))
       XCTAssertTrue(restored.isFor(recordingID: nil, startedAt: start.addingTimeInterval(0.5)))
       XCTAssertFalse(restored.isFor(recordingID: other, startedAt: start))
+      XCTAssertFalse(restored.isFor(recordingID: nil, startedAt: nil))
       XCTAssertFalse(restored.isFor(recordingID: nil, startedAt: start.addingTimeInterval(60)))
     }
     try store.clear()
@@ -264,32 +266,53 @@ final class WatchEndMessagesTests: XCTestCase {
       WatchEndRequest.endedRecording(from: WatchEndRequest.replyInfo(.held, endedRecording: id)))
   }
 
-  /// A restored recording that had already stopped is saved unless the iPhone's
-  /// Discard, held while it restored, is for that recording.
-  func testARecoveredStoppedRecordingHonoursAHeldDiscardForItAndNoOther() {
-    let discard = WatchEndRequest(recordingID: id, save: false, requestedAt: start)
+  func testStoppedRecoveryNeedsANamedRequestAndUsesTheRecordedIdentity() {
+    var held = WatchPendingEndRequests()
+    for save in [true, false] {
+      held.hold(WatchEndRequest(recordingID: nil, save: save, requestedAt: start))
+    }
+    held.hold(
+      WatchEndRequest(recordingID: other, recordingStart: start, save: false, requestedAt: start))
+    XCTAssertNil(held.take(recordingID: id, startedAt: start, requiresPositiveIdentity: true))
+
     let finish = WatchEndRequest(recordingID: id, save: true, requestedAt: start)
-    let before = start.addingTimeInterval(-600)
-    XCTAssertFalse(
-      WatchEndRequest.savesRecoveredRecording(held: discard, recordingID: id, startedAt: before))
-    XCTAssertTrue(
-      WatchEndRequest.savesRecoveredRecording(held: finish, recordingID: id, startedAt: before))
-    XCTAssertTrue(
-      WatchEndRequest.savesRecoveredRecording(held: nil, recordingID: id, startedAt: before),
-      "Nothing known: kept, never thrown away")
-    XCTAssertTrue(
-      WatchEndRequest.savesRecoveredRecording(held: discard, recordingID: other, startedAt: before),
-      "A Discard for another recording is not this one's")
-    XCTAssertTrue(
-      WatchEndRequest.savesRecoveredRecording(
-        held: discard, recordingID: other, startedAt: start.addingTimeInterval(60)))
-    let unnamed = WatchEndRequest(recordingID: nil, save: false, requestedAt: start)
-    XCTAssertFalse(
-      WatchEndRequest.savesRecoveredRecording(held: unnamed, recordingID: nil, startedAt: before))
-    XCTAssertTrue(
-      WatchEndRequest.savesRecoveredRecording(
-        held: unnamed, recordingID: nil, startedAt: start.addingTimeInterval(60)),
-      "An unnamed Discard made before the recording started is not for it")
+    held.hold(finish)
+    XCTAssertEqual(
+      held.take(recordingID: id, startedAt: nil, requiresPositiveIdentity: true), finish)
+
+    let startOnly = WatchEndRequest(
+      recordingID: nil, recordingStart: start, save: true, requestedAt: start)
+    held.hold(startOnly)
+    XCTAssertNil(held.take(recordingID: id, startedAt: nil, requiresPositiveIdentity: true))
+  }
+
+  func testStoppedRecoverySelectsMatchedDiscardEvenWithAConflictingUUIDAndStart() {
+    let discard = WatchEndRequest(
+      recordingID: nil, recordingStart: start, save: false, requestedAt: start)
+    let conflicting = WatchEndRequest(
+      recordingID: other, recordingStart: start, save: true, requestedAt: start)
+    let finish = WatchEndRequest(recordingID: id, save: true, requestedAt: start)
+    for ordering in [[conflicting, discard, finish], [finish, discard, conflicting]] {
+      var held = WatchPendingEndRequests()
+      for request in ordering { held.hold(request) }
+      XCTAssertEqual(
+        held.take(recordingID: id, startedAt: start, requiresPositiveIdentity: true), discard)
+    }
+  }
+
+  func testNearbyHeldStartsStayDistinctUntilTheyCanBeMatched() {
+    var held = WatchPendingEndRequests()
+    let finish = WatchEndRequest(
+      recordingID: nil, recordingStart: start, save: true, requestedAt: start)
+    let discard = WatchEndRequest(
+      recordingID: nil, recordingStart: start.addingTimeInterval(0.75), save: false,
+      requestedAt: start)
+    held.hold(finish)
+    held.hold(discard)
+    XCTAssertEqual(
+      held.take(
+        recordingID: nil, startedAt: start.addingTimeInterval(1.5), requiresPositiveIdentity: true),
+      discard)
   }
 
   /// The ended note's start lets an owed end that never learned its
