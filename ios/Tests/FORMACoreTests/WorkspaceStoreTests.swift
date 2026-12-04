@@ -28,6 +28,52 @@ final class WorkspaceStoreTests: XCTestCase, @unchecked Sendable {
     XCTAssertEqual(restored.active!.restEnd, 92_000)
   }
 
+  func testWebBlankMeasurementsSurviveRemoteReadSQLiteReopenAndBackup() async throws {
+    let body = Data(
+      #"""
+      {"revision":4,"data":{"version":2,"revision":4,"routines":[],"schedule":[],
+       "profile":{"name":"Synthetic","goal":3},
+       "active":{"id":"active","name":"Active","startedAt":1000,"exercises":[
+        {"exerciseId":"bench","perSide":true,"sets":[
+         {"weight":"","reps":"","sides":{"left":"","right":8},"done":false},
+         {"weight":0,"reps":"","sides":{"left":8,"right":""},"done":false}]}]},
+       "history":[{"id":"history","name":"History","startedAt":1000,"duration":60,
+        "date":"2026-12-04T01:00:00Z","exercises":[{"exerciseId":"bench","sets":[
+         {"weight":12,"reps":8,"done":true},
+         {"weight":"","reps":8,"durationSeconds":"","distanceMeters":"","done":false,
+          "legacyDraft":{"weight":"1200"}}]}]}]}}
+      """#.utf8)
+    let remote = try WorkspaceWire.decodeRemote(body)
+    let url = try temporaryURL()
+    let store = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let committed = try await store.replaceWorkspace(
+      with: remote.workspace, serverRevision: remote.revision)
+    let reopened = try WorkspaceStore(url: url, catalog: Fixtures.catalog)
+    let restored = try await reopened.load(seed: Workspace())
+    XCTAssertEqual(restored, committed)
+
+    let active = try XCTUnwrap(restored.active).exercises[0].sets
+    XCTAssertTrue(active[0].isBlank(.weight))
+    XCTAssertTrue(active[0].isBlank(.reps))
+    XCTAssertTrue(active[0].isBlank(.left))
+    XCTAssertNil(active[0].value(of: .left))
+    XCTAssertEqual(active[0].value(of: .right), 8)
+    XCTAssertTrue(active[1].isBlank(.right))
+    XCTAssertEqual(active[1].value(of: .weight), 0)
+    let historical = restored.history[0].exercises[0].sets[1]
+    XCTAssertTrue(historical.isBlank(.durationSeconds))
+    XCTAssertTrue(historical.isBlank(.distanceMeters))
+    XCTAssertFalse(active[0].isBlank(.durationSeconds))
+    XCTAssertEqual(historical.legacyDraft?.weight, "1200")
+
+    let backup = try WorkspaceExport.encode(restored)
+    XCTAssertEqual(try JSONDecoder().decode(Workspace.self, from: backup), restored)
+    let text = String(decoding: backup, as: UTF8.self)
+    for field in ["weight", "reps", "left", "right", "durationSeconds", "distanceMeters"] {
+      XCTAssertTrue(text.contains("\"\(field)\":\"\""), field)
+    }
+  }
+
   private func finishWithWatchBinding(at url: URL, recording: WatchRecordingKey) async throws
     -> Workspace
   {

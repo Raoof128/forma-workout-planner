@@ -121,6 +121,8 @@ public struct WatchSetProgress: Codable, Equatable, Sendable {
   public enum Blocked: String, Codable, Sendable {
     /// The iPhone is locked, so its protected training data can't be written.
     case iPhoneLocked
+    /// The next set has a required measurement cleared in the synced workout.
+    case incompleteMeasurements
   }
 
   public init(

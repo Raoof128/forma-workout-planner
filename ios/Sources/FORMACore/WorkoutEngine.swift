@@ -555,13 +555,23 @@ private func checkEntries(_ entries: [(String, String?)]) throws {
 }
 
 private func checkSet(_ set: LoggedSet, metric: String?) throws {
+  if set.done {
+    try check(
+      !set.hasBlankRequiredMeasurements(metric: metric),
+      "Enter the missing measurements before completing this set.")
+  }
   try check(
-    set.weight.isFinite && (0...1_000).contains(set.weight) && (1...100).contains(set.reps),
+    (set.isBlank(.weight) || (set.weight.isFinite && (0...1_000).contains(set.weight)))
+      && (set.isBlank(.reps) || (1...100).contains(set.reps)),
     "Enter valid kilograms and reps before saving.")
   if let sides = set.sides {
     try check(
-      (1...100).contains(sides.left) && (1...100).contains(sides.right)
-        && set.reps == sides.left + sides.right,
+      (sides.leftIsBlank || (1...100).contains(sides.left))
+        && (sides.rightIsBlank || (1...100).contains(sides.right)),
+      "Each side must contain 1–100 repetitions.")
+    try check(
+      sides.leftIsBlank || sides.rightIsBlank || set.isBlank(.reps)
+        || set.reps == sides.left + sides.right,
       "The rep total must match the left and right sides.")
   }
   if let duration = set.durationSeconds {

@@ -11,9 +11,10 @@ public enum SetField: String, Sendable, CaseIterable {
 }
 
 extension LoggedSet {
-  /// The web's `readSetValue`. A side is nil on a set that does not log sides.
+  /// A missing or explicitly blank field has no measurement.
   public func value(of field: SetField) -> Double? {
-    switch field {
+    guard !isBlank(field) else { return nil }
+    return switch field {
     case .weight: weight
     case .reps: Double(reps)
     case .left: sides.map { Double($0.left) }
@@ -35,7 +36,7 @@ extension LoggedSet {
       guard let value, var sides = set.sides else { return self }
       if field == .left { sides.left = Int(value) } else { sides.right = Int(value) }
       set.sides = sides
-      set.reps = sides.left + sides.right
+      set.updateSideTotal()
     case .durationSeconds: set.durationSeconds = value
     case .distanceMeters: set.distanceMeters = value
     case .rpe: set.rpe = value

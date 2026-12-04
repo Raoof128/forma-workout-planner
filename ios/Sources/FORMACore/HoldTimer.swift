@@ -32,7 +32,7 @@ public enum HoldTimer {
     if let set = entry.sets.first(where: { !$0.done }) {
       planned =
         unit.key == "reps"
-        ? Double(set.reps) * Double(unit.seconds)
+        ? (set.value(of: .reps) ?? 0) * Double(unit.seconds)
         : (set.durationSeconds ?? 0) * Double(unit.seconds)
     } else {
       planned = 0

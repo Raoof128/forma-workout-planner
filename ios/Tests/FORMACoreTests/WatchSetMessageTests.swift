@@ -71,6 +71,23 @@ final class WatchSetMessageTests: XCTestCase {
     XCTAssertEqual(described.exercise, "Side Plank Hold")
   }
 
+  func testClearedMeasurementBlocksCompletionAndChangesTheOfferedSetIdentity() throws {
+    var workout = session()
+    workout.exercises[0].sets[1] = try JSONDecoder().decode(
+      LoggedSet.self, from: Data(#"{"weight":"","reps":8,"done":false}"#.utf8))
+    let incomplete = progress(workout)
+    let incompleteSet = try XCTUnwrap(incomplete.set)
+    XCTAssertEqual(incomplete.blocked, .incompleteMeasurements)
+    XCTAssertEqual(incompleteSet.target, "Measurements needed")
+    XCTAssertEqual(incompleteSet.spokenTarget, "Measurements needed")
+    let message = WatchSetMessage.progress(incomplete)
+    XCTAssertEqual(WatchSetMessage(data: try message.encoded()), message)
+
+    workout.exercises[0].sets[1].weight = 0
+    XCTAssertNil(progress(workout).blocked)
+    XCTAssertNil(WatchSetProgress.place(of: incompleteSet.identity, in: workout))
+  }
+
   func testRestIsADeadlinePausedSecondsOrNothing() throws {
     let end = now.addingTimeInterval(75)
     let running = try XCTUnwrap(

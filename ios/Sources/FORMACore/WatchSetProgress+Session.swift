@@ -14,8 +14,12 @@ extension WatchSetProgress {
     let entry = session.exercises.indices.contains(index) ? session.exercises[index] : nil
     let details = entry.flatMap { exercise($0.exerciseId) }
     var pending: WatchPendingSet?
+    var reason = blocked
     if let entry, let setIndex = entry.sets.firstIndex(where: { !$0.done }) {
       let set = entry.sets[setIndex]
+      if reason == nil, set.hasBlankRequiredMeasurements(metric: details?.metric) {
+        reason = .incompleteMeasurements
+      }
       pending = WatchPendingSet(
         identity: WatchSetIdentity(session: session, entryIndex: index, setIndex: setIndex),
         number: setIndex + 1, count: entry.sets.count,
@@ -28,7 +32,7 @@ extension WatchSetProgress {
     self.init(
       sessionID: session.id, sentAt: now,
       exercise: Self.clipped(details?.name ?? "", fallback: "Exercise"), set: pending,
-      rest: Self.rest(of: session, now: now, revision: revision.map(Int64.init)), blocked: blocked)
+      rest: Self.rest(of: session, now: now, revision: revision.map(Int64.init)), blocked: reason)
   }
 
   /// The engine's rule (`WorkoutEngine.isResting`) and the Live Activity's
@@ -92,12 +96,17 @@ extension WatchSetIdentity {
   public init(session: WorkoutSession, entryIndex: Int, setIndex: Int) {
     let entry = session.exercises[entryIndex]
     let set = entry.sets[setIndex]
+    func number(_ field: SetField, text: @autoclosure () -> String) -> String {
+      set.isBlank(field) ? "" : text()
+    }
     let parts: [String] = [
       "v1", session.id, entry.id, entry.exerciseId, String(entryIndex), String(setIndex),
-      String(entry.sets.count), String(set.done), String(set.weight), String(set.reps),
-      set.sides.map { "\($0.left)/\($0.right)" } ?? "-",
-      set.durationSeconds.map { String($0) } ?? "-",
-      set.distanceMeters.map { String($0) } ?? "-",
+      String(entry.sets.count), String(set.done),
+      number(.weight, text: String(set.weight)), number(.reps, text: String(set.reps)),
+      set.sides.map { "\(number(.left, text: String($0.left)))/\(number(.right, text: String($0.right)))" }
+        ?? "-",
+      number(.durationSeconds, text: set.durationSeconds.map { String($0) } ?? "-"),
+      number(.distanceMeters, text: set.distanceMeters.map { String($0) } ?? "-"),
     ]
     self.init(
       sessionID: session.id, entryID: entry.id, setIndex: setIndex, token: Self.token(parts))

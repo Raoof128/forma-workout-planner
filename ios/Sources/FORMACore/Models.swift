@@ -314,37 +314,145 @@ public struct Routine: Codable, Identifiable, Equatable, Sendable {
   }
 }
 
-public struct SetSides: Codable, Equatable, Sendable {
-  public var left: Int
-  public var right: Int
-  public init(left: Int, right: Int) {
-    self.left = left
-    self.right = right
+/// The web uses an empty string for a deliberately cleared measurement.
+/// Keep that state distinct from a number and from an absent optional field.
+private enum SetNumber<Value: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+  case number(Value)
+  case blank
+
+  var value: Value? {
+    if case .number(let value) = self { return value }
+    return nil
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    do {
+      self = .number(try c.decode(Value.self))
+    } catch {
+      guard (try? c.decode(String.self)) == "" else { throw error }
+      self = .blank
+    }
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var c = encoder.singleValueContainer()
+    switch self {
+    case .number(let value): try c.encode(value)
+    case .blank: try c.encode("")
+    }
   }
 }
 
-/// Native edit controls retain typed drafts in view state. These canonical values
-/// intentionally do not decode legacy blank-string drafts or v1 migrations.
+public struct SetSides: Codable, Equatable, Sendable {
+  private var leftNumber: SetNumber<Int>
+  private var rightNumber: SetNumber<Int>
+
+  public var left: Int {
+    get { leftNumber.value ?? 1 }
+    set { leftNumber = .number(newValue) }
+  }
+  public var right: Int {
+    get { rightNumber.value ?? 1 }
+    set { rightNumber = .number(newValue) }
+  }
+  public var leftIsBlank: Bool { leftNumber == .blank }
+  public var rightIsBlank: Bool { rightNumber == .blank }
+
+  public init(left: Int, right: Int) {
+    leftNumber = .number(left)
+    rightNumber = .number(right)
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case leftNumber = "left"
+    case rightNumber = "right"
+  }
+}
+
+/// Placeholder text preserved from a legacy web workout. It is never a logged measurement.
+public struct LegacySetDraft: Codable, Equatable, Sendable {
+  public private(set) var weight: String?
+  public private(set) var reps: String?
+}
+
 public struct LoggedSet: Codable, Equatable, Sendable {
-  public var weight: Double
-  public var reps: Int
+  private var weightNumber: SetNumber<Double>
+  private var repsNumber: SetNumber<Int>
+  private var durationNumber: SetNumber<Double>?
+  private var distanceNumber: SetNumber<Double>?
+
+  // Keep the numeric properties for existing callers. Draft-aware consumers use
+  // value(of:) or isBlank(_:) so compatibility defaults are never presented as a measurement.
+  public var weight: Double {
+    get { weightNumber.value ?? 0 }
+    set { weightNumber = .number(newValue) }
+  }
+  public var reps: Int {
+    get { repsNumber.value ?? 1 }
+    set { repsNumber = .number(newValue) }
+  }
   public var sides: SetSides?
-  public var durationSeconds: Double?
-  public var distanceMeters: Double?
+  public var durationSeconds: Double? {
+    get { durationNumber?.value }
+    set { durationNumber = newValue.map(SetNumber.number) }
+  }
+  public var distanceMeters: Double? {
+    get { distanceNumber?.value }
+    set { distanceNumber = newValue.map(SetNumber.number) }
+  }
   public var rpe: Double?
   public var done: Bool
+  public private(set) var legacyDraft: LegacySetDraft?
 
   public init(
     weight: Double = 0, reps: Int = 10, sides: SetSides? = nil, durationSeconds: Double? = nil,
     distanceMeters: Double? = nil, rpe: Double? = nil, done: Bool = false
   ) {
-    self.weight = weight
-    self.reps = reps
+    weightNumber = .number(weight)
+    repsNumber = .number(reps)
     self.sides = sides
-    self.durationSeconds = durationSeconds
-    self.distanceMeters = distanceMeters
+    durationNumber = durationSeconds.map(SetNumber.number)
+    distanceNumber = distanceMeters.map(SetNumber.number)
     self.rpe = rpe
     self.done = done
+  }
+
+  public func isBlank(_ field: SetField) -> Bool {
+    switch field {
+    case .weight: weightNumber == .blank
+    case .reps: repsNumber == .blank
+    case .left: sides?.leftIsBlank == true
+    case .right: sides?.rightIsBlank == true
+    case .durationSeconds: durationNumber == .blank
+    case .distanceMeters: distanceNumber == .blank
+    case .rpe: false
+    }
+  }
+
+  public var hasBlankMeasurements: Bool { SetField.allCases.contains(where: isBlank) }
+
+  public func hasBlankRequiredMeasurements(metric: String?) -> Bool {
+    isBlank(.weight) || isBlank(.reps) || isBlank(.left) || isBlank(.right)
+      || ((metric == "duration" || metric == "duration_distance") && isBlank(.durationSeconds))
+      || ((metric == "load_distance" || metric == "duration_distance") && isBlank(.distanceMeters))
+  }
+
+  mutating func updateSideTotal() {
+    guard let sides else { return }
+    if sides.leftIsBlank || sides.rightIsBlank {
+      repsNumber = .blank
+    } else {
+      reps = sides.left + sides.right
+    }
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case weightNumber = "weight"
+    case repsNumber = "reps"
+    case durationNumber = "durationSeconds"
+    case distanceNumber = "distanceMeters"
+    case sides, rpe, done, legacyDraft
   }
 }
 

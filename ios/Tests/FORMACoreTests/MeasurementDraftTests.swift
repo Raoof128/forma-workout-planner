@@ -99,4 +99,52 @@ final class MeasurementDraftTests: XCTestCase {
     XCTAssertEqual(value.durationSeconds, original.durationSeconds)
     XCTAssertEqual(value.reps, 9)
   }
+
+  func testCorrectingAWebBlankPreservesOtherBlanksUntilTheyAreEntered() throws {
+    let partial = try JSONDecoder().decode(
+      LoggedSet.self, from: Data(#"{"weight":"","reps":"","done":false}"#.utf8))
+    var draft = MeasurementDraft(partial)
+    XCTAssertEqual(draft.weight, "")
+    XCTAssertEqual(draft.reps, "")
+    draft.reps = "8"
+    XCTAssertEqual(draft.invalidField(for: partial), "weight")
+    XCTAssertNil(draft.invalidField(for: partial, retainingSavedBlanks: true))
+    let edited = try draft.value(from: partial, retainingSavedBlanks: true)
+    XCTAssertTrue(edited.isBlank(.weight))
+    XCTAssertEqual(edited.value(of: .reps), 8)
+
+    var workspace = Fixtures.active(now: 1_000)
+    workspace.active?.exercises[0].sets[0] = edited
+    try workspace.validate(catalog: Fixtures.catalog)
+    XCTAssertThrowsError(
+      try WorkoutEngine.setCompletion(
+        in: workspace, entryIndex: 0, setIndex: 0, done: true, now: 2_000,
+        catalog: Fixtures.catalog))
+
+    // An actual zero is legal for weight and is distinct from the cleared field.
+    draft.weight = "0"
+    let corrected = try draft.value(from: edited, retainingSavedBlanks: true)
+    XCTAssertFalse(corrected.hasBlankMeasurements)
+    workspace.active?.exercises[0].sets[0] = corrected
+    let completed = try WorkoutEngine.setCompletion(
+      in: workspace, entryIndex: 0, setIndex: 0, done: true, now: 2_000, catalog: Fixtures.catalog)
+    XCTAssertEqual(completed.active?.exercises[0].sets[0].done, true)
+    XCTAssertEqual(completed.active?.exercises[0].sets[0].value(of: .weight), 0)
+  }
+
+  func testASingleClearedSideKeepsRepsBlankUntilBothSidesAreEntered() throws {
+    let partial = try JSONDecoder().decode(
+      LoggedSet.self,
+      from: Data(#"{"weight":0,"reps":"","sides":{"left":"","right":8},"done":false}"#.utf8))
+    var draft = MeasurementDraft(partial)
+    draft.right = "9"
+    let edited = try draft.value(from: partial, retainingSavedBlanks: true)
+    XCTAssertTrue(edited.isBlank(.reps))
+    XCTAssertTrue(edited.isBlank(.left))
+    XCTAssertEqual(edited.value(of: .right), 9)
+    draft.left = "7"
+    let both = try draft.value(from: edited, retainingSavedBlanks: true)
+    XCTAssertEqual(both.sides, SetSides(left: 7, right: 9))
+    XCTAssertEqual(both.value(of: .reps), 16)
+  }
 }

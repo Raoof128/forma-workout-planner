@@ -5,6 +5,9 @@ public enum MeasurementText {
   public static func summary(
     _ set: LoggedSet, exercise: Exercise?, locale: Locale = .current
   ) -> String {
+    if set.hasBlankRequiredMeasurements(metric: exercise?.metric) {
+      return "Measurements needed"
+    }
     let weight = set.weight.formatted(
       .number.precision(.fractionLength(0...2)).locale(locale))
     switch exercise?.metric ?? "load_reps" {
@@ -31,6 +34,9 @@ public enum MeasurementText {
   public static func spokenSummary(
     _ set: LoggedSet, exercise: Exercise?, locale: Locale = .current
   ) -> String {
+    if set.hasBlankRequiredMeasurements(metric: exercise?.metric) {
+      return "Measurements needed"
+    }
     func number(_ value: Double) -> String {
       value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))
     }
