@@ -16,12 +16,12 @@ build 2.
   protection cases passed on iPhone Air. The 394-case physical hosted suite
   passed after fixing the Watch timestamp gap.
   [Test matrix](TEST_MATRIX.md) · [Device test receipts](DEVICE_TEST_RESULTS.md)
-- The signed QA app installed and launched on iPhone Air. Both UI attempts
-  timed out during automation setup before any app test ran. Device Hub
-  passed the guest strength and timed workout journeys, including rest
-  recovery after process termination. Paired Watch and HealthKit, offline
-  synchronisation, accessibility, lock-after-restart and performance remain
-  open.
+- The signed QA app on iPhone Air completed the UI rerun with 28 passes,
+  one failure and two skips. The local-deletion case passed in isolation
+  after failing to tap the delete button in the full suite. Device Hub also
+  passed the guest workouts and rest recovery. Paired Watch and HealthKit,
+  account synchronisation, assistive technologies, lock-after-restart and
+  Release performance remain open.
   [Device matrix](DEVICE_TEST_RESULTS.md)
 - The `5732eee` Release archive and development IPA passed local
   verification. App Store export exited 70 because all four targets lacked
@@ -33,11 +33,9 @@ build 2.
 
 ## Owner steps
 
-1. On iPhone Air, check **Settings → Developer → Enable UI Automation**.
-   Connect directly by USB and keep the phone unlocked through the UI run.
-   Bring the unlocked, paired Apple Watch Ultra 3 within reach for the
-   separate HealthKit and companion journeys.
-   [Apple's UI automation setup](https://developer.apple.com/documentation/SiriEvaluations/evaluating-your-apps-integration-with-siri)
+1. Bring the unlocked iPhone Air and paired Apple Watch Ultra 3 within reach
+   for the remaining isolated companion, HealthKit and lock-state journeys.
+   [Outstanding checks](DEVICE_TEST_RESULTS.md)
 2. Sign in under **Xcode → Settings → Accounts** for the intended developer
    team. Make Apple Distribution signing and provisioning available for the
    four bundled targets, then qualify the local App Store export.

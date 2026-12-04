@@ -26,3 +26,19 @@ Use the same physical phone, Release build and synthetic workload for cold/warm
 launch and scrolling comparisons. Collect launch durations, peak and sustained
 memory, CPU and energy, Watch workout energy, and sustained timer integrity.
 Record package and installed sizes independently of those measurements.
+
+## Physical iPhone Air Debug samples
+
+Both `NativePerformanceTests` passed on the iPhone Air (iOS 27.2.1) at
+`5732eee`. Xcode reported five samples per metric in the full UI result.
+
+| Metric | Measured average | Scope |
+| ------ | ---------------: | ----- |
+| Launch until first responsive frame | 0.523 s | 0.453–0.579 s, five XCTest launches. |
+| Four tab switches | 5.756 s | Includes XCTest event delivery and synchronisation. |
+| App CPU time across the four tabs | 1.767 s | Isolated guest fixture. |
+| Peak physical memory across the four tabs | 87,116 kB | Mean of the five peak samples. |
+
+This run adds a physical Debug baseline. Release startup, extended-session
+stability, Instruments profiles and Watch energy still need measurements.
+[Rerun evidence](DEVICE_TEST_RESULTS.md#iphone-air-automated-rerun)

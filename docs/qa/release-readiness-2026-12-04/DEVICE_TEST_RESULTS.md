@@ -236,3 +236,34 @@ account and offline cross-platform sync, first-unlock and locked behavior,
 WidgetKit installation and caching, Live Activities, accessibility and
 performance, and paired Watch and HealthKit. The iPhone-only run used the
 isolated account origin and took place with an active network connection.
+
+## iPhone Air automated rerun
+
+At 14:42 AEDT on 4 December, Xcode started XCTest on the same signed isolated
+`5732eee` fixture over the local network. The iPhone Air ran iOS 27.2.1
+(24B156). The fixture passed its isolation checks before execution.
+
+| Execution | Passed | Failed | Skipped | Exit |
+| --------- | -----: | -----: | ------: | ---: |
+| Full `FORMAUITests` | 28 | 1 | 2 | 65 |
+| Full `FORMAAppTests` | 394 | 0 | 0 | 0 |
+| Focused local-deletion UI rerun | 1 | 0 | 0 | 0 |
+
+The full run failed `testDeletingLocalTrainingClearsAnAlreadyOpenHistoryDetail`
+at `ios/FORMAUITests/OfflineWorkoutTests.swift:252`. XCTest found the delete
+button and reported it as unhittable. It stopped before
+confirming deletion. The focused run on the same fixture reached the button,
+confirmed deletion, and passed the checks for the open history detail. The
+cause of the intermittent button reachability failure remains unverified.
+The full-suite result retains that failure.
+
+The widget gallery and manual-password cases skipped because those fixtures
+require an isolated Simulator. All three Light screenshot tours passed and
+produced 15 private app PNGs at 1124 × 2436. Both XCTest performance cases
+passed. The 394 hosted passes again include the eight file-protection cases.
+[Performance samples](PERFORMANCE_REPORT.md)
+
+Private proof is under
+`device/iphone-air-return-091fd8a/retest-5732eee/rerun-20261204T034236Z`.
+It includes the full UI, hosted, and focused `.xcresult` bundles, summaries,
+logs, failure diagnostics and the `screenshot-tours` attachment manifest.

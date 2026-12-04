@@ -248,3 +248,14 @@ history, routine creation and 60-second hold journeys. Fifteen genuine
 screenshots were retained privately. The submission decision remains BLOCKED.
 [Device receipts](DEVICE_TEST_RESULTS.md#physical-iphone-air-recheck-on-4-december-2026) ·
 [Release archive](SIGNING_AND_RELEASE.md#build-3-after-the-physical-iphone-recheck)
+
+## 14:42 AEDT physical automation rerun
+
+The third UI attempt started successfully on the isolated iPhone Air and
+ran the full `5732eee` target. It produced 28 passes, one failure and two
+Simulator-only skips. The separate hosted rerun passed all 394. A focused
+retest then confirmed deletion and cleared the previously open history detail.
+The initial button reachability failure remains in the full result. All
+three screenshot tours and both Debug performance cases passed. See the
+private test bundles, 15 additional screenshots and physical timing samples.
+[Rerun proof](DEVICE_TEST_RESULTS.md#iphone-air-automated-rerun)

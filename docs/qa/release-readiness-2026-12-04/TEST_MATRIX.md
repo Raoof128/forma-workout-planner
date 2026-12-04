@@ -194,3 +194,13 @@ The native package commands were `swift test --package-path ios --jobs 2`,
   physical build. The 60-second hold, strength-set recovery and 15 physical
   captures have their own receipt.
   [Manual device results](DEVICE_TEST_RESULTS.md#device-hub-manual-checks-at-5732eee)
+
+## Completed physical automation rerun
+
+On the same `5732eee` iPhone Air fixture, the full UI suite ran 31 cases
+(28 passed, one failed, two skipped). The one failed local-deletion case
+passed its focused rerun. The full hosted suite repeated 394 passes with
+zero failures or skips. Use the same test command above with
+`-only-testing:FORMAUITests/OfflineWorkoutTests/testDeletingLocalTrainingClearsAnAlreadyOpenHistoryDetail`
+to reproduce the focused check.
+[Rerun receipts](DEVICE_TEST_RESULTS.md#iphone-air-automated-rerun)

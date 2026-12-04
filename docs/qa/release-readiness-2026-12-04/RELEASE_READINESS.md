@@ -7,11 +7,11 @@ the previous upload separately.
 
 The integrated shipping source is `5732eeef4ff1b0c208e3dd3c79570e990e84ba41`.
 The submission verdict is **BLOCKED** on the requirements in the decision
-and gate matrix. The iPhone Air passed all 394 hosted cases. Xcode stopped
-both UI attempts during automation setup. Manual Device Hub testing passed
-guest workout logging, timer recovery, routine creation and a timed set.
-The local Release archive and development export passed their checks. App
-Store export requires Apple Distribution signing.
+and gate matrix. The iPhone Air passed all 394 hosted cases again. The full
+UI rerun passed 28, failed one and skipped two. The failed local-deletion
+case passed in isolation. Manual Device Hub testing passed guest workouts
+and timer recovery. The local Release archive and development export
+passed their checks. App Store export requires Apple Distribution signing.
 
 - [Decision](FINAL_GO_NO_GO.md) and [all release gates](RELEASE_GATES.md)
 - [Plan](EXECUTION_PLAN.md), [checkpoint](SESSION_CHECKPOINT.md),
