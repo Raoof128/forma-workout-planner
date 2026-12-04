@@ -133,6 +133,9 @@ final class WorkoutManager {
   /// builder at the same moment.
   @ObservationIgnored private var stoppedAt: Date?
   @ObservationIgnored private var collectionEnded = false
+  private enum FailedFinishCleanup: Equatable { case reportingFailure, thenDiscard }
+  /// HealthKit returned a failure, but its final snapshot may still be in flight.
+  @ObservationIgnored private var failedFinishCleanup: FailedFinishCleanup?
   /// The iPhone's routine offer was used (a workout started or ended after it
   /// was made), so an older application context must not offer it again.
   @ObservationIgnored private var offerConsumedAt: Date?
@@ -554,10 +557,8 @@ final class WorkoutManager {
   /// Try the Health save again after it failed. The recording is still held by
   /// the builder; only an explicit discard abandons it.
   func retrySave() {
-    guard hasFailedRecording, !savingRecording, let session else { return }
+    guard hasFailedRecording, !failedDiscard, !savingRecording, let session else { return }
     saveWhenStopped = true
-    // A save now: the recording is no longer one the person discarded.
-    failedDiscard = false
     metrics?.discarded = nil
     phase = .ending
     switch session.state {
@@ -578,11 +579,16 @@ final class WorkoutManager {
   /// Only an explicit, confirmed discard may abandon a failed builder. A
   /// delegate error alone must never silently throw away unsaved Health data.
   func discardFailedRecording() {
-    guard hasFailedRecording, !savingRecording, let session else { return }
-    guard keepDiscardIntent(fromPhone: endedFromPhone) else { return }
+    guard hasFailedRecording, !savingRecording, let session, let builder,
+      keepDiscardIntent(fromPhone: endedFromPhone)
+    else { return }
+    discardFailedBuilder(builder, session: session)
+  }
+
+  private func discardFailedBuilder(_ builder: HKLiveWorkoutBuilder, session: HKWorkoutSession) {
     // HealthKit discards the workout result; samples already added to Health
     // are retained by the system. This is not a deletion of Health history.
-    builder?.discardWorkout()
+    builder.discardWorkout()
     session.end()
     if session.state == .ended { clearDiscardIntent() }
     metrics?.state = .ended
@@ -596,7 +602,7 @@ final class WorkoutManager {
     heartbeatTask?.cancel()
     clearSets()
     self.session = nil
-    builder = nil
+    self.builder = nil
     mirrorLink.disconnected()
     metrics = nil
     routineName = nil
@@ -699,9 +705,36 @@ final class WorkoutManager {
     case .recovering, .starting, .preparing:
       pendingPhoneEnds.hold(request)
       return .held
+    case .failed where !request.save && hasFailedRecording:
+      // A retained builder can still save on Retry. Only a positively named
+      // Discard may take that option away.
+      guard let metrics, request.recordingID != nil || request.recordingStart != nil,
+        request.isFor(recordingID: metrics.recordingID, startedAt: metrics.startedAt)
+      else { return .notThisRecording }
+      return discardFailedRecordingFromPhone()
     case .idle, .ready, .summary, .failed:
       return .nothingRecording
     }
+  }
+
+  private func discardFailedRecordingFromPhone() -> WatchEndRequest.Reply {
+    guard let session, let builder else { return .nothingRecording }
+    // A delegate failure can precede the actual result of finishWorkout.
+    // Let HealthKit's result decide before accepting a Discard in that case.
+    if savingRecording, failedFinishCleanup == nil {
+      return saveWhenStopped ? .alreadySaving : .held
+    }
+    if failedFinishCleanup == .thenDiscard { return .held }
+    guard keepDiscardIntent(fromPhone: true) else { return .held }
+    failedDiscard = true
+    endedFromPhone = true
+    if failedFinishCleanup == .reportingFailure {
+      failedFinishCleanup = .thenDiscard
+      return .held
+    }
+    discardFailedBuilder(builder, session: session)
+    // The live reply can include the terminal result now that the builder is gone.
+    return .nothingRecording
   }
 
   fileprivate var lastEndedRecording: (id: UUID, discarded: Bool)? { lastEnded }
@@ -779,7 +812,10 @@ final class WorkoutManager {
   private func finish(at date: Date, session: HKWorkoutSession) async {
     guard self.session === session, let builder, !savingRecording else { return }
     savingRecording = true
-    defer { savingRecording = false }
+    defer {
+      failedFinishCleanup = nil
+      savingRecording = false
+    }
     let stopped = stoppedAt ?? date
     stoppedAt = stopped
     do {
@@ -798,6 +834,7 @@ final class WorkoutManager {
       }
     } catch {
       Self.log.error("Save failed: \(error.localizedDescription, privacy: .private)")
+      failedFinishCleanup = .reportingFailure
       healthAccessDenied = Self.isAccessDenied(error)
       failedDiscard = !saveWhenStopped
       phase = .failed(Self.message(for: error, doing: saveWhenStopped ? .save : .discard))
@@ -810,6 +847,10 @@ final class WorkoutManager {
         announceDiscard(completed: false)
       }
       await sendFinal(on: session)
+      if failedFinishCleanup == .thenDiscard {
+        discardFailedBuilder(builder, session: session)
+        return
+      }
       if session.state != .ended { session.end() }
       clearSets()
       // Keep the failed builder reachable until the user retries or explicitly
@@ -911,7 +952,11 @@ final class WorkoutManager {
         }
         // Only when this request is the one that ended it: an End already
         // under way on the Watch keeps its own wording and save choice.
-        _ = end(save: save, fromPhone: true)
+        if !save, let recording, recording == metrics?.recordingID, hasFailedRecording {
+          _ = discardFailedRecordingFromPhone()
+        } else {
+          _ = end(save: save, fromPhone: true)
+        }
       case .metrics: break
       }
     }
