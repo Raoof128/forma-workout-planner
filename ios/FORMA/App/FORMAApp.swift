@@ -116,7 +116,7 @@ struct RootView: View {
             if let receipt = model.receipt {
               WorkoutReceipt(session: receipt)
                 .transition(motion.transition(.opacity.combined(with: .scale(scale: 0.98))))
-            } else if model.workspace?.active != nil {
+            } else {
               WorkoutView()
                 .transition(.opacity)
             }

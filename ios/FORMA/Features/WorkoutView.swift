@@ -7,7 +7,8 @@ import SwiftUI
 /// `left` seconds remaining otherwise.
 struct ActiveHold: Equatable {
   let id = UUID()
-  let sessionID: String
+  let basis: WorkoutDraftBasis
+  var sessionID: String { basis.sessionID }
   let entryID: String
   let exerciseID: String
   let setIndex: Int
@@ -110,10 +111,20 @@ enum WorkoutClock {
 /// What Save & close and Finish were doing when a running hold interrupted.
 private enum HoldLeave { case close, finish }
 
+/// Sets have positions within a workout, so an account refresh can invalidate their identity.
+struct WorkoutDraftBasis: Equatable {
+  let sessionID: String
+  let reloadGeneration: UInt64
+
+  func matches(_ workspace: Workspace?, generation: UInt64) -> Bool {
+    workspace?.active?.id == sessionID && generation == reloadGeneration
+  }
+}
+
 /// One set to delete: where it was when asked, and the set itself, which the
 /// delete checks is still there (sets have a position, not an identity).
 private struct SetDeletion: Equatable {
-  let sessionID: String
+  let basis: WorkoutDraftBasis
   let entryID: String
   let index: Int
   let set: LoggedSet
@@ -137,9 +148,14 @@ struct WorkoutView: View {
   @State private var restoredPosition = false
   @State private var restoringPosition = false
   @State private var drafts: [String: SetDraft] = [:]
+  @State private var draftBasis: WorkoutDraftBasis?
+  @State private var draftLabels: [String: (exercise: String, fields: [String])] = [:]
+  @State private var clearingRecoveredEdits = false
   @State private var validation: DraftIssue?
   @State private var finishConfirmation = false
   @State private var discardConfirmation = false
+  @State private var finishBasis: WorkoutDraftBasis?
+  @State private var discardBasis: WorkoutDraftBasis?
   @State private var guide: Exercise?
   @State private var notesPresented = false
   @State private var feedback = 0
@@ -147,6 +163,7 @@ struct WorkoutView: View {
   @State private var holdLog = HoldLogState()
   @State private var holdLengths: [String: Int] = [:]
   @State private var holdMessage: String?
+  @State private var interruptedHoldSeconds: Int?
   @State private var holdLeave: HoldLeave?
   @State private var holdDiscardConfirmation = false
   /// The hold paused while the leave question is open, so Cancel can resume it.
@@ -174,12 +191,16 @@ struct WorkoutView: View {
   @FocusState private var focusedField: String?
 
   var body: some View {
-    if let session = model.workspace?.active {
+    if !drafts.isEmpty, !matchesCurrentWorkout(draftBasis) {
+      draftRecovery
+    } else if let session = model.workspace?.active {
+      let basis = WorkoutDraftBasis(
+        sessionID: session.id, reloadGeneration: model.workoutReloadGeneration)
       ScrollViewReader { reader in
         workoutLifecycle(
           workoutDialogs(
             ScrollView {
-              workoutContent(session, reader: reader)
+              workoutContent(session, basis: basis, reader: reader)
             }
             .scrollDismissesKeyboard(.interactively)
             .formaBottomBar {
@@ -195,8 +216,11 @@ struct WorkoutView: View {
               WorkoutToolbar(
                 busy: showsBusy,
                 close: requestClose,
-                discard: { discardConfirmation = true },
-                finish: requestFinish,
+                discard: {
+                  discardBasis = basis
+                  discardConfirmation = true
+                },
+                finish: { requestFinish(basis) },
                 saveDrafts: { Task { if await saveDrafts() { focusedField = nil } } },
                 previousField: focusStep(-1, in: session),
                 nextField: focusStep(1, in: session),
@@ -204,13 +228,77 @@ struct WorkoutView: View {
             session: session),
           session: session, reader: reader)
       }
+    } else {
+      ContentUnavailableView {
+        Label("This workout is no longer open", systemImage: "figure.strengthtraining.traditional")
+      } description: {
+        interruptedHoldMessage
+      }
+      .navigationTitle("Training")
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Close") { model.workoutPresented = false }
+        }
+      }
     }
+  }
+
+  private func matchesCurrentWorkout(_ basis: WorkoutDraftBasis?) -> Bool {
+    basis?.matches(model.workspace, generation: model.workoutReloadGeneration) == true
+  }
+
+  private var draftRecovery: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        Text(
+          "Your workout changed while these edits were unsaved. Copy any values you want to keep, then clear these edits. Enter them in the correct set if it still exists."
+        )
+        interruptedHoldMessage
+        ForEach(drafts.keys.sorted(), id: \.self) { key in
+          if let draft = drafts[key] {
+            let label = draftLabels[key]
+            let index = key.split(separator: "-").last.flatMap { Int($0) } ?? 0
+            VStack(alignment: .leading, spacing: 4) {
+              Text("\(label?.exercise ?? "Exercise"), set \(index + 1)").font(.headline)
+              Text(Self.recoveryValues(draft, fields: label?.fields ?? SetDraft.fieldNames))
+                .textSelection(.enabled)
+            }
+          }
+        }
+        Button("Clear recovered edits", role: .destructive) { clearingRecoveredEdits = true }
+      }
+      .padding()
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .navigationTitle("Unsaved edits")
+    .confirmationDialog("Clear these unsaved edits?", isPresented: $clearingRecoveredEdits) {
+      Button("Clear recovered edits", role: .destructive) {
+        drafts.removeAll()
+        draftLabels.removeAll()
+        draftBasis = nil
+        validation = nil
+        selectedExercise = 0
+      }
+    } message: {
+      Text("Make sure you’ve copied the values you want to keep.")
+    }
+  }
+
+  nonisolated static func recoveryValues(_ draft: SetDraft, fields: [String]) -> String {
+    let labels = [
+      "weight": "Weight (kg)", "reps": "Reps", "left": "Left reps", "right": "Right reps",
+      "seconds": "Seconds", "distance": "Distance (m)",
+    ]
+    return fields.compactMap { field -> String? in
+      guard let label = labels[field], let text = draft.text(for: field) else { return nil }
+      return "\(label): \(text.isEmpty ? "Blank" : text)"
+    }.joined(separator: "\n")
   }
 
   // The body is split so the compiler type-checks each part on its own; one
   // long chain took too long for the CI toolchain.
   @ViewBuilder private func workoutContent(
-    _ session: WorkoutSession, reader: ScrollViewProxy
+    _ session: WorkoutSession, basis: WorkoutDraftBasis, reader: ScrollViewProxy
   ) -> some View {
     VStack(alignment: .leading, spacing: 24) {
       if model.widgetRoute != nil {
@@ -237,7 +325,8 @@ struct WorkoutView: View {
         ElapsedTime(startedAt: session.startedAt)
       }
       saveStatus
-      WatchRecordingStrip(finish: { requestFinish() })
+      interruptedHoldMessage
+      WatchRecordingStrip(finish: { requestFinish(basis) })
       exerciseSelector(session)
 
       if session.exercises.indices.contains(selectedExercise) {
@@ -277,7 +366,7 @@ struct WorkoutView: View {
           }
         }
         if let exercise, HoldTimer.isAvailable(for: exercise, entry: entry) {
-          holdTimer(session: session, entry: entry, exercise: exercise)
+          holdTimer(basis: basis, entry: entry, exercise: exercise)
         }
         if let holdMessage {
           Label(holdMessage, systemImage: "checkmark.circle")
@@ -295,19 +384,19 @@ struct WorkoutView: View {
               set: set,
               draft: Binding(
                 get: { drafts[key] ?? SetDraft(set, locale: locale, metric: exercise?.metric) },
-                set: { editDraft($0, set: index, of: entry) }),
+                set: { editDraft($0, set: index, of: entry, basis: basis) }),
               pendingChanges: drafts[key] != nil,
               busy: showsBusy,
               focusedField: $focusedField,
               key: key,
               issue: validation?.rowKey == key ? validation : nil,
               complete: {
-                Task { await complete(sessionID: session.id, entryID: entry.id, set: index) }
+                Task { await complete(basis: basis, entry: entry, set: index) }
               },
               delete: WorkoutEngine.canRemoveSet(entry)
-                ? { requestDelete(session: session, entry: entry, set: index) } : nil
+                ? { requestDelete(basis: basis, entry: entry, set: index) } : nil
             )
-            .id(rowID(key))
+            .id(rowID(key, reloadGeneration: basis.reloadGeneration))
           }
         }
         if let validation, validation.rowKey == nil {
@@ -321,12 +410,12 @@ struct WorkoutView: View {
         // stack, so "Remove set" never squeezes the others into truncation.
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 16) {
-            setActions(session: session, entry: entry)
+            setActions(basis: basis, entry: entry)
             Spacer(minLength: 8)
             notesButton
           }
           VStack(alignment: .leading, spacing: 4) {
-            setActions(session: session, entry: entry)
+            setActions(basis: basis, entry: entry)
             notesButton
           }
         }.font(.subheadline.weight(.semibold))
@@ -347,7 +436,7 @@ struct WorkoutView: View {
             }.buttonStyle(PrimaryButtonStyle()).disabled(showsBusy)
           } else {
             Button {
-              requestFinish()
+              requestFinish(basis)
             } label: {
               HStack {
                 Text("Finish workout")
@@ -377,9 +466,9 @@ struct WorkoutView: View {
     }.padding(24)
   }
 
-  @ViewBuilder private func setActions(session: WorkoutSession, entry: SessionEntry) -> some View {
+  @ViewBuilder private func setActions(basis: WorkoutDraftBasis, entry: SessionEntry) -> some View {
     Button {
-      Task { await addSet() }
+      Task { await addSet(basis: basis, entryID: entry.id) }
     } label: {
       Label("Add set", systemImage: "plus")
         .frame(minHeight: 44).contentShape(Rectangle())
@@ -389,7 +478,7 @@ struct WorkoutView: View {
     // one. Any other set is deleted from its own menu (touch and hold the set).
     if let last = WorkoutEngine.removableLastSet(entry) {
       Button {
-        requestDelete(session: session, entry: entry, set: last)
+        requestDelete(basis: basis, entry: entry, set: last)
       } label: {
         Label("Remove set", systemImage: "minus")
           .frame(minHeight: 44).contentShape(Rectangle())
@@ -418,26 +507,30 @@ struct WorkoutView: View {
       .alert(
         WorkoutEngine.completedSets(session) == 0
           ? "Save a workout with no sets?" : "Finish this workout?",
-        isPresented: $finishConfirmation
-      ) {
+        isPresented: $finishConfirmation,
+        presenting: finishBasis
+      ) { basis in
         Button("Cancel", role: .cancel) {}
         if WorkoutEngine.completedSets(session) == 0 {
-          Button("Discard workout", role: .destructive) { Task { await discardWorkout() } }
+          Button("Discard workout", role: .destructive) { Task { await discardWorkout(basis) } }
             .accessibilityIdentifier("finish-discard-empty")
         }
         Button(WorkoutEngine.completedSets(session) == 0 ? "Save anyway" : "Finish workout") {
           Task {
-            guard canLeaveTimedSet() else { return }
-            if await saveDrafts() { await model.finish() }
+            guard matchesCurrentWorkout(basis), canLeaveTimedSet(), await saveDrafts() else {
+              return
+            }
+            await model.finish(expecting: basis)
           }
         }.accessibilityIdentifier("finish-confirm")
-      } message: {
+      } message: { _ in
         Text(finishMessage(session))
       }
-      .alert("Discard this workout?", isPresented: $discardConfirmation) {
+      .alert("Discard this workout?", isPresented: $discardConfirmation, presenting: discardBasis) {
+        basis in
         Button("Cancel", role: .cancel) {}
-        Button("Discard workout", role: .destructive) { Task { await discardWorkout() } }
-      } message: {
+        Button("Discard workout", role: .destructive) { Task { await discardWorkout(basis) } }
+      } message: { _ in
         Text(discardMessage(session))
       }
       .confirmationDialog(
@@ -566,8 +659,14 @@ struct WorkoutView: View {
         // Skipped, paused or extended while in front: nothing pending.
         Task { await syncRestReminder(active: scenePhase == .active) }
       }
+      .onChange(of: model.workoutReloadGeneration) { _, _ in
+        stopReplacedHold()
+        focusedField = nil
+      }
       .onDisappear {
+        stopReplacedHold()
         hold = nil
+        holdLog = HoldLogState()
         UIApplication.shared.isIdleTimerDisabled = false
         RestReminder.shared.cancel()
       }
@@ -658,7 +757,9 @@ struct WorkoutView: View {
   private func draftKey(entry: SessionEntry, set: Int) -> String { "\(entry.id)-\(set)" }
 
   /// A set row's view identity and scroll target.
-  private func rowID(_ key: String) -> String { "\(key)#\(setLayoutGeneration)" }
+  private func rowID(_ key: String, reloadGeneration: UInt64? = nil) -> String {
+    "\(key)#\(setLayoutGeneration)#\(reloadGeneration ?? model.workoutReloadGeneration)"
+  }
 
   /// The keyboard's previous/next action from the focused field, or nil at
   /// either end. Locked (completed, unedited) sets are skipped: their fields
@@ -692,6 +793,23 @@ struct WorkoutView: View {
     return max(0, hold.length - hold.remaining(at: .now))
   }
 
+  @ViewBuilder private var interruptedHoldMessage: some View {
+    if let seconds = interruptedHoldSeconds {
+      Text(
+        "The workout changed and the timer stopped after \(secondCount(seconds)). Check your sets before logging that time manually."
+      )
+      .font(.subheadline)
+    }
+  }
+
+  private func stopReplacedHold() {
+    guard let hold, !matchesCurrentWorkout(hold.basis) else { return }
+    interruptedHoldSeconds = heldSeconds
+    self.hold = nil
+    holdLog = HoldLogState()
+    holdLeave = nil
+  }
+
   private var holdLeaveBinding: Binding<Bool> {
     Binding(get: { holdLeave != nil }, set: { if !$0 { holdLeave = nil } })
   }
@@ -721,11 +839,15 @@ struct WorkoutView: View {
   private func continueLeaving(_ leave: HoldLeave) async {
     switch leave {
     case .close: await closeWorkout()
-    case .finish: finishConfirmation = true
+    case .finish:
+      guard matchesCurrentWorkout(finishBasis) else { return }
+      finishConfirmation = true
     }
   }
 
-  private func requestFinish() {
+  private func requestFinish(_ basis: WorkoutDraftBasis) {
+    guard matchesCurrentWorkout(basis) else { return }
+    finishBasis = basis
     if holdIsLive { askAboutHold(.finish) } else { finishConfirmation = true }
   }
 
@@ -755,8 +877,11 @@ struct WorkoutView: View {
     hold = timer
   }
 
-  private func discardWorkout() async {
-    if await model.discardActive() { model.workoutPresented = false }
+  private func discardWorkout(_ basis: WorkoutDraftBasis) async {
+    guard matchesCurrentWorkout(basis), drafts.isEmpty || matchesCurrentWorkout(draftBasis) else {
+      return
+    }
+    if await model.discardActive(expecting: basis) { model.workoutPresented = false }
   }
 
   private func closeWorkout() async {
@@ -834,14 +959,23 @@ struct WorkoutView: View {
   }
 
   private func applyDrafts(
-    _ submitted: [String: SetDraft], typedAgainst layout: [String: Int], to value: inout Workspace
+    _ submitted: [String: SetDraft], basis: WorkoutDraftBasis?,
+    typedAgainst layout: [String: Int], to value: inout Workspace
   ) throws {
-    try Self.applyDrafts(submitted, typedAgainst: layout, locale: locale, to: &value)
+    try Self.applyDrafts(
+      submitted, basis: basis, generation: model.workoutReloadGeneration,
+      typedAgainst: layout, locale: locale, to: &value)
+  }
+
+  private func acknowledgeDrafts(_ submitted: [String: SetDraft], basis: WorkoutDraftBasis?) {
+    guard draftBasis == basis else { return }
+    drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+    draftLabels = draftLabels.filter { drafts[$0.key] != nil }
+    if drafts.isEmpty { draftBasis = nil }
   }
 
   /// How many sets each exercise of the active workout has. Drafts are keyed
-  /// by set position, so they are captured with the layout they were typed
-  /// against.
+  /// by set position. Checking the count also fences a queued local delete.
   nonisolated static func setLayout(_ workspace: Workspace?) -> [String: Int] {
     Dictionary(
       (workspace?.active?.exercises ?? []).map { ($0.id, $0.sets.count) },
@@ -857,22 +991,24 @@ struct WorkoutView: View {
   /// and stay pending; the delete renumbers them, and the next save applies
   /// them where they belong.
   nonisolated static func applyDrafts(
-    _ submitted: [String: SetDraft], typedAgainst layout: [String: Int], locale: Locale,
-    to value: inout Workspace
+    _ submitted: [String: SetDraft], basis: WorkoutDraftBasis?, generation: UInt64,
+    typedAgainst layout: [String: Int], locale: Locale, to value: inout Workspace
   ) throws {
+    guard !submitted.isEmpty else { return }
     guard var session = value.active else { throw FormaError.noActiveWorkout }
-    guard submitted.isEmpty || setLayout(value) == layout else {
+    guard basis?.matches(value, generation: generation) == true, setLayout(value) == layout else {
       throw AppFailure(
         "Your sets changed while this was saving, so your typed values were kept for you to check. Save again to keep them."
       )
     }
+    var unapplied = submitted
     for entry in session.exercises.indices {
       for set in session.exercises[entry].sets.indices {
         let key = "\(session.exercises[entry].id)-\(set)"
         // A text event started before a completion can arrive while SQLite is
         // saving. Its explicit pending draft must remain saveable afterwards;
         // value(from:) preserves the canonical completion flag.
-        if let draft = submitted[key] {
+        if let draft = unapplied.removeValue(forKey: key) {
           let original = session.exercises[entry].sets[set]
           do {
             session.exercises[entry].sets[set] = try draft.value(
@@ -886,6 +1022,9 @@ struct WorkoutView: View {
         }
       }
     }
+    guard unapplied.isEmpty else {
+      throw AppFailure("Some sets no longer exist. Your typed values are still unsaved.")
+    }
     value.active = session
   }
 
@@ -893,23 +1032,25 @@ struct WorkoutView: View {
   private func saveDrafts() async -> Bool {
     guard !drafts.isEmpty else { return await savesSettled() }
     let submitted = drafts
+    let basis = draftBasis
     let layout = Self.setLayout(model.workspace)
     do {
-      guard var candidate = model.workspace, let sessionID = candidate.active?.id else {
+      guard let basis, var candidate = model.workspace else {
         return false
       }
-      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
+      try applyDrafts(submitted, basis: basis, typedAgainst: layout, to: &candidate)
       // While another transaction is in flight it may still overwrite this
       // value. Queue the captured draft behind it before acknowledging anything.
       if !model.busy, candidate == model.workspace {
-        drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+        acknowledgeDrafts(submitted, basis: basis)
         validation = nil
         return true
       }
       if await model.commit(
-        forActiveSession: sessionID, { try applyDrafts(submitted, typedAgainst: layout, to: &$0) })
+        forActiveSession: basis.sessionID,
+        { try applyDrafts(submitted, basis: basis, typedAgainst: layout, to: &$0) })
       {
-        drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+        acknowledgeDrafts(submitted, basis: basis)
         validation = drafts.isEmpty ? nil : newerEditsIssue
         // Programmatic dismissal is allowed even with interactive dismissal
         // disabled, so callers must not close or finish over newer text.
@@ -936,21 +1077,24 @@ struct WorkoutView: View {
     DraftIssue(message: "Newer edits are still unsaved. Choose Save edits to keep them.")
   }
 
-  private func complete(sessionID: String, entryID: String, set: Int) async {
+  private func complete(basis: WorkoutDraftBasis, entry renderedEntry: SessionEntry, set: Int) async
+  {
     // A tap during another save is queued behind it, not ignored: the target is
     // the state the person saw, so a second tap on the same set (or a Lock
     // Screen completion that landed first) finds it already there and changes
     // nothing.
     let submitted = drafts
+    let submittedBasis = draftBasis
+    let entryID = renderedEntry.id
     let layout = Self.setLayout(model.workspace)
     var changed = false
     do {
       guard var candidate = model.workspace, let session = candidate.active,
-        session.id == sessionID,
+        matchesCurrentWorkout(basis), layout[entryID] == renderedEntry.sets.count,
         let entry = session.exercises.firstIndex(where: { $0.id == entryID }),
         session.exercises[entry].sets.indices.contains(set)
       else { return }
-      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
+      try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &candidate)
       let wasDone = session.exercises[entry].sets[set].done
       let rowKey = draftKey(entry: session.exercises[entry], set: set)
       if !wasDone, let row = candidate.active?.exercises[entry].sets[set] {
@@ -964,13 +1108,14 @@ struct WorkoutView: View {
       // A set reopened to fix a value keeps the rest already running.
       let rest: WorkoutEngine.RestTrigger = reopened.contains(rowKey) ? .onlyIfIdle : .always
       let saved = await model.commit(forActiveSession: session.id) { value in
+        try model.requireWorkoutBasis(basis, in: value)
         guard let currentEntry = value.active?.exercises.firstIndex(where: { $0.id == entryID })
         else { throw AppFailure("This exercise has changed. Reopen it before editing its sets.") }
         // The tap names a set by position; a delete that landed first moved it.
         guard Self.setLayout(value)[entryID] == layout[entryID] else {
           throw AppFailure("The sets moved before this one could be ticked. Tick it again.")
         }
-        try applyDrafts(submitted, typedAgainst: layout, to: &value)
+        try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &value)
         // The state the person saw decides the target. A Live Activity or Dynamic Island
         // "Complete set" that landed first leaves the set done; this tap never undoes it.
         let before = value.active?.exercises[currentEntry].sets[set].done
@@ -980,7 +1125,7 @@ struct WorkoutView: View {
         changed = before != value.active?.exercises[currentEntry].sets[set].done
       }
       if saved {
-        drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+        acknowledgeDrafts(submitted, basis: submittedBasis)
         // The completed row is now locked, so its field must give up focus. A
         // field the user moved on to while the commit was in flight keeps its
         // keyboard: fields are no longer disabled by `busy`.
@@ -1010,13 +1155,11 @@ struct WorkoutView: View {
     ).post()
   }
 
-  private func addSet() async {
-    guard let session = model.workspace?.active,
-      session.exercises.indices.contains(selectedExercise)
-    else { return }
-    let entryID = session.exercises[selectedExercise].id
+  private func addSet(basis: WorkoutDraftBasis, entryID: String) async {
+    guard matchesCurrentWorkout(basis) else { return }
     guard await saveDrafts() else { return }
-    let added = await model.commit(forActiveSession: session.id) { value in
+    let added = await model.commit(forActiveSession: basis.sessionID) { value in
+      try model.requireWorkoutBasis(basis, in: value)
       guard let index = value.active?.exercises.firstIndex(where: { $0.id == entryID }),
         let last = value.active?.exercises[index].sets.last
       else { throw AppFailure("This exercise has changed. Reopen it before adding a set.") }
@@ -1045,9 +1188,16 @@ struct WorkoutView: View {
   /// One keystroke in one set. With fill on, the later open sets that still
   /// show what this set showed follow it on screen (`SetFill.changes`, the
   /// web's `updateSetValue`); they save with the next save, as any draft does.
-  private func editDraft(_ draft: SetDraft, set index: Int, of entry: SessionEntry) {
+  private func editDraft(
+    _ draft: SetDraft, set index: Int, of entry: SessionEntry, basis: WorkoutDraftBasis
+  ) {
+    // A late text event can still belong to the pre-refresh rows. Retain it
+    // under that basis, without mixing it with a different workout's text.
+    guard drafts.isEmpty || draftBasis == basis else { return }
+    draftBasis = basis
     let keys = entry.sets.indices.map { draftKey(entry: entry, set: $0) }
-    let metric = model.exercise(entry.exerciseId)?.metric
+    let exercise = model.exercise(entry.exerciseId)
+    let metric = exercise?.metric
     let rows = entry.sets.indices.map {
       drafts[keys[$0]] ?? SetDraft(entry.sets[$0], locale: locale, metric: metric)
     }
@@ -1056,8 +1206,14 @@ struct WorkoutView: View {
       fill: model.workspace?.profile.fillSets ?? true, locale: locale)
     // The edited row is always written: a late keystroke on a set that was
     // completed meanwhile must stay pending, never be dropped.
-    drafts[keys[index]] = draft
-    for (position, row) in changes where position != index { drafts[keys[position]] = row }
+    for (position, row) in changes {
+      let key = keys[position]
+      drafts[key] = row
+      draftLabels[key] = (
+        exercise?.name ?? entry.exerciseId,
+        SetRow.fieldNames(exercise: exercise, perSide: entry.perSide, set: entry.sets[position])
+      )
+    }
   }
 
   private var setDeletionBinding: Binding<Bool> {
@@ -1065,16 +1221,16 @@ struct WorkoutView: View {
   }
 
   /// A completed set is confirmed before it goes; an open one goes at once.
-  private func requestDelete(session: WorkoutSession, entry: SessionEntry, set index: Int) {
+  private func requestDelete(basis: WorkoutDraftBasis, entry: SessionEntry, set index: Int) {
     guard WorkoutEngine.canRemoveSet(entry), entry.sets.indices.contains(index) else { return }
     // The timer logs into a set by position; moving the sets under it would
     // log the hold into the wrong one.
-    if let hold, hold.sessionID == session.id, hold.entryID == entry.id {
+    if let hold, hold.sessionID == basis.sessionID, hold.entryID == entry.id {
       flag("Log or cancel the timer before deleting a set of this exercise.")
       return
     }
     let deletion = SetDeletion(
-      sessionID: session.id, entryID: entry.id, index: index, set: entry.sets[index],
+      basis: basis, entryID: entry.id, index: index, set: entry.sets[index],
       count: entry.sets.count)
     if entry.sets[index].done {
       setDeletion = deletion
@@ -1090,33 +1246,39 @@ struct WorkoutView: View {
   /// nothing and says so.
   private func deleteSet(_ deletion: SetDeletion) async {
     let rowKey = "\(deletion.entryID)-\(deletion.index)"
+    guard matchesCurrentWorkout(deletion.basis) else { return }
     var submitted = drafts
     submitted[rowKey] = nil
+    let submittedBasis = draftBasis
+    guard drafts.isEmpty || matchesCurrentWorkout(submittedBasis) else { return }
     let layout = Self.setLayout(model.workspace)
     do {
-      guard var candidate = model.workspace, candidate.active?.id == deletion.sessionID else {
+      guard var candidate = model.workspace else {
         return
       }
-      try applyDrafts(submitted, typedAgainst: layout, to: &candidate)
+      try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &candidate)
     } catch {
       flag(error)
       return
     }
     var refusal: Error?
     var alreadyGone = false
-    let saved = await model.commit(forActiveSession: deletion.sessionID, reportingFailure: false) {
+    let saved = await model.commit(
+      forActiveSession: deletion.basis.sessionID, reportingFailure: false
+    ) {
       value in
       // A second delete queued behind the first (a double tap on "Remove
       // set", say) finds the exercise's sets already changed: there is
       // nothing left to do, and nothing worth saying.
-      if !WorkoutEngine.deletionStillApplies(
+      if !deletion.basis.matches(value, generation: model.workoutReloadGeneration)
+        || !WorkoutEngine.deletionStillApplies(
         in: value, entryID: deletion.entryID, setIndex: deletion.index, setCount: deletion.count)
       {
         alreadyGone = true
         throw CancellationError()
       }
       do {
-        try applyDrafts(submitted, typedAgainst: layout, to: &value)
+        try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &value)
         value = try WorkoutEngine.removeSet(
           in: value, entryID: deletion.entryID, setIndex: deletion.index, expecting: deletion.set,
           catalog: model.catalog)
@@ -1138,8 +1300,13 @@ struct WorkoutView: View {
       }
       return
     }
-    let remaining = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
-    drafts = Self.renumbered(remaining, entryID: deletion.entryID, deleting: deletion.index)
+    acknowledgeDrafts(submitted, basis: submittedBasis)
+    if draftBasis == deletion.basis {
+      drafts = Self.renumbered(drafts, entryID: deletion.entryID, deleting: deletion.index)
+      draftLabels = Self.renumbered(
+        draftLabels, entryID: deletion.entryID, deleting: deletion.index)
+      if drafts.isEmpty { draftBasis = nil }
+    }
     reopened = Set(
       reopened.compactMap {
         Self.renumberedKey($0, entryID: deletion.entryID, deleting: deletion.index)
@@ -1190,11 +1357,13 @@ struct WorkoutView: View {
     return set > index ? "\(prefix)\(set - 1)" : key
   }
 
-  private func holdTimer(session: WorkoutSession, entry: SessionEntry, exercise: Exercise)
+  private func holdTimer(basis: WorkoutDraftBasis, entry: SessionEntry, exercise: Exercise)
     -> some View
   {
     let unit = exercise.holdUnit
-    let current = hold.flatMap { $0.sessionID == session.id && $0.entryID == entry.id ? $0 : nil }
+    let current = hold.flatMap {
+      $0.sessionID == basis.sessionID && $0.entryID == entry.id ? $0 : nil
+    }
     let openSet = entry.sets.firstIndex { !$0.done }
     let length =
       current?.length
@@ -1213,10 +1382,11 @@ struct WorkoutView: View {
         model.haptic(delta > 0 ? .increased : .decreased)
       },
       start: {
-        guard hold == nil, let openSet else { return }
+        guard matchesCurrentWorkout(basis), hold == nil, let openSet else { return }
         holdMessage = nil
+        interruptedHoldSeconds = nil
         let timer = ActiveHold(
-          sessionID: session.id, entryID: entry.id, exerciseID: entry.exerciseId,
+          basis: basis, entryID: entry.id, exerciseID: entry.exerciseId,
           setIndex: openSet, length: length, endsAt: .now.addingTimeInterval(Double(length)),
           left: length)
         guard holdLog.begin(timer.id) else { return }
@@ -1268,10 +1438,12 @@ struct WorkoutView: View {
       let attempt = holdLog.claim(holdID: timer.id, seconds: seconds)
     else { return }
     let submitted = drafts
+    let submittedBasis = draftBasis
     let layout = Self.setLayout(model.workspace)
     var logged: (index: Int, count: Int)?
     let saved = await model.commit(forActiveSession: timer.sessionID) { value in
-      try applyDrafts(submitted, typedAgainst: layout, to: &value)
+      try model.requireWorkoutBasis(timer.basis, in: value)
+      try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &value)
       let result = try WorkoutEngine.logHold(
         in: value, entryID: timer.entryID, startedOn: timer.setIndex, seconds: attempt.seconds,
         now: AppModel.now, catalog: model.catalog)
@@ -1290,7 +1462,7 @@ struct WorkoutView: View {
     }
     guard holdLog.acknowledged(attempt) else { return }
     if hold?.id == timer.id { hold = nil }
-    drafts = retainingUnacknowledgedDrafts(drafts, acknowledged: submitted)
+    acknowledgeDrafts(submitted, basis: submittedBasis)
     validation = drafts.isEmpty ? nil : newerEditsIssue
     feedback += 1
     // The web's audible cue: a short tone unless training sounds are muted.

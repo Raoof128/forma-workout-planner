@@ -79,6 +79,11 @@ final class WorkoutDraftLayoutTests: XCTestCase {
       ])
   }
 
+  private func basis(for model: AppModel) -> WorkoutDraftBasis {
+    WorkoutDraftBasis(
+      sessionID: "layout-session", reloadGeneration: model.workoutReloadGeneration)
+  }
+
   func testADraftSaveQueuedBehindASetDeleteLeavesTheMovedSetAlone() async throws {
     let (model, catalog) = try await isolatedModel(session)
     // "12" typed into set 2, captured (with its layout) as saveDrafts captures it,
@@ -87,6 +92,7 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     typed.reps = "12"
     let submitted = ["squat-1": typed]
     let layout = WorkoutView.setLayout(model.workspace)
+    let basis = basis(for: model)
 
     // Saves run one at a time, so a save queued behind the delete runs its
     // closure against the workspace the delete left behind.
@@ -94,7 +100,9 @@ final class WorkoutDraftLayoutTests: XCTestCase {
       $0 = try WorkoutEngine.removeSet(in: $0, entryID: "squat", setIndex: 1, catalog: catalog)
     }
     let draftsSaved = await model.commit(forActiveSession: "layout-session") {
-      try WorkoutView.applyDrafts(submitted, typedAgainst: layout, locale: self.english, to: &$0)
+      try WorkoutView.applyDrafts(
+        submitted, basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: self.english, to: &$0)
     }
 
     XCTAssertTrue(deleteFinished)
@@ -110,9 +118,11 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     var typed = MeasurementDraft(session.exercises[0].sets[0], locale: english)
     typed.weight = "45"
     let layout = WorkoutView.setLayout(model.workspace)
+    let basis = basis(for: model)
     let saved = await model.commit(forActiveSession: "layout-session") {
       try WorkoutView.applyDrafts(
-        ["squat-0": typed], typedAgainst: layout, locale: self.english, to: &$0)
+        ["squat-0": typed], basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: self.english, to: &$0)
     }
     XCTAssertTrue(saved)
     XCTAssertEqual(model.workspace?.active?.exercises.first?.sets.first?.weight, 45)
@@ -127,6 +137,7 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     typed.reps = "12"
     let submitted = ["squat-0": typed]
     let layout = WorkoutView.setLayout(model.workspace)
+    let basis = basis(for: model)
 
     let ticked = await model.commit(forActiveSession: "layout-session") {
       $0 = try WorkoutEngine.setCompletion(
@@ -134,7 +145,9 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     }
     let restEnd = try XCTUnwrap(model.workspace?.active?.restEnd)
     let draftsSaved = await model.commit(forActiveSession: "layout-session") {
-      try WorkoutView.applyDrafts(submitted, typedAgainst: layout, locale: self.english, to: &$0)
+      try WorkoutView.applyDrafts(
+        submitted, basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: self.english, to: &$0)
     }
 
     XCTAssertTrue(ticked)
@@ -143,6 +156,88 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     XCTAssertTrue(first.done, "the Watch's tick survives the iPhone's draft")
     XCTAssertEqual(first.reps, 12)
     XCTAssertEqual(model.workspace?.active?.restEnd, restEnd)
+  }
+
+  func testAccountRefreshRejectsDraftsAfterShiftingSetsEvenWithTheSameCount() async throws {
+    let (model, _) = try await isolatedModel(session)
+    let store = try XCTUnwrap(model.store)
+    let basis = basis(for: model)
+    let original = try XCTUnwrap(model.workspace)
+    var draft = MeasurementDraft(session.exercises[0].sets[1], locale: english)
+    draft.reps = "12"
+    let submitted = ["squat-1": draft]
+    var replacement = original
+    replacement.active?.exercises[0].sets.remove(at: 1)
+    replacement.active?.exercises[0].sets.append(LoggedSet(weight: 20, reps: 6))
+    _ = try await store.replaceWorkspace(with: replacement, serverRevision: 3)
+    model.activeMember = "member-test"
+    let sync = AccountSync(store: store, transport: DraftRefreshTransport())
+    model.sync = sync
+    defer { model.stopSync() }
+    await model.reloadWorkspaceFromStore()
+
+    let reloaded = try XCTUnwrap(model.workspace)
+    let layout = WorkoutView.setLayout(reloaded)
+    XCTAssertEqual(layout, WorkoutView.setLayout(original))
+    XCTAssertFalse(basis.matches(reloaded, generation: model.workoutReloadGeneration))
+    let saved = await model.commit(forActiveSession: basis.sessionID) {
+      try WorkoutView.applyDrafts(
+        submitted, basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: self.english, to: &$0)
+    }
+    XCTAssertFalse(saved)
+    let stored = try await store.load(seed: Workspace())
+    XCTAssertEqual(stored, reloaded)
+    XCTAssertEqual(WorkoutView.recoveryValues(draft, fields: ["reps"]), "Reps: 12")
+
+    let staleFinish = await model.finish(expecting: basis)
+    let staleDiscard = await model.discardActive(expecting: basis)
+    XCTAssertFalse(staleFinish)
+    XCTAssertFalse(staleDiscard)
+    XCTAssertEqual(model.workspace, reloaded)
+  }
+
+  func testDraftBasisRejectsReplacementWorkoutUsingTheSameRoutineRows() async throws {
+    let (model, _) = try await isolatedModel(session)
+    let basis = basis(for: model)
+    let original = try XCTUnwrap(model.workspace)
+    let workout = try XCTUnwrap(original.active)
+    var replacement = original
+    replacement.active = WorkoutSession(
+      id: "other-session", name: workout.name, startedAt: workout.startedAt,
+      exercises: workout.exercises)
+    var draft = MeasurementDraft(workout.exercises[0].sets[0], locale: english)
+    draft.weight = "52.5"
+    let layout = WorkoutView.setLayout(replacement)
+    XCTAssertEqual(layout, WorkoutView.setLayout(original))
+
+    XCTAssertThrowsError(
+      try WorkoutView.applyDrafts(
+        ["squat-0": draft], basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: english, to: &replacement))
+    XCTAssertEqual(replacement.active?.exercises, workout.exercises)
+
+    replacement.active = nil
+    model.installReloadedWorkspace(replacement)
+    XCTAssertFalse(basis.matches(model.workspace, generation: model.workoutReloadGeneration))
+    XCTAssertEqual(WorkoutView.recoveryValues(draft, fields: ["weight"]), "Weight (kg): 52.5")
+  }
+
+  func testReloadingAnUnrelatedChangeKeepsTheDraftBasis() async throws {
+    let (model, _) = try await isolatedModel(session)
+    let basis = basis(for: model)
+    var replacement = try XCTUnwrap(model.workspace)
+    replacement.profile.goal += 1
+    replacement.revision += 1
+    model.installReloadedWorkspace(replacement)
+    XCTAssertTrue(basis.matches(model.workspace, generation: model.workoutReloadGeneration))
+  }
+}
+
+private struct DraftRefreshTransport: WorkspaceTransport {
+  func fetch() async throws -> RemoteWorkspace { throw WorkspaceTransportError.offline }
+  func put(_ request: WorkspacePut) async throws -> RemoteWorkspace {
+    throw WorkspaceTransportError.offline
   }
 }
 

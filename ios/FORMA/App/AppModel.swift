@@ -148,6 +148,9 @@ final class AppModel {
   var isSignedIn: Bool { activeMember != nil }
   /// What the sync engine last reported for the open member store.
   var syncStatus: SyncStatus = .idle
+  /// Local saves, including Watch ticks, keep the workout editor's basis.
+  /// An account replacement cannot vouch for the identity of position-based sets.
+  private(set) var workoutReloadGeneration: UInt64 = 0
   /// Set while a signed-in member's copy has not been downloaded yet.
   var accountGate: AccountGate?
   @ObservationIgnored var guestStore: WorkspaceStore?
@@ -161,6 +164,22 @@ final class AppModel {
   @ObservationIgnored var accountEnvironment: AccountEnvironment?
   @ObservationIgnored var dataDirectory: URL?
   @ObservationIgnored var seedWorkspace: Workspace?
+
+  func installReloadedWorkspace(_ stored: Workspace) {
+    if workspace?.active?.id != stored.active?.id
+      || workspace?.active?.exercises != stored.active?.exercises
+    {
+      workoutReloadGeneration &+= 1
+    }
+    workspace = stored
+  }
+
+  func requireWorkoutBasis(_ basis: WorkoutDraftBasis?, in value: Workspace) throws {
+    guard basis?.matches(value, generation: workoutReloadGeneration) != false else {
+      throw AppFailure(
+        "Your workout changed on the account. Review the current workout and try again.")
+    }
+  }
   /// Nothing may be edited, signed in or signed out while this is held.
   var canSwitchAccount: Bool {
     workspace?.active == nil && pendingStart == nil && !checkingWatchForStart
@@ -864,8 +883,10 @@ final class AppModel {
 
   /// Discarding the FORMA workout discards the Watch recording too. A discard
   /// the Watch didn't get is shown at the app root (`watch.unsentEnd`).
-  func discardActive() async -> Bool {
-    guard let id = workspace?.active?.id else { return false }
+  func discardActive(expecting basis: WorkoutDraftBasis? = nil) async -> Bool {
+    guard let id = workspace?.active?.id,
+      basis?.matches(workspace, generation: workoutReloadGeneration) != false
+    else { return false }
     // The Watch may have ended (and saved) this recording already: it can't
     // be asked to discard it, and the person is told it may be in Health.
     let watchSaved = workspace?.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
@@ -873,9 +894,11 @@ final class AppModel {
     let durable = watchSaved ? nil : target?.recording.map {
       CommittedWatchDiscard(sessionID: id, recording: $0, requestedAt: .now)
     }
-    guard await commit(forActiveSession: id, watchDiscard: durable, { $0.active = nil }) else {
-      return false
+    let discarded = await commit(forActiveSession: id, watchDiscard: durable) { value in
+      try requireWorkoutBasis(basis, in: value)
+      value.active = nil
     }
+    guard discarded else { return false }
     watchEndNotice = nil
     watchEndedRequest = nil
     lastBoundWatchEnd = nil
@@ -895,8 +918,12 @@ final class AppModel {
   /// the workout. Without it, a recording of this workout that is known to
   /// have ended is found from `lastBoundWatchEnd`.
   @discardableResult
-  func finish(afterWatchEnd given: WatchEndEvent? = nil) async -> Bool {
-    guard let active = workspace?.active else { return false }
+  func finish(
+    afterWatchEnd given: WatchEndEvent? = nil, expecting basis: WorkoutDraftBasis? = nil
+  ) async -> Bool {
+    guard let active = workspace?.active,
+      basis?.matches(workspace, generation: workoutReloadGeneration) != false
+    else { return false }
     let id = active.id
     // iOS may have woken the app only to deliver the Watch's note: keep it
     // awake until the workout is saved.
@@ -913,6 +940,7 @@ final class AppModel {
     if await commit(
       forActiveSession: id, watchSummaryRecording: waitingForSummary,
       { value in
+        try requireWorkoutBasis(basis, in: value)
         let summary = ended.flatMap { event in
           event.discarded || watch.wasDiscarded(event.recording) ? nil : event.summary
         }

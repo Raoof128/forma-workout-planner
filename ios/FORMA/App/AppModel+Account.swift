@@ -599,7 +599,7 @@ extension AppModel {
       let stored = try await store.load(
         seed: Workspace(revision: 0, profile: Profile(name: "FORMA member", goal: 4)))
       if workspace?.revision != stored.revision {
-        workspace = stored
+        installReloadedWorkspace(stored)
         refreshTrainingClockIfBehindHistory()
       }
       if accountGate != nil { accountGate = nil }
