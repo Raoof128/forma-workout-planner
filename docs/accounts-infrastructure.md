@@ -111,11 +111,16 @@ The backup script writes an encrypted timestamped `.dump.age` and `.sha256` to `
 
 For a restore drill, use a disposable isolated database whose name begins `forma_restore_`, use a restore credential with create/update rights there, and set `RESTORE_DATABASE_URL` to that exact database. Never point it at `forma`, `forma-staging`, or another active member database. The script verifies the encrypted file checksum before decryption and asks `pg_restore` to stop on error. A failed restore may leave a partial disposable database; drop and recreate that isolated target before retrying. After restoration, verify migration records, row counts, account ownership constraints and one account read/export before declaring the drill successful.
 
+Provide the restore password through a libpq passfile readable only by the
+operator, with mode `0600`. Both PostgreSQL commands receive the connection
+URL as an argument.
+
 ```sh
 export BACKUP_ARCHIVE=forma-forma-staging-20261012T010000Z.dump.age
 export BACKUP_AGE_IDENTITY_FILE=/etc/forma/recovery/backup-age-identity.txt
 export RESTORE_DATABASE_NAME=forma_restore_20261012
-export RESTORE_DATABASE_URL='postgres://forma_restore:URL_SAFE_PASSWORD@db:5432/forma_restore_20261012'
+export PGPASSFILE=/etc/forma/recovery/restore.pgpass
+export RESTORE_DATABASE_URL='postgres://forma_restore@db:5432/forma_restore_20261012'
 ./ops/restore-postgres.sh
 ```
 

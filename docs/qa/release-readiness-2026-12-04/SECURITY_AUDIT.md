@@ -16,8 +16,35 @@ signed bundle inspection. The standard references are
 | CycloneDX                     | Production dependency SBOM generated.                                                                                                               |
 | Release protections           | Signed-binary, device protection, and other exact-build evidence pending.                                                                           |
 
-No dynamic exploit development or penetration run was performed. See the
-[findings register](FINDINGS_REGISTER.md) for the remediation status of product
-defects and the [test matrix](TEST_MATRIX.md) for commands and results.
+The integrated follow-up scanned 406 commits with zero leaks, found zero
+lockfile advisories and found zero Semgrep issues in 142 parsed JavaScript and
+TypeScript targets. The scoped Semgrep run excluded two files above its 1 MB
+limit and 29 files matched by its ignore patterns. Separate tests cover the
+122 server cases and 47 Worker cases. SOL-23 independently reviewed the Watch
+command and confirmed-summary boundaries. Source review, static scans,
+synthetic test fixtures and local archive inspection supply the security
+evidence. Production device protection and paired verification remain open.
+
+A later history scan flagged the same synthetic deletion confirmation value
+already used in account lifecycle fixtures. The new test now generates its
+32-character code before calling the mocked request. The historical exception
+matches only the original commit, file, rule and line. Rule and path coverage
+remain enabled.
+
+Final scans at `091fd8a` completed with zero exit statuses. Gitleaks
+scanned 447 commits with zero leaks. Semgrep completed 226 rules on
+142 JavaScript, TypeScript and adjacent files with zero findings. OSV
+returned zero advisories for the lockfile and reported a deprecated,
+unused ignore in the existing configuration. The production SBOM and
+sanitised result files are in the private security evidence.
+
+Signing, symbols, privacy manifests, extension isolation and the search
+for selected Debug workspace identifiers have their own
+[archive evidence](SIGNING_AND_RELEASE.md). Independent review found no
+remaining known high or critical issue in the reviewed source. Broader file
+coverage, physical storage and paired HealthKit behaviour still govern G15.
+
+See the [findings register](FINDINGS_REGISTER.md) for remediation status and the
+[test matrix](TEST_MATRIX.md) for execution results.
 [Cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) ·
 [ws advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)

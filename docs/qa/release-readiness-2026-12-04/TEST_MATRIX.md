@@ -4,25 +4,169 @@ The baseline is `c7c871b` with Node 24.21.0, PostgreSQL 18.7, Xcode 27.2 and
 XcodeGen 2.49.0. DB suites use a dedicated loopback-only cluster with synthetic
 members and the harness's in-memory email sink. Counts below are executions.
 
-| Suite or checks                                                                  | Baseline result                                                                                                                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| npm ci, lint, format, typecheck, docs, web build, server build, git diff --check | PASS                                                                                                                            |
-| Unit                                                                             | 188 pass, 1 fail, 0 skipped. The version assertion still expected build 2.                                                      |
-| Server with disposable PostgreSQL                                                | 121 pass, 0 fail, 0 skipped                                                                                                     |
-| Worker                                                                           | 47 pass, 0 fail, 0 skipped                                                                                                      |
-| Operations                                                                       | 14 Python and 9 Node tests passed                                                                                               |
-| Swift package                                                                    | 329 pass (284 core and 45 surfaces), 0 fail, 0 skipped                                                                          |
-| Resource and media consistency                                                   | PASS                                                                                                                            |
-| Native contract round trip                                                       | 1,711 Swift-generated workouts accepted by strict web validation                                                                |
-| Browser guest dev and production, accounts dev and production                    | Guest dev baseline completed 561: 547 passed, 14 failed, 0 skipped. Production and account runs follow the physical Xcode lane. |
-| iPhone and Watch                                                                 | [Device results](DEVICE_TEST_RESULTS.md)                                                                                        |
-| Security and supply chain                                                        | [Security audit](SECURITY_AUDIT.md)                                                                                             |
+| Suite or checks                                                                  | Baseline result                                                               |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| npm ci, lint, format, typecheck, docs, web build, server build, git diff --check | PASS                                                                          |
+| Unit                                                                             | 188 pass, 1 fail, 0 skipped. The version assertion still expected build 2.    |
+| Server with disposable PostgreSQL                                                | 121 pass, 0 fail, 0 skipped                                                   |
+| Worker                                                                           | 47 pass, 0 fail, 0 skipped                                                    |
+| Operations                                                                       | 14 Python and 9 Node tests passed                                             |
+| Swift package                                                                    | 329 pass (284 core and 45 surfaces), 0 fail, 0 skipped                        |
+| Resource and media consistency                                                   | PASS                                                                          |
+| Native contract round trip                                                       | 1,711 Swift-generated workouts accepted by strict web validation              |
+| Browser guest development                                                        | 547 pass, 14 fail, 0 skip of 561 in the baseline. Exact serial recheck below. |
+| Browser guest production                                                         | 175 pass, 0 fail, 0 skip in the baseline production-build run.                |
+| iPhone and Watch                                                                 | [Device results](DEVICE_TEST_RESULTS.md)                                      |
+| Security and supply chain                                                        | [Security audit](SECURITY_AUDIT.md)                                           |
 
 The privacy and build-3 assertion changes passed the 24-case focused unit
 check with zero failures and skips. The [checkpoint](SESSION_CHECKPOINT.md)
 identifies later verification and candidate source.
 
-The integrated SwiftPM run at `5aebf02` completed 355 tests (309 core and 46
-surfaces), with zero failures and skips. The follow-up `c86abbf` changes Watch
-receipt handling in the hosted app. The Swift package sources are identical. Its hosted test
-requires the Xcode test lane.
+The earlier integrated SwiftPM run at `5aebf02` completed 355 tests (309 core
+and 46 surfaces), with zero failures and skips. The integrated run at
+`76a74a3` completed **365 tests** (317 core and 48 surfaces), with zero failures
+and skips. Resource and media comparisons passed. The strict web validator
+accepted 1,711 workouts generated by the integrated Swift contract probe.
+
+| Resumed or integrated suite                               | Result                                                                                                                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                                                      | 189 pass, 0 fail, 0 skip                                                                                                                                        |
+| API with disposable PostgreSQL                            | 122 pass, 0 fail, 0 skip                                                                                                                                        |
+| Worker                                                    | 47 pass, 0 fail, 0 skip                                                                                                                                         |
+| Operations                                                | 14 Python and 9 Node tests passed                                                                                                                               |
+| Account development on Chromium, Firefox and WebKit       | 235 pass, 0 fail, 0 skip. 47 passed in each of the five desktop and mobile projects.                                                                            |
+| Production-built accounts on Chromium, Firefox and WebKit | 235 pass, 0 fail, 0 skip. 47 passed in each project. The production build was served locally with the synthetic API.                                            |
+| Baseline guest development failures, serial recheck       | 14 pass, 0 fail, 0 skip. The 12 Firefox and two WebKit cases match the exact baseline failure set. The other 547 baseline executions were outside this recheck. |
+
+Through `6d1f879`, the native commits kept the Node lockfile, frontend, API,
+Worker, operations and browser test inputs from `f111e11`. Later defensive
+gateway and auth changes have a separate server and Worker rerun below.
+The iPhone and Watch journeys have their own [results](DEVICE_TEST_RESULTS.md).
+
+The full large iPhone hosted phase at `cc5dd88` recorded 371 passed and
+11 failed cases. The failures cover six actual file-protection cases without
+protection attributes in Simulator, three Watch cases and two rendering cases.
+The UI case was canceled under disk pressure. [Device results](DEVICE_TEST_RESULTS.md)
+distinguishes assertion events, failed cases and interruption. The subsequent
+`6d1f879` Watch changes preserve the source inputs for the previously passing
+SwiftPM and browser suites. A compact iPhone recheck passed 6 of 6 cases,
+with zero failures and skips. It covered the changed Watch end, replay and
+start cases and both widget rendering cases. The full native suite and actual
+file protection require separate evidence.
+
+The second compact Xcode lane at `81bce3c` completed the hosted account
+fixture and 15 UI cases with 16 passes, zero completed failures and zero
+skips. One later UI case was canceled automatically below 1.5 GiB of free
+disk, counted as a failed entry by Xcode. The target ended with exit 75
+before the remaining journeys ran. See [device results](DEVICE_TEST_RESULTS.md).
+
+The subsequent auth and edge changes passed 122 API and 47 Worker tests,
+with zero failures or skips. The first API rerun used an absent database
+role and 105 cases failed at setup. The corrected run verified the actual
+isolated test role and database on the loopback port before starting.
+The server and Worker paths stayed unchanged after their successful reruns.
+Earlier full account browser results used the previously tested API and
+Worker. On the exact candidate, a focused run passed eight in development and
+eight in the production-built frontend, with zero failures or skips. Desktop
+Chromium and mobile WebKit each ran password updates and session revocation,
+MFA transition, guarded deletion and member workspace isolation. These
+receipts are in `exact-browser-a4f1daf` and used disposable PostgreSQL.
+
+Build `091fd8a` passed every case in the account public-page spec on desktop
+Chromium and mobile WebKit. Development and production-built modes each
+passed 18, with zero failures or skips. The cases include leaving a deletion
+attempt, opening a newer email link, switching member on the same route,
+and the original member's retry. Logs and the run status are in
+`member-deletion-browser-091fd8a`. Its disposable PostgreSQL server
+shut down after the last browser project.
+
+The exact `a4f1dafb44821f00f41037ff3135034e95e519cd` Swift package suite
+passed **373 tests**, 325 core and 48 surfaces, with zero failures and skips.
+Its 1,711 Swift-generated workouts passed strict web validation. New
+regressions cover cleared and omitted measurements, the native workspace
+decoder, SQLite reopen and backup export, and positively matched Watch
+commands. The source-identical server and Worker paths retain their
+passing local receipts.
+
+The exact compact probe completed 49 passes (48 hosted and one
+process-termination UI case), zero completed failures and zero skips.
+A second UI case was canceled under the disk monitor. This adds
+candidate-specific evidence for the latest local changes. It leaves the
+full app test target and physical journeys open.
+
+The exact Watch target built and installed on the watchOS 27.2 simulator.
+Standalone launch and relaunch each displayed the workout start screen.
+The captures and the build result are recorded in
+[device results](DEVICE_TEST_RESULTS.md).
+
+The exact candidate's web and server builds completed. Unit passed
+189 cases. Operations passed 14 Python and nine Node cases. The latest
+lint, type, resource, media and Git whitespace checks passed.
+
+## What the native assertions establish
+
+The late release source `091fd8a` built its native tests and completed all
+14 selected hosted cases. The UI part was interrupted under disk pressure.
+The [device record](DEVICE_TEST_RESULTS.md) distinguishes both attempts.
+The full prebuilt hosted target then completed 394 cases on iPhone Duo.
+Its recovered Xcode bundle reports 388 passed, six failed and zero skipped.
+All six are file-protection cases in Simulator. The result collection hit
+the disk reserve. Native UI completion remains unverified.
+The final SwiftPM execution passed 373, with 325 core and 48 surface cases.
+Strict validation accepted all 1,711 generated workout cases. The final
+isolated PostgreSQL API run passed 122 and the Worker run passed 47.
+These suites recorded zero failures and skips. The revised operations suite
+passed 19 Python and 12 Node tests on the project's Node 24.21.0 environment.
+The final Node unit suite passed 188, with zero failures or skips. The one
+removed case exercised the deleted helper that wrote a previously scrubbed
+token back into browser history. The new browser cases assert the
+replacement behaviour. Final lint, format, type, documentation, resource
+and media checks and both builds passed.
+
+- The picker UI checks selection across searches and insertion of both rows.
+  Verify row order and the active keyboard at accessibility text sizes on
+  the supported OS matrix. The compact journeys used standard text for the
+  picker. `ExercisePickerTests.swift:6–177`.
+- The hosted account tests use simulated acknowledgements and a detached
+  account model. The sign-out race test's fixed wait does not confirm the
+  held branch ran. Full sync and native saved-copy deletion require their
+  separate end-to-end evidence. `AccountSignOutRaceTests.swift:25–121`
+  and `AccountLifecycleTests.swift:305–576`.
+- Hosted protection checks cover attributes or simulated lock state. The
+  Live Activity doubles verify app decisions and observer response. Verify
+  first unlock, actual SQLite writes, scheduled stale dates and delivered
+  actions on hardware. `StoreProtectionTests.swift:28–50`,
+  `WatchSetLoggingTests.swift:179–243` and
+  `WorkoutLiveActivityTests.swift:23–41,273–281,437–459,517–528`.
+- Widget rendering checks measure contrast pixels. The redaction control
+  renders stand-alone text. The Live Activity render check measures frame
+  height. Verify the actual views, visible copy and privacy behavior on
+  their system surfaces. `WidgetRenderingTests.swift:42–69,108–160`
+  and `WorkoutActivityRenderingTests.swift:60–76`.
+- Some legacy fixture payloads come from current encoders. They establish
+  today's round trip and historical SQL structure. The package sync fake
+  also treats replay differently from server canonicalisation. Use frozen
+  historical inputs and the server receipts for interoperability claims.
+  `AccountSyncTests.swift:90–115,840–884` and
+  `WorkoutActivityStateTests.swift:136–141`.
+- The SwiftPM timing check can pass after the last edit where the maximum
+  deadline should fire during editing. Passing snapshot error fixtures and
+  the direct background-copy write establish storage effect and policy.
+  Validate runtime timing and device protection in their own lanes.
+  `LightSyncTests.swift:195–236,516–530` and `SnapshotReaderTests.swift:18–51`.
+
+## Reproduction
+
+From the release worktree, run the existing account scripts with
+`TEST_DATABASE_URL` pointing to disposable loopback PostgreSQL. This receipt
+used Node 24.21.0 and a separate Playwright browser directory. The guest
+recheck preserved the original `.last-run.json` failure selection and ran
+`npm run test:browser -- --last-failed --workers=1`. No test assertion or
+timeout was loosened.
+
+The native package commands were `swift test --package-path ios --jobs 2`,
+`swift run --package-path ios --jobs 2 FORMAContractProbe . OUTPUT`, and
+`node scripts/check-ios-contracts.mjs OUTPUT`. The two resource checks were
+`node scripts/build-ios-resources.mjs --check` and
+`python3 scripts/build-ios-media.py --check`.

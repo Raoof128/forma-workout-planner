@@ -112,6 +112,10 @@ Apple's multi-device workout sample requires physical devices (AP35):
 - Finish, discard and Watch-side End: exactly one workout in Apple Health (none
   for discard), including with the iPhone locked.
 - Force-quit during a workout (recovery), a second Watch (switching), and battery.
+  A restored recording which already stopped and has no positively matched
+  iPhone request or saved Discard waits for a new decision on the Watch.
+  Verify that Save to Health and Discard each settle only that retained
+  recording. Its original stopped time remains in use.
 - A developer-forum report (FB24834050, unconfirmed by Apple) says watchOS 27
   workouts record almost no heart-rate samples on Series 10. Check sample density
   on the owner's Watch.

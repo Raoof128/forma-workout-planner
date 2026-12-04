@@ -41,7 +41,10 @@ trace and the HealthKit review are in the release evidence:
 - The per-owner SQLite binding and pending discard request contain recording
   identity and local workout identity. A discard request also records its
   request time. These operational records remain outside workspace sync and
-  JSON exports. The Watch writes an atomic local discard intent containing
+  JSON exports. The iPhone also keeps only the Watch recording key in a protected,
+  backup-excluded device file so a local discard still blocks a later Save
+  across account changes. This file cannot authorise a transmission.
+  The Watch writes an atomic local discard intent containing
   recording identity, start time and whether the request came from the phone.
   It uses first-unlock protection in the Watch app's backup-excluded support
   directory and is removed after the terminal discard path.

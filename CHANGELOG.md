@@ -6,20 +6,40 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch
 
-- **Scope:** iPhone, Watch, widget and Live Activity release qualification,
-  including the supporting web, API, security and submission checks.
-- **Summary:** preserve build-2 evidence and the separate Watch work-in-progress
-  branch. Run the new Codex specialists and candidate tests. Align the
-  manifest with retained session metadata and reject stale native media in CI.
-- **Files:** `.codex/`, iOS privacy and submission docs, CI/media tooling,
-  the dependency lockfile, `docs/qa/release-readiness-2026-12-04/`,
-  `AGENT.md` and `CHANGELOG.md`.
-- **Verification:** the dated evidence records commands, exact build identity,
-  baseline and final test results, and remaining gates.
-- **Follow-ups:** use the final gate table for device, signing, reviewer and
-  publication evidence. Production and App Store Connect remain under owner
-  approval.
-
+- Apple Watch discard persists before local removal, targets the chosen
+  recording, survives relaunch and keeps incompatible saves from a later
+  account from taking effect. Only a confirmed Health save adds new summary
+  measurements to FORMA training history.
+- Widget sharing turns off only after the shared snapshot is invalidated.
+  Owner rotation retries revocation after unlock. Live Activity actions are
+  bound to a specific workout revision.
+- Offline recovery preserves related SQLite files and exports from a
+  protected staged copy. Sign-out handles a deferred session end, and the
+  app reports when a late edit keeps the saved account copy.
+- Progress preserves fractional spoken values, labels repeated workouts
+  consistently and handles extreme historical comparisons. Set fields speak
+  full measurements. The hold timer uses a documented synthesised cue.
+- The backend applies the coach-token history boundary, retires the legacy
+  deletion GET path and prunes revoked tokens to policy. The build 3
+  candidate contains these changes for separate deployment approval.
+- Native account sync preserves cleared and omitted web set measurements.
+  Imported drafts keep their original values while the iPhone, Watch and
+  Live Activity require entries before completing a set. A recovered stopped
+  Watch workout waits for a verified disposition or a new decision.
+- The Worker pins rewritten redirects to FORMA's app origin. If the
+  session store is temporarily unavailable, the auth proxy returns a
+  retryable error before forwarding the operation.
+- Unsaved iPhone workout edits stay associated with the workout and saved
+  copy they came from. If account sync replaces the workout, the editor keeps
+  the values available for manual recovery. Watched sets and finish requests
+  are checked again before the save.
+- The web deletion page ignores replies that arrive after the confirmation
+  is replaced or closed, and refreshes the account after a successful deletion.
+- The host verifies backup manifests and the presence of their archives.
+  The edge checks the three required backup objects. The host retains
+  monitoring after malformed state and saves state atomically.
+- Qualification evidence and submission drafts are in the
+  [4 December release record](docs/qa/release-readiness-2026-12-04/RELEASE_READINESS.md).
 
 ### Raouf: 2026-12-02 — Release gauntlet finished, production released, App Store record and build 2 uploaded
 

@@ -10,6 +10,14 @@
 | Coach                       | Full view strips the Watch summary, summary view uses an allowlist, and transactions protect existing summaries on edits. A confirmed deletion of the entire workout removes its associated summary. Local test evidence and the dated deployment receipt cover these separately.                                                                                      |
 | Backups and deletion        | Encrypted signed PostgreSQL backups may hold summaries through the documented retention window. Account deletion cascades workspace and token rows. Apple Health and already exported copies are independently controlled.                                                                                                                                             |
 
+Before SQLite removal, a device-local recording key prevents an iPhone Save
+after owner switch or relaunch. This first-unlock, backup-excluded file has
+no workout or owner identifiers, measurements, or replay authority. The
+owning SQLite store controls replay and a matching confirmed Watch result
+can clear the key. Interruption before SQLite commit can leave the restriction
+and an intact workout. A verified rollback clears the key newly added for
+the failed attempt.
+
 New discards keep provisional values out of history. Earlier unlinked
 summaries remain as stored. A pending matching receipt gets background time
 to open training. A notice that never reaches the owning store can still

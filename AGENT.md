@@ -60,20 +60,35 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ### Raouf: 2026-12-04 — Qualify FORMA build 3 in a dedicated release branch
 
-- **Scope:** iPhone, Watch, widget and Live Activity release qualification,
-  including the supporting web, API, security and submission checks.
-- **Summary:** preserve build-2 evidence and the separate Watch work-in-progress
-  branch. Run the new Codex specialists and candidate tests. Align the
-  manifest with retained session metadata and reject stale native media in CI.
-- **Files:** `.codex/`, iOS privacy and submission docs, CI/media tooling,
-  the dependency lockfile, `docs/qa/release-readiness-2026-12-04/`,
-  `AGENT.md` and `CHANGELOG.md`.
-- **Verification:** the dated evidence records commands, exact build identity,
-  baseline and final test results, and remaining gates.
-- **Follow-ups:** use the final gate table for device, signing, reviewer and
-  publication evidence. Production and App Store Connect remain under owner
-  approval.
-
+- **Scope:** iPhone, Watch, WidgetKit and Live Activities with supporting web,
+  API, security and submission checks. iPad is outside scope.
+- **Watch:** named discards commit with local removal. Device-local identity
+  blocks a later Save across owner changes while only the owning SQLite
+  store can replay. Modern terminal receipts settle the discard. Confirmed
+  Health saves alone supply new summaries. Signed-out and never-confirmed
+  receipts have explicit behaviors in [the Watch runbook](ios/docs/apple-watch.md).
+- **Other fixes:** revision-bound Live Activity controls, restart-safe SQLite
+  recovery, synchronous widget revocation, iOS 17 picker actions, precise
+  chart speech and safe volume comparisons, deferred account sign-out, and
+  source-bound media checks. The legacy deletion path and token-retention
+  fixes require separate approval before production rollout.
+- **Late review:** Account refresh had to preserve pending iPhone text and
+  fence old set and Watch requests. Web deletion confirmation now tracks
+  its page visit. The host and edge backup monitors verify referenced backup
+  objects and report unusable state. See the linked receipts for each scope.
+- **Verification:** all 23 Codex specialists were dispatched. The integrated
+  Swift package passed 373 tests, with 1,711 native contract comparisons.
+  Both local account browser modes passed 235 cases each. The original
+  guest matrix had 14 failures and all 14 passed a targeted serial recheck.
+  The exact `091fd8a` hosted suite passed 388 cases and failed six Simulator
+  protection cases. The final account-page browser suite passed 36.
+  The current Release archive and development export passed signature,
+  extension and symbol checks. App Store export reported a missing
+  distribution identity for each target. Earlier attempts also lacked the
+  Xcode account. The independent submission verdict is blocked.
+- **Evidence:** [4 December release record](docs/qa/release-readiness-2026-12-04/RELEASE_READINESS.md),
+  including the exact simulator, physical, consent and store-gate outcomes.
+  Production deployment and App Store actions require owner approval.
 
 ### Raouf: 2026-12-02 — Release gauntlet finished, production released, App Store record and build 2 uploaded
 

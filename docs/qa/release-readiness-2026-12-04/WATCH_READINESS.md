@@ -10,3 +10,9 @@ recording-specific termination/recovery. The [findings register](FINDINGS_REGIST
 and [device results](DEVICE_TEST_RESULTS.md) carry the exact recovery, reachability
 and permission evidence. The user confirmation required by Apple Health remains
 on the device.
+
+The exact build 3 source installed and presented the strength workout
+start screen on an unpaired Apple Watch Ultra 3 simulator running watchOS
+27.2. The cold launch and termination/relaunch captures are private QA
+evidence. Paired-device mirroring, real HealthKit permissions and Watch
+energy use remain open. [Device and simulator evidence](DEVICE_TEST_RESULTS.md)

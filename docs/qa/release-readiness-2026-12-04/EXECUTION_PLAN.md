@@ -26,3 +26,7 @@ and the primary checkout's local edits. The build-2 reports are historical.
 Production configuration, App Store Connect edits, build upload, review
 submission and publication require separate owner authorisation. Private
 device evidence and signed products stay outside the repository.
+
+The [closeout checkpoint](SESSION_CHECKPOINT.md) records the baseline,
+integration and verification phases. The [gate matrix](RELEASE_GATES.md)
+tracks the remaining physical, compliance and distribution work.

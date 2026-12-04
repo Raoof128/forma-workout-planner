@@ -12,6 +12,15 @@ but the registration request carries no consent version or timestamp. Confirm
 when existing members gave permission for syncing Watch summaries and how
 they can withdraw it before treating the consent gate as verified.
 
+Policy 1.4 introduced signed-in summary sync. Policy 1.5 retains that
+first-party purpose and excludes coach-token use. Build 3 checks the
+receipt more strictly and keeps the same information and destination. The
+release history establishes when the policy and purpose text changed.
+Evidence still requires what prior members actually saw and accepted.
+For older permissions and member accounts, obtain that evidence or record
+affirmative consent for the specific summary, destination and purpose before
+enabling the candidate for those members. A production rollout is held.
+
 In build 3 a matching, confirmed Watch save can add the aggregate. A
 mirrored end may also occur when HealthKit fails and does not supply saved
 summary data. The phone finishes the workout with durable sets and applies
