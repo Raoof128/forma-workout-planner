@@ -15,22 +15,44 @@ export async function inspectHealth(env, request = globalThis.fetch) {
     if (!latest) signals.push("off_host_backup_missing");
     else {
       const manifest = await latest.json();
-      const stamp = manifest.createdAt;
-      const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(
-        stamp ?? "",
-      );
-      const timestamp = match
-        ? Date.UTC(
-            +match[1],
-            +match[2] - 1,
-            +match[3],
-            +match[4],
-            +match[5],
-            +match[6],
-          )
-        : NaN;
-      if (!Number.isFinite(timestamp) || Date.now() - timestamp > 26 * 3600000)
+      const stamp = manifest?.createdAt;
+      const match =
+        typeof stamp === "string"
+          ? /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(stamp)
+          : null;
+      const iso = match
+        ? `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}.000Z`
+        : "";
+      const timestamp = Date.parse(iso);
+      const age = Date.now() - timestamp;
+      const archive = `archives/forma-production-${stamp}.dump.age`;
+      if (
+        !Number.isFinite(timestamp) ||
+        new Date(timestamp).toISOString() !== iso ||
+        age < -5 * 60000 ||
+        age > 26 * 3600000
+      ) {
         signals.push("off_host_backup_overdue");
+      } else if (
+        manifest.project !== "forma-production" ||
+        manifest.archive !== archive ||
+        typeof manifest.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/.test(manifest.sha256) ||
+        typeof manifest.databaseFingerprint !== "string" ||
+        !/^[a-f0-9]{64}$/.test(manifest.databaseFingerprint)
+      ) {
+        signals.push("off_host_backup_unavailable");
+      } else {
+        // The private host verifies the signature. Check the referenced objects
+        // without reading archive contents or adding a key to this Worker.
+        const objects = await Promise.all([
+          env.BACKUPS.head(archive),
+          env.BACKUPS.head(archive + ".json"),
+          env.BACKUPS.head(archive + ".sig"),
+        ]);
+        if (objects.some((object) => !object))
+          signals.push("off_host_backup_missing");
+      }
     }
   } catch {
     signals.push("off_host_backup_unavailable");

@@ -37,6 +37,56 @@ def verify_archive(manifest, contents):
         raise ValueError('Encrypted archive checksum mismatch')
 
 
+def verify_manifest_signature(config, manifest_file, signature_file):
+    run(['openssl', 'pkeyutl', '-verify', '-pubin', '-rawin',
+         '-inkey', config['verificationKey'], '-in', str(manifest_file),
+         '-sigfile', str(signature_file)])
+
+
+def verify_uploaded_backup(store, key, manifest_bytes, signature):
+    if store.request('GET', key + '.json') != manifest_bytes:
+        raise RuntimeError('Uploaded manifest differs from signed bytes')
+    verify_archive(json.loads(manifest_bytes), store.request('GET', key))
+    if store.request('GET', key + '.sig') != signature:
+        raise RuntimeError('Uploaded signature differs')
+
+
+def backup_signal(config):
+    store = Store(config)
+    try:
+        manifest_bytes = store.request('GET', 'latest.json')
+        manifest = json.loads(manifest_bytes)
+        stamp = manifest['createdAt']
+        created = dt.datetime.strptime(stamp, '%Y%m%dT%H%M%SZ').replace(tzinfo=dt.timezone.utc)
+        archive = manifest['archive']
+        validate_restore('forma_restore_validation', archive)
+        if (stamp != created.strftime('%Y%m%dT%H%M%SZ')
+                or manifest['project'] != config['project']
+                or archive != f"archives/{config['project']}-{stamp}.dump.age"
+                or not re.fullmatch(r'[a-f0-9]{64}', manifest['sha256'])
+                or not re.fullmatch(r'[a-f0-9]{64}', manifest['databaseFingerprint'])):
+            return 'backup_unavailable'
+        age = dt.datetime.now(dt.timezone.utc) - created
+        # Allow small clock differences between the producer and the monitors.
+        if not -dt.timedelta(minutes=5) <= age <= dt.timedelta(hours=26):
+            return 'backup_overdue'
+        if store.request('GET', archive + '.json') != manifest_bytes:
+            return 'backup_unavailable'
+        with tempfile.TemporaryDirectory(prefix='forma-backup-monitor-') as directory:
+            root = pathlib.Path(directory)
+            manifest_file = root / 'manifest.json'
+            signature_file = root / 'manifest.sig'
+            manifest_file.write_bytes(manifest_bytes)
+            signature_file.write_bytes(store.request('GET', archive + '.sig'))
+            verify_manifest_signature(config, manifest_file, signature_file)
+        # The signed object names bind the pointer to the recoverable upload.
+        # HEAD checks presence without downloading a database image on each run.
+        store.request('HEAD', archive)
+    except Exception:
+        return 'backup_unavailable'
+    return None
+
+
 def security_signals(events):
     signals = set()
     immediate = {'sign_in_lockout', 'mfa_lockout', 'email_suppressed', 'gateway_rejected'}
@@ -228,9 +278,7 @@ def backup(config):
         store.request('PUT', key + '.json', manifest_bytes)
         store.request('PUT', key + '.sig', signature)
         # Read the real uploaded objects before recording success.
-        verify_archive(json.loads(store.request('GET', key + '.json')), store.request('GET', key))
-        if store.request('GET', key + '.sig') != signature:
-            raise RuntimeError('Uploaded signature differs')
+        verify_uploaded_backup(store, key, manifest_bytes, signature)
         store.request('PUT', 'latest.json', manifest_bytes)
         print(json.dumps({'encryptedOffHostBackup': True, 'signatureUploaded': True, 'archive': key}))
         return key
@@ -250,7 +298,7 @@ def restore(config, key, identity_file):
         root = pathlib.Path(directory)
         for name, data in [('archive.age', contents), ('manifest.json', manifest_bytes), ('manifest.sig', store.request('GET', key + '.sig'))]:
             (root / name).write_bytes(data)
-        run(['openssl', 'pkeyutl', '-verify', '-pubin', '-rawin', '-inkey', config['verificationKey'], '-in', str(root / 'manifest.json'), '-sigfile', str(root / 'manifest.sig')])
+        verify_manifest_signature(config, root / 'manifest.json', root / 'manifest.sig')
         db(config, 'createdb', '-h', '127.0.0.1', '-U', 'forma_bootstrap', database)
         try:
             decrypted = subprocess.Popen([config['age'], '-d', '-i', identity_file, str(root / 'archive.age')], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -282,10 +330,52 @@ def alert(config, signals, test=False):
     print(json.dumps({'alertAccepted': True, 'signals': sorted(signals), 'test': test}))
 
 
+def read_monitor_state(state_file):
+    empty = {'failures': 0, 'lastAlert': {}}
+    try:
+        state = json.loads(state_file.read_text())
+        if not isinstance(state, dict):
+            return empty, True
+        for key in ('failures', 'healthFailures', 'tunnelFailures'):
+            count = state.get(key, 0)
+            if type(count) is not int or count < 0:
+                return empty, True
+        alerts = state.get('lastAlert', {})
+        if not isinstance(alerts, dict) or any(
+            type(stamp) not in (float, int) or not 0 <= stamp < float('inf')
+            for stamp in alerts.values()
+        ):
+            return empty, True
+        return {**empty, **state}, False
+    except FileNotFoundError:
+        return empty, False
+    except ValueError:
+        return empty, True
+
+
+def write_monitor_state(state_file, state):
+    # Use the same directory so replacement is atomic even on a separate volume.
+    with tempfile.NamedTemporaryFile(
+        mode='w', encoding='utf-8', dir=state_file.parent, prefix=f'.{state_file.name}.',
+        delete=False
+    ) as temporary:
+        pending = pathlib.Path(temporary.name)
+        try:
+            json.dump(state, temporary)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+            os.replace(pending, state_file)
+        finally:
+            pending.unlink(missing_ok=True)
+
+
 def monitor(config):
     state_file = pathlib.Path(config['stateFile'])
-    previous = json.loads(state_file.read_text()) if state_file.exists() else {'failures': 0, 'lastAlert': {}}
+    previous, invalid_state = read_monitor_state(state_file)
     signals = set()
+    if invalid_state:
+        signals.add('monitor_state_invalid')
+        print(json.dumps({'event': 'monitor_state_invalid'}), file=sys.stderr)
     statuses = []
     for service in ['api', 'db', 'cloudflared']:
         statuses.append(container_healthy(config['project'] + '-' + service + '-1'))
@@ -316,13 +406,9 @@ def monitor(config):
         signals.add('database_auth_or_connection_limit')
     if tunnel_judgement(previous, container_running(config['project'] + '-api-1'), lambda: tunnel_ready(config)):
         signals.add('tunnel_error')
-    try:
-        manifest = json.loads(Store(config).request('GET', 'latest.json'))
-        age = dt.datetime.now(dt.timezone.utc) - dt.datetime.strptime(manifest['createdAt'], '%Y%m%dT%H%M%SZ').replace(tzinfo=dt.timezone.utc)
-        if age > dt.timedelta(hours=26):
-            signals.add('backup_overdue')
-    except Exception:
-        signals.add('backup_unavailable')
+    archive_signal = backup_signal(config)
+    if archive_signal:
+        signals.add(archive_signal)
     disk = os.statvfs(config['directory'])
     if disk.f_bavail / disk.f_blocks < 0.15:
         signals.add('disk_capacity')
@@ -335,8 +421,7 @@ def monitor(config):
             previous['lastAlert'][signal] = now
     finally:
         # Persist failure counters even when the send raises, so consecutive failures keep counting.
-        state_file.write_text(json.dumps(previous))
-        os.chmod(state_file, 0o600)
+        write_monitor_state(state_file, previous)
     print(json.dumps({'monitorSignals': sorted(signals), 'healthy': not signals}))
 
 
