@@ -36,7 +36,7 @@ final class WorkoutCopyTests: XCTestCase {
       "2 of 3 sets done. The unfinished set won't count.")
     XCTAssertEqual(
       WorkoutView.finishMessage(completed: 1, total: 1, watchRecording: true),
-      "1 of 1 set done. Your Apple Watch recording ends too.")
+      "1 of 1 set done. FORMA asks your Apple Watch to end its recording.")
   }
 
   func testAnEmptySessionSaysSoInsteadOfCountingZero() {

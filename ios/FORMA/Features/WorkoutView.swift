@@ -778,7 +778,7 @@ struct WorkoutView: View {
   private func finishMessage(_ session: WorkoutSession) -> String {
     WorkoutView.finishMessage(
       completed: WorkoutEngine.completedSets(session), total: WorkoutEngine.totalSets(session),
-      watchRecording: model.watch.phase == .recording)
+      watchRecording: model.willRequestWatchEnd(for: session))
   }
 
   /// Short enough not to scroll at large text (HIG Alerts): the counts and the
@@ -792,7 +792,7 @@ struct WorkoutView: View {
     if completed > 0, unfinished > 0 {
       text += unfinished == 1 ? " The unfinished set won't count." : " Unfinished sets won't count."
     }
-    if watchRecording { text += " Your Apple Watch recording ends too." }
+    if watchRecording { text += " FORMA asks your Apple Watch to end its recording." }
     return text
   }
 
@@ -802,8 +802,8 @@ struct WorkoutView: View {
       done == 0
       ? "This deletes the workout."
       : "This deletes the workout and its \(setCount(done)) completed."
-    if model.watch.phase == .recording {
-      text += " The Apple Watch recording is discarded too."
+    if model.willRequestWatchEnd(for: session) {
+      text += " FORMA asks your Apple Watch to discard its recording."
     }
     return text + " Your routines and finished workouts stay saved."
   }

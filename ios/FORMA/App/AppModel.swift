@@ -858,6 +858,10 @@ final class AppModel {
     return (nil, markedInstance)
   }
 
+  func willRequestWatchEnd(for session: WorkoutSession) -> Bool {
+    boundSavedWatchEnd(for: session) == nil && boundWatchTarget(for: session.id) != nil
+  }
+
   /// Discarding the FORMA workout discards the Watch recording too. A discard
   /// the Watch didn't get is shown at the app root (`watch.unsentEnd`).
   func discardActive() async -> Bool {
