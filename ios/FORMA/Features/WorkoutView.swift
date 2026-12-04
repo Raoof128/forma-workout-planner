@@ -153,6 +153,7 @@ struct WorkoutView: View {
   @State private var clearingRecoveredEdits = false
   @State private var validation: DraftIssue?
   @State private var finishConfirmation = false
+  @State private var finishingWorkout = false
   @State private var discardConfirmation = false
   @State private var finishBasis: WorkoutDraftBasis?
   @State private var discardBasis: WorkoutDraftBasis?
@@ -201,6 +202,7 @@ struct WorkoutView: View {
           workoutDialogs(
             ScrollView {
               workoutContent(session, basis: basis, reader: reader)
+                .disabled(finishingWorkout)
             }
             .scrollDismissesKeyboard(.interactively)
             .formaBottomBar {
@@ -214,7 +216,7 @@ struct WorkoutView: View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(
               WorkoutToolbar(
-                busy: showsBusy,
+                busy: showsBusy || finishingWorkout,
                 close: requestClose,
                 discard: {
                   discardBasis = basis
@@ -226,7 +228,7 @@ struct WorkoutView: View {
                 nextField: focusStep(1, in: session),
                 fillSets: fillSetsBinding)),
             session: session),
-          session: session, reader: reader)
+          session: session, basis: basis, reader: reader)
       }
     } else {
       ContentUnavailableView {
@@ -516,12 +518,7 @@ struct WorkoutView: View {
             .accessibilityIdentifier("finish-discard-empty")
         }
         Button(WorkoutEngine.completedSets(session) == 0 ? "Save anyway" : "Finish workout") {
-          Task {
-            guard matchesCurrentWorkout(basis), canLeaveTimedSet(), await saveDrafts() else {
-              return
-            }
-            await model.finish(expecting: basis)
-          }
+          Task { await finishWorkout(basis) }
         }.accessibilityIdentifier("finish-confirm")
       } message: { _ in
         Text(finishMessage(session))
@@ -565,9 +562,11 @@ struct WorkoutView: View {
   }
 
   private func workoutLifecycle(
-    _ content: some View, session: WorkoutSession, reader: ScrollViewProxy
+    _ content: some View, session: WorkoutSession, basis: WorkoutDraftBasis,
+    reader: ScrollViewProxy
   ) -> some View {
-    content
+    let watchEndID = model.watchEndedRequest?.id
+    return content
       // A set was logged: a light, crisp tap. The success pattern is kept for
       // finishing the workout (CompletionSeal), so each pattern means one thing.
       .sensoryFeedback(.impact(weight: .light), trigger: feedback) { _, _ in
@@ -577,9 +576,9 @@ struct WorkoutView: View {
       // over. What is typed is saved first; a running timer or a value that
       // can't be saved leaves the workout open, where "Finish workout" under
       // the Watch's strip finishes it once that is sorted out.
-      .task(id: model.watchEndedRequest?.id) {
-        guard model.watchEndedRequest != nil, !holdIsLive, canLeaveTimedSet() else { return }
-        if await saveDrafts() { await model.finishAfterWatchEnd() }
+      .task(id: watchEndID) {
+        guard let watchEndID, !holdIsLive else { return }
+        await finishWorkout(basis, watchEndID: watchEndID)
       }
       .task(id: model.busy) {
         guard model.busy else {
@@ -747,7 +746,7 @@ struct WorkoutView: View {
   /// Saves the edits in flight, then shows another exercise. False when the
   /// edits could not be saved, in which case nothing moves.
   private func showExercise(_ index: Int) async -> Bool {
-    guard await saveDrafts() else { return false }
+    guard await saveDrafts(), drafts.isEmpty else { return false }
     focusedField = nil
     selectedExercise = index
     validation = nil
@@ -878,15 +877,30 @@ struct WorkoutView: View {
   }
 
   private func discardWorkout(_ basis: WorkoutDraftBasis) async {
-    guard matchesCurrentWorkout(basis), drafts.isEmpty || matchesCurrentWorkout(draftBasis) else {
+    guard !finishingWorkout, matchesCurrentWorkout(basis),
+      drafts.isEmpty || matchesCurrentWorkout(draftBasis)
+    else {
       return
     }
     if await model.discardActive(expecting: basis) { model.workoutPresented = false }
   }
 
+  private func finishWorkout(_ basis: WorkoutDraftBasis, watchEndID: UUID? = nil) async {
+    guard !finishingWorkout, matchesCurrentWorkout(basis), canLeaveTimedSet() else { return }
+    finishingWorkout = true
+    focusedField = nil
+    defer { finishingWorkout = false }
+    guard await saveDrafts(), drafts.isEmpty, matchesCurrentWorkout(basis) else { return }
+    if let watchEndID {
+      await model.finishAfterWatchEnd(expecting: basis, requestID: watchEndID)
+    } else {
+      await model.finish(expecting: basis)
+    }
+  }
+
   private func closeWorkout() async {
-    guard canLeaveTimedSet() else { return }
-    if await saveDrafts() {
+    guard !finishingWorkout, canLeaveTimedSet() else { return }
+    if await saveDrafts(), drafts.isEmpty {
       // Any earlier failure was already shown inline here; don't
       // replay it as an alert once the workout screen closes.
       model.errorMessage = nil
@@ -1030,7 +1044,8 @@ struct WorkoutView: View {
 
   @discardableResult
   private func saveDrafts() async -> Bool {
-    guard !drafts.isEmpty else { return await savesSettled() }
+    if drafts.isEmpty, !(await savesSettled()) { return false }
+    guard !drafts.isEmpty else { return true }
     let submitted = drafts
     let basis = draftBasis
     let layout = Self.setLayout(model.workspace)
@@ -1039,13 +1054,8 @@ struct WorkoutView: View {
         return false
       }
       try applyDrafts(submitted, basis: basis, typedAgainst: layout, to: &candidate)
-      // While another transaction is in flight it may still overwrite this
-      // value. Queue the captured draft behind it before acknowledging anything.
-      if !model.busy, candidate == model.workspace {
-        acknowledgeDrafts(submitted, basis: basis)
-        validation = nil
-        return true
-      }
+      // Even equal values must pass SQLite's revision check before the editor
+      // acknowledges them. A remote write can arrive before the model reloads.
       if await model.commit(
         forActiveSession: basis.sessionID,
         { try applyDrafts(submitted, basis: basis, typedAgainst: layout, to: &$0) })
@@ -1095,7 +1105,7 @@ struct WorkoutView: View {
         session.exercises[entry].sets.indices.contains(set)
       else { return }
       try applyDrafts(submitted, basis: submittedBasis, typedAgainst: layout, to: &candidate)
-      let wasDone = session.exercises[entry].sets[set].done
+      let wasDone = renderedEntry.sets[set].done
       let rowKey = draftKey(entry: session.exercises[entry], set: set)
       if !wasDone, let row = candidate.active?.exercises[entry].sets[set] {
         let exercise = model.exercise(session.exercises[entry].exerciseId)

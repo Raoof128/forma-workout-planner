@@ -209,6 +209,38 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertNil(model.errorMessage)
   }
 
+  func testOlderWatchReceiptFencesAnAccountReplacementItLoadsIntoTheEditor() async throws {
+    let (model, _) = try await model(done: 1)
+    let store = try XCTUnwrap(model.store)
+    let finished = await model.finish()
+    XCTAssertTrue(finished)
+    var next = try XCTUnwrap(model.workspace)
+    next.active = WorkoutSession(
+      id: "next-workout", name: "Legs", startedAt: AppModel.now,
+      exercises: [
+        SessionEntry(
+          exerciseId: "squat",
+          sets: [LoggedSet(weight: 30, reps: 5), LoggedSet(weight: 40, reps: 8)])
+      ])
+    let started = await model.commit { $0.active = next.active }
+    XCTAssertTrue(started)
+    let original = try XCTUnwrap(model.workspace)
+    let basis = WorkoutDraftBasis(
+      sessionID: "next-workout", reloadGeneration: model.workoutReloadGeneration)
+
+    var replacement = original
+    replacement.active?.exercises[0].sets.swapAt(0, 1)
+    let savedRemotely = try await store.replaceWorkspace(with: replacement, serverRevision: 3)
+    XCTAssertNotNil(savedRemotely)
+    XCTAssertTrue(basis.matches(model.workspace, generation: model.workoutReloadGeneration))
+
+    model.watch.receivedEndNotice(try saved())
+    try await settle { model.workspace?.history.first?.watch != nil }
+    XCTAssertEqual(model.workspace?.history.first?.watch?.elapsedSeconds, 1_800)
+    XCTAssertEqual(model.workspace?.active?.exercises, replacement.active?.exercises)
+    XCTAssertFalse(basis.matches(model.workspace, generation: model.workoutReloadGeneration))
+  }
+
   func testAConfirmedReceiptQueuedBehindFinishStillAttachesOnce() async throws {
     let (model, session) = try await model(done: 1)
     let store = try XCTUnwrap(model.store)

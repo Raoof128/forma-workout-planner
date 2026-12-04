@@ -120,6 +120,7 @@ final class AppModel {
   var store: WorkspaceStore? {
     didSet {
       guard oldValue !== store else { return }
+      workoutReloadGeneration &+= 1
       // A member's workspace can be nil while it downloads. Switching its
       // store still ends authority to replay the previous owner's outbox.
       watch.clearCommittedDiscardRegistrations()
@@ -144,12 +145,16 @@ final class AppModel {
   // MARK: Accounts (see AppModel+Account.swift)
   let account = AccountModel()
   /// The member whose saved copy is the open store, or nil while it is the guest store.
-  var activeMember: String?
+  var activeMember: String? {
+    didSet {
+      if oldValue != activeMember { workoutReloadGeneration &+= 1 }
+    }
+  }
   var isSignedIn: Bool { activeMember != nil }
   /// What the sync engine last reported for the open member store.
   var syncStatus: SyncStatus = .idle
-  /// Local saves, including Watch ticks, keep the workout editor's basis.
-  /// An account replacement cannot vouch for the identity of position-based sets.
+  /// Remote replacements and owner or store changes invalidate the editor's set positions.
+  /// A local save, including a Watch tick, keeps the current generation.
   private(set) var workoutReloadGeneration: UInt64 = 0
   /// Set while a signed-in member's copy has not been downloaded yet.
   var accountGate: AccountGate?
@@ -1026,7 +1031,9 @@ final class AppModel {
           recording: watchReceipt.recording, summary: watchReceipt.summary,
           markingDirty: activeMember != nil)
         {
-          workspace = saved
+          // The receipt updates history from the current store. It can also
+          // carry an account replacement that the editor has yet to see.
+          installReloadedWorkspace(saved)
           if let id = receipt?.id { receipt = saved.history.first { $0.id == id } }
           sendAfterCommit()
         }

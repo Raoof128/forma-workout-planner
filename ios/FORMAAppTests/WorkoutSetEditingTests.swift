@@ -161,6 +161,7 @@ final class WorkoutDraftLayoutTests: XCTestCase {
   func testAccountRefreshRejectsDraftsAfterShiftingSetsEvenWithTheSameCount() async throws {
     let (model, _) = try await isolatedModel(session)
     let store = try XCTUnwrap(model.store)
+    model.activeMember = "member-test"
     let basis = basis(for: model)
     let original = try XCTUnwrap(model.workspace)
     var draft = MeasurementDraft(session.exercises[0].sets[1], locale: english)
@@ -170,7 +171,6 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     replacement.active?.exercises[0].sets.remove(at: 1)
     replacement.active?.exercises[0].sets.append(LoggedSet(weight: 20, reps: 6))
     _ = try await store.replaceWorkspace(with: replacement, serverRevision: 3)
-    model.activeMember = "member-test"
     let sync = AccountSync(store: store, transport: DraftRefreshTransport())
     model.sync = sync
     defer { model.stopSync() }
@@ -231,6 +231,49 @@ final class WorkoutDraftLayoutTests: XCTestCase {
     replacement.revision += 1
     model.installReloadedWorkspace(replacement)
     XCTAssertTrue(basis.matches(model.workspace, generation: model.workoutReloadGeneration))
+  }
+
+  func testOwnerAndStoreChangesInvalidateBasisEvenWithTheSameWorkoutID() async throws {
+    let (model, _) = try await isolatedModel(session)
+    let (otherStoreModel, _) = try await isolatedModel(session)
+    model.activeMember = "member-test"
+    let memberBasis = basis(for: model)
+    model.activeMember = nil
+    XCTAssertFalse(memberBasis.matches(model.workspace, generation: model.workoutReloadGeneration))
+
+    let guestBasis = basis(for: model)
+    model.store = otherStoreModel.store
+    XCTAssertFalse(guestBasis.matches(model.workspace, generation: model.workoutReloadGeneration))
+    XCTAssertEqual(model.workspace?.active?.id, session.id)
+  }
+
+  func testEvenAnEqualDraftCannotAcknowledgeAnOlderSQLiteRevision() async throws {
+    let (model, _) = try await isolatedModel(session)
+    let store = try XCTUnwrap(model.store)
+    let basis = basis(for: model)
+    let original = try XCTUnwrap(model.workspace)
+    let draft = MeasurementDraft(session.exercises[0].sets[0], locale: english)
+    let layout = WorkoutView.setLayout(original)
+    var preview = original
+    try WorkoutView.applyDrafts(
+      ["squat-0": draft], basis: basis, generation: model.workoutReloadGeneration,
+      typedAgainst: layout, locale: english, to: &preview)
+    XCTAssertEqual(preview, original)
+
+    var replacement = original
+    replacement.active?.exercises[0].sets[0].reps = 7
+    let externallySaved = try await store.replaceWorkspace(with: replacement, serverRevision: 3)
+    XCTAssertNotNil(externallySaved)
+    XCTAssertEqual(model.workspace, original, "The account refresh has yet to reload the editor")
+    let acknowledged = await model.commit(forActiveSession: basis.sessionID) {
+      try WorkoutView.applyDrafts(
+        ["squat-0": draft], basis: basis, generation: model.workoutReloadGeneration,
+        typedAgainst: layout, locale: self.english, to: &$0)
+    }
+
+    XCTAssertFalse(acknowledged)
+    let stored = try await store.load(seed: Workspace())
+    XCTAssertEqual(stored, externallySaved)
   }
 }
 
