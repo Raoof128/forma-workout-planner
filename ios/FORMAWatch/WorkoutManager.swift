@@ -458,7 +458,7 @@ final class WorkoutManager {
         endedFromPhone = persistedDiscard?.fromPhone ?? (held != nil)
         if !saveWhenStopped, persistedDiscard == nil, !keepDiscardIntent(fromPhone: true) {
           failedDiscard = true
-          phase = .failed("Your recording couldn't be discarded yet. Discard it again.")
+          phase = .failed(Self.discardFailedMessage)
           return
         }
         phase = .ending
@@ -725,9 +725,13 @@ final class WorkoutManager {
       return saveWhenStopped ? .alreadySaving : .held
     }
     if failedFinishCleanup == .thenDiscard { return .held }
-    guard keepDiscardIntent(fromPhone: true) else { return .held }
+    // Keep Retry unavailable even if this Watch cannot write the intent yet.
     failedDiscard = true
     endedFromPhone = true
+    guard keepDiscardIntent(fromPhone: true) else {
+      phase = .failed(Self.discardFailedMessage)
+      return .held
+    }
     if failedFinishCleanup == .reportingFailure {
       failedFinishCleanup = .thenDiscard
       return .held
@@ -748,6 +752,8 @@ final class WorkoutManager {
   }
 
   static let startFailedMessage = "The workout couldn't start. Try again."
+  private static let discardFailedMessage =
+    "Your recording couldn't be discarded yet. Discard it again."
 
   static let healthAccessMessage =
     "Health access is off. On your iPhone, open Health, tap your picture, then Apps, then FORMA, and turn on Workouts."
@@ -776,8 +782,7 @@ final class WorkoutManager {
     case .restore: "Your workout couldn't be restored. Try again."
     case .save:
       "Your workout couldn't be saved to Health. Your recording is kept. Try saving again."
-    case .discard:
-      "Your recording couldn't be discarded yet. Discard it again."
+    case .discard: discardFailedMessage
     case .record: "Recording stopped unexpectedly. Try saving what was recorded."
     }
   }
@@ -811,6 +816,8 @@ final class WorkoutManager {
 
   private func finish(at date: Date, session: HKWorkoutSession) async {
     guard self.session === session, let builder, !savingRecording else { return }
+    // A queued stop callback must also honor a failed write of the Discard intent.
+    guard !failedDiscard || !saveWhenStopped else { return }
     savingRecording = true
     defer {
       failedFinishCleanup = nil
@@ -904,6 +911,7 @@ final class WorkoutManager {
       phase = .failed(Self.message(for: error, doing: .discard))
       return
     }
+    guard !failedDiscard else { return }
     phase = .failed(Self.message(for: error, doing: .record))
   }
 
