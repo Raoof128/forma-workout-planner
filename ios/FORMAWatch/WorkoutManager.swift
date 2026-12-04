@@ -104,9 +104,9 @@ final class WorkoutManager {
   /// Complete can be offered: a set is waiting, the iPhone can save it and
   /// can hear this Watch, and no earlier tap is still unanswered. Never a tap
   /// held to send later.
-  var canCompleteSet: Bool {
+  func canCompleteSet(_ identity: WatchSetIdentity) -> Bool {
     (phase == .running || phase == .paused) && mirrored && completingSet == nil
-      && setProgress?.set != nil && setProgress?.blocked == nil
+      && setProgress?.set?.identity == identity && setProgress?.blocked == nil
   }
 
   var hasFailedRecording: Bool {
@@ -940,8 +940,9 @@ final class WorkoutManager {
 
   /// Tick the set on show, on the iPhone. The button waits for the iPhone's
   /// answer; a send that fails is said at once and nothing is kept to resend.
-  func completeSet() {
-    guard canCompleteSet, let identity = setProgress?.set?.identity else { return }
+  func completeSet(_ identity: WatchSetIdentity) {
+    // Progress can change between drawing the button and handling its tap.
+    guard canCompleteSet(identity) else { return }
     completingSet = identity
     setNotice = nil
     answerTimeout?.cancel()

@@ -733,7 +733,7 @@ private struct CompleteSetButton: View {
   var body: some View {
     let waiting = manager.completingSet == set.identity
     Button {
-      manager.completeSet()
+      manager.completeSet(set.identity)
     } label: {
       if waiting {
         Label("Logging…", systemImage: "ellipsis.circle")
@@ -742,7 +742,7 @@ private struct CompleteSetButton: View {
       }
     }
     .buttonStyle(WatchButtonStyle(.primary))
-    .disabled(!manager.canCompleteSet)
+    .disabled(!manager.canCompleteSet(set.identity))
     .dimmedInAlwaysOn()
     .accessibilityLabel(waiting ? "Logging set \(set.number)" : "Complete set \(set.number)")
     .accessibilityHint("Logs this set on your iPhone and starts the rest.")
@@ -877,38 +877,35 @@ private struct SummaryView: View {
             Text(saved ? "Saved to Health" : "Recording discarded").font(.headline)
               .fixedSize(horizontal: false, vertical: true)
           }
-          Text(WatchFormat.clock(metrics.elapsed, locale: locale))
-            .font(.title2.weight(.bold).monospacedDigit())
-            .accessibilityLabel("Workout time")
-            .accessibilityValue(WatchFormat.spoken(metrics.elapsed, paused: false))
-            .reveal(0)
-          if let average = metrics.averageHeartRate.map({ Int($0.rounded()) }) {
-            SummaryRow(
-              text: "\(average) bpm average", symbol: "heart.fill", color: .red,
-              label: "Average heart rate", value: "\(average) beats per minute"
-            )
-            .reveal(1)
+          if saved {
+            Text(WatchFormat.clock(metrics.elapsed, locale: locale))
+              .font(.title2.weight(.bold).monospacedDigit())
+              .accessibilityLabel("Workout time")
+              .accessibilityValue(WatchFormat.spoken(metrics.elapsed, paused: false))
+              .reveal(0)
+            if let average = metrics.averageHeartRate.map({ Int($0.rounded()) }) {
+              SummaryRow(
+                text: "\(average) bpm average", symbol: "heart.fill", color: .red,
+                label: "Average heart rate", value: "\(average) beats per minute"
+              )
+              .reveal(1)
+            }
+            if let maximum = metrics.maxHeartRate.map({ Int($0.rounded()) }) {
+              SummaryRow(
+                text: "\(maximum) bpm max", symbol: "arrow.up.heart.fill", color: .red,
+                label: "Highest heart rate", value: "\(maximum) beats per minute"
+              )
+              .reveal(2)
+            }
+            if let energy = metrics.activeEnergy.map({ Int($0.rounded()) }) {
+              SummaryRow(
+                text: "\(energy) kcal", symbol: "flame.fill", color: .orange,
+                label: "Active energy", value: "\(energy) kilocalories"
+              )
+              .reveal(3)
+            }
           }
-          if let maximum = metrics.maxHeartRate.map({ Int($0.rounded()) }) {
-            SummaryRow(
-              text: "\(maximum) bpm max", symbol: "arrow.up.heart.fill", color: .red,
-              label: "Highest heart rate", value: "\(maximum) beats per minute"
-            )
-            .reveal(2)
-          }
-          if let energy = metrics.activeEnergy.map({ Int($0.rounded()) }) {
-            SummaryRow(
-              text: "\(energy) kcal", symbol: "flame.fill", color: .orange,
-              label: "Active energy", value: "\(energy) kilocalories"
-            )
-            .reveal(3)
-          }
-          Text(
-            manager.endedFromPhone
-              ? "Ended from your iPhone. Your sets and these numbers are on it."
-              : "Your iPhone finishes the workout with these numbers if sets are logged. Open it to check."
-          )
-          .font(.footnote).foregroundStyle(.secondary)
+          Text(receiptDetail).font(.footnote).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .scenePadding(.horizontal)
@@ -923,6 +920,16 @@ private struct SummaryView: View {
         }
       }
     }
+  }
+
+  private var receiptDetail: String {
+    guard saved else {
+      return "This recording wasn’t saved to Health. Health samples already recorded may remain."
+    }
+    if manager.endedFromPhone {
+      return "Ended from your iPhone. Open FORMA on your iPhone to check your workout."
+    }
+    return "If you logged sets on your iPhone, FORMA can finish the workout there with these readings. Open it to check."
   }
 }
 
