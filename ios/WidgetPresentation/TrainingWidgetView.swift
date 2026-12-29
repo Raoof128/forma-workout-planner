@@ -101,7 +101,10 @@
         case .accessoryInline:
           ViewThatFits {
             Text(model.inlineText).lineLimit(1)
+              .accessibilityLabel(weekFocus ? model.weeklyLabel : model.inlineText)
             Text(model.inlineShortText).lineLimit(1)
+              .accessibilityLabel(
+                !weekFocus && entry.snapshot.active != nil ? model.inlineText : model.weeklyLabel)
           }
         case .systemSmall: small
         case .systemMedium: medium
@@ -125,58 +128,67 @@
         .font(font).foregroundStyle(accent).widgetAccentable().lineLimit(1)
         .minimumScaleFactor(0.8)
     }
+    @ViewBuilder
+    private var activeMarks: some View {
+      if !weekFocus, let active = entry.snapshot.active {
+        WidgetSetMarks(
+          completed: active.completedSets, total: active.totalSets, accent: accent,
+          pending: detailColor)
+      }
+    }
     /// Fixed widget frames cannot scroll. At large text sizes keep the useful facts and
     /// destination visible before decoration, with the full title retained for VoiceOver.
     private var accessibleSummary: some View {
       VStack(alignment: .leading, spacing: family == .systemLarge ? 8 : 4) {
         Text(model.title).font(family == .systemSmall ? .caption.weight(.bold) : .headline)
-          .lineLimit(family == .systemMedium ? 1 : 2).widgetAccentable()
-        if family == .systemLarge {
-          Text(model.detail).font(.caption).foregroundStyle(detailColor).lineLimit(2)
-        }
+          .lineLimit(family == .systemLarge ? 2 : 1).widgetAccentable()
+        Text(model.detail).font(.caption2.weight(.medium)).monospacedDigit()
+          .foregroundStyle(detailColor).lineLimit(2).minimumScaleFactor(0.8)
+          .accessibilityLabel(weekFocus ? model.weeklyLabel : model.detail)
+          .layoutPriority(1)
         Spacer(minLength: 0)
-        if family != .systemSmall {
+        if family == .systemLarge && !weekFocus {
           Text("\(model.sessions) of \(model.goal) this week")
             .font(.caption2).foregroundStyle(detailColor).lineLimit(1).minimumScaleFactor(0.8)
+            .accessibilityLabel(model.weeklyLabel)
         }
-        action(family == .systemSmall, font: .caption2.weight(.semibold))
+        action(family == .systemSmall, font: .caption2.weight(.semibold)).labelStyle(.titleOnly)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
     /// No brand row: a small widget has little room, and the HIG notes people seldom need the logo.
     private var small: some View {
-      VStack(alignment: .leading, spacing: 7) {
-        Spacer(minLength: 0)
+      VStack(alignment: .leading, spacing: 5) {
         if weekFocus {
           weeklyNumber
+          dayMarksFitting
         } else {
-          Text(model.title).font(.system(.title3, weight: .bold).width(.condensed)).lineLimit(3)
+          Text(model.title).font(.system(.title3, weight: .bold).width(.condensed)).lineLimit(2)
             .minimumScaleFactor(0.8).widgetAccentable()
-          Text(model.detail).font(.caption).foregroundStyle(detailColor).lineLimit(2)
+          Text(model.detail).font(.caption).monospacedDigit().foregroundStyle(detailColor)
+            .lineLimit(2)
+          activeMarks
         }
         Spacer(minLength: 0)
-        action()
+        action(true)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
     private var medium: some View {
       HStack(spacing: 18) {
-        VStack(alignment: .leading, spacing: 7) {
-          brand
+        VStack(alignment: .leading, spacing: 4) {
           Text(model.title)
-            .font(.system(.title3, weight: .bold).width(.condensed)).lineLimit(2).fixedSize(
-              horizontal: false, vertical: true
-            ).widgetAccentable()
+            .font(.system(.title3, weight: .bold).width(.condensed)).lineLimit(2)
+            .minimumScaleFactor(0.8).widgetAccentable()
           Text(weekFocus ? model.weekDetail : model.detail)
-            .font(.caption).foregroundStyle(detailColor).lineLimit(2)
+            .font(.caption).monospacedDigit().foregroundStyle(detailColor).lineLimit(2)
+          activeMarks
           Spacer(minLength: 0)
           Link(destination: route.url) { action(true) }
         }.frame(maxWidth: .infinity, alignment: .leading)
         Divider()
         Link(destination: WidgetRoute.progress.url) {
-          VStack(alignment: .leading, spacing: 9) {
-            Text(weekFocus ? "Days trained" : "This week")
-              .font(.caption2.weight(.bold)).foregroundStyle(detailColor)
+          VStack(alignment: .leading, spacing: 8) {
             weeklyNumber
             dayMarksFitting
           }
@@ -184,13 +196,17 @@
       }
     }
     private var large: some View {
-      VStack(alignment: .leading, spacing: 20) {
-        brand
-        Text(model.status).font(.caption2.weight(.bold)).foregroundStyle(detailColor)
+      VStack(alignment: .leading, spacing: 10) {
+        HStack {
+          Text(model.status).font(.caption.weight(.semibold)).foregroundStyle(detailColor)
+          Spacer()
+          brand
+        }
         Text(model.title).font(.system(.largeTitle, weight: .black).width(.condensed))
-          .lineLimit(3).widgetAccentable()
-        Text(weekFocus ? model.weekDetail : model.detail).font(.subheadline)
-          .foregroundStyle(detailColor)
+          .lineLimit(dynamicTypeSize >= .xxLarge ? 2 : 3).widgetAccentable()
+        Text(weekFocus ? model.weekDetail : model.detail).font(.subheadline).monospacedDigit()
+          .foregroundStyle(detailColor).lineLimit(2)
+        activeMarks
         Spacer(minLength: 0)
         Divider()
         Link(destination: WidgetRoute.progress.url) {
@@ -235,7 +251,7 @@
             // A text style (not a point size) so the mark scales with the reader's setting.
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
               .font(.caption2.weight(.semibold))
-              .foregroundStyle(done ? accent : detailColor).widgetAccentable()
+              .foregroundStyle(done ? accent : detailColor).widgetAccentable(done)
           }
         }
       }
@@ -252,7 +268,8 @@
         Text("\(model.sessions)").monospacedDigit()
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .accessibilityLabel("\(model.weeklyLabel). Open FORMA.")
+      .accessibilityLabel("View progress")
+      .accessibilityValue(model.weeklyLabel)
     }
     /// Three lines at standard sizes; at large text, the title and one line only.
     private var rectangular: some View {
@@ -308,8 +325,10 @@
         // Fixed frames cannot scroll: at large sizes keep the title and the next step only.
         let large = dynamicTypeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 6) {
-          Label("FORMA", systemImage: content.symbol).font(.caption.weight(.bold))
-            .widgetAccentable()
+          if !large || family == .systemLarge {
+            Label("FORMA", systemImage: content.symbol).font(.caption.weight(.bold))
+              .widgetAccentable()
+          }
           Text(content.title).font(.headline).lineLimit(large ? 3 : 2).minimumScaleFactor(0.7)
             .widgetAccentable()
           Text(content.detail).font(.caption).foregroundStyle(detailColor)

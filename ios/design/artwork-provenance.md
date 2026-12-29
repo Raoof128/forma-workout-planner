@@ -1,10 +1,11 @@
 # FORMA native editorial artwork
 
-Since 30 October 2026, the Today hero shows the website's own hero photo
+The [studio artwork record](studio-artwork.md) covers the current Today hero,
+Plan covers and Session Print. From 30 October through build 3, the Today hero
+used the website’s hero photo
 (`public/images/training-hero.webp`, provenance in
 `docs/research/site-visuals/training-hero.json`), bundled by
-`scripts/build-ios-media.py`. The editorial artwork described below stays
-bundled as the fallback for when the media folder is unavailable.
+`scripts/build-ios-media.py`. The editorial artwork described below remains in the catalogue for compatibility.
 
 Created 23 October 2026 (Australia/Sydney) for the offline native prototype.
 

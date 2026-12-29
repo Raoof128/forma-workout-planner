@@ -8,10 +8,17 @@ struct StartWorkoutSheet: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
-  let routine: Routine
+  let request: WorkoutStart
+  private var routine: Routine { request.routine }
   /// In-button progress, so each tap is acknowledged while its await runs.
   @State private var opening = false
   @State private var starting = false
+  /// Capture the recording that the user reviewed, before displaying consent.
+  private enum Invitation {
+    case open
+    case attach(AppModel.WatchStartTarget)
+  }
+  @State private var invitation: Invitation?
   /// Set by Check again, so the settled result is read out even when the
   /// Watch turns out to be ready.
   @State private var checkRequested = false
@@ -35,6 +42,10 @@ struct StartWorkoutSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: FormaSpacing.xl) {
           VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+            if request.isCut {
+              Label("Session Cut", systemImage: "slider.horizontal.3")
+                .font(.headline).foregroundStyle(FormaTheme.accent)
+            }
             EditorialTitle(text: routine.name)
             Text(
               "\(countPhrase(routine.exercises.count, "exercise")) · about \(routine.minutes) min"
@@ -95,6 +106,22 @@ struct StartWorkoutSheet: View {
     // One decision and two buttons: a sheet just tall enough for them keeps
     // Today in view, and on iOS 26 a partial sheet takes the inset Liquid Glass
     // appearance. Large remains for accessibility text sizes.
+    .alert(
+      "Use Apple Watch for this workout?",
+      isPresented: Binding(
+        get: { invitation != nil }, set: { if !$0 { invitation = nil } }),
+      presenting: invitation
+    ) { choice in
+      switch choice {
+      case .open:
+        Button("Allow and open Watch") { allow(choice) }
+      case .attach:
+        Button("Allow and link workout") { allow(choice) }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: { _ in
+      Text(Self.watchDisclosure(signedIn: model.isSignedIn))
+    }
     .presentationDetents([fittedDetent, .large], selection: $detent)
     .onChange(of: fittedDetent) { old, new in
       // Follow the content while the sheet is at its fitted height (the
@@ -116,6 +143,13 @@ struct StartWorkoutSheet: View {
     }
     // Failures and the coordinator's notices are announced when they appear,
     // since the sheet is modal.
+    .onChange(of: model.errorMessage) { _, message in
+      // A Watch-initiated start can also fail while this sheet covers the root alert.
+      if !starting, model.pendingStart?.id == request.id, let message {
+        failure = message
+        model.errorMessage = nil
+      }
+    }
     .task(id: failure) {
       if let failure { AccessibilityNotification.Announcement(failure).post() }
     }
@@ -170,15 +204,52 @@ struct StartWorkoutSheet: View {
     return new != .ready || checkRequested
   }
 
+  static func watchDisclosure(signedIn: Bool) -> String {
+    let saved =
+      "When your Watch confirms a Health save, FORMA can add duration, average and highest heart rate, and active energy to your workout history."
+    let destination =
+      signedIn
+      ? "This summary will sync to your FORMA account for your history and progress."
+      : "This summary stays in your guest history unless you export it or bring it into an account."
+    return saved + " " + destination + " You can also train on iPhone only."
+  }
+
+  private func allow(_ invitation: Invitation) {
+    guard !starting, !opening, model.approveWatchLink(for: request) else {
+      failure = WorkoutStart.changed
+      return
+    }
+    switch invitation {
+    case .open:
+      opening = true
+      failure = nil
+      Task {
+        defer { opening = false }
+        await model.watch.open(routine: routine)
+      }
+    case .attach(let target):
+      guard let current = model.watchStartTarget, target.matches(current) else {
+        failure = "The Watch recording changed. Review the current workout before linking it."
+        return
+      }
+      start(alongside: target)
+    }
+  }
+
   private var actions: some View {
     VStack(spacing: FormaSpacing.sm) {
-      if model.watch.availability == .ready, model.watch.phase == .idle {
+      if let target = model.watchStartTarget {
         Button {
-          opening = true
-          Task {
-            await model.watch.open(routine: routine)
-            opening = false
-          }
+          invitation = .attach(target)
+        } label: {
+          Label("Link Apple Watch and start", systemImage: "applewatch")
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(starting || opening || model.busy)
+        .accessibilityIdentifier("watch-link")
+      } else if model.watch.availability == .ready, model.watch.phase == .idle {
+        Button {
+          invitation = .open
         } label: {
           Label {
             Text("Open FORMA on Apple Watch")
@@ -191,7 +262,7 @@ struct StartWorkoutSheet: View {
           }
         }
         .buttonStyle(PrimaryButtonStyle())
-        .disabled(opening)
+        .disabled(opening || starting || model.busy)
         .accessibilityValue(opening ? "Opening" : "")
         .accessibilityIdentifier("watch-open")
       } else if model.watch.availability != .ready {
@@ -206,9 +277,7 @@ struct StartWorkoutSheet: View {
         .disabled(model.watch.availability == .checking)
         .accessibilityIdentifier("watch-check-again")
       }
-      // With no Watch to wait for, or one already recording, starting here is
-      // the main action.
-      if model.watch.availability == .ready, !Self.watchAlreadyRecording(model.watch) {
+      if model.watchStartTarget != nil || model.watch.availability == .ready {
         startOnIPhone.buttonStyle(.bordered)
       } else {
         startOnIPhone.buttonStyle(PrimaryButtonStyle())
@@ -216,31 +285,32 @@ struct StartWorkoutSheet: View {
     }
   }
 
-  private var startOnIPhone: some View {
-    let watchTarget = model.watchStartTarget
-    return Button {
-      starting = true
-      failure = nil
-      model.errorMessage = nil
-      Task {
-        await model.start(routine, alongside: watchTarget)
-        // Only this start's own failure is shown here, and taken from the
-        // model so the root alert doesn't show it again once the sheet closes.
-        // Anything else app-wide stays with the root alert.
-        if let shown = Self.inlineFailure(for: model.errorMessage) {
-          failure = shown
-          model.errorMessage = nil
-        }
-        starting = false
+  private func start(alongside target: AppModel.WatchStartTarget?) {
+    guard !starting, !opening else { return }
+    starting = true
+    failure = nil
+    model.errorMessage = nil
+    Task {
+      defer { starting = false }
+      await model.startPending(request, alongside: target)
+      if let shown = Self.inlineFailure(for: model.errorMessage) {
+        failure = shown
+        model.errorMessage = nil
       }
+    }
+  }
+
+  private var startOnIPhone: some View {
+    Button {
+      start(alongside: nil)
     } label: {
       HStack(spacing: FormaSpacing.xs) {
         if starting { ProgressView() }
-        Text(watchTarget != nil ? "Start and log sets here" : "Start on iPhone only")
+        Text("Start on iPhone only")
       }
       .frame(maxWidth: .infinity, minHeight: 44)
     }
-    .disabled(model.busy || starting)
+    .disabled(model.busy || starting || opening)
     .accessibilityValue(starting ? "Starting" : "")
     .accessibilityIdentifier("start-on-iphone")
   }
@@ -253,7 +323,7 @@ struct StartWorkoutSheet: View {
     } else if Self.watchAlreadyRecording(model.watch) {
       Label {
         Text(
-          "Your Apple Watch is already recording a workout. Start here to log your sets; finishing ends the Watch recording too."
+          "Your Watch is already recording. Link it to finish both workouts together, or log sets on iPhone only and manage the Watch separately."
         )
         .fixedSize(horizontal: false, vertical: true)
       } icon: {
@@ -332,10 +402,12 @@ struct WatchRecordingStrip: View {
   var body: some View {
     // Nothing to show means no view at all, so the workout screen's spacing
     // doesn't leave a gap.
-    if showsStrip || model.watch.notice != nil || model.watchEndNotice != nil {
+    let linked = model.showsLinkedWatchReadings
+    let notice = linked ? model.watch.notice : nil
+    if (linked && showsStrip) || notice != nil || model.watchEndNotice != nil {
       VStack(alignment: .leading, spacing: FormaSpacing.sm) {
-        strip
-        if model.watch.phase == .ended, let finish {
+        if linked { strip }
+        if linked, model.watch.phase == .ended, let finish {
           Button(action: finish) {
             HStack {
               Text("Finish workout")
@@ -358,7 +430,7 @@ struct WatchRecordingStrip: View {
         }
         // The coordinator's own account of a lost link or failed command, here
         // where the workout is, not only on the start sheet.
-        if let notice = model.watch.notice {
+        if let notice {
           Label(notice, systemImage: "applewatch.slash")
             .font(.subheadline).foregroundStyle(FormaTheme.error)
             .fixedSize(horizontal: false, vertical: true)
@@ -369,8 +441,8 @@ struct WatchRecordingStrip: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card))
       .overlay(RoundedRectangle(cornerRadius: FormaRadius.card).strokeBorder(FormaTheme.line))
-      .task(id: model.watch.notice) {
-        if let notice = model.watch.notice { AccessibilityNotification.Announcement(notice).post() }
+      .task(id: notice) {
+        if let notice { AccessibilityNotification.Announcement(notice).post() }
       }
     }
   }

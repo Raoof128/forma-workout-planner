@@ -15065,24 +15065,6 @@
       "url": "https://commons.wikimedia.org/wiki/File:Army_Combat_Fitness_Test-_Standing_Power_Throw_(SPT)_(Event_2).webm",
       "sha256": "d3dba82d87ac8200f6e5467695650b8887efef82a388f8fd712c93a7439f665c"
     },
-    "bench-press-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Bench press - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Bench_press_-_exercise_demonstration_video.webm",
-      "sha256": "35f1c69b536da28118040515b1b144352aaf47b098fb371688f7d96f562ec7b6"
-    },
-    "bent-over-row-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Bent-over row - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Bent-over_row_-_exercise_demonstration_video.webm",
-      "sha256": "7f257bf279b9b749d1fadf0a77e89d4afdd0614653c6d537cc830e68715e7b89"
-    },
     "conditional-drill-tuck-jump": {
       "width": 720,
       "height": 406,
@@ -15091,42 +15073,6 @@
       "author": "U.S. Army (Army Combat Fitness Test)",
       "url": "https://commons.wikimedia.org/wiki/File:Conditional_Drill-_Tuck_Jump.webm",
       "sha256": "96de78174f69d8461d1d7acddc4268994ad389076fc1a9f4f89506c6c8f42112"
-    },
-    "deadlift-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Deadlift - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Deadlift_-_exercise_demonstration_video.webm",
-      "sha256": "40a01cc0c6b9acb4c857b239bf36829cc2ae9d35f76c651e0adae2a991016e09"
-    },
-    "hip-sled-calf-press": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Hip Sled - How to perform a 45 degree leg press (calf press segment)",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Hip_Sled_-_How_to_perform_a_45_degree_leg_press.webm",
-      "sha256": "957731e4642151af9a724b780a18e894566a3792ef791a293f48dc855b91e29c"
-    },
-    "hip-sled-how-to-perform-a-45-degree-leg-press": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Hip Sled - How to perform a 45 degree leg press",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Hip_Sled_-_How_to_perform_a_45_degree_leg_press.webm",
-      "sha256": "2a4240abfe7a8a921ab9fa4d7c4fc831bb05d18cfee7b328d047f77b61e5c4bd"
-    },
-    "incline-press-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Incline press - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Incline_press_-_exercise_demonstration_video.webm",
-      "sha256": "b27297ec298af00170f6bcdca3774b9a17189511d104aab77f71a408903cd925"
     },
     "muscle-strengthening-at-home-bicep-curls": {
       "width": 320,
@@ -15209,33 +15155,6 @@
       "url": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_the_Gym_-_Row_Machine.webm",
       "sha256": "94e1124719897930b497e810d86de0548d0698ec8651fb2f5b17c56916afed51"
     },
-    "pull-ups-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Pull-ups - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm",
-      "sha256": "235f6099c513fb256f04825afbd978cfe4690f44ea58150852e10f321559e566"
-    },
-    "shoulder-press-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Shoulder press - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Shoulder_press_-_exercise_demonstration_video.webm",
-      "sha256": "a9604f409feea8c26d0f61f2452d5674fb00d0435c2a76dfdf4838197b1f8a1d"
-    },
-    "squat-exercise-demonstration-video": {
-      "width": 720,
-      "height": 406,
-      "source": "fitnessscape",
-      "title": "Squat - exercise demonstration video",
-      "author": "FitnessScape",
-      "url": "https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm",
-      "sha256": "a3bde4fa041e0e3f367d43a0e6a1285bee1e91d35e9a0de97fe6227d60a23c13"
-    },
     "strength-training-circuit-overhead-push-press": {
       "width": 720,
       "height": 406,
@@ -15247,10 +15166,6 @@
     }
   },
   "demos": {
-    "bench": {
-      "clip": "bench-press-exercise-demonstration-video",
-      "caption": "Flat barbell bench press, overhand grip, bar to mid-chest and back to lockout."
-    },
     "curl": {
       "clip": "muscle-strengthening-at-home-bicep-curls",
       "caption": "Standing two-arm dumbbell biceps curl, both arms together, no swinging."
@@ -15258,22 +15173,6 @@
     "db-backward-medicine-ball-throw": {
       "clip": "army-combat-fitness-test-standing-power-throw-spt-event-2",
       "caption": "Backward overhead medicine ball throw: ball lowered between the legs in a squat, then thrown back over the head."
-    },
-    "db-barbell-deadlift": {
-      "clip": "deadlift-exercise-demonstration-video",
-      "caption": "Conventional barbell deadlift, shoulder-width stance, double-overhand grip, to standing lockout."
-    },
-    "db-barbell-incline-bench-press-medium-grip": {
-      "clip": "incline-press-exercise-demonstration-video",
-      "caption": "Incline barbell bench press, medium overhand grip, bar to upper chest and back to lockout."
-    },
-    "db-bent-over-barbell-row": {
-      "clip": "bent-over-row-exercise-demonstration-video",
-      "caption": "Bent-over barbell row, overhand grip, hinge to about 45 degrees, bar to the lower ribs."
-    },
-    "db-calf-press-on-the-leg-press-machine": {
-      "clip": "hip-sled-calf-press",
-      "caption": "Calf press on the 45-degree leg press: balls of the feet on the platform edge, pushing the sled with the ankles only."
     },
     "db-double-kettlebell-push-press": {
       "clip": "strength-training-circuit-overhead-push-press",
@@ -15295,17 +15194,9 @@
       "clip": "muscle-strengthening-at-the-gym-overhead-press",
       "caption": "Seated shoulder press machine: handles at shoulder height, pressed overhead and lowered."
     },
-    "db-pullups": {
-      "clip": "pull-ups-exercise-demonstration-video",
-      "caption": "Pull-up with an overhand shoulder-width grip, chin over the bar, full hang between reps."
-    },
     "db-seated-leg-curl": {
       "clip": "muscle-strengthening-at-the-gym-leg-curl",
       "caption": "Seated leg curl machine: thigh pad down, ankles over the lower pad, heels curled down and back."
-    },
-    "db-standing-military-press": {
-      "clip": "shoulder-press-exercise-demonstration-video",
-      "caption": "Standing barbell overhead press from the front rack to lockout, no leg drive, filmed from behind."
     },
     "db-superman": {
       "clip": "muscle-strengthening-at-home-superman",
@@ -15319,17 +15210,9 @@
       "clip": "muscle-strengthening-at-the-gym-back-extension",
       "caption": "Seated back extension machine: lap belt on, arms crossed, torso extended back against the pad."
     },
-    "legpress": {
-      "clip": "hip-sled-how-to-perform-a-45-degree-leg-press",
-      "caption": "45-degree plate-loaded leg press: feet on the platform, pressing the sled away and back."
-    },
     "shoulder": {
       "clip": "muscle-strengthening-at-home-overhead-press",
       "caption": "Seated two-arm dumbbell shoulder press on a chair, from shoulder height to overhead lockout."
-    },
-    "squat": {
-      "clip": "squat-exercise-demonstration-video",
-      "caption": "High-bar barbell back squat in a rack to about parallel."
     },
     "wger-af11a7c1-876c-455b-b59a-d8456a99d6e5": {
       "clip": "muscle-strengthening-at-the-gym-row-machine",
@@ -15348,18 +15231,6 @@
       "license": "Public domain",
       "licenseUrl": "",
       "notice": "U.S. government work; no endorsement implied"
-    },
-    "usmc": {
-      "name": "U.S. Marine Corps",
-      "license": "Public domain",
-      "licenseUrl": "",
-      "notice": "U.S. government work; no endorsement implied"
-    },
-    "fitnessscape": {
-      "name": "FitnessScape",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "notice": "Trimmed, resized and muted by FORMA"
     }
   },
   "animations": {

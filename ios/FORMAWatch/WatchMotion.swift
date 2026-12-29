@@ -2,21 +2,17 @@ import Accessibility
 import SwiftUI
 import WatchKit
 
-/// The Watch app's motion. Every piece checks the same two things: the person
-/// has not asked for less motion, and the wrist is raised. A dimmed (Always On)
-/// display never animates, and Reduce Motion gets the same screens, still.
-
-/// Whether motion is allowed: Reduce Motion is off and the wrist is raised.
-/// The one place the Watch app reads `accessibilityReduceMotion`, as the
-/// iPhone's `FormaMotion` is; every animated view goes through this.
+/// A workout can keep running when the Watch app leaves the foreground.
+/// Only animate on an active, fully lit screen with Reduce Motion off.
 @propertyWrapper
 struct WatchMotionAllowed: DynamicProperty {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.isLuminanceReduced) private var luminanceReduced
+  @Environment(\.scenePhase) private var scenePhase
 
   init() {}
 
-  var wrappedValue: Bool { !reduceMotion && !luminanceReduced }
+  var wrappedValue: Bool { scenePhase == .active && !reduceMotion && !luminanceReduced }
 }
 
 /// Reads whether motion is allowed, for views that need it in their body.
@@ -31,7 +27,7 @@ struct MotionGate<Content: View>: View {
 
 /// The start control: a lime disc with rings rippling outward, so the first
 /// screen invites a tap. The rings pulse three times while this screen is lit,
-/// then rest, and fade out rather than vanish when the wrist drops.
+/// then rest. The tap target stays put when motion stops.
 struct StartDisc: View {
   let label: String
   let action: () -> Void
@@ -45,14 +41,19 @@ struct StartDisc: View {
             RippleRing(delay: RippleRing.period / 2).transition(.opacity)
           }
           Circle().fill(WatchTheme.lime).frame(width: 78, height: 78)
-          Image(systemName: "play.fill")
-            .font(.system(size: 30, weight: .bold))
-            .foregroundStyle(WatchTheme.ink)
-            .offset(x: 2)
+          VStack(spacing: 2) {
+            Image(systemName: "play.fill")
+              .font(.system(size: 20, weight: .bold))
+              .offset(x: 1)
+            Text("Start").font(.footnote.weight(.bold))
+              .lineLimit(1).minimumScaleFactor(0.75)
+          }
+          .frame(width: 60)
+          .foregroundStyle(WatchTheme.ink)
         }
         .frame(width: 112, height: 112)
         .contentShape(Circle())
-        .animation(.easeOut(duration: 0.3), value: animates)
+        .animation(animates ? .easeOut(duration: 0.3) : nil, value: animates)
       }
       .buttonStyle(.plain)
       .frame(maxWidth: .infinity)
@@ -79,11 +80,10 @@ private struct RippleRing: View {
         expanded ? .easeOut(duration: 1.8) : .linear(duration: 0)
       }
       .task {
-        try? await Task.sleep(for: .seconds(delay))
-        for _ in 0..<Self.pulses {
+        for index in 0..<Self.pulses {
+          try? await Task.sleep(for: .seconds(index == 0 ? delay : Self.period))
           if Task.isCancelled { return }
           pulse += 1
-          try? await Task.sleep(for: .seconds(Self.period))
         }
       }
       .accessibilityHidden(true)
@@ -108,30 +108,30 @@ struct StartCountdown: View {
           .trim(from: 0, to: remaining)
           .stroke(WatchTheme.lime, style: StrokeStyle(lineWidth: 9, lineCap: .round))
           .rotationEffect(.degrees(-90))
+          .animation(animates ? .linear(duration: 1) : nil, value: remaining)
         Text("\(count)")
           .font(.system(size: 68, weight: .bold, design: .rounded).monospacedDigit())
           .foregroundStyle(WatchTheme.lime)
           .contentTransition(animates ? .numericText(countsDown: true) : .identity)
+          .animation(animates ? .snappy(duration: 0.25) : nil, value: count)
       }
       .padding(14)
       .contentShape(Rectangle())
       .onTapGesture { complete() }
-      .task {
-        for step in stride(from: 3, through: 1, by: -1) {
-          if animates {
-            withAnimation(.snappy(duration: 0.25)) { count = step }
-            withAnimation(.linear(duration: 1)) { remaining = Double(step - 1) / 3 }
-          } else {
-            count = step
-            remaining = Double(step - 1) / 3
-          }
-          WKInterfaceDevice.current().play(.click)
-          AccessibilityNotification.Announcement("\(step)").post()
-          try? await Task.sleep(for: .seconds(1))
-          if Task.isCancelled || finished { return }
-        }
-        complete()
+    }
+    // Only the visuals depend on motion. A wrist drop or a settings change
+    // mid-count must neither restart the countdown nor repeat its cues.
+    .task {
+      for step in stride(from: 3, through: 1, by: -1) {
+        guard !Task.isCancelled, !finished else { return }
+        count = step
+        remaining = Double(step - 1) / 3
+        WKInterfaceDevice.current().play(.click)
+        AccessibilityNotification.Announcement("\(step)").post()
+        try? await Task.sleep(for: .seconds(1))
       }
+      guard !Task.isCancelled else { return }
+      complete()
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Starting in \(count)")

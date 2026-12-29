@@ -1,16 +1,25 @@
+import FORMACore
 import UIKit
 import XCTest
 
 @testable import FORMA
 
-/// The website's media, bundled by scripts/build-ios-media.py, is present,
-/// readable and cut to the right cell.
+/// The native selection of website media is complete, readable and credited.
 @MainActor
 final class ExerciseMediaTests: XCTestCase {
-  func testIndexCoversTheWebsiteMediaAndEveryFileIsBundled() throws {
+  func testNativeIndexCoversExactlyTheBundledDemos() throws {
     let library = ExerciseMediaLibrary.shared
     XCTAssertEqual(library.images.count, 1_411)
-    XCTAssertEqual(library.demos.count, 22)
+    XCTAssertEqual(library.demos.count, 13)
+    XCTAssertEqual(Set(library.sources.keys), ["cdc", "us-army"])
+    XCTAssertEqual(Set(library.demos.values.map(\.clip)), Set(library.clips.keys))
+    XCTAssertEqual(library.clips.values.filter { $0.source == "cdc" }.count, 9)
+    XCTAssertEqual(library.clips.values.filter { $0.source == "us-army" }.count, 4)
+    let root = try XCTUnwrap(Bundle.main.resourceURL)
+    let directory = root.appendingPathComponent("Media/demos", isDirectory: true)
+    let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+    let expected = library.clips.keys.flatMap { ["\($0).mp4", "\($0).jpg"] }
+    XCTAssertEqual(Set(files), Set(expected))
     for name in library.sheets.keys {
       XCTAssertNotNil(ExerciseMediaLibrary.url(name, "heic", in: "sheets"), name)
     }
@@ -21,6 +30,27 @@ final class ExerciseMediaTests: XCTestCase {
       let clip = try XCTUnwrap(library.clips[demo.clip])
       XCTAssertNotNil(library.sources[clip.source], "\(id) needs a credited source")
     }
+  }
+
+  func testGuidesWithoutNativeDemoClipsKeepTheirTextAndArtwork() async throws {
+    let library = ExerciseMediaLibrary.shared
+    let catalog = try AppModel.resource("catalog", as: [Exercise].self)
+    let ids = [
+      "bench", "db-barbell-deadlift", "db-barbell-incline-bench-press-medium-grip",
+      "db-bent-over-barbell-row", "db-calf-press-on-the-leg-press-machine", "db-pullups",
+      "db-standing-military-press", "legpress", "squat",
+    ]
+    for id in ids {
+      let exercise = try XCTUnwrap(catalog.first { $0.id == id }, id)
+      XCTAssertTrue(exercise.selectable, id)
+      XCTAssertFalse(exercise.guide.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, id)
+      XCTAssertNil(library.demos[id], id)
+      let illustration = try XCTUnwrap(library.images[id], id)
+      let image = await ExerciseIllustrationLoader.load(id, illustration)
+      XCTAssertNotNil(image?.cgImage, id)
+    }
+    XCTAssertNotNil(library.animations["bench"])
+    XCTAssertNotNil(library.animations["legpress"])
   }
 
   func testAnIllustrationIsCutFromItsSheetAtTheCataloguedSize() async throws {

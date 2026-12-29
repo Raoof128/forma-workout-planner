@@ -8,13 +8,14 @@ enum WatchTheme {
   static let lime = Color(red: 0xDF / 255, green: 0xF7 / 255, blue: 0x80 / 255)
   static let ink = Color(red: 0x20 / 255, green: 0x25 / 255, blue: 0x22 / 255)
   static let warning = Color.orange
-  static let error = Color.red
+  static let error = Color(red: 1, green: 0.56, blue: 0.52)
 }
 
 struct WatchRootView: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.isLuminanceReduced) private var luminanceReduced
   @Environment(\.scenePhase) private var scenePhase
+  @WatchMotionAllowed private var animates
 
   /// Lit and in front: the Watch asks the iPhone where its workout stands only
   /// then, so a wrist-down or dimmed workout sends nothing extra.
@@ -40,9 +41,7 @@ struct WatchRootView: View {
     } message: {
       Text("Your recording is still on this Watch. Try discarding it again.")
     }
-    // A short cross-fade between screens; the same fade serves Reduce Motion.
-    // Always On is still, so nothing animates while the display is dimmed.
-    .animation(luminanceReduced ? nil : Animation.easeOut(duration: 0.16), value: screen)
+    .animation(animates ? Animation.easeOut(duration: 0.16) : nil, value: screen)
     // Feedback follows state HealthKit has confirmed (the workout is running,
     // the save finished or failed), never the tap that asked for it. A set
     // logged from here is cued when the iPhone confirms it (`SessionView`).
@@ -117,8 +116,6 @@ private struct StartView: View {
       VStack(alignment: .leading, spacing: 10) {
         Text(heading).font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.lime)
           .accessibilityAddTraits(.isHeader)
-        Text(manager.routineName ?? "Strength workout")
-          .font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
         // Errors come first so they are never below the fold.
         if case .failed(let message) = manager.phase {
           Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -132,8 +129,15 @@ private struct StartView: View {
         } else if manager.recoveryFailed {
           recoveryActions
         } else if manager.hasRecordingToResolve {
-          retainedRecordingActions
+          if manager.savingRecording {
+            WatchLoadingMark(title: "Finishing…")
+          } else {
+            retainedRecordingActions
+          }
         } else {
+          Text(manager.routineName ?? "Strength workout")
+            .font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+            .privacySensitive()
           startActions
         }
       }
@@ -157,7 +161,7 @@ private struct StartView: View {
     if manager.recoveryFailed { return "Couldn’t restore" }
     if manager.phase == .recoveredStopped { return "Recording restored" }
     if manager.hasRecordingToResolve { return "Recording stopped" }
-    return manager.routineName == nil ? "FORMA" : "Ready"
+    return manager.routineName == nil ? "FORMA" : "From iPhone"
   }
 
   @ViewBuilder private var recoveryActions: some View {
@@ -187,10 +191,8 @@ private struct StartView: View {
       } label: {
         Label("Discard recording", systemImage: "trash")
       }
-      .buttonStyle(WatchButtonStyle(.primary))
+      .buttonStyle(WatchButtonStyle(.quiet))
       .dimmedInAlwaysOn()
-    } else if manager.savingRecording {
-      WatchLoadingMark(title: "Saving to Health…")
     } else {
       Button {
         manager.saveRetainedRecording()
@@ -229,14 +231,17 @@ private struct StartView: View {
       StartDisc(label: "Start \(manager.routineName ?? "strength workout")") {
         Task { await manager.requestStart() }
       }
+      .accessibilityHint("Starts a workout recording in Apple Health.")
       .dimmedInAlwaysOn()
     }
     Text(
       manager.routineName == nil
-        ? "Choose a routine on your iPhone, or start here. Heart rate and energy are recorded to Apple Health."
-        : "Your iPhone starts this workout when you press Start. Heart rate and energy are recorded to Apple Health."
+        ? "For set targets and rest timers, start a routine on iPhone."
+        : "Tap Start to begin on both devices."
     )
-    .font(.footnote).foregroundStyle(.secondary)
+    .font(.footnote)
+    Text("Apple Health records heart rate and energy with your permission.")
+      .font(.footnote).foregroundStyle(.secondary)
   }
 }
 
@@ -350,9 +355,8 @@ private struct MetricsPage: View {
   }
 }
 
-/// One control on the numbers page for "stop": it asks whether to pause the
-/// recording or end the workout, so a brush of the wrist can't end it. It acts
-/// only on the Watch's own recording; the iPhone keeps its sets and timers.
+/// A stop control on both workout pages asks before changing the recording.
+/// Saving can also finish the linked iPhone workout if sets have been logged.
 /// On a dimmed wrist it stays in place, outlined rather than filled.
 private struct StopButton: View {
   @Environment(WorkoutManager.self) private var manager
@@ -371,7 +375,7 @@ private struct StopButton: View {
         .frame(width: 44, height: 44)
         .background {
           Circle().fill(
-            luminanceReduced ? Color.clear : (paused ? WatchTheme.lime : WatchTheme.error.opacity(0.28))
+            luminanceReduced ? Color.clear : (paused ? WatchTheme.lime : Color.red.opacity(0.2))
           )
         }
         .overlay {
@@ -394,7 +398,9 @@ private struct StopButton: View {
       Button("End and save") { manager.end(save: true) }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("End and save keeps the recording in Health. Finish the workout on your iPhone to log your sets.")
+      Text(
+        "End and save records this workout in Health. It can also finish a linked workout with logged sets on iPhone."
+      )
     }
   }
 }
@@ -456,13 +462,15 @@ private struct ElapsedTimeView: View {
     let elapsed = manager.elapsed(at: date)
     return Text(
       luminanceReduced
-        ? WatchFormat.minutes(elapsed) : WatchFormat.clock(elapsed, locale: locale))
-      .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
-      .foregroundStyle(paused ? Color.secondary : WatchTheme.lime)
-      .lineLimit(1).minimumScaleFactor(0.6)
-      .accessibilityLabel("Elapsed time")
-      .accessibilityValue(WatchFormat.spoken(elapsed, paused: paused))
-      .accessibilityAddTraits(.updatesFrequently)
+        ? WatchFormat.minutes(elapsed, locale: locale) : WatchFormat.clock(elapsed, locale: locale)
+    )
+    .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
+    .foregroundStyle(paused ? Color.secondary : WatchTheme.lime)
+    .privacySensitive()
+    .lineLimit(1).minimumScaleFactor(0.6)
+    .accessibilityLabel("Elapsed time")
+    .accessibilityValue(WatchFormat.spoken(elapsed, paused: paused))
+    .accessibilityAddTraits(.updatesFrequently)
   }
 }
 
@@ -501,8 +509,8 @@ private struct SampledReadings: View {
   let date: Date
 
   var body: some View {
-    let rate = manager.metrics?.heartRate.map { Int($0.rounded()) }
-    let energy = manager.metrics?.activeEnergy.map { Int($0.rounded()) }
+    let rate = WatchFormat.reading(manager.metrics?.heartRate)
+    let energy = WatchFormat.reading(manager.metrics?.activeEnergy)
     MetricRow.heartRate(
       rate, off: manager.heartRateOff,
       waitedTooLong: manager.elapsed(at: date) >= MetricRow.measuringLimit)
@@ -569,7 +577,8 @@ private struct MetricRow: View {
   var body: some View {
     Label {
       Text(text).font(.title3.monospacedDigit())
-        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.6)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.85)
+        .fixedSize(horizontal: false, vertical: true)
         .contentTransition(rollsDigits ? ContentTransition.numericText() : .identity)
         .animation(rollsDigits ? Animation.easeOut(duration: 0.2) : nil, value: text)
     } icon: {
@@ -586,6 +595,7 @@ private struct MetricRow: View {
     .accessibilityLabel(label)
     .accessibilityValue(value)
     .accessibilityAddTraits(.updatesFrequently)
+    .privacySensitive()
   }
 }
 
@@ -625,15 +635,7 @@ private struct ControlsPage: View {
         }
         .buttonStyle(WatchButtonStyle(.quiet))
 
-        if !manager.mirrored {
-          Button {
-            Task { await manager.reconnect() }
-          } label: {
-            Label("Reconnect to iPhone", systemImage: "iphone.radiowaves.left.and.right")
-          }
-          .buttonStyle(WatchButtonStyle(.quiet))
-          .disabled(manager.reconnecting)
-        }
+        if !manager.mirrored { ReconnectButton() }
       }
       .scenePadding(.horizontal)
     }
@@ -648,6 +650,23 @@ private struct ControlsPage: View {
   }
 }
 
+private struct ReconnectButton: View {
+  @Environment(WorkoutManager.self) private var manager
+
+  var body: some View {
+    Button {
+      Task { await manager.reconnect() }
+    } label: {
+      Label(
+        manager.reconnecting ? "Connecting…" : "Reconnect to iPhone",
+        systemImage: "iphone.radiowaves.left.and.right")
+    }
+    .buttonStyle(WatchButtonStyle(.quiet))
+    .disabled(manager.reconnecting)
+    .dimmedInAlwaysOn()
+  }
+}
+
 // MARK: - Sets
 
 /// The set to do next on the iPhone's FORMA workout, and its rest. The iPhone
@@ -657,87 +676,175 @@ private struct SetsPage: View {
   @Environment(WorkoutManager.self) private var manager
 
   var body: some View {
-    if manager.setsUnavailable != nil, manager.setProgress == nil {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 8) {
-          Label("Sets", systemImage: "list.bullet").font(.headline)
+    ScrollViewReader { reader in
+      setScroll
+        .onChange(of: manager.setProgress?.set?.identity) { old, new in
+          // After reaching Complete on a small screen, bring the new rest or
+          // exercise back into view. A measurement edit alone keeps the scroll.
+          if old?.sessionID != new?.sessionID || old?.entryID != new?.entryID
+            || old?.setIndex != new?.setIndex
+          {
+            reader.scrollTo("set-page-start", anchor: .top)
+          }
+        }
+    }
+    .onChange(of: manager.restsEnded) { _, _ in
+      AccessibilityNotification.Announcement("Rest over").post()
+    }
+    .onChange(of: manager.confirmedSets) { _, _ in
+      AccessibilityNotification.Announcement("Set logged").post()
+    }
+    .onChange(of: manager.setNotice) { _, notice in
+      if let notice { AccessibilityNotification.Announcement(notice).post() }
+    }
+  }
+
+  private var setScroll: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 6) {
+        if manager.phase == .paused {
+          Label("Recording paused", systemImage: "pause.fill")
+            .font(.caption.weight(.bold)).foregroundStyle(WatchTheme.warning)
+        }
+        if let progress = manager.setProgress {
+          if let rest = progress.rest {
+            RestPanel(
+              rest: rest, sessionID: progress.sessionID,
+              canSkip: manager.mirrored && progress.blocked != .iPhoneLocked)
+          }
+          if let set = progress.set {
+            // A valid index and a valid ordinal can still disagree. Never
+            // offer to log a different position from the one on the wrist.
+            if set.isValid, set.identity.setIndex == set.number - 1 {
+              SetHeader(exercise: progress.exercise, set: set, upNext: progress.rest != nil)
+              SetStatusRow(progress: progress)
+              CompleteSetButton(set: set)
+            } else {
+              setsHeading
+              Text("Check the current set on your iPhone.").font(.footnote)
+            }
+          } else {
+            HStack {
+              Label("All sets done", systemImage: "checkmark.circle.fill")
+                .font(.headline).foregroundStyle(WatchTheme.lime)
+                .fixedSize(horizontal: false, vertical: true)
+              Spacer(minLength: 0)
+              StopButton()
+            }
+            SetStatusRow(progress: progress)
+            Text("Check your workout on iPhone or end and save here.")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
+        } else if manager.setsUnavailable != nil {
+          setsHeading
           Label(WorkoutManager.unlockOnceMessage, systemImage: "lock.fill")
             .font(.footnote).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .scenePadding(.horizontal)
+        if !manager.mirrored { ReconnectButton() }
       }
-    } else if let progress = manager.setProgress {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 8) {
-          if let rest = progress.rest {
-            RestPanel(rest: rest, sessionID: progress.sessionID, canSkip: canSkip(progress))
-          }
-          if let set = progress.set {
-            SetHeader(exercise: progress.exercise, set: set, upNext: progress.rest != nil)
-            CompleteSetButton(set: set)
-          } else {
-            Label("All sets done", systemImage: "checkmark.circle.fill")
-              .font(.headline).foregroundStyle(WatchTheme.lime)
-            Text("Finish the workout on your iPhone.")
-              .font(.footnote).foregroundStyle(.secondary)
-          }
-          SetStatusRow(progress: progress)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .scenePadding(.horizontal)
-      }
-      // The rest ran out (the Watch tapped the wrist): say so to VoiceOver too.
-      .onChange(of: manager.restsEnded) { _, _ in
-        AccessibilityNotification.Announcement("Rest over").post()
-      }
-      .onChange(of: manager.confirmedSets) { _, _ in
-        AccessibilityNotification.Announcement("Set logged").post()
-      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .scenePadding(.horizontal)
+      .id("set-page-start")
     }
   }
 
-  private func canSkip(_ progress: WatchSetProgress) -> Bool {
-    manager.mirrored && progress.blocked != .iPhoneLocked && progress.rest?.skipRevision != nil
+  private var setsHeading: some View {
+    HStack {
+      Text("Sets").font(.headline).accessibilityAddTraits(.isHeader)
+      Spacer(minLength: 0)
+      StopButton()
+    }
   }
 }
 
-/// "Back Squat", "Set 2 of 4", and the target in the exercise's own measure.
 private struct SetHeader: View {
   let exercise: String
   let set: WatchPendingSet
-  /// Shown under a rest: the set comes next.
   let upNext: Bool
-
-  private var position: String { "Set \(set.number) of \(set.count)" }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(upNext ? "Next · \(position)" : position)
-        .font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.lime)
-      Text(exercise).font(.headline)
-        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-      Text(set.target).font(.title3.weight(.semibold).monospacedDigit())
-        .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(
+            upNext
+              ? "Next · Set \(set.number) of \(set.count)" : "Set \(set.number) of \(set.count)"
+          )
+          .font(.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(WatchTheme.lime)
+          .fixedSize(horizontal: false, vertical: true)
+          WatchSetMap(set: set)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+        .privacySensitive()
+        StopButton()
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(exercise).font(.headline)
+        Text(set.target).font(.title3.weight(.bold).monospacedDigit())
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(upNext ? "Next, " : "")\(exercise), set \(set.number) of \(set.count)")
+      .accessibilityValue(set.spokenTarget)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilitySortPriority(1)
+      .privacySensitive()
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(upNext ? "Next, " : "")\(exercise), set \(set.number) of \(set.count)")
-    .accessibilityValue(set.spokenTarget)
-    .accessibilityAddTraits(.isHeader)
+    .accessibilityElement(children: .contain)
   }
 }
 
-/// The one action here, large and labelled. It waits for the iPhone's answer
-/// rather than claiming the tick, and is unavailable when the iPhone can't
-/// take it. On a dimmed wrist it stays in place, dimmed.
-private struct CompleteSetButton: View {
-  @Environment(WorkoutManager.self) private var manager
+/// The iPhone offers the first unticked set in this movement. Earlier sets
+/// are confirmed, later positions could be ticked out of order. Show those
+/// as neutral dots. The taller mark identifies the current set without colour.
+private struct WatchSetMap: View {
   let set: WatchPendingSet
 
   var body: some View {
-    let waiting = manager.completingSet == set.identity
+    let width = min(7, set.count)
+    let first = max(1, min(set.number - width / 2, set.count - width + 1))
+    let last = first + width - 1
+    HStack(spacing: 3) {
+      if first > 1 { continuation }
+      ForEach(first...last, id: \.self) { position in
+        if position < set.number {
+          RoundedRectangle(cornerRadius: 2).fill(WatchTheme.lime)
+            .frame(width: 6, height: 10)
+        } else if position == set.number {
+          RoundedRectangle(cornerRadius: 2).strokeBorder(WatchTheme.lime, lineWidth: 2)
+            .frame(width: 7, height: 15)
+        } else {
+          Circle().fill(.secondary).frame(width: 6, height: 6)
+        }
+      }
+      if last < set.count { continuation }
+    }
+    .accessibilityHidden(true)
+  }
+
+  private var continuation: some View {
+    Image(systemName: "ellipsis").font(.system(size: 8, weight: .bold))
+      .foregroundStyle(.secondary)
+  }
+}
+
+/// A new target can arrive before the answer for the last tap. Keep the
+/// pending state independent of which set the iPhone now offers.
+private struct CompleteSetButton: View {
+  @Environment(WorkoutManager.self) private var manager
+  @State private var lastTap: ContinuousClock.Instant?
+  let set: WatchPendingSet
+
+  var body: some View {
+    let waiting = manager.completingSet != nil
     Button {
+      // A very fast acknowledgement can put another set under a double tap.
+      let now = ContinuousClock.now
+      if let lastTap, now - lastTap < .milliseconds(450) { return }
+      self.lastTap = now
       manager.completeSet(set.identity)
     } label: {
       if waiting {
@@ -749,8 +856,8 @@ private struct CompleteSetButton: View {
     .buttonStyle(WatchButtonStyle(.primary))
     .disabled(!manager.canCompleteSet(set.identity))
     .dimmedInAlwaysOn()
-    .accessibilityLabel(waiting ? "Logging set \(set.number)" : "Complete set \(set.number)")
-    .accessibilityHint("Logs this set on your iPhone and starts the rest.")
+    .accessibilityLabel(waiting ? "Logging set" : "Complete set \(set.number)")
+    .accessibilityHint("Logs this set on your iPhone.")
   }
 }
 
@@ -761,6 +868,7 @@ private struct CompleteSetButton: View {
 private struct RestPanel: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
   @WatchMotionAllowed private var barMoves
   let rest: WatchRest
   let sessionID: String
@@ -779,11 +887,16 @@ private struct RestPanel: View {
         .id(end)
       } else if let paused = rest.pausedSeconds {
         Text("Rest paused").font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.warning)
-        Text(WatchFormat.clock(TimeInterval(paused), locale: locale))
-          .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
-          .foregroundStyle(.secondary)
-          .accessibilityLabel("Rest paused")
-          .accessibilityValue(WatchFormat.spoken(TimeInterval(paused), paused: false))
+          .accessibilityHidden(true)
+        timerLayout {
+          Text(WatchFormat.clock(TimeInterval(paused), locale: locale))
+            .font(.system(.title, design: .rounded, weight: .semibold).monospacedDigit())
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("Rest paused")
+            .accessibilityValue(WatchFormat.spoken(TimeInterval(paused), paused: false))
+          skipButton
+        }
       }
     }
   }
@@ -794,31 +907,48 @@ private struct RestPanel: View {
     return end > now ? [now, end.addingTimeInterval(0.05)] : [now]
   }
 
+  private var timerLayout: AnyLayout {
+    typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(spacing: 6))
+  }
+
+  @ViewBuilder private var skipButton: some View {
+    // Older phones offer no revision. They can display a rest, but a tap
+    // must always name the exact revision of the running or paused rest.
+    if canSkip, let revision = rest.skipRevision {
+      Button {
+        guard manager.completingSet == nil else { return }
+        if let end = rest.endsAt, end <= .now { return }
+        manager.skipRest(sessionID: sessionID, revision: revision)
+      } label: {
+        Image(systemName: "forward.end.fill").font(.body.weight(.bold))
+          .frame(width: 44, height: 44)
+          .background(Circle().fill(Color.white.opacity(0.16)))
+      }
+      .buttonStyle(.plain)
+      .disabled(manager.completingSet != nil)
+      .dimmedInAlwaysOn()
+      .accessibilityLabel("Skip rest")
+      .accessibilityHint("Ends the rest on your iPhone.")
+    }
+  }
+
   @ViewBuilder private func running(until end: Date) -> some View {
     let start = end.addingTimeInterval(-TimeInterval(rest.totalSeconds))
     Text("Rest").font(.footnote.weight(.semibold)).foregroundStyle(WatchTheme.lime)
       .accessibilityHidden(true)
-    HStack(alignment: .center, spacing: 8) {
-      Text(timerInterval: start...end, countsDown: true, showsHours: false)
+    let countdown = Text(timerInterval: start...end, countsDown: true, showsHours: false)
+    timerLayout {
+      countdown
         .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
         .foregroundStyle(WatchTheme.lime)
         .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("Rest remaining")
+        .accessibilityValue(countdown)
         .accessibilityAddTraits(.updatesFrequently)
-      Spacer(minLength: 0)
-      if canSkip, let revision = rest.skipRevision {
-        Button {
-          manager.skipRest(sessionID: sessionID, revision: revision)
-        } label: {
-          Image(systemName: "forward.end.fill").font(.body.weight(.bold))
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(Color.white.opacity(0.16)))
-        }
-        .buttonStyle(.plain)
-        .dimmedInAlwaysOn()
-        .accessibilityLabel("Skip rest")
-        .accessibilityHint("Ends the rest on your iPhone.")
-      }
+      skipButton
     }
     // A system-drawn bar that empties toward the deadline; left out with
     // Reduce Motion and on a dimmed wrist, where the digits are enough.
@@ -849,10 +979,6 @@ private struct SetStatusRow: View {
       Label("iPhone not connected. Sets can’t be logged from here.", systemImage: "iphone.slash")
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
-    } else if manager.setsMayBeStale {
-      Label("May be behind your iPhone. Check it there.", systemImage: "arrow.triangle.2.circlepath")
-        .font(.footnote).foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
     } else if progress.blocked == .iPhoneLocked {
       Label(WorkoutManager.lockedMessage, systemImage: "lock.fill")
         .font(.footnote).foregroundStyle(.secondary)
@@ -861,6 +987,12 @@ private struct SetStatusRow: View {
       Label("Enter measurements on your iPhone.", systemImage: "iphone")
         .font(.footnote).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
+    } else if manager.setsMayBeStale {
+      Label(
+        "May be behind your iPhone. Check it there.", systemImage: "arrow.triangle.2.circlepath"
+      )
+      .font(.footnote).foregroundStyle(WatchTheme.warning)
+      .fixedSize(horizontal: false, vertical: true)
     } else if let notice = manager.setNotice {
       Label(notice, systemImage: "exclamationmark.triangle.fill")
         .font(.footnote).foregroundStyle(WatchTheme.warning)
@@ -874,39 +1006,49 @@ private struct SetStatusRow: View {
 private struct SummaryView: View {
   @Environment(WorkoutManager.self) private var manager
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
   let metrics: WatchMetrics
   let saved: Bool
+
+  private var titleLayout: AnyLayout {
+    typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+      : AnyLayout(HStackLayout(spacing: 8))
+  }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
-          HStack(spacing: 10) {
+          titleLayout {
             SummarySeal(saved: saved)
             Text(saved ? "Saved to Health" : "Recording discarded").font(.headline)
               .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
           }
           if saved {
             Text(WatchFormat.clock(metrics.elapsed, locale: locale))
               .font(.title2.weight(.bold).monospacedDigit())
+              .lineLimit(1).minimumScaleFactor(0.7)
               .accessibilityLabel("Workout time")
               .accessibilityValue(WatchFormat.spoken(metrics.elapsed, paused: false))
+              .privacySensitive()
               .reveal(0)
-            if let average = metrics.averageHeartRate.map({ Int($0.rounded()) }) {
+            if let average = WatchFormat.reading(metrics.averageHeartRate) {
               SummaryRow(
                 text: "\(average) bpm average", symbol: "heart.fill", color: .red,
                 label: "Average heart rate", value: "\(average) beats per minute"
               )
               .reveal(1)
             }
-            if let maximum = metrics.maxHeartRate.map({ Int($0.rounded()) }) {
+            if let maximum = WatchFormat.reading(metrics.maxHeartRate) {
               SummaryRow(
                 text: "\(maximum) bpm max", symbol: "arrow.up.heart.fill", color: .red,
                 label: "Highest heart rate", value: "\(maximum) beats per minute"
               )
               .reveal(2)
             }
-            if let energy = metrics.activeEnergy.map({ Int($0.rounded()) }) {
+            if let energy = WatchFormat.reading(metrics.activeEnergy) {
               SummaryRow(
                 text: "\(energy) kcal", symbol: "flame.fill", color: .orange,
                 label: "Active energy", value: "\(energy) kilocalories"
@@ -938,7 +1080,7 @@ private struct SummaryView: View {
     if manager.endedFromPhone {
       return "Ended from your iPhone. Open FORMA on your iPhone to check your workout."
     }
-    return "If you logged sets on your iPhone, FORMA can finish the workout there with these readings. Open it to check."
+    return "FORMA can finish a linked workout with logged sets. Check your workout on iPhone."
   }
 }
 
@@ -953,13 +1095,14 @@ private struct SummaryRow: View {
 
   var body: some View {
     Label {
-      Text(text)
+      Text(text).monospacedDigit().fixedSize(horizontal: false, vertical: true)
     } icon: {
       Image(systemName: symbol).foregroundStyle(color)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(label)
     .accessibilityValue(value)
+    .privacySensitive()
   }
 }
 
@@ -988,11 +1131,12 @@ private struct WatchLoadingMark: View {
 
 /// Large, labelled targets (at least 48 pt tall) with the label colour set by
 /// the style, so it doesn't depend on how the system tints a prominent button.
-/// A destructive role reads in system red, and a press fades rather than snaps.
+/// A destructive role uses light red against a dark background.
 private struct WatchButtonStyle: ButtonStyle {
   enum Kind { case primary, end, quiet }
 
   @Environment(\.isEnabled) private var isEnabled
+  @WatchMotionAllowed private var animates
   let kind: Kind
 
   init(_ kind: Kind) { self.kind = kind }
@@ -1001,12 +1145,14 @@ private struct WatchButtonStyle: ButtonStyle {
     configuration.label
       .font(.headline)
       .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
       .foregroundStyle(foreground(destructive: configuration.role == .destructive))
       .padding(.horizontal, 10)
+      .padding(.vertical, 5)
       .frame(maxWidth: .infinity, minHeight: 48)
       .background(background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
       .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
-      .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+      .animation(animates ? .easeOut(duration: 0.12) : nil, value: configuration.isPressed)
   }
 
   private func foreground(destructive: Bool) -> Color {
@@ -1021,8 +1167,8 @@ private struct WatchButtonStyle: ButtonStyle {
   private var background: Color {
     switch kind {
     case .primary: WatchTheme.lime
-    case .end: WatchTheme.error.opacity(0.28)
-    case .quiet: Color.white.opacity(0.16)
+    case .end: Color.red.opacity(0.2)
+    case .quiet: Color.white.opacity(0.12)
     }
   }
 }
@@ -1037,15 +1183,13 @@ private struct DimmedInAlwaysOn: ViewModifier {
   }
 }
 
-/// The live session's own look, as the Workouts HIG asks: a faint lime wash
-/// behind the pages, gone on a dimmed wrist.
+/// A low-luminance ink background with black for the dimmed wrist.
 private struct SessionBackground: ViewModifier {
   @Environment(\.isLuminanceReduced) private var luminanceReduced
 
   func body(content: Content) -> some View {
     content.containerBackground(
-      luminanceReduced
-        ? AnyShapeStyle(Color.black) : AnyShapeStyle(WatchTheme.lime.gradient.opacity(0.14)),
+      luminanceReduced ? Color.black : WatchTheme.ink.opacity(0.5),
       for: .tabView)
   }
 }
@@ -1057,23 +1201,32 @@ extension View {
 
 /// Clock and duration text without `String(format:)`, which would run every second.
 enum WatchFormat {
+  /// A missing or unrepresentable measurement should stay absent.
+  static func reading(_ value: Double?) -> Int? {
+    guard let value, value.isFinite, value >= 0 else { return nil }
+    return Int(exactly: value.rounded())
+  }
+
   /// `mm:ss`, or `h:mm:ss` after the first hour, in the wearer's digits and
   /// separators (see `WatchClock`).
   static func clock(_ interval: TimeInterval, locale: Locale) -> String {
     WatchClock.text(interval, locale: locale)
   }
 
-  /// Whole minutes ("12 min", "1 h 05 min"), for Always On.
-  static func minutes(_ interval: TimeInterval) -> String {
-    let minutes = Int(interval) / 60
-    guard minutes >= 60 else { return "\(minutes) min" }
-    let rest = minutes % 60
-    return "\(minutes / 60) h \(rest < 10 ? "0" : "")\(rest) min"
+  /// Use the same two-day ceiling as WatchClock, including on 32-bit watches.
+  private static func seconds(_ interval: TimeInterval) -> Int {
+    interval.isFinite ? Int(min(max(0, interval), 86_400 * 2)) : 0
+  }
+
+  /// Round down to whole minutes before formatting the Always On clock.
+  static func minutes(_ interval: TimeInterval, locale: Locale) -> String {
+    Duration.seconds(seconds(interval) / 60 * 60).formatted(
+      .units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
   }
 
   /// "12 minutes, 34 seconds", for VoiceOver, which would read `12:34` as a time of day.
   static func spoken(_ interval: TimeInterval, paused: Bool) -> String {
-    let duration = Duration.seconds(Int(interval)).formatted(
+    let duration = Duration.seconds(seconds(interval)).formatted(
       .units(allowed: [.hours, .minutes, .seconds], width: .wide))
     return paused ? "Paused, \(duration)" : duration
   }

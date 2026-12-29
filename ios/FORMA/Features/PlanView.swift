@@ -21,23 +21,16 @@ struct PlanView: View {
     let routines = model.routines
     let full = (model.workspace?.routines.count ?? 0) >= RoutineDraftRules.maxRoutines
     List {
-      // The session task comes first on a small or large-text screen, as on
-      // Today: the header gives way and the routines start at the top.
-      if showsHeader {
-        Section {
-          EditorialTitle(text: "Plan your\ntraining.")
-            .padding(.top, 4).padding(.bottom, 8)
-            .id(TabScrollAnchor.top)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-        }
-      }
       routineSection(routines, full: full)
       Section {
         ExerciseLibraryLink()
         NavigationLink(value: TrainingRoute.trainingDays) {
-          Label("Training days", systemImage: "calendar")
-            .padding(.vertical, 8)
+          Label {
+            Text("Training days").font(.headline)
+          } icon: {
+            Image(systemName: "calendar").foregroundStyle(FormaTheme.accent).frame(width: 32)
+          }
+          .padding(.vertical, FormaSpacing.xs)
         }
       }
     }
@@ -65,7 +58,30 @@ struct PlanView: View {
   }
 
   private func routineSection(_ routines: [Routine], full: Bool) -> some View {
-    Section {
+    let ids = routines.map(\.id)
+    return Section {
+      // Keep the heading in the same section as the rows, so the first
+      // routine follows it directly even on a compact phone.
+      if showsHeader {
+        HStack(alignment: .firstTextBaseline, spacing: FormaSpacing.sm) {
+          Text("Your routines")
+            .font(FormaDisplayFont.font(size: 46, relativeTo: .largeTitle))
+            .tracking(-0.5).foregroundStyle(FormaTheme.primary)
+            .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 0)
+          Text(String(format: "%02d", routines.count))
+            .font(FormaFont.numeral(.title3, weight: .semibold))
+            .foregroundStyle(FormaTheme.accent)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(countPhrase(routines.count, "routine"))
+        .accessibilityAddTraits(.isHeader)
+        .padding(.bottom, FormaSpacing.xs)
+        .id(TabScrollAnchor.top)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+      }
       if routines.isEmpty {
         ContentUnavailableView {
           Label("No routines yet", systemImage: "square.stack")
@@ -76,19 +92,21 @@ struct PlanView: View {
         }
       } else {
         ForEach(Array(routines.enumerated()), id: \.element.id) { position, routine in
-          routineRow(routine, position: position, ids: routines.map(\.id), full: full)
+          routineRow(routine, position: position, ids: ids, full: full)
         }
         .onMove { source, destination in
-          let original = routines.map(\.id)
-          var ids = original
-          ids.move(fromOffsets: source, toOffset: destination)
-          Task { await reorder(ids, from: original) }
+          var reordered = ids
+          reordered.move(fromOffsets: source, toOffset: destination)
+          Task { await reorder(reordered, from: ids) }
         }
         createButton(full: full)
+          .listRowBackground(Color.clear)
+          .listRowInsets(EdgeInsets())
       }
     } header: {
-      Text("Routines · \(routines.count)")
-        .id(showsHeader ? "plan.routines" : TabScrollAnchor.top)
+      if !showsHeader {
+        Text("Routines · \(routines.count)").id(TabScrollAnchor.top)
+      }
     } footer: {
       if full {
         Text("You can keep up to 200 routines. Delete one before adding another.")
@@ -104,8 +122,12 @@ struct PlanView: View {
     -> some View
   {
     NavigationLink(value: TrainingRoute.routine(routine.id)) {
-      RoutinePlanRow(routine: routine)
+      RoutinePlanRow(routine: routine, number: position + 1)
     }
+    .listRowBackground(Color.clear)
+    .listRowInsets(EdgeInsets())
+    .listRowSeparatorTint(FormaTheme.line)
+    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       // No destructive role: that role removes the row before the confirmation.
       Button("Delete", systemImage: "trash") { pendingDelete = routine }
@@ -118,7 +140,9 @@ struct PlanView: View {
       }
       .disabled(full)
       if position > 0 {
-        Button("Move up", systemImage: "arrow.up") { Task { await move(position, by: -1, in: ids) } }
+        Button("Move up", systemImage: "arrow.up") {
+          Task { await move(position, by: -1, in: ids) }
+        }
       }
       if position < ids.count - 1 {
         Button("Move down", systemImage: "arrow.down") {
@@ -130,6 +154,9 @@ struct PlanView: View {
     }
     .accessibilityActions {
       Button("Edit") { editing = routine }
+      if !full {
+        Button("Duplicate") { Task { await duplicate(routine) } }
+      }
       if position > 0 {
         Button("Move up") { Task { await move(position, by: -1, in: ids) } }
       }
@@ -144,15 +171,18 @@ struct PlanView: View {
       creating = true
     } label: {
       Label("Create a routine", systemImage: "plus")
-        .frame(minHeight: 44)
+        .font(.headline).frame(minHeight: 48)
     }
     .disabled(model.busy || full)
     .accessibilityIdentifier("create-routine")
   }
 
   private func delete(_ routine: Routine) {
-    let id = routine.id
-    Task { await model.commit { workspace in workspace.routines.removeAll { $0.id == id } } }
+    Task {
+      await model.commit { workspace in
+        try RoutineDraftRules.delete(routine, from: &workspace.routines)
+      }
+    }
   }
 
   private func duplicate(_ routine: Routine) async {
@@ -230,54 +260,80 @@ struct PressableCardStyle: ButtonStyle {
   }
 }
 
+/// Keep the art separate from the title so the photograph can change without
+/// affecting text contrast. Both screens use the saved image index.
+private struct RoutineStudioArt: View {
+  let index: Int
+  let width: CGFloat
+
+  var body: some View {
+    Color.clear
+      .overlay {
+        Image(StudioCover(index: index).asset).resizable().scaledToFill()
+          .accessibilityIgnoresInvertColors()
+      }
+      // Keep both rims of the upper-body dumbbell inside the crop.
+      .frame(width: width, height: (width * 0.7).rounded())
+      .clipShape(RoundedRectangle(cornerRadius: FormaRadius.field))
+      .accessibilityHidden(true)
+  }
+}
+
 private struct RoutinePlanRow: View {
   @Environment(\.dynamicTypeSize) private var textSize
   let routine: Routine
-  var body: some View {
-    HStack(alignment: .top, spacing: 14) {
-      // The website's routine photo; dropped at accessibility sizes so the
-      // text keeps the full row.
-      if !textSize.isAccessibilitySize,
-        let photo = ExerciseMediaLibrary.shared.routinePhoto(routine.image)
-      {
-        MediaPhoto(photo: photo)
-          .frame(width: 64, height: 84)
-          .clipShape(RoundedRectangle(cornerRadius: FormaRadius.field))
-      }
-      details
-    }
-    .padding(.vertical, 10)
-  }
+  let number: Int
 
-  private var details: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(routine.name).font(.title3.bold()).foregroundStyle(FormaTheme.primary)
-      if !routine.description.isEmpty {
-        Text(routine.description).font(.subheadline).foregroundStyle(FormaTheme.secondary)
-          .lineLimit(2)
+  var body: some View {
+    let counts = RoutineBlueprint.setCounts(for: routine)
+    let width: CGFloat = textSize >= .xLarge ? 96 : 120
+    HStack(spacing: FormaSpacing.md) {
+      if textSize < .xxxLarge {
+        RoutineStudioArt(index: routine.image, width: width)
       }
-      Label(
-        "\(exerciseCount(routine.exercises.count)) · \(routine.minutes) min",
-        systemImage: "square.stack.3d.up"
-      )
-      .font(.caption).foregroundStyle(FormaTheme.accent)
+      VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+        HStack(alignment: .firstTextBaseline, spacing: FormaSpacing.xs) {
+          Text(String(format: "%02d", number))
+            .font(FormaFont.numeral(.caption, weight: .bold))
+            .foregroundStyle(FormaTheme.accent)
+            .accessibilityLabel("Routine \(number)")
+          Spacer(minLength: 0)
+          Text("\(routine.minutes) min")
+            .font(FormaFont.numeral(.caption, weight: .medium))
+            .foregroundStyle(FormaTheme.secondary)
+            .accessibilityLabel(countPhrase(routine.minutes, "minute"))
+        }
+        Text(routine.name)
+          .font(FormaDisplayFont.font(size: 26, relativeTo: .title3))
+          .fixedSize(horizontal: false, vertical: true)
+          .foregroundStyle(FormaTheme.primary)
+        Text("\(countPhrase(counts.reduce(0, +), "set")) · \(exerciseCount(counts.count))")
+          .font(.footnote.monospacedDigit()).foregroundStyle(FormaTheme.secondary)
+        SetMap(counts: counts, completed: Array(repeating: 0, count: counts.count), onDark: false)
+          .frame(height: FormaSpacing.sm).padding(.top, FormaSpacing.xxs)
+      }
     }
+    .padding(.vertical, FormaSpacing.md)
   }
 }
 
 struct RoutineDetailView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
   private let routineID: String
   @State private var editing: Routine?
-  @State private var confirmingDelete = false
+  @State private var pendingDelete: Routine?
   /// True from a confirmed delete until the pop, so the screen does not flash
-  /// "This routine was removed" in between.
+  /// the unavailable state in between.
   @State private var removing = false
   /// True while `requestStart` waits on the Watch check or the first save, so
   /// the tap is acknowledged at once.
   @State private var starting = false
-  private var current: Routine? { model.workspace?.routines.first { $0.id == routineID } }
+  private var current: Routine? {
+    model.workspace?.routines.first { $0.id == routineID && $0.archivedAt == nil }
+  }
 
   init(routine: Routine) {
     routineID = routine.id
@@ -291,29 +347,64 @@ struct RoutineDetailView: View {
     let current = self.current
     Group {
       if let current {
+        let blueprint = RoutineBlueprint(routine: current, exercise: model.exercise)
         List {
           Section {
-            header(current)
-              .padding(.vertical, 8)
+            header(current, blueprint: blueprint)
+              .padding(.vertical, FormaSpacing.xs)
               .listRowBackground(Color.clear)
               .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-          }
-          // Start is its own row: a tap on the photo or the text never starts
-          // a workout.
-          Section {
+              .listRowSeparator(.hidden)
+            // Keep Start separate from the map and the one-session adjustment.
             startButton(current)
               .listRowBackground(Color.clear)
               .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-          }
-          Section("Exercise by exercise") {
-            ForEach(Array(current.exercises.enumerated()), id: \.element.id) { index, entry in
-              exerciseRow(index: index, entry: entry)
+              .listRowSeparator(.hidden)
+            if model.workspace?.active == nil {
+              NavigationLink(value: TrainingRoute.sessionCut(current.id)) {
+                Label("Session Cut", systemImage: "slider.horizontal.3")
+                  .font(.headline)
+                  .frame(minHeight: 44)
+              }
+              .accessibilityHint("Adjust the time and equipment for just this workout.")
+              .accessibilityIdentifier("routine-session-cut")
+              .disabled(model.busy || starting)
             }
+          } footer: {
+            if model.workspace?.active == nil {
+              Text("Adjust for time or equipment without changing your routine.")
+            }
+          }
+          Section {
+            if !blueprint.equipment.isEmpty {
+              Text(blueprint.equipment.joined(separator: " · "))
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if blueprint.unknownEquipmentCount > 0 {
+              Text("Equipment unknown for \(exerciseCount(blueprint.unknownEquipmentCount)).")
+                .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+            }
+          } header: {
+            Text("Equipment")
+          } footer: {
+            if !current.description.isEmpty {
+              Text(current.description)
+            }
+          }
+          Section {
+            ForEach(Array(current.exercises.enumerated()), id: \.element.id) { index, entry in
+              exerciseRow(index: index, entry: entry, blueprint: blueprint)
+            }
+          } header: {
+            Text(
+              blueprint.supersetCount == 0
+                ? "Exercise by exercise"
+                : "Exercise by exercise · \(countPhrase(blueprint.supersetCount, "superset"))")
           }
           Section {
             Button("Edit routine") { editing = current }.frame(minHeight: 44)
               .accessibilityIdentifier("edit-routine")
-            Button("Delete routine", role: .destructive) { confirmingDelete = true }
+            Button("Delete routine", role: .destructive) { pendingDelete = current }
               .frame(minHeight: 44).disabled(model.busy)
           } footer: {
             Text(
@@ -325,7 +416,7 @@ struct RoutineDetailView: View {
         Color.clear
       } else {
         ContentUnavailableView(
-          "This routine was removed", systemImage: "square.stack",
+          "This routine is unavailable", systemImage: "square.stack",
           description: Text("Your completed workouts are still in Progress."))
       }
     }
@@ -337,40 +428,67 @@ struct RoutineDetailView: View {
       NavigationStack { RoutineEditorView(routine: routine) }.protectWidgetNavigation()
     }
     .confirmationDialog(
-      "Delete this routine?", isPresented: $confirmingDelete, titleVisibility: .visible
-    ) {
+      "Delete this routine?",
+      isPresented: Binding(
+        get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+      titleVisibility: .visible, presenting: pendingDelete
+    ) { routine in
       Button("Delete routine", role: .destructive) {
         removing = true
         Task {
-          if await model.commit({ value in value.routines.removeAll { $0.id == routineID } }) {
+          let saved = await model.commit { workspace in
+            try RoutineDraftRules.delete(routine, from: &workspace.routines)
+          }
+          if saved {
             dismiss()
           } else {
             removing = false
           }
         }
       }
-    } message: {
+    } message: { _ in
       Text("This removes the plan only. Active and completed workouts will be kept.")
     }
   }
 
-  private func header(_ current: Routine) -> some View {
-    VStack(alignment: .leading, spacing: 14) {
-      if let photo = ExerciseMediaLibrary.shared.routinePhoto(current.image) {
-        // The web's routine cover.
-        MediaPhoto(photo: photo).frame(height: 180)
-          .clipShape(RoundedRectangle(cornerRadius: FormaRadius.card))
+  private func header(_ current: Routine, blueprint: RoutineBlueprint) -> some View {
+    let shape = RoundedRectangle(cornerRadius: FormaRadius.hero)
+    let showArt = textSize < .xxLarge && verticalSizeClass != .compact
+    return VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+      HStack(spacing: FormaSpacing.sm) {
+        VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+          Text("Routine blueprint")
+            .font(.caption.weight(.bold)).tracking(0.8).textCase(.uppercase)
+            .foregroundStyle(FormaTheme.lime)
+          Text(current.name)
+            .font(FormaDisplayFont.font(size: 36, relativeTo: .largeTitle))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if showArt {
+          RoutineStudioArt(index: current.image, width: textSize >= .xLarge ? 108 : 132)
+        }
       }
-      // Capped so a long name at the largest sizes leaves room for the
-      // session below it; the body text keeps scaling.
-      EditorialTitle(text: current.name)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-      if !current.description.isEmpty {
-        Text(current.description).foregroundStyle(FormaTheme.secondary)
-      }
-      Text("\(current.minutes) min · \(current.level)").font(.subheadline)
-        .foregroundStyle(FormaTheme.secondary)
+      Text("\(current.minutes) min estimated · \(current.level)")
+        .font(.subheadline.monospacedDigit()).foregroundStyle(FormaTheme.heroDetail)
+        .accessibilityLabel(
+          "Estimated time \(countPhrase(current.minutes, "minute")), \(current.level)")
+      SetMap(
+        counts: blueprint.counts, completed: Array(repeating: 0, count: blueprint.counts.count),
+        onDark: true
+      )
+      .frame(height: 28)
+      .padding(.top, FormaSpacing.xxs)
+      Text("\(countPhrase(blueprint.totalSets, "set")) · \(exerciseCount(blueprint.counts.count))")
+        .font(FormaFont.numeral(.headline, weight: .semibold))
+        .accessibilityIdentifier("routine-blueprint-totals")
     }
+    .foregroundStyle(.white)
+    .padding(FormaSpacing.md)
+    .background(FormaTheme.heroInk, in: shape)
+    .overlay { shape.strokeBorder(FormaTheme.line) }
   }
 
   private func startButton(_ current: Routine) -> some View {
@@ -382,9 +500,14 @@ struct RoutineDetailView: View {
         starting = false
       }
     } label: {
-      HStack(spacing: 10) {
-        if starting { ProgressView().tint(FormaTheme.ink) }
+      HStack(spacing: FormaSpacing.sm) {
         Text(startTitle)
+        Spacer(minLength: 0)
+        if starting {
+          ProgressView().tint(FormaTheme.ink)
+        } else {
+          Image(systemName: "play.fill").accessibilityHidden(true)
+        }
       }
     }
     .buttonStyle(PrimaryButtonStyle())
@@ -397,37 +520,56 @@ struct RoutineDetailView: View {
   /// One row per entry, always: an exercise missing from the catalogue shows
   /// as unavailable instead of vanishing while it still counts.
   @ViewBuilder
-  private func exerciseRow(index: Int, entry: Prescription) -> some View {
-    let number = Text(String(format: "%02d", index + 1))
-      .font(FormaFont.numeral(.title3, weight: .semibold))
-      .foregroundStyle(FormaTheme.accent)
-      .accessibilityHidden(true)
+  private func exerciseRow(index: Int, entry: Prescription, blueprint: RoutineBlueprint)
+    -> some View
+  {
     if let exercise = model.exercise(entry.exerciseId) {
       NavigationLink(value: TrainingRoute.guide(exercise.id)) {
-        HStack(alignment: .top, spacing: 14) {
-          number
-          VStack(alignment: .leading, spacing: 6) {
-            Text(exercise.name).font(.headline)
-            Text(PrescriptionText.summary(entry, exercise: exercise))
-              .font(.subheadline).foregroundStyle(FormaTheme.secondary)
-            if let note = entry.note, !note.isEmpty {
-              Text(note).font(.footnote).foregroundStyle(FormaTheme.secondary)
-            }
-            if entry.groupId != nil {
-              Label("Superset", systemImage: "link").font(.caption)
-                .foregroundStyle(FormaTheme.accent)
-            }
-          }
-        }
-        .padding(.vertical, 8)
+        exerciseDetails(index: index, entry: entry, exercise: exercise, blueprint: blueprint)
       }
     } else {
-      HStack(alignment: .top, spacing: 14) {
-        number
-        UnavailableExerciseText(entry: entry, advice: "Edit the routine to remove it.")
-      }
-      .padding(.vertical, 8)
+      exerciseDetails(index: index, entry: entry, exercise: nil, blueprint: blueprint)
     }
+  }
+
+  private func exerciseDetails(
+    index: Int, entry: Prescription, exercise: Exercise?, blueprint: RoutineBlueprint
+  ) -> some View {
+    let continues = blueprint.continuesSuperset(at: index)
+    let layout =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xxs))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: FormaSpacing.sm))
+    return layout {
+      Text(String(format: "%02d", index + 1))
+        .font(FormaFont.numeral(.title3, weight: .semibold))
+        .foregroundStyle(FormaTheme.accent)
+        .accessibilityLabel("Exercise \(index + 1)")
+      VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+        if let group = blueprint.supersetNumbers[index] {
+          Label(
+            continues ? "Superset \(group) · No rest" : "Superset \(group) · Last exercise",
+            systemImage: "link"
+          )
+          .font(.caption.weight(.semibold)).foregroundStyle(FormaTheme.accent)
+        }
+        if let exercise {
+          Text(exercise.name).font(.headline)
+          PrescriptionSummary(
+            entry: entry, exercise: exercise, continuesSuperset: continues,
+            defaultRest: model.workspace?.profile.restSeconds
+          )
+          .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+        } else {
+          UnavailableExerciseText(entry: entry, advice: "Edit the routine to remove it.")
+          Text(countPhrase(entry.sets, "set")).font(.subheadline)
+        }
+        if let note = entry.note, !note.isEmpty {
+          Text(note).font(.footnote).foregroundStyle(FormaTheme.secondary)
+        }
+      }
+    }
+    .padding(.vertical, FormaSpacing.xs)
   }
 }
 
@@ -458,6 +600,7 @@ private struct RoutineEditorView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.formaMotion) private var motion
+  @Environment(\.dynamicTypeSize) private var textSize
   let original: Routine?
   @State private var draft: Routine
   /// What the draft started as. Cancel and swipe-down compare against it, so
@@ -466,7 +609,7 @@ private struct RoutineEditorView: View {
   @State private var choosingExercise = false
   @State private var failure: String?
   /// The failure is a save conflict, so it offers Replace and Discard.
-  @State private var conflict = false
+  @State private var conflict: RoutineDraftConflict?
   @State private var confirmingDiscard = false
   @State private var targetDrafts: [String: TargetInputDraft] = [:]
   @State private var lastChange: EditorUndo?
@@ -484,6 +627,12 @@ private struct RoutineEditorView: View {
   }
 
   private var changed: Bool { !targetDrafts.isEmpty || draft != baseline }
+
+  private var actionLayout: AnyLayout {
+    textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xxs))
+      : AnyLayout(HStackLayout(spacing: FormaSpacing.xs))
+  }
 
   private var issues: RoutineDraftIssues {
     let target = targetDrafts.keys.sorted().compactMap { targetDrafts[$0] }
@@ -578,8 +727,8 @@ private struct RoutineEditorView: View {
       } icon: {
         Image(systemName: "exclamationmark.circle").foregroundStyle(FormaTheme.error)
       }
-      if conflict {
-        Button("Replace with my version") { Task { await save(replacing: true) } }
+      if let conflict {
+        Button("Replace with my version") { Task { await save(replacing: conflict) } }
           .frame(minHeight: 44)
         Button("Discard my changes", role: .destructive) { dismiss() }
           .frame(minHeight: 44)
@@ -606,6 +755,7 @@ private struct RoutineEditorView: View {
       } onDecrement: {
         draft.minutes = RoutineDraftRules.steppedMinutes(draft.minutes, up: false)
       }
+      StudioCoverPicker(index: $draft.image)
     } header: {
       Text("Make it yours")
     } footer: {
@@ -631,9 +781,9 @@ private struct RoutineEditorView: View {
       }
       .disabled(draft.exercises.count >= RoutineDraftRules.maxExercises)
       if let lastChange, lastChange.after == draft.exercises {
-        HStack {
+        actionLayout {
           Text(lastChange.message).font(.subheadline).foregroundStyle(FormaTheme.secondary)
-          Spacer(minLength: 8)
+          if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
           Button("Undo") { undo(lastChange) }
             .buttonStyle(.borderless)
             .frame(minWidth: 44, minHeight: 44)
@@ -641,9 +791,9 @@ private struct RoutineEditorView: View {
         }
       }
     } header: {
-      HStack {
+      actionLayout {
         Text("Exercises · \(draft.exercises.count)/100")
-        Spacer()
+        if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
         EditButton().textCase(nil)
           .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
       }
@@ -661,7 +811,7 @@ private struct RoutineEditorView: View {
   /// even one missing from the catalogue, can be moved or removed.
   private func editorRow(_ entry: Binding<Prescription>) -> some View {
     let value = entry.wrappedValue
-    let position = draft.exercises.firstIndex { $0.id == value.id } ?? 0
+    let position = draft.exercises.firstIndex { $0.id == value.id }
     let name = model.exercise(value.exerciseId)?.name ?? "Unavailable exercise"
     return Group {
       if let exercise = model.exercise(value.exerciseId) {
@@ -676,24 +826,24 @@ private struct RoutineEditorView: View {
       }
     }
     .contextMenu {
-      if position > 0 {
+      if let position, position > 0 {
         Button("Move up", systemImage: "arrow.up") { move(value.id, name: name, by: -1) }
       }
-      if position < draft.exercises.count - 1 {
+      if let position, position < draft.exercises.count - 1 {
         Button("Move down", systemImage: "arrow.down") { move(value.id, name: name, by: 1) }
       }
       Button("Remove", systemImage: "minus.circle", role: .destructive) {
-        remove(at: IndexSet(integer: position))
+        remove(id: value.id)
       }
     }
     .accessibilityActions {
-      if position > 0 {
+      if let position, position > 0 {
         Button("Move up") { move(value.id, name: name, by: -1) }
       }
-      if position < draft.exercises.count - 1 {
+      if let position, position < draft.exercises.count - 1 {
         Button("Move down") { move(value.id, name: name, by: 1) }
       }
-      Button("Remove") { remove(at: IndexSet(integer: position)) }
+      Button("Remove") { remove(id: value.id) }
     }
   }
 
@@ -716,13 +866,20 @@ private struct RoutineEditorView: View {
   private func noteUnlink(before: [Prescription]) -> Bool {
     guard RoutineDraftRules.preserveValidGroups(&draft.exercises) else { return false }
     let message = "Superset unlinked."
-    lastChange = EditorUndo(message: message, before: before, after: draft.exercises, removedDrafts: [:])
+    lastChange = EditorUndo(
+      message: message, before: before, after: draft.exercises, removedDrafts: [:])
     AccessibilityNotification.Announcement(message).post()
     return true
   }
 
+  private func remove(id: String) {
+    guard let index = draft.exercises.firstIndex(where: { $0.id == id }) else { return }
+    remove(at: IndexSet(integer: index))
+  }
+
   private func remove(at offsets: IndexSet) {
     let before = draft.exercises
+    guard !offsets.isEmpty, offsets.allSatisfy(before.indices.contains) else { return }
     let names = offsets.map { model.exercise(before[$0].exerciseId)?.name ?? "an exercise" }
     let removed = Set(offsets.map { before[$0].id })
     draft.exercises.remove(atOffsets: offsets)
@@ -749,7 +906,7 @@ private struct RoutineEditorView: View {
     AccessibilityNotification.Announcement("Undone.").post()
   }
 
-  private func save(replacing: Bool = false) async {
+  private func save(replacing replacement: RoutineDraftConflict? = nil) async {
     guard !model.busy else { return }
     if let issue = issues.first {
       failure = issue
@@ -757,38 +914,34 @@ private struct RoutineEditorView: View {
     }
     var candidate = draft
     candidate.name = candidate.name.trimmingCharacters(in: .whitespacesAndNewlines)
-    var conflicted = false
+    let expected = replacement == nil ? original : replacement?.current
+    var nextConflict: RoutineDraftConflict?
     let saved = await model.commit { workspace in
-      if let original {
-        let index = workspace.routines.firstIndex { $0.id == original.id }
-        if let index, replacing || workspace.routines[index] == original {
-          workspace.routines[index] = candidate
-        } else if replacing {
-          // Deleted elsewhere: keeping my version puts it back.
-          guard workspace.routines.count < RoutineDraftRules.maxRoutines else {
-            throw AppFailure("Your workspace already has 200 routines.")
-          }
-          workspace.routines.append(candidate)
-        } else {
-          conflicted = true
-          throw AppFailure("This routine changed while you were editing.")
-        }
-      } else {
-        guard workspace.routines.count < RoutineDraftRules.maxRoutines else {
-          throw AppFailure("Your workspace already has 200 routines.")
-        }
-        workspace.routines.append(candidate)
+      do {
+        try RoutineDraftRules.save(candidate, replacing: expected, in: &workspace.routines)
+      } catch let update as RoutineDraftConflict {
+        nextConflict = update
+        throw AppFailure("This routine changed while you were editing.")
       }
     }
     if saved {
       dismiss()
       return
     }
-    conflict = conflicted
-    failure =
-      conflicted
-      ? "This routine changed on another screen or device while you were editing. Replace it with your version, or discard your changes."
-      : model.errorMessage ?? "Your routine has not been saved. Keep your draft open and try again."
+    conflict = nextConflict
+    if let nextConflict {
+      if nextConflict.current == nil {
+        failure = "This routine was deleted elsewhere. Replace it to restore your version."
+      } else {
+        failure =
+          replacement == nil
+          ? "This routine changed elsewhere. Replace it with your version, or discard your changes."
+          : "This routine changed again. Replace the latest version, or discard your changes."
+      }
+    } else {
+      failure =
+        model.errorMessage ?? "Your routine has not been saved. Keep your draft open and try again."
+    }
     // Shown inline above; the root alert can't present over this sheet and
     // would otherwise replay the same error after it closes.
     model.errorMessage = nil
@@ -847,7 +1000,7 @@ private struct RoutineEditorRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(exercise.name).font(.headline)
-      Text(PrescriptionText.summary(entry, exercise: exercise))
+      PrescriptionSummary(entry: entry, exercise: exercise)
         .font(.caption).foregroundStyle(FormaTheme.secondary)
       if entry.groupId != nil {
         Label("Superset", systemImage: "link").font(.caption)
@@ -872,6 +1025,7 @@ private typealias TargetNumberInput = MeasurementNumberInput
 
 private struct TargetNumberField: View {
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var textSize
   let title: String
   let unit: String
   @Binding var value: Double
@@ -906,19 +1060,25 @@ private struct TargetNumberField: View {
 
   var body: some View {
     let error = drafts[fieldKey]?.error
+    let layout =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xxs))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: FormaSpacing.sm))
     VStack(alignment: .leading, spacing: 8) {
-      Text(title).font(.subheadline)
-      HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text(title).font(.subheadline).accessibilityHidden(true)
+      layout {
         TextField(title, text: input)
           .keyboardType(.decimalPad)
           .font(.title3.monospacedDigit())
-          .multilineTextAlignment(.trailing)
+          .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
           .frame(minHeight: 44)
           .focused(focus, equals: fieldKey)
-          .accessibilityLabel("\(title), \(unit)")
+          .accessibilityLabel("\(title), \(unit == "kg" ? "kilograms" : unit)")
           // The error is read with the field when focus lands on it, not
           // announced on every keystroke.
-          .accessibilityValue(error.map { "\(input.wrappedValue). Invalid. \($0)" } ?? input.wrappedValue)
+          .accessibilityValue(
+            error.map { "\(input.wrappedValue). Invalid. \($0)" } ?? input.wrappedValue
+          )
           .accessibilityIdentifier("routine-target-\(fieldKey)")
         Text(unit).font(.subheadline).foregroundStyle(FormaTheme.secondary)
           .accessibilityHidden(true)
@@ -949,7 +1109,10 @@ private struct PrescriptionEditor: View {
   private var usesDistance: Bool {
     ["load_distance", "duration_distance"].contains(exercise.metric)
   }
-  private var showsLoad: Bool { exercise.loadType != "none" || entry.weight > 0 }
+  private var showsLoad: Bool {
+    // Keep a legacy load editable while typing a fraction beginning with 0.
+    exercise.loadType != "none" || entry.weight > 0 || targetDrafts["\(entry.id)|weight"] != nil
+  }
 
   var body: some View {
     Form {
@@ -1099,6 +1262,10 @@ private struct PrescriptionEditor: View {
 
 struct GuideView: View {
   let exercise: Exercise
+  var matchSelection: MovementMatchSelection? = nil
+  var showsMatches = true
+  @State private var matchPreview: Exercise?
+
   var body: some View {
     List {
       Section {
@@ -1111,6 +1278,12 @@ struct GuideView: View {
         }
         .padding(.vertical, 10)
         .listRowBackground(Color.clear)
+      }
+      if showsMatches {
+        MovementMatchSection(exercise: exercise, selection: matchSelection) { option in
+          matchPreview = option
+        }
+        .id(exercise.id)
       }
       ExerciseMediaSection(exercise: exercise)
       Section("Technique") {
@@ -1163,6 +1336,9 @@ struct GuideView: View {
     .navigationBarTitleDisplayMode(.inline)
     .scrollContentBackground(.hidden)
     .background(FormaTheme.canvas)
+    .modifier(
+      MovementMatchPresenter(
+        preview: $matchPreview, selection: matchSelection, enabled: showsMatches))
   }
 
   private func safeWebURL(_ text: String?) -> URL? {
@@ -1224,27 +1400,63 @@ struct TrainingDaysView: View {
   }
 }
 
+struct PrescriptionSummary: View {
+  @Environment(\.locale) private var locale
+  let entry: Prescription
+  let exercise: Exercise
+  var continuesSuperset = false
+  var defaultRest: Int?
+
+  var body: some View {
+    let rest = continuesSuperset ? nil : entry.restSeconds ?? defaultRest
+    Text(PrescriptionText.summary(entry, exercise: exercise, rest: rest, locale: locale))
+      .accessibilityLabel(
+        PrescriptionText.summary(
+          entry, exercise: exercise, rest: rest, spoken: true, locale: locale))
+  }
+}
+
 enum PrescriptionText {
   static func summary(_ entry: Prescription, exercise: Exercise) -> String {
-    var parts = ["\(entry.sets) ×"]
+    summary(entry, exercise: exercise, rest: entry.restSeconds)
+  }
+
+  static func summary(
+    _ entry: Prescription, exercise: Exercise, rest: Int?, spoken: Bool = false,
+    locale: Locale = .current
+  ) -> String {
+    func amount(_ value: Double?, _ unit: String, _ abbreviation: String) -> String {
+      guard let value else { return "\(unit.capitalized)s not set" }
+      let name = spoken ? (value == 1 ? unit : unit + "s") : abbreviation
+      return "\(MeasurementNumberInput.display(value, locale: locale)) \(name)"
+    }
+    var parts: [String] = []
     switch exercise.metric {
-    case "duration": parts.append("\((entry.durationSeconds ?? 0).formatted()) sec")
+    case "duration":
+      parts.append(amount(entry.durationSeconds, "second", "sec"))
     case "duration_distance":
-      parts.append(
-        "\((entry.durationSeconds ?? 0).formatted()) sec · \((entry.distanceMeters ?? 0).formatted()) m"
-      )
-    case "load_distance": parts.append("\((entry.distanceMeters ?? 0).formatted()) m")
+      parts.append(amount(entry.durationSeconds, "second", "sec"))
+      parts.append(amount(entry.distanceMeters, "metre", "m"))
+    case "load_distance":
+      parts.append(amount(entry.distanceMeters, "metre", "m"))
     default:
-      let reps = entry.repsMax.map { "\(entry.reps)–\($0)" } ?? "\(entry.reps)"
-      parts.append("\(reps) reps\(entry.perSide ? " per side" : "")")
+      let reps =
+        entry.repsMax.map { "\(entry.reps)\(spoken ? " to " : "–")\($0) reps" }
+        ?? countPhrase(entry.reps, "rep")
+      parts.append(reps + (entry.perSide ? " per side" : ""))
+      if exercise.id == "plank" {
+        parts.append(spoken ? "10 seconds per rep" : "10 sec per rep")
+      }
     }
     if exercise.loadType != "none" || entry.weight > 0 {
-      parts.append(
-        "· \(entry.weight.formatted(.number.precision(.fractionLength(0...2)))) kg\(exercise.loadType == "added" ? " added" : "")"
-      )
+      let weight = amount(entry.weight, "kilogram", "kg")
+      parts.append(weight + (exercise.loadType == "added" ? " added" : ""))
     }
-    if let rest = entry.restSeconds { parts.append("· \(rest)s rest") }
-    if let rpe = entry.rpe { parts.append("· RPE \(rpe.formatted())") }
-    return parts.joined(separator: " ")
+    if let rest { parts.append(amount(Double(rest), "second", "sec") + " rest") }
+    if let rpe = entry.rpe {
+      parts.append("RPE \(MeasurementNumberInput.display(rpe, locale: locale))")
+    }
+    let prefix = spoken ? countPhrase(entry.sets, "set") + ", " : "\(entry.sets) × "
+    return prefix + parts.joined(separator: spoken ? ", " : " · ")
   }
 }

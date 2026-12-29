@@ -64,6 +64,7 @@ struct TabBarScrollState {
 /// in place instead of lingering in the path.
 enum TrainingRoute: Hashable {
   case routine(String)
+  case sessionCut(String)
   case session(String)
   case guide(String)
   case trainingDays
@@ -266,6 +267,14 @@ private struct TrainingDestinations: ViewModifier {
   @ViewBuilder private func destination(_ route: TrainingRoute) -> some View {
     switch route {
     case .routine(let id): RoutineDetailView(routineID: id)
+    case .sessionCut(let id):
+      if let routine = model.routines.first(where: { $0.id == id }) {
+        SessionCutView(routine: routine)
+      } else {
+        ContentUnavailableView(
+          "Routine unavailable", systemImage: "square.stack",
+          description: Text("Choose a current routine in Plan."))
+      }
     case .session(let id): SessionDetailView(sessionID: id)
     case .guide(let id):
       if let exercise = model.exercise(id) {
@@ -483,12 +492,11 @@ struct TrainingTabBar: View {
     return textSize.isAccessibilitySize ? 62 : 56
   }
 
-  /// Selection is shown by the filled symbol, the bold label and the tinted
-  /// capsule behind it. Colour goes on that background, not on the label (HIG
-  /// Color, Liquid Glass color), except on the opaque surface.
+  /// Selected text sits on a fixed lime capsule. The other labels follow
+  /// the glass, keeping their contrast over artwork and colored list rows.
   private func labelStyle(selected: Bool) -> AnyShapeStyle {
-    if opaque { return AnyShapeStyle(selected ? FormaTheme.accent : FormaTheme.secondary) }
-    return (selected ? ControlForeground.primary : .secondary).style(opaque: false)
+    if selected { return AnyShapeStyle(FormaTheme.ink) }
+    return ControlForeground.primary.style(opaque: opaque)
   }
 
   private func tabButton(_ tab: TrainingTab) -> some View {
@@ -529,8 +537,10 @@ struct TrainingTabBar: View {
         if selected {
           // The capsule slides between tabs only at full motion; otherwise it
           // appears under the new tab with a fade.
-          let capsule = Capsule().fill(
-            FormaTheme.accent.opacity(contrast == .increased ? 0.2 : 0.16))
+          let capsule = Capsule().fill(FormaTheme.lime)
+            .overlay {
+              Capsule().strokeBorder(FormaTheme.accent, lineWidth: contrast == .increased ? 2 : 1)
+            }
           if motion.allowsSpatialMotion {
             capsule.matchedGeometryEffect(id: "selected-tab", in: highlight)
           } else {

@@ -67,7 +67,7 @@
     },
     {
       "path": "scripts/build-ios-resources.mjs",
-      "sha256": "531af9f60d3c613ea35ec33628bb33f2430b023c343a74e96c98b67511119be2"
+      "sha256": "b0aee658dfd685b6bde493b118d350cfcb079493997588de42df020adf11a51f"
     }
   ],
   "outputs": [
@@ -83,8 +83,8 @@
     },
     {
       "path": "ios/FORMA/Resources/legal.json",
-      "sha256": "b11de824ece8bd0715526a03bcc0ebb95f6f93c9d3ce34a667af086eb45bd3b7",
-      "bytes": 34418
+      "sha256": "020555c10e623392a00bbf36c863b0832f0f49b5382985187c88a10964618949",
+      "bytes": 34855
     },
     {
       "path": "ios/FORMA/Resources/catalogue-notices.json",

@@ -76,6 +76,7 @@ func countPhrase(_ count: Int, _ noun: String) -> String {
 /// and button persist and only the text cross-fades between them.
 private struct HeroContent {
   let name: String
+  let art: String?
   let detail: String
   let action: String
   let symbol: String
@@ -86,6 +87,7 @@ private struct HeroContent {
 struct TodayView: View {
   @Environment(AppModel.self) private var model
   @Environment(TrainingNavigation.self) private var navigation
+  @Environment(\.formaMotion) private var motion
   /// The routine chosen with "Choose another"; nil follows the rotation. Like
   /// the web overview, it lasts for this visit and is not saved.
   @State private var preferredRoutineID: String?
@@ -97,8 +99,7 @@ struct TodayView: View {
   private var compactHeight: Bool { verticalSizeClass == .compact }
 
   var body: some View {
-    // `model.routines` filters the whole routine list on every read. Read it
-    // once per render rather than five times (once per row for its number).
+    // All hero actions refer to the same ordered list of unarchived routines.
     let routines = model.routines
     let next = NextRoutine.select(
       from: routines, preferredID: preferredRoutineID,
@@ -129,30 +130,22 @@ struct TodayView: View {
         // Only present when syncing needs attention, so signed-out layout is unchanged.
         if model.syncDisplay?.needsAttention == true { SyncBanner() }
 
-        if !textSize.isAccessibilitySize && !compactHeight {
-          // One sentence set on two lines, so it is read as one. It is a
-          // slogan, not a heading.
-          VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
-            Text("Make room for").textCase(.uppercase)
-              .font(.caption.weight(.bold)).tracking(2).foregroundStyle(FormaTheme.secondary)
-            Text("Your next stronger.")
-              .font(FormaDisplayFont.font(size: 44, relativeTo: .largeTitle))
-              .tracking(-0.5).fixedSize(horizontal: false, vertical: true)
-              .foregroundStyle(FormaTheme.primary)
-          }
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel("Make room for your next stronger.")
-          .formaReveal(order: 1)
-
-        }
-
         // A stable container: the reveal plays once for the hero's lifetime,
         // however often Start and Resume swap inside it.
         VStack(alignment: .leading, spacing: 0) {
           if let hero = heroContent(next: next) {
-            if compactHeight { compactTrainingHero(hero) } else { trainingHero(hero) }
-            if !hero.inProgress, routines.count > 1, let next {
-              chooseAnother(routines, next: next)
+            if compactHeight {
+              compactTrainingHero(hero)
+            } else {
+              trainingHero(hero, routines: routines, next: next)
+            }
+            if !hero.inProgress, let next {
+              TodayCutLink(routine: next)
+                .padding(.top, FormaSpacing.sm)
+                .disabled(model.busy || starting)
+              if routines.count > 1 && (compactHeight || textSize.isAccessibilitySize) {
+                chooseAnother(routines, next: next, compact: false)
+              }
             }
           } else {
             // An empty screen offers the way forward, not only directions.
@@ -183,7 +176,7 @@ struct TodayView: View {
           if let recent = model.history.first {
             VStack(alignment: .leading, spacing: FormaSpacing.sm) {
               SectionHeading(
-                title: "Last time you showed up",
+                title: "Last workout",
                 detail: TrainingDate.label(TrainingDate.date(recent)))
               NavigationLink(value: TrainingRoute.session(recent.id)) {
                 HStack {
@@ -194,7 +187,9 @@ struct TodayView: View {
                   Image(systemName: "chevron.right").accessibilityHidden(true)
                 }
                 .foregroundStyle(FormaTheme.primary).padding(FormaSpacing.lg)
-                .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card))
+                .background(
+                  FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card)
+                )
                 // Surface on canvas is about 1.1:1, so a hairline gives the
                 // card the same edge as the Watch strip and the sheets.
                 .overlay(
@@ -204,9 +199,9 @@ struct TodayView: View {
             }
           } else {
             HStack(alignment: .top, spacing: FormaSpacing.sm) {
-              Image(systemName: "sparkle").foregroundStyle(FormaTheme.accent)
+              Image(systemName: "list.bullet.rectangle").foregroundStyle(FormaTheme.accent)
                 .accessibilityHidden(true)
-              Text("A fresh page. Your first completed workout will appear here.")
+              Text("After your first workout, open Session Replay to see the sets you logged.")
                 .font(.subheadline).foregroundStyle(FormaTheme.secondary)
             }
           }
@@ -215,7 +210,7 @@ struct TodayView: View {
         LocalSaveStatus(saving: model.busy)
           .formaReveal(order: 6)
       }
-      .padding(FormaSpacing.xl)
+      .padding(.horizontal, FormaSpacing.lg).padding(.vertical, FormaSpacing.md)
       .id(TabScrollAnchor.top)
     }
     .background(FormaTheme.canvas)
@@ -230,7 +225,7 @@ struct TodayView: View {
   private func routineList(_ routines: [Routine]) -> some View {
     VStack(alignment: .leading, spacing: FormaSpacing.md) {
       SectionHeading(
-        title: "Your training space", detail: countPhrase(routines.count, "routine"))
+        title: "Routines", detail: countPhrase(routines.count, "routine"))
       ForEach(Array(routines.prefix(3).enumerated()), id: \.element.id) { position, routine in
         NavigationLink(value: TrainingRoute.routine(routine.id)) {
           HStack(spacing: FormaSpacing.md) {
@@ -278,7 +273,8 @@ struct TodayView: View {
   private func heroContent(next: Routine?) -> HeroContent? {
     if let name = model.activeWorkoutName {
       return HeroContent(
-        name: name, detail: "Pick up exactly where you left off.",
+        name: name, art: nil,
+        detail: "Your logged sets are saved on this iPhone.",
         action: "Resume workout", symbol: "play.fill", inProgress: true
       ) {
         model.receipt = nil
@@ -286,10 +282,12 @@ struct TodayView: View {
       }
     }
     guard let routine = next else { return nil }
+    let counts = routine.exercises.map(\.sets)
     return HeroContent(
       name: routine.name,
+      art: StudioCover(index: routine.image).asset,
       detail:
-        "\(countPhrase(routine.exercises.count, "exercise")) · about \(routine.minutes) min",
+        "\(countPhrase(counts.count, "exercise")) · \(countPhrase(counts.reduce(0, +), "set")) · \(routine.minutes) min",
       action: "Start workout", symbol: "play.fill", inProgress: false
     ) {
       starting = true
@@ -302,19 +300,34 @@ struct TodayView: View {
 
   /// The rotation can be wrong for today, so the hero offers every routine
   /// without a trip through Plan. The choice lasts for this visit.
-  private func chooseAnother(_ routines: [Routine], next: Routine) -> some View {
+  private func chooseAnother(_ routines: [Routine], next: Routine, compact: Bool) -> some View {
     Menu {
       Picker(
         "Next session",
-        selection: Binding(get: { next.id }, set: { preferredRoutineID = $0 })
+        selection: Binding(
+          get: { next.id },
+          set: { id in
+            guard id != next.id else { return }
+            preferredRoutineID = id
+            model.haptic(.selected)
+          })
       ) {
         ForEach(routines) { Text($0.name).tag($0.id) }
       }
     } label: {
-      Label("Choose another session", systemImage: "arrow.left.arrow.right")
-        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+      if compact {
+        Image(systemName: "arrow.left.arrow.right")
+          .font(.headline).foregroundStyle(.white)
+          .frame(width: 44, height: 44)
+          .background(FormaTheme.heroInk.opacity(0.9), in: Circle())
+          .overlay { Circle().strokeBorder(.white.opacity(0.48)) }
+      } else {
+        Label("Choose another session", systemImage: "arrow.left.arrow.right")
+          .font(.subheadline.weight(.semibold)).foregroundStyle(FormaTheme.accent)
+          .frame(minHeight: 44)
+      }
     }
-    .foregroundStyle(FormaTheme.accent)
+    .accessibilityLabel("Choose another session")
     .disabled(model.busy || starting)
     .accessibilityIdentifier("choose-next-session")
   }
@@ -355,35 +368,27 @@ struct TodayView: View {
     .heroEdge(cornerRadius: FormaRadius.hero)
   }
 
-  private func trainingHero(_ hero: HeroContent) -> some View {
+  private func trainingHero(_ hero: HeroContent, routines: [Routine], next: Routine?) -> some View {
     let pending = starting && !hero.inProgress
     return VStack(alignment: .leading, spacing: 0) {
       if !textSize.isAccessibilitySize {
-        // A fixed-height clear frame with the photo as an overlay crops it
-        // without a GeometryReader, and the photo never sizes the layout.
-        // The website's hero photo: the athlete sits in its right half, so the
-        // strip keeps that side in view.
-        Group {
-          if let hero = ExerciseMediaLibrary.shared.photos?.hero {
-            MediaPhoto(photo: hero, focusX: 0.85)
-          } else {
-            // The earlier editorial artwork, if the media folder is missing.
-            Color.clear.overlay(alignment: .bottom) {
-              Image("TrainingEditorial").resizable().scaledToFill()
-            }
-            .clipped()
+        if let art = hero.art {
+          let position = routines.firstIndex(where: { $0.id == next?.id }) ?? 0
+          StudioSequence(asset: art, position: position, count: routines.count) { index in
+            guard !starting, !model.busy, model.activeWorkoutName == nil,
+              routines.indices.contains(index), model.routines.map(\.id) == routines.map(\.id)
+            else { return }
+            preferredRoutineID = routines[index].id
+            model.haptic(.selected)
           }
+          .overlay(alignment: .topTrailing) {
+            if let next, routines.count > 1 {
+              chooseAnother(routines, next: next, compact: true).padding(FormaSpacing.sm)
+            }
+          }
+        } else {
+          ActiveSessionArtwork()
         }
-        // A photograph, so Smart Invert leaves it as taken.
-        .accessibilityIgnoresInvertColors()
-        .frame(height: 132)
-        .overlay(alignment: .bottom) {
-          LinearGradient(
-            colors: [.clear, FormaTheme.heroInk], startPoint: .top, endPoint: .bottom
-          )
-          .frame(height: 40)
-        }
-        .accessibilityHidden(true)
       }
       VStack(alignment: .leading, spacing: FormaSpacing.xs) {
         if textSize.isAccessibilitySize {
@@ -398,7 +403,9 @@ struct TodayView: View {
           .font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(FormaTheme.lime)
         }
         Text(hero.name)
-          .font(FormaDisplayFont.font(size: 28, relativeTo: .title2))
+          .font(
+            FormaDisplayFont.font(size: textSize.isAccessibilitySize ? 28 : 38, relativeTo: .title2)
+          )
           .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
         if !textSize.isAccessibilitySize {
           Text(hero.detail).font(.subheadline).foregroundStyle(FormaTheme.heroDetail)
@@ -406,9 +413,9 @@ struct TodayView: View {
         }
       }
       .padding(.horizontal, FormaSpacing.lg)
-      .padding(.top, textSize.isAccessibilitySize ? FormaSpacing.lg : FormaSpacing.xs)
+      .padding(.top, textSize.isAccessibilitySize ? FormaSpacing.lg : 0)
       .heroHeading()
-      .id(hero.inProgress).transition(.opacity)
+      .id(hero.name).transition(.opacity)
       Button(action: hero.perform) {
         ZStack {
           HStack {
@@ -451,6 +458,7 @@ struct TodayView: View {
     .clipShape(RoundedRectangle(cornerRadius: FormaRadius.hero))
     .heroEdge(cornerRadius: FormaRadius.hero)
     .formaAnimation(FormaMotion.reveal, value: model.activeWorkoutName)
+    .formaAnimation(FormaMotion.state, value: preferredRoutineID)
   }
 
   private var brand: some View {
@@ -463,7 +471,7 @@ struct TodayView: View {
   }
   private var date: some View {
     Text(TrainingDate.label(model.trainingNow, template: "EEE d MMM"))
-      .font(.caption.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
+      .font(.subheadline.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
   }
 }
 
@@ -616,8 +624,11 @@ struct WeekStrip: View {
         }
       }
       if !textSize.isAccessibilitySize {
-        Text("Dashed circles are planned days. Checks are completed workouts.")
-          .font(.caption).foregroundStyle(FormaTheme.secondary)
+        HStack(spacing: FormaSpacing.md) {
+          Label("Planned", systemImage: "circle.dashed")
+          Label("Completed", systemImage: "checkmark.circle.fill")
+        }
+        .font(.caption.weight(.medium)).foregroundStyle(FormaTheme.secondary)
       }
     }
     .onAppear {

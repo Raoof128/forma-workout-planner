@@ -46,6 +46,76 @@ private struct NumericChange<Value: Equatable>: ViewModifier {
   }
 }
 
+/// Separate the live clock from the disclosure so its ticks never change
+/// the button's spoken value. Only a committed set changes that value.
+private struct WorkoutMapPanel: View {
+  @Environment(\.formaMotion) private var motion
+  let session: WorkoutSession
+  let expanded: Bool
+  let toggle: () -> Void
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: FormaRadius.card)
+    let map = WorkoutNavigation(session)
+    let total = setCount(map.total)
+    let count = "\(map.done) of \(total)"
+    VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+      let name = Text(session.name).font(.headline).foregroundStyle(.white)
+        .accessibilityAddTraits(.isHeader)
+      let clock = HStack(spacing: FormaSpacing.xxs) {
+        Image(systemName: "stopwatch").font(.footnote).accessibilityHidden(true)
+        ElapsedTime(startedAt: session.startedAt)
+      }.foregroundStyle(FormaTheme.heroDetail)
+      line(name, clock)
+      Button(action: toggle) {
+        VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+          SetMap(counts: map.counts, completed: map.completed, onDark: true)
+            .frame(height: FormaSpacing.lg)
+          let title = HStack(spacing: FormaSpacing.xs) {
+            Text("Set Map").font(.caption.bold()).tracking(1).textCase(.uppercase)
+            Image(systemName: "chevron.down").font(.caption.bold())
+              .rotationEffect(.degrees(expanded ? 180 : 0))
+              .animation(motion.allowsSpatialMotion ? FormaMotion.state : nil, value: expanded)
+          }.foregroundStyle(FormaTheme.lime)
+          // A tenth set must not wrap this line and move the inputs.
+          let progress = ZStack(alignment: .trailing) {
+            Text("\(map.total) of \(total)").hidden()
+            Text(count).modifier(NumericChange(value: map.done))
+          }
+          .font(FormaFont.numeral(.subheadline, weight: .semibold))
+          .foregroundStyle(FormaTheme.heroDetail)
+          line(title, progress)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(PressableCardStyle())
+      .accessibilityLabel("Set Map, Choose exercise")
+      .accessibilityValue("\(count) done")
+      .accessibilityHint(expanded ? "Hides the exercise list" : "Shows every exercise")
+      .accessibilityIdentifier("workout-set-map")
+    }
+    .padding(FormaSpacing.md)
+    .background(FormaTheme.heroInk, in: shape)
+    .overlay { shape.strokeBorder(FormaTheme.boundary) }
+  }
+
+  private func line(_ leading: some View, _ trailing: some View) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        leading.fixedSize()
+        Spacer(minLength: FormaSpacing.sm)
+        trailing.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+        leading
+        trailing
+      }.fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
 /// Why the workout could not save or move on. A message about one set names it
 /// (`rowKey`, and the `field` to fix) so it shows beside that set; one about the
 /// whole screen has neither. Every issue is unique, so repeating the same
@@ -141,8 +211,9 @@ struct WorkoutView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.locale) private var locale
-  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var selectedExercise = 0
+  @State private var mapExpanded = false
+  @AccessibilityFocusState private var exerciseHeadingFocused: Bool
   /// Set once the screen has moved to where the person left off, and while that
   /// move is in flight so it does not play the exercise-change haptic.
   @State private var restoredPosition = false
@@ -302,7 +373,7 @@ struct WorkoutView: View {
   @ViewBuilder private func workoutContent(
     _ session: WorkoutSession, basis: WorkoutDraftBasis, reader: ScrollViewProxy
   ) -> some View {
-    VStack(alignment: .leading, spacing: 24) {
+    VStack(alignment: .leading, spacing: FormaSpacing.lg) {
       if model.widgetRoute != nil {
         // The close control is a bare chevron on iOS 26, so the notice names
         // what to do and offers it here rather than pointing at a label that
@@ -321,34 +392,37 @@ struct WorkoutView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("widget-link-queued")
       }
-      AdaptiveMetricGroup {
-        Text(session.name).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
-          .accessibilityAddTraits(.isHeader)
-        ElapsedTime(startedAt: session.startedAt)
-      }
-      saveStatus
       interruptedHoldMessage
       WatchRecordingStrip(finish: { requestFinish(basis) })
-      exerciseSelector(session)
+      VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+        exerciseSelector(session, basis: basis, reader: reader)
+        saveStatus
+      }
 
       if session.exercises.indices.contains(selectedExercise) {
         let entry = session.exercises[selectedExercise]
         let exercise = model.exercise(entry.exerciseId)
-        VStack(alignment: .leading, spacing: 14) {
-          HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+          HStack(spacing: FormaSpacing.xs) {
+            VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
               Text("Exercise \(selectedExercise + 1) of \(session.exercises.count)")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
+                .font(FormaFont.numeral(.caption, weight: .bold))
+                .tracking(1).textCase(.uppercase).foregroundStyle(FormaTheme.accent)
               Text(exercise?.name ?? entry.exerciseId)
-                .font(FormaDisplayFont.font(size: 34, relativeTo: .title))
+                .font(FormaDisplayFont.font(size: 42, relativeTo: .largeTitle))
+                .tracking(-0.4).foregroundStyle(FormaTheme.primary)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($exerciseHeadingFocused)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
             if let exercise {
               Button {
                 guide = exercise
               } label: {
-                Image(systemName: "info.circle").font(.title3).frame(width: 44, height: 44)
+                Image(systemName: "info.circle").font(.title2)
+                  .foregroundStyle(FormaTheme.accent).frame(width: 44, height: 44)
+                  .contentShape(Rectangle())
               }.accessibilityLabel("Read \(exercise.name) instructions and source")
             }
           }
@@ -375,7 +449,7 @@ struct WorkoutView: View {
             .font(.subheadline).foregroundStyle(FormaTheme.accent)
             .accessibilityIdentifier("hold-logged")
         }
-        VStack(spacing: 12) {
+        VStack(spacing: FormaSpacing.xs) {
           ForEach(Array(entry.sets.enumerated()), id: \.offset) { index, set in
             let key = draftKey(entry: entry, set: index)
             SetRow(
@@ -423,12 +497,9 @@ struct WorkoutView: View {
         }.font(.subheadline.weight(.semibold))
         VStack(spacing: 12) {
           if selectedExercise + 1 < session.exercises.count {
+            let next = session.exercises[selectedExercise + 1].id
             Button {
-              Task {
-                if await showExercise(selectedExercise + 1) {
-                  reader.scrollTo("exercise-selector", anchor: .top)
-                }
-              }
+              showExercise(next, basis: basis, reader: reader)
             } label: {
               HStack {
                 Text("Next exercise")
@@ -450,12 +521,9 @@ struct WorkoutView: View {
             .accessibilityIdentifier("finish-workout-bottom")
           }
           if selectedExercise > 0 {
+            let previous = session.exercises[selectedExercise - 1].id
             Button {
-              Task {
-                if await showExercise(selectedExercise - 1) {
-                  reader.scrollTo("exercise-selector", anchor: .top)
-                }
-              }
+              showExercise(previous, basis: basis, reader: reader)
             } label: {
               Label("Previous exercise", systemImage: "arrow.left")
                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
@@ -465,7 +533,10 @@ struct WorkoutView: View {
           }
         }
       }
-    }.padding(24)
+    }
+    .padding(.horizontal, FormaSpacing.lg)
+    .padding(.top, FormaSpacing.sm)
+    .padding(.bottom, FormaSpacing.xl)
   }
 
   @ViewBuilder private func setActions(basis: WorkoutDraftBasis, entry: SessionEntry) -> some View {
@@ -566,7 +637,8 @@ struct WorkoutView: View {
     reader: ScrollViewProxy
   ) -> some View {
     let watchEndID = model.watchEndedRequest?.id
-    return content
+    return
+      content
       // A set was logged: a light, crisp tap. The success pattern is kept for
       // finishing the workout (CompletionSeal), so each pattern means one thing.
       .sensoryFeedback(.impact(weight: .light), trigger: feedback) { _, _ in
@@ -614,8 +686,7 @@ struct WorkoutView: View {
           selectedExercise = target
         }
       }
-      // Only the exercise buttons and menu change this, after the drafts they
-      // carry have saved.
+      // Only a deliberate jump plays the selection haptic.
       .onChange(of: selectedExercise) { _, _ in
         holdMessage = nil
         if restoringPosition {
@@ -661,6 +732,14 @@ struct WorkoutView: View {
       .onChange(of: model.workoutReloadGeneration) { _, _ in
         stopReplacedHold()
         focusedField = nil
+        mapExpanded = false
+        if !session.exercises.indices.contains(selectedExercise) {
+          let target = WorkoutEngine.resumeIndex(session)
+          if target != selectedExercise {
+            restoringPosition = true
+            selectedExercise = target
+          }
+        }
       }
       .onDisappear {
         stopReplacedHold()
@@ -700,57 +779,55 @@ struct WorkoutView: View {
     }
   }
 
-  private func exerciseSelector(_ session: WorkoutSession) -> some View {
-    let completed = WorkoutEngine.completedSets(session)
-    return Menu {
-      ForEach(Array(session.exercises.enumerated()), id: \.element.id) { index, entry in
-        let name = model.exercise(entry.exerciseId)?.name ?? entry.exerciseId
-        let progress = WorkoutEngine.setProgress(entry)
-        Button {
-          Task { _ = await showExercise(index) }
-        } label: {
-          let title = "\(index + 1). \(name) · \(progress.done)/\(progress.total)"
-          if index == selectedExercise {
-            Label(title, systemImage: "checkmark")
-          } else {
-            Text(title)
+  /// Expand in place. The workout, including its live hold and rest dock,
+  /// stays mounted and the same scroll anchor works for every movement.
+  private func exerciseSelector(
+    _ session: WorkoutSession, basis: WorkoutDraftBasis, reader: ScrollViewProxy
+  ) -> some View {
+    VStack(spacing: 0) {
+      WorkoutMapPanel(session: session, expanded: mapExpanded) {
+        mapExpanded.toggle()
+        if mapExpanded { reader.scrollTo("exercise-selector", anchor: .top) }
+      }
+      if mapExpanded {
+        VStack(spacing: 0) {
+          ForEach(Array(session.exercises.enumerated()), id: \.element.id) { index, entry in
+            if index > 0 { Divider() }
+            WorkoutNavigationRow(
+              index: index, entry: entry,
+              name: model.exercise(entry.exerciseId)?.name ?? entry.exerciseId,
+              current: index == selectedExercise, hasHold: hold?.entryID == entry.id
+            ) {
+              showExercise(entry.id, basis: basis, reader: reader)
+            }
           }
         }
-        .accessibilityLabel(
-          "\(index + 1). \(name), \(progress.done) of \(progress.total) sets done"
-            + (index == selectedExercise ? ", current" : ""))
+        .padding(.horizontal, FormaSpacing.md).padding(.vertical, FormaSpacing.xs)
       }
-    } label: {
-      // At accessibility sizes the count drops under the title instead of
-      // squeezing both into narrow wrapped columns.
-      let count = Text("\(setCount(completed)) completed")
-        .font(.caption)
-        .modifier(NumericChange(value: completed))
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Image(systemName: "list.bullet")
-          Text("Choose exercise")
-          Spacer()
-          if !typeSize.isAccessibilitySize { count }
-          Image(systemName: "chevron.down")
-        }
-        if typeSize.isAccessibilitySize { count }
-      }
-      .font(.subheadline.weight(.medium)).padding(16)
-      .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: 14))
     }
+    .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card))
     .id("exercise-selector")
     .disabled(showsBusy)
   }
 
-  /// Saves the edits in flight, then shows another exercise. False when the
-  /// edits could not be saved, in which case nothing moves.
-  private func showExercise(_ index: Int) async -> Bool {
-    guard await saveDrafts(), drafts.isEmpty else { return false }
-    focusedField = nil
-    selectedExercise = index
-    validation = nil
-    return true
+  private func showExercise(_ entryID: String, basis: WorkoutDraftBasis, reader: ScrollViewProxy) {
+    let target = WorkoutNavigation.Destination(basis: basis, entryID: entryID)
+    Task {
+      // Even with no drafts, saving can wait for a Watch update or an
+      // account reload. A stale tap must never move the replacement workout.
+      guard !finishingWorkout, model.workoutPresented,
+        target.index(in: model.workspace, generation: model.workoutReloadGeneration) != nil,
+        await saveDrafts(),
+        drafts.isEmpty, !finishingWorkout, model.workoutPresented,
+        let index = target.index(in: model.workspace, generation: model.workoutReloadGeneration)
+      else { return }
+      focusedField = nil
+      selectedExercise = index
+      validation = nil
+      mapExpanded = false
+      reader.scrollTo("exercise-selector", anchor: .top)
+      exerciseHeadingFocused = true
+    }
   }
 
   private func draftKey(entry: SessionEntry, set: Int) -> String { "\(entry.id)-\(set)" }
@@ -922,7 +999,8 @@ struct WorkoutView: View {
 
   /// Short enough not to scroll at large text (HIG Alerts): the counts and the
   /// one consequence. The Health result belongs on the receipt, once it's known.
-  nonisolated static func finishMessage(completed: Int, total: Int, watchRecording: Bool) -> String {
+  nonisolated static func finishMessage(completed: Int, total: Int, watchRecording: Bool) -> String
+  {
     var text =
       completed == 0
       ? "No sets are done yet."
@@ -1282,7 +1360,7 @@ struct WorkoutView: View {
       // nothing left to do, and nothing worth saying.
       if !deletion.basis.matches(value, generation: model.workoutReloadGeneration)
         || !WorkoutEngine.deletionStillApplies(
-        in: value, entryID: deletion.entryID, setIndex: deletion.index, setCount: deletion.count)
+          in: value, entryID: deletion.entryID, setIndex: deletion.index, setCount: deletion.count)
       {
         alreadyGone = true
         throw CancellationError()
@@ -1632,7 +1710,8 @@ private struct HoldTimerCard: View {
       .buttonStyle(.bordered)
       .disabled(length <= HoldTimer.minimum(unit))
       .accessibilityLabel(
-        "Shorter hold, \(max(HoldTimer.minimum(unit), length - step)) seconds")
+        "Shorter hold, \(max(HoldTimer.minimum(unit), length - step)) seconds"
+      )
       // Voice Control: the visible "−5" as well as the name.
       .accessibilityInputLabels(["Minus \(step)", "Shorter hold"])
       Button {
@@ -1841,10 +1920,23 @@ private struct FinishIdentity: ViewModifier {
   }
 }
 
+/// A single stroke lets the tick draw from its short arm to its tip within
+/// the same transaction as the button fill. Restored sets start fully drawn.
+private struct LoggedSetCheck: Shape {
+  func path(in rect: CGRect) -> Path {
+    Path { line in
+      line.move(to: CGPoint(x: rect.minX + 0.08 * rect.width, y: rect.midY))
+      line.addLine(to: CGPoint(x: rect.minX + 0.37 * rect.width, y: rect.minY + 0.8 * rect.height))
+      line.addLine(to: CGPoint(x: rect.minX + 0.92 * rect.width, y: rect.minY + 0.18 * rect.height))
+    }
+  }
+}
+
 struct SetRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.formaMotion) private var motion
   @ScaledMetric(relativeTo: .body) private var minimumColumnWidth = 64.0
+  @ScaledMetric(relativeTo: .title3) private var checkSize: CGFloat = 22
   let index: Int
   let entryIndex: Int
   let exercise: Exercise?
@@ -1888,14 +1980,18 @@ struct SetRow: View {
           .accessibilityIdentifier("workout-validation")
       }
     }
-    .padding(14).background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+    .padding(FormaSpacing.sm)
+    .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card))
+    .overlay {
+      RoundedRectangle(cornerRadius: FormaRadius.card).strokeBorder(FormaTheme.line)
+    }
     // The one animation of a set turning complete (or open again): the fill,
     // the check's colour, the outline and the set number change together in
     // one transaction, keyed to the committed value, so nothing runs ahead of
     // the save or lands a beat after the rest. Same frames in both states, so
     // the row never moves. Off at "Off", a fade at minimal.
     .formaAnimation(FormaMotion.state, value: set.done)
-    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))
+    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: FormaRadius.card))
     // Touch and hold a set to delete it. The workout screen is a scroll view,
     // not a List, so there is no system swipe; the visible "Remove set" under
     // the sets and VoiceOver's action cover the same ground.
@@ -1977,7 +2073,7 @@ struct SetRow: View {
   /// The height of every input box in the row: fields and the complete button.
   static let boxHeight: CGFloat = 48
   /// The corner radius every box in the row shares.
-  static let boxRadius: CGFloat = 10
+  static let boxRadius: CGFloat = FormaRadius.field
 
   @ViewBuilder private var measurementFields: some View {
     ForEach(Self.fieldNames(exercise: exercise, perSide: perSide, set: set), id: \.self) {
@@ -2016,10 +2112,10 @@ struct SetRow: View {
     if let (field, name) = blankFieldNames.first(where: { set.isBlank($0.0) }) {
       return field == .reps && set.sides != nil ? "left" : name
     }
-    if (metric == "duration" || metric == "duration_distance"), set.durationSeconds == nil {
+    if metric == "duration" || metric == "duration_distance", set.durationSeconds == nil {
       return "seconds"
     }
-    if (metric == "load_distance" || metric == "duration_distance"), set.distanceMeters == nil {
+    if metric == "load_distance" || metric == "duration_distance", set.distanceMeters == nil {
       return "distance"
     }
     return nil
@@ -2050,23 +2146,23 @@ struct SetRow: View {
     }
   }
 
-  /// An open set shows an empty square, as on the web; a done set a check on
-  /// lime. Both marks are always drawn and cross over in the row's one
-  /// animation (the check grows in at full motion), so nothing runs on its
-  /// own clock. Swapping "checkmark.circle" for "checkmark" with a replace
-  /// effect did: the circle shrank away while the box was already lime and the
-  /// new check popped in late, two animations for one tap.
+  /// The mark follows the saved value, including updates from the Watch.
+  /// Minimal motion cross-fades the whole mark. Off swaps it instantly.
   private var completionButton: some View {
-    Button(action: complete) {
+    let size = min(checkSize, 32)
+    return Button(action: complete) {
       ZStack {
         RoundedRectangle(cornerRadius: 4).strokeBorder(FormaTheme.accent, lineWidth: 1.5)
           .frame(width: 18, height: 18)
           .opacity(set.done ? 0 : 1)
-        Image(systemName: "checkmark")
-          .font(.title3.weight(.semibold))
-          .foregroundStyle(FormaTheme.ink)
+        LoggedSetCheck()
+          .trim(from: 0, to: set.done || !motion.allowsSpatialMotion ? 1 : 0)
+          .stroke(
+            FormaTheme.ink,
+            style: StrokeStyle(lineWidth: size * 0.14, lineCap: .round, lineJoin: .round)
+          )
+          .frame(width: size, height: size)
           .opacity(set.done ? 1 : 0)
-          .scaleEffect(set.done || !motion.allowsSpatialMotion ? 1 : 0.6)
       }
       .frame(width: 56, height: Self.boxHeight)
       .contentShape(Rectangle())
@@ -2074,10 +2170,9 @@ struct SetRow: View {
         set.done ? FormaTheme.lime : FormaTheme.canvas,
         in: RoundedRectangle(cornerRadius: Self.boxRadius)
       )
-      // Always present and faded, so the outline dissolves instead of popping.
       .overlay {
-        RoundedRectangle(cornerRadius: Self.boxRadius).stroke(FormaTheme.fieldBorder)
-          .opacity(set.done ? 0 : 1)
+        RoundedRectangle(cornerRadius: Self.boxRadius)
+          .strokeBorder(set.done ? FormaTheme.accent : FormaTheme.fieldBorder)
       }
     }
     .buttonStyle(.plain).disabled(busy)
@@ -2094,17 +2189,27 @@ struct SetRow: View {
     let fieldID = "\(key)-\(name)"
     let isFocused = focusedField.wrappedValue == fieldID
     let hasIssue = issue?.field == name
+    let locked = set.done && !pendingChanges
+    let showField = !locked || isFocused || hasIssue
     return VStack(alignment: .leading, spacing: 6) {
       Text(label).font(.caption.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
       TextField(label, text: value)
-        .font(.title3.weight(.semibold).monospacedDigit())
+        .font(FormaFont.numeral(.title3, weight: .semibold))
+        .foregroundStyle(FormaTheme.primary)
         .keyboardType(["reps", "left", "right"].contains(name) ? .numberPad : .decimalPad)
         .multilineTextAlignment(.center).frame(minHeight: Self.boxHeight)
-        .background(FormaTheme.canvas, in: RoundedRectangle(cornerRadius: Self.boxRadius))
+        // Keep the text field mounted and its frame unchanged. Only its
+        // surface recedes once the set is safely locked.
+        .background(
+          showField ? FormaTheme.canvas : FormaTheme.surface,
+          in: RoundedRectangle(cornerRadius: Self.boxRadius)
+        )
         .overlay {
           RoundedRectangle(cornerRadius: Self.boxRadius).stroke(
             hasIssue ? FormaTheme.error : isFocused ? FormaTheme.accent : FormaTheme.fieldBorder,
-            lineWidth: isFocused || hasIssue ? 2 : 1)
+            lineWidth: isFocused || hasIssue ? 2 : 1
+          )
+          .opacity(showField ? 1 : 0)
         }
         .focused(focusedField, equals: fieldID)
         // Ordinary completed rows are locked. A late pre-completion text event
@@ -2113,7 +2218,7 @@ struct SetRow: View {
         // the drafts captured when it began, and edits typed meanwhile stay
         // pending (see `retainingUnacknowledgedDrafts`), so keeping the keyboard
         // up cannot lose or double a write. Only the completion button gates.
-        .disabled(set.done && !pendingChanges)
+        .disabled(locked)
         .accessibilityLabel("Set \(index + 1), \(fieldLabel(name, spoken: true))")
         .modifier(DeleteAction(number: index + 1, delete: delete))
         .accessibilityIdentifier("set-value-\(entryIndex)-\(index)-\(name)")
@@ -2136,7 +2241,7 @@ struct ElapsedTime: View {
   private func elapsed(at date: Date) -> some View {
     let seconds = max(0, Int(date.timeIntervalSince1970 - startedAt / 1_000))
     return Text(WorkoutClock.text(seconds, locale: locale))
-      .font(.subheadline.monospacedDigit()).foregroundStyle(FormaTheme.secondary)
+      .font(FormaFont.numeral(.subheadline, weight: .semibold))
       .accessibilityLabel("Elapsed time")
       .accessibilityValue(WorkoutClock.spoken(seconds, locale: locale))
       .accessibilityAddTraits(.updatesFrequently)
@@ -2633,7 +2738,7 @@ private struct DismissAttemptObserver: UIViewControllerRepresentable {
 
 struct WorkoutReceipt: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.locale) private var locale
+  @Environment(TrainingNavigation.self) private var navigation
   /// Set when the Apple Watch didn't get the end request, so it may still be recording.
   @Environment(\.watchEndUnconfirmed) private var watchEndUnconfirmed
   @AccessibilityFocusState private var headlineFocused: Bool
@@ -2647,44 +2752,30 @@ struct WorkoutReceipt: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 28) {
-        HStack {
-          // Assembles once and plays the single success haptic; the receipt only
-          // exists after the workout was saved.
-          CompletionSeal()
-          Spacer()
-          Text(TrainingDate.label(TrainingDate.date(session), template: "d MMM yyyy")).font(
-            .caption.weight(.semibold))
+      VStack(alignment: .leading, spacing: FormaSpacing.xl) {
+        HStack(spacing: FormaSpacing.lg) {
+          // The seal plays the single success haptic after the save.
+          CompletionSeal().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+            Text(TrainingDate.label(TrainingDate.date(session), template: "d MMM yyyy"))
+              .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+            Text("Session saved on this iPhone")
+              .font(.headline).foregroundStyle(FormaTheme.accent)
+          }.fixedSize(horizontal: false, vertical: true)
         }
-        Rectangle().fill(FormaTheme.accent).frame(height: 3).padding(.top, 16)
-        // Written in sentence case and set in capitals, so VoiceOver and
-        // translation get ordinary words.
-        Text("The work is yours.").font(.caption.weight(.bold)).tracking(2)
-          .textCase(.uppercase).foregroundStyle(FormaTheme.secondary)
-        // The receipt replaces the workout in the same stack, so VoiceOver is
-        // moved here rather than left where Finish was.
-        EditorialTitle(text: "Another session.\nA stronger you.")
+        .padding(.leading, FormaSpacing.xs)
+        Text(session.name)
+          .font(FormaDisplayFont.font(size: 46, relativeTo: .largeTitle))
+          .tracking(-0.4)
+          .foregroundStyle(FormaTheme.primary)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
           .accessibilityFocused($headlineFocused)
-        Text(session.name).font(.title3.weight(.semibold))
-        // The statistics reveal once, in order. The button below is never held
-        // back by it.
-        AdaptiveMetricGroup {
-          MetricValue(
-            value: "\(session.exercises.reduce(0) { $0 + $1.sets.filter(\.done).count })",
-            label: "Sets completed"
-          ).formaReveal(order: 1)
-          // Minutes and seconds, so a short session never reads "0".
-          MetricValue(
-            value: WorkoutClock.text(Int(session.duration ?? 0), locale: locale), label: "Time"
-          )
-          .formaReveal(order: 2)
-        }
-        MetricValue(
-          value: WorkoutEngine.volume(session, catalog: model.catalog).formatted(
-            .number.precision(.fractionLength(0...1))), label: "Lifting volume · kg × reps"
-        ).formaReveal(order: 3)
+          .formaReveal(order: 0)
+        replayButton
+        SessionReplayMetrics(session: session).formaReveal(order: 2)
         if let watch = session.watch {
-          WatchSummaryCard(summary: watch).formaReveal(order: 4)
+          WatchSummaryCard(summary: watch).formaReveal(order: 3)
         }
         // No reading arrived, so there is no Watch card to carry the warning: say it here.
         if let notice = Self.standaloneWatchNotice(
@@ -2695,20 +2786,14 @@ struct WorkoutReceipt: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("receipt-watch-end-unconfirmed")
         }
-        Divider()
-        Label("Session saved on this iPhone", systemImage: "checkmark.shield.fill")
-          .font(.headline).foregroundStyle(FormaTheme.accent)
-          .accessibilityAddTraits(.isHeader)
-          .formaReveal(order: 4)
-        Text("One more page in your training journal. Your completed sets are ready in Progress.")
-          .font(.body).foregroundStyle(FormaTheme.secondary)
+        SessionPrintLink(art: SessionPrintArt(session))
         // Says what it does (HIG Writing: "Done" ends a flow); the toolbar
         // carries the same action where a modal's exit is expected.
         Button(action: done) {
           Text("Done")
         }
         .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("receipt-done")
-      }.padding(28)
+      }.padding(FormaSpacing.xl)
     }
     .background(FormaTheme.canvas)
     .navigationTitle("Session saved").navigationBarTitleDisplayMode(.inline)
@@ -2729,9 +2814,51 @@ struct WorkoutReceipt: View {
     .task {
       // After the cover's transition, so the focus move isn't lost to it.
       try? await Task.sleep(for: .milliseconds(600))
+      guard !Task.isCancelled, model.workoutPresented else { return }
       headlineFocused = true
     }
     .accessibilityIdentifier("receipt-screen")
+  }
+
+  private var replayButton: some View {
+    let map = WorkoutNavigation(session)
+    let progress = "\(map.done) of \(setCount(map.total)) completed"
+    let shape = RoundedRectangle(cornerRadius: FormaRadius.hero)
+    return Button {
+      // Open the saved log in the tab that owns it, so the next workout
+      // can start from Replay after this cover closes.
+      guard model.receipt?.id == session.id, model.widgetRoute == nil else { return }
+      navigation.select(.progress)
+      navigation.paths[.progress] = [.session(session.id)]
+      done()
+    } label: {
+      VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+        HStack {
+          Text("Session Replay").font(.caption.bold()).tracking(1).textCase(.uppercase)
+            .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: FormaSpacing.xs)
+          Image(systemName: "arrow.up.right").font(.headline)
+        }
+        .foregroundStyle(FormaTheme.lime)
+        Text(progress)
+          .font(FormaDisplayFont.font(size: 30, relativeTo: .title))
+          .foregroundStyle(.white)
+          .fixedSize(horizontal: false, vertical: true)
+          .formaReveal(order: 1)
+        SetMap(counts: map.counts, completed: map.completed, onDark: true)
+          .frame(height: FormaSpacing.xxl)
+      }
+      .padding(FormaSpacing.lg)
+      .background(FormaTheme.heroInk, in: shape)
+      .overlay { shape.strokeBorder(FormaTheme.boundary) }
+      .contentShape(shape)
+    }
+    .buttonStyle(PressableCardStyle())
+    .disabled(model.widgetRoute != nil)
+    .accessibilityLabel("Session Replay")
+    .accessibilityValue(progress)
+    .accessibilityHint("Opens this workout in Progress")
+    .accessibilityIdentifier("receipt-replay")
   }
 
   private func done() { model.workoutPresented = false }

@@ -175,6 +175,105 @@ final class ScreenshotTourTests: XCTestCase {
     XCTAssertTrue(firstSet.exists)
     XCTAssertEqual(firstSet.value as? String, "Not completed")
   }
+
+  @MainActor
+  func testSessionCutTour() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.openPinnedSessionCut()
+    capture(app, "18-cut-pinned-exercise")
+
+    // The six movements retain 3, 2, 2, 1, 1, 1 sets. With the row done
+    // on each side, 360 s of work and nine 90 s rests round up to 20 min.
+    let estimate = app.descendants(matching: .any).matching(identifier: "cut-summary").firstMatch
+    app.scrollViews.firstMatch.swipeDown()
+    app.revealSessionControl(estimate, direction: .down)
+    let value = estimate.value as? String ?? ""
+    XCTAssertTrue(value.contains("about 20 minutes"), value)
+    XCTAssertTrue(value.contains("10 sets kept out of 18"), value)
+    capture(app, "19-session-cut")
+
+    let start = app.buttons["cut-start"]
+    app.revealSessionControl(start)
+    XCTAssertTrue(start.isEnabled)
+    start.tap()
+    app.continueWorkoutOnIPhone()
+    let map = app.buttons["workout-set-map"]
+    XCTAssertTrue(map.waitForValue("0 of 10 sets done", timeout: 10))
+    let firstSet = app.buttons["complete-set-0-0"]
+    app.revealSessionControl(firstSet)
+    firstSet.tap()
+    XCTAssertTrue(firstSet.waitForValue("Completed", timeout: 10))
+    XCTAssertTrue(map.waitForValue("1 of 10 sets done", timeout: 10))
+    app.revealSessionControl(map, direction: .down)
+    map.tap()
+    let bench = app.buttons["workout-map-0"]
+    XCTAssertTrue(bench.waitForExistence(timeout: 10))
+    XCTAssertTrue((bench.value as? String)?.hasPrefix("1 of 3 sets done") == true)
+    let row = app.buttons["workout-map-1"]
+    app.revealSessionControl(row)
+    capture(app, "20-workout-set-map")
+    row.tap()
+    XCTAssertTrue(app.buttons["complete-set-1-0"].waitForExistence(timeout: 10))
+
+    app.buttons["finish-workout"].firstMatch.tap()
+    let confirm = app.alerts.buttons["finish-confirm"].firstMatch
+    XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+    confirm.tap()
+    let replay = app.buttons["receipt-replay"]
+    XCTAssertTrue(replay.waitForExistence(timeout: 10))
+    XCTAssertEqual(replay.value as? String, "1 of 10 sets completed")
+    app.revealSessionControl(replay)
+    replay.tap()
+    let summary = app.descendants(matching: .any).matching(identifier: "session-replay-summary")
+      .firstMatch
+    XCTAssertTrue(summary.waitForExistence(timeout: 10))
+    XCTAssertEqual(summary.value as? String, "1 of 10 sets completed")
+    capture(app, "21-session-replay")
+
+    let printButton = app.buttons["session-print-open"]
+    app.revealSessionControl(printButton)
+    printButton.tap()
+    let share = app.buttons["session-print-share"]
+    XCTAssertTrue(share.waitForExistence(timeout: 12))
+    let poster = app.descendants(matching: .any).matching(identifier: "session-print-preview")
+      .firstMatch
+    XCTAssertTrue((poster.value as? String)?.contains("1 of 10 sets completed") == true)
+    capture(app, "24-session-print")
+    let ice = app.buttons["session-print-ice"]
+    XCTAssertTrue(ice.waitForExistence(timeout: 8))
+    ice.tap()
+    XCTAssertTrue(ice.isSelected)
+    XCTAssertTrue(share.waitForExistence(timeout: 12))
+    capture(app, "25-session-print-ice")
+    let right = app.buttons["session-print-right"]
+    app.revealSessionControl(right)
+    XCTAssertEqual(right.value as? String, "View 1 of 8")
+    right.tap()
+    XCTAssertTrue(right.waitForValue("View 2 of 8", timeout: 5))
+    XCTAssertTrue(share.waitForExistence(timeout: 12))
+    XCTAssertTrue((poster.value as? String)?.contains("Ice. View 2 of 8") == true)
+    capture(app, "27-session-print-turned")
+    let left = app.buttons["session-print-left"]
+    left.tap()
+    XCTAssertTrue(left.waitForValue("View 1 of 8", timeout: 5))
+    let ember = app.buttons["session-print-ember"]
+    ember.tap()
+    XCTAssertTrue(share.waitForExistence(timeout: 12))
+    XCTAssertTrue((poster.value as? String)?.contains("Ember. View 1 of 8") == true)
+    // Exercise the entire preview without invoking the system share sheet.
+    app.buttons["session-print-done"].tap()
+    XCTAssertTrue(summary.waitForExistence(timeout: 10))
+
+    app.trainingTab("Plan").tap()
+    let original = app.staticTexts["Upper body strength"].firstMatch
+    XCTAssertTrue(original.waitForExistence(timeout: 10))
+    original.tap()
+    let totals = app.staticTexts["routine-blueprint-totals"]
+    XCTAssertTrue(totals.waitForExistence(timeout: 10))
+    XCTAssertEqual(totals.label, "18 sets · 6 exercises")
+    capture(app, "22-original-routine")
+  }
 }
 
 extension XCUIElement {

@@ -50,6 +50,7 @@ final class WorkoutActivityRenderingTests: XCTestCase {
       ("paused", state(rest: .paused), false),
       ("all done", state(allDone: true), false),
       ("idle stale", state(), true),
+      ("paused idle", state(rest: .paused), true),
       (
         "long name",
         state(exercise: String(repeating: "Romanian deadlift ", count: 8)), false
@@ -70,10 +71,22 @@ final class WorkoutActivityRenderingTests: XCTestCase {
     }
   }
 
+  func testOnlyAnIdleWorkoutNeedsRefreshWhenStale() {
+    for rest in [Rest.none, .paused, .running] {
+      let value = state(rest: rest)
+      XCTAssertFalse(value.needsRefresh(isStale: false))
+      XCTAssertFalse(value.restIsOver(isStale: false))
+      XCTAssertEqual(value.needsRefresh(isStale: true), rest != .running)
+      XCTAssertEqual(value.restIsOver(isStale: true), rest == .running)
+      XCTAssertNil(value.countdown(isStale: true))
+    }
+  }
+
   func testLargerTextStillRenders() throws {
     for type in [DynamicTypeSize.xxxLarge, .accessibility1, .accessibility5] {
       let image = try render(state(rest: .running), scheme: .dark, type: type)
       XCTAssertGreaterThan(image.size.height, 60, "\(type)")
+      XCTAssertLessThanOrEqual(image.size.height, 160, "\(type)")
     }
   }
 }

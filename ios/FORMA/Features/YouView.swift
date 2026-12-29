@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 struct YouView: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.calendar) private var calendar
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.openURL) private var openURL
   @AccessibilityFocusState private var widgetSharingFocused: Bool
   @State private var profilePresented = false
@@ -16,43 +18,15 @@ struct YouView: View {
   var body: some View {
     @Bindable var model = model
     Form {
-      Section {
-        VStack(alignment: .leading, spacing: 14) {
-          FormaMark().fill(FormaTheme.accent).frame(width: 48, height: 48)
-          EditorialTitle(text: "Your pace.\nYour space.")
-          Text(model.workspace?.profile.name ?? "Guest").font(.title3.weight(.semibold))
-          Label(
-            model.isSignedIn ? "Synced with your FORMA account" : "On-device training",
-            systemImage: model.isSignedIn ? "icloud" : "iphone.and.arrow.forward"
-          )
-          .font(.subheadline).foregroundStyle(FormaTheme.secondary)
-        }
-        .padding(.vertical, 16).listRowBackground(Color.clear)
-        .id(TabScrollAnchor.top)
-      }
+      trainingHeader
 
       if model.syncDisplay?.needsAttention == true {
         Section { SyncBanner().listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
       }
 
+      trainingPreferences
       AccountSection(authMode: $authMode)
-
-      Section {
-        Button {
-          profilePresented = true
-        } label: {
-          LabeledContent(
-            "Profile & weekly goal",
-            value: countPhrase(model.workspace?.profile.goal ?? 4, "workout"))
-        }
-        NavigationLink("Training days", value: TrainingRoute.trainingDays)
-        LabeledContent("Weights", value: "Kilograms")
-        LabeledContent("Training dates", value: Self.trainingTimeZone)
-      } header: {
-        Text("Profile")
-      } footer: {
-        Text("Weights and training dates match the FORMA website and can't be changed.")
-      }
+      trainingData
 
       Section {
         Picker("Appearance", selection: $model.appearance) {
@@ -65,11 +39,11 @@ struct YouView: View {
       } header: {
         Text("Appearance & feedback")
       } footer: {
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Motion: System follows Reduce Motion. Minimal uses short fades. Off shows changes at once.")
+        VStack(alignment: .leading, spacing: FormaSpacing.xs) {
           Text(
-            "Haptics: taps and pulses that confirm saves, rest, selections and errors. Your device's haptic settings still apply."
+            "System follows Reduce Motion. Minimal uses brief fades. Off disables FORMA animations."
           )
+          Text("Haptics signal saves, rest and errors. Your iPhone settings still apply.")
         }
       }
 
@@ -91,7 +65,7 @@ struct YouView: View {
         Text("Widgets")
       } footer: {
         Text(
-          "Widgets show your next routine, saved set counts and weekly totals, and hide while your iPhone is locked. Sharing starts off for each training space."
+          "Widgets show your next routine, saved set counts and weekly totals. They hide training details while locked. Sharing starts off for each training space."
         )
       }
 
@@ -104,29 +78,17 @@ struct YouView: View {
         }
         .accessibilityHint("Opens FORMA in the Settings app.")
         .accessibilityIdentifier("open-app-settings")
+      } header: {
+        Text("Live Activities")
       } footer: {
         Text(
-          "Shows the workout, current set and rest timer on the Lock Screen and in the Dynamic Island during a workout. This stays on this iPhone."
+          "See your current set and rest timer on the Lock Screen and in the Dynamic Island. You can complete sets and skip rest while locked."
         )
       }
 
-      Section {
-        Button {
-          do {
-            document = WorkspaceDocument(data: try model.exportData())
-            backupFilename = Self.backupFilename()
-            exporting = true
-          } catch {
-            model.reportFailure(
-              "Backup not exported",
-              AppModel.failureMessage("FORMA couldn’t prepare the backup. Try again.", error))
-          }
-        } label: {
-          Label("Export training backup", systemImage: "square.and.arrow.up")
-        }
-        .disabled(model.busy)
-        NavigationLink(value: TrainingRoute.privacy) {
-          Label("Privacy & your data", systemImage: "hand.raised")
+      Section("Support & credits") {
+        if let url = URL(string: "mailto:raoof.r12@gmail.com?subject=FORMA%20iOS%20support") {
+          Link(destination: url) { Label("Contact FORMA", systemImage: "envelope") }
         }
         NavigationLink(value: TrainingRoute.exerciseLibrary) {
           Label("Exercise sources & licences", systemImage: "text.book.closed")
@@ -135,29 +97,6 @@ struct YouView: View {
           Label("Pictures, videos & font", systemImage: "photo.on.rectangle")
         }
         .accessibilityIdentifier("media-credits")
-        // Signed in, the open store is the account's synced copy; deleting the
-        // account is under Privacy & account.
-        if !model.isSignedIn {
-          Button("Delete training data on this iPhone", role: .destructive) {
-            deleteConfirmation = true
-          }
-          .disabled(model.busy)
-        }
-      } header: {
-        Text("Your data")
-      } footer: {
-        Text(
-          model.isSignedIn
-            ? "Your training is saved on this iPhone and in your FORMA account. Export a copy any time. An exported file may contain personal information; you choose where it goes."
-            : "Without an account, this app stores training locally. Export a copy before uninstalling the app or changing phones. An exported file may contain personal information; you choose where it goes."
-        )
-      }
-
-      Section {
-        Link(destination: URL(string: "mailto:raoof.r12@gmail.com?subject=FORMA%20iOS%20support")!)
-        {
-          Label("Contact FORMA", systemImage: "envelope")
-        }
         Text(
           "Train within your ability. Stop if an exercise causes pain. FORMA is a personal training log and does not provide medical advice."
         )
@@ -202,8 +141,123 @@ struct YouView: View {
       }
     } message: {
       Text(
-        "This deletes your routines, workouts, active session and profile from this app. Export a backup first if you want to keep them. Copies you exported elsewhere are not removed."
+        "This deletes your guest routines, workouts, active session and profile. Export a backup first to keep a copy. Account training, exported files and workouts saved to Apple Health are unaffected."
       )
+    }
+  }
+
+  private var trainingHeader: some View {
+    Section {
+      HStack(spacing: FormaSpacing.md) {
+        VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+          Text(model.workspace?.profile.name ?? "Training profile")
+            .font(FormaDisplayFont.font(size: 36, relativeTo: .largeTitle))
+            .foregroundStyle(FormaTheme.primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+          // The open store identifies whose training this is. Only Sync
+          // knows whether the latest changes have reached the account.
+          Text(model.isSignedIn ? "FORMA account" : "Saved on this iPhone")
+            .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+        }
+        if !textSize.isAccessibilitySize {
+          Spacer(minLength: 0)
+          FormaMark().fill(FormaTheme.accent).frame(width: 44, height: 44)
+            .accessibilityHidden(true)
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .listRowBackground(Color.clear)
+      .id(TabScrollAnchor.top)
+    }
+  }
+
+  private var trainingPreferences: some View {
+    Section {
+      Button {
+        profilePresented = true
+      } label: {
+        VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+          Text("Profile & weekly goal")
+          if let profile = model.workspace?.profile {
+            Text(
+              "\(countPhrase(profile.goal, "workout")) · Default rest \(restText(profile.restSeconds))"
+            )
+            .font(.subheadline).monospacedDigit().foregroundStyle(FormaTheme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+        .multilineTextAlignment(.leading)
+      }
+      NavigationLink(value: TrainingRoute.trainingDays) {
+        AdaptiveRow {
+          Text("Training days")
+        } trailing: {
+          if let days = model.workspace?.schedule {
+            Text(Self.daySummary(days, symbols: calendar.shortStandaloneWeekdaySymbols))
+              .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityLabel(Self.daySummary(days, symbols: calendar.standaloneWeekdaySymbols))
+          }
+        }
+      }
+      TrainingGuide()
+    } footer: {
+      Text("Weights are in kilograms. Dates use Sydney time and weeks start on Monday.")
+    }
+  }
+
+  static func daySummary(_ days: [Int], symbols: [String]) -> String {
+    // The training schedule starts on Monday. Calendar symbols start on Sunday.
+    let mondayFirst = Array(symbols.dropFirst()) + Array(symbols.prefix(1))
+    let selected = mondayFirst.enumerated().compactMap { day, name in
+      days.contains(day) ? name : nil
+    }
+    if selected.isEmpty { return "None selected" }
+    if selected.count == 7 { return "Every day" }
+    return selected.joined(separator: ", ")
+  }
+
+  private var trainingData: some View {
+    Section {
+      NavigationLink(value: TrainingRoute.privacy) {
+        Label("Privacy & your data", systemImage: "hand.raised")
+      }
+      Button {
+        do {
+          document = WorkspaceDocument(data: try model.exportData())
+          backupFilename = Self.backupFilename()
+          exporting = true
+        } catch {
+          model.reportFailure(
+            "Backup not exported",
+            AppModel.failureMessage("FORMA couldn’t prepare the backup. Try again.", error))
+        }
+      } label: {
+        Label("Export training backup", systemImage: "square.and.arrow.up")
+      }
+      .disabled(model.busy)
+      if !model.isSignedIn {
+        Button("Delete training data on this iPhone", role: .destructive) {
+          deleteConfirmation = true
+        }
+        .disabled(model.busy)
+      }
+    } header: {
+      Text(model.isSignedIn ? "Privacy & backups" : "Guest data & privacy")
+    } footer: {
+      VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+        if model.isSignedIn {
+          Text(
+            "Changes save on this iPhone first. Check Sync for updates. Open Privacy & account to sign out or request account deletion."
+          )
+        } else {
+          Text(
+            "Guest training is excluded from automatic device backups. Export a copy before changing phones or deleting FORMA."
+          )
+        }
+        Text("Exports can include notes and Apple Watch summaries. Save them somewhere private.")
+      }
     }
   }
 
@@ -215,13 +269,6 @@ struct YouView: View {
     ).year().month().day()
     return "forma-backup-\(Date.now.formatted(dateStyle))"
   }
-
-  /// The training calendar's time zone by name ("Australian Eastern Time"),
-  /// not its identifier.
-  private static let trainingTimeZone: String = {
-    let zone = TrainingDate.calendar.timeZone
-    return zone.localizedName(for: .generic, locale: .current) ?? zone.identifier
-  }()
 
   /// The bundle's version never changes while the app runs, so read it once
   /// instead of on every render of this form.
@@ -299,8 +346,10 @@ struct ProfileEditor: View {
             .submitLabel(.done)
             .onSubmit { nameFocused = false }
             .accessibilityIdentifier("profile-name")
-          Stepper("Weekly goal: \(countPhrase(draft.goal, "workout"))", value: $draft.goal, in: 1...7)
-            .accessibilityIdentifier("profile-goal")
+          Stepper(
+            "Weekly goal: \(countPhrase(draft.goal, "workout"))", value: $draft.goal, in: 1...7
+          )
+          .accessibilityIdentifier("profile-goal")
           // Rests are long jumps (90 s to 3 min), not small steps, so a menu
           // of common values replaces a 118-step stepper (HIG Steppers).
           Picker("Default rest", selection: $draft.rest) {
@@ -324,12 +373,15 @@ struct ProfileEditor: View {
             .font(.subheadline).accessibilityIdentifier("profile-save-error")
           }
         }
-        Text(
-          model.isSignedIn
-            ? "Your name and preferences are saved on this iPhone and in your FORMA account."
-            : "Your name and preferences are stored on this iPhone."
-        )
-        .font(.footnote)
+        VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+          Text("New workouts use the default rest unless an exercise has its own rest time.")
+          Text(
+            model.isSignedIn
+              ? "Profile changes save on this iPhone before syncing to your account."
+              : "Your profile is stored on this iPhone."
+          )
+        }
+        .font(.footnote).foregroundStyle(FormaTheme.secondary)
       }
       .disabled(model.busy)
       .navigationTitle("Your profile").navigationBarTitleDisplayMode(.inline)

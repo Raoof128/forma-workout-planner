@@ -14,6 +14,12 @@ struct RoutineDraftIssues: Equatable {
   var first: String? { details ?? exercises }
 }
 
+/// A nil snapshot means the routine was deleted. A replacement may restore
+/// it only if no newer copy has arrived since the conflict was shown.
+struct RoutineDraftConflict: Error, Equatable {
+  let current: Routine?
+}
+
 /// Routine editing rules that do not need a view, kept here so they are tested
 /// directly (FORMAAppTests/PlanEditorRulesTests).
 enum RoutineDraftRules {
@@ -31,9 +37,10 @@ enum RoutineDraftRules {
     for draft: Routine, targetError: String?, metric: (String) -> String?
   ) -> RoutineDraftIssues {
     var issues = RoutineDraftIssues()
-    if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+    let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    if name.isEmpty {
       issues.details = "Give your routine a name."
-    } else if draft.name.utf16.count > maxNameLength {
+    } else if name.utf16.count > maxNameLength {
       issues.details = "Use a shorter routine name, up to 60 characters."
     } else if draft.description.utf16.count > maxDescriptionLength {
       issues.details = "Use a shorter description, up to 500 characters."
@@ -91,6 +98,40 @@ enum RoutineDraftRules {
     guard exercises.indices.contains(target) else { return false }
     exercises.swapAt(index, target)
     return true
+  }
+
+  /// A sync may have replaced or archived the confirmed routine while the
+  /// dialog was open. Check that exact snapshot inside the workspace commit.
+  static func delete(_ routine: Routine, from routines: inout [Routine]) throws {
+    guard routine.archivedAt == nil,
+      let index = routines.firstIndex(where: { $0.id == routine.id }),
+      routines[index] == routine
+    else {
+      throw AppFailure("This routine changed. Reopen it before deleting.")
+    }
+    routines.remove(at: index)
+  }
+
+  /// Bind Save and Replace to the version the person last saw. A second
+  /// change while deciding whether to replace needs its own confirmation.
+  static func save(_ draft: Routine, replacing expected: Routine?, in routines: inout [Routine])
+    throws
+  {
+    let index = routines.firstIndex { $0.id == draft.id }
+    let current = index.map { routines[$0] }
+    guard draft.archivedAt == nil, current?.archivedAt == nil else {
+      throw AppFailure(
+        "This routine was archived. Copy any changes you want to keep before closing.")
+    }
+    guard current == expected else { throw RoutineDraftConflict(current: current) }
+    if let index {
+      routines[index] = draft
+    } else {
+      guard routines.count < maxRoutines else {
+        throw AppFailure("Your workspace already has 200 routines.")
+      }
+      routines.append(draft)
+    }
   }
 
   /// The web's duplicate (`duplicateRoutine` in src/App.jsx): a deep copy with

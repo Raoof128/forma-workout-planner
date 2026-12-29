@@ -10,29 +10,24 @@ struct ProgressViewScreen: View {
   var body: some View {
     let history = model.history
     ScrollView {
-      VStack(alignment: .leading, spacing: 28) {
-        EditorialTitle(text: "The work adds up.").id(TabScrollAnchor.top)
-        if history.isEmpty {
-          // An empty screen points somewhere: workouts start from Today.
-          ContentUnavailableView {
-            Label("No workouts yet", systemImage: "chart.xyaxis.line")
-              .accessibilityIdentifier("progress-empty")
-          } description: {
-            Text("Finish a workout to see your history, completed sets and lifting volume here.")
-          } actions: {
-            Button("Go to Today") { navigation.select(.today) }
-              .buttonStyle(.formaPrimaryCompact)
-              .accessibilityHint("Start a workout from your next routine.")
-              .accessibilityIdentifier("progress-empty-start")
+      VStack(alignment: .leading, spacing: FormaSpacing.xl) {
+        if let latest = history.first {
+          NavigationLink(value: TrainingRoute.session(latest.id)) {
+            SessionReplaySummary(session: latest, isLink: true)
           }
-        } else {
-          let sets = history.reduce(0) { $0 + completedSets(in: $1) }
-          AdaptiveMetricGroup {
-            MetricValue(
-              value: "\(history.count)", label: history.count == 1 ? "Workout" : "Workouts")
-            MetricValue(value: "\(sets)", label: sets == 1 ? "Completed set" : "Completed sets")
+          .buttonStyle(PressableCardStyle())
+          .accessibilityHint("Review each movement and compare earlier sets.")
+          .accessibilityIdentifier("progress-latest-replay")
+          .id(TabScrollAnchor.top)
+          // The first replay already gives the exact lifetime figure.
+          if history.count > 1 {
+            let sets = history.reduce(0) { $0 + completedSets(in: $1) }
+            AdaptiveMetricGroup {
+              MetricValue(value: "\(history.count)", label: "Workouts")
+              MetricValue(value: "\(sets)", label: "Completed sets")
+            }
+            .formaReveal(order: 0)
           }
-          .formaReveal(order: 0)
           VolumeChart(sessions: Array(history.prefix(8).reversed()))
           let watchTotals = WatchTotals(history)
           if watchTotals.workouts > 0 {
@@ -40,21 +35,87 @@ struct ProgressViewScreen: View {
               totals: watchTotals,
               energyRecorded: history.contains { $0.watch?.activeEnergyKcal != nil })
           }
-          LazyVStack(alignment: .leading, spacing: 8) {
-            SectionHeading(title: "Training journal", detail: "Latest first")
+          LazyVStack(alignment: .leading, spacing: 0) {
+            Text("Training journal").font(FormaDisplayFont.font(size: 36, relativeTo: .title))
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityLabel("Training journal, \(countPhrase(history.count, "workout"))")
+              .accessibilityIdentifier("progress-journal-heading")
+              .padding(.bottom, FormaSpacing.xs)
             ForEach(history) { session in
+              Divider()
               NavigationLink(value: TrainingRoute.session(session.id)) {
                 JournalRow(session: session)
               }
-              Divider()
+              .buttonStyle(PressableCardStyle())
+              .accessibilityHint("Opens Session Replay.")
+              .accessibilityIdentifier(
+                session.id == latest.id ? "progress-journal-latest" : "progress-journal-row")
             }
           }
+        } else {
+          emptyHistory.id(TabScrollAnchor.top)
         }
-      }.padding(24)
+      }.padding(FormaSpacing.lg)
     }
     .navigationTitle("Progress").navigationBarTitleDisplayMode(.inline)
     .formaTabRoot(.progress)
     .background(FormaTheme.canvas)
+  }
+
+  private var emptyHistory: some View {
+    VStack(alignment: .leading, spacing: FormaSpacing.xl) {
+      VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+        EditorialTitle(text: "Training journal")
+        Text("No workouts yet").font(.headline)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("progress-empty")
+        Text(
+          "Finish a workout to see your set map in Session Replay. Repeat a movement to compare the two logs."
+        )
+        .foregroundStyle(FormaTheme.secondary)
+      }
+      if model.activeWorkoutName == nil, let routine = model.routines.first {
+        // An outlined map is the saved plan. No scheduled set is counted as logged.
+        let counts = routine.exercises.map(\.sets)
+        let panel = RoundedRectangle(cornerRadius: FormaRadius.hero)
+        VStack(alignment: .leading, spacing: FormaSpacing.md) {
+          VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+            Text("Saved routine").font(.caption.weight(.bold)).tracking(1.3)
+              .textCase(.uppercase).foregroundStyle(FormaTheme.lime)
+            Text(routine.name).font(FormaDisplayFont.font(size: 38, relativeTo: .largeTitle))
+              .foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+          }
+          VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+            SetMap(
+              counts: counts, completed: Array(repeating: 0, count: counts.count), onDark: true
+            )
+            .frame(height: 36)
+            Text(
+              "\(countPhrase(counts.count, "exercise")) · \(countPhrase(counts.reduce(0, +), "planned set"))"
+            )
+            .font(FormaFont.numeral(.subheadline, weight: .semibold)).foregroundStyle(.white)
+          }
+          Text("Fit this routine to the time and equipment you have.")
+            .font(.subheadline).foregroundStyle(FormaTheme.heroDetail)
+          ReplayCutLink(routineID: routine.id, onDark: true)
+            .accessibilityIdentifier("progress-empty-cut")
+        }
+        .padding(FormaSpacing.lg)
+        .background(FormaTheme.heroInk, in: panel)
+        .overlay { panel.strokeBorder(FormaTheme.line) }
+      }
+      Button {
+        navigation.paths[.today] = []
+        navigation.select(.today)
+      } label: {
+        HStack(spacing: FormaSpacing.xs) {
+          Text("Go to Today")
+          Image(systemName: "arrow.right").accessibilityHidden(true)
+        }
+        .font(.headline).frame(minHeight: 44)
+      }
+      .accessibilityIdentifier("progress-empty-start")
+    }
   }
 }
 
@@ -68,27 +129,45 @@ private func completedSets(in session: WorkoutSession) -> Int {
 /// A workout's length for a journal row: nil when it was never recorded, so
 /// the row leaves it out rather than claiming "0 min".
 func durationPhrase(_ seconds: Double?) -> String? {
-  guard let seconds, seconds >= 0 else { return nil }
-  return seconds < 60 ? "under 1 min" : "\(Int(seconds / 60)) min"
+  guard let seconds, seconds >= 0, let minutes = Int(exactly: (seconds / 60).rounded(.down))
+  else { return nil }
+  return seconds < 60 ? "under 1 min" : "\(minutes) min"
 }
 
 /// One journal row. As its own view it re-evaluates only when its session
 /// changes, not whenever the whole history list is rebuilt.
 private struct JournalRow: View {
+  @Environment(\.dynamicTypeSize) private var textSize
+  @ScaledMetric(relativeTo: .caption) private var stampWidth: CGFloat = 64
   let session: WorkoutSession
 
   var body: some View {
-    HStack(spacing: 16) {
-      VStack(alignment: .leading, spacing: 5) {
-        Text(TrainingDate.label(TrainingDate.date(session))).font(
-          .caption.weight(.semibold)
-        ).foregroundStyle(FormaTheme.secondary)
+    let date = TrainingDate.date(session)
+    let stamp = TrainingDate.label(date, template: "d MMM yyyy HHmm")
+    let sets =
+      "\(completedSets(in: session)) of \(countPhrase(WorkoutEngine.totalSets(session), "set"))"
+    HStack(spacing: FormaSpacing.md) {
+      if !textSize.isAccessibilitySize {
+        VStack(spacing: 0) {
+          Text(TrainingDate.label(date, template: "dd"))
+            .font(FormaDisplayFont.font(size: 38, relativeTo: .title2))
+            .foregroundStyle(FormaTheme.accent)
+          Text(TrainingDate.label(date, template: "MMM yyyy")).textCase(.uppercase)
+            .font(.caption2.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
+        }
+        .frame(width: stampWidth)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(stamp)
+      }
+      VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+        Text(textSize.isAccessibilitySize ? stamp : TrainingDate.label(date, template: "HHmm"))
+          .font(FormaFont.numeral(.caption, weight: .semibold)).foregroundStyle(
+            FormaTheme.secondary
+          )
+          .accessibilityHidden(!textSize.isAccessibilitySize)
         Text(session.name).font(.headline).foregroundStyle(FormaTheme.primary)
-        Text(
-          [countPhrase(completedSets(in: session), "completed set"), durationPhrase(session.duration)]
-            .compactMap { $0 }.joined(separator: " · ")
-        )
-        .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+        Text([sets, durationPhrase(session.duration)].compactMap { $0 }.joined(separator: " · "))
+          .font(.subheadline).monospacedDigit().foregroundStyle(FormaTheme.secondary)
         if let watch = session.watch {
           Label(
             watch.averageHeartRate.map { "Apple Watch · \($0) bpm average" } ?? "Apple Watch",
@@ -97,12 +176,11 @@ private struct JournalRow: View {
           .font(.caption.weight(.semibold)).foregroundStyle(FormaTheme.accent)
         }
       }
-      Spacer()
-      // The link trait already says this row opens something.
-      Image(systemName: "chevron.right").foregroundStyle(FormaTheme.secondary)
-        .accessibilityHidden(true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      Image(systemName: "chevron.right").font(.subheadline.weight(.semibold))
+        .foregroundStyle(FormaTheme.secondary).accessibilityHidden(true)
     }
-    .padding(.vertical, 16).contentShape(Rectangle())
+    .padding(.vertical, FormaSpacing.md).contentShape(Rectangle())
   }
 }
 
@@ -148,7 +226,7 @@ struct VolumeChart: View {
   @Environment(\.formaMotion) private var motion
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var textSize
-  @ScaledMetric(relativeTo: .body) private var chartHeight = 200.0
+  @ScaledMetric(relativeTo: .body) private var chartHeight = 176.0
   /// The bars carry no text, so past this they only push the values list off
   /// screen at the largest text sizes.
   private static let maximumChartHeight = 320.0
@@ -184,43 +262,73 @@ struct VolumeChart: View {
     let spokenCategories = Self.categories(bars.map(\.title))
     let peak = bars.map(\.volume).max() ?? 0
     let average = bars.isEmpty ? 0 : bars.map(\.volume).reduce(0, +) / Double(bars.count)
-    VStack(alignment: .leading, spacing: 16) {
-      SectionHeading(
-        title: "Lifting volume",
-        detail: sessions.count == 1 ? "Latest workout" : "Last \(sessions.count) workouts")
-      readout(bars)
-      chart(bars, spokenCategories: spokenCategories, peak: peak, average: average)
-        .frame(height: min(chartHeight, Self.maximumChartHeight))
-        // Bars are never grown from zero or tweened when a new workout lands:
-        // data changes draw the real values at once. Only the highlight moves.
-        .animation(nil, value: bars.map(\.volume))
-        .formaAnimation(FormaMotion.state, value: selectedID)
-        // First data fades in once at full motion; minimal and off show it now.
-        .opacity(marksShown || motion != .full ? 1 : 0)
-        .onAppear {
-          guard !marksShown else { return }
-          withFormaAnimation(motion, FormaMotion.reveal) { marksShown = true }
+    VStack(alignment: .leading, spacing: FormaSpacing.md) {
+      VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+        Text("Lifting volume")
+          .font(FormaDisplayFont.font(size: 32, relativeTo: .title))
+          .foregroundStyle(FormaTheme.primary)
+          .accessibilityAddTraits(.isHeader)
+        readout(bars)
+      }
+      Group {
+        if peak == 0 {
+          Text(
+            "Only completed sets with weight and reps add lifting volume. Open Session Replay for your other measurements."
+          )
+          .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+        } else if bars.count == 1, let session = sessions.first {
+          // One workout has no trend. Show what made up its total instead.
+          FirstWorkoutLifts(session: session, total: peak)
+        } else {
+          chart(bars, spokenCategories: spokenCategories, peak: peak, average: average)
+            .frame(height: min(chartHeight, Self.maximumChartHeight))
+            .accessibilityLabel(
+              "Lifting volume over your latest \(countPhrase(sessions.count, "workout"))"
+            )
+            .accessibilityValue(Self.summary(bars, peak: peak, average: average))
+            .accessibilityChartDescriptor(
+              VolumeChartDescriptor(
+                categories: spokenCategories, volumes: bars.map(\.volume), peak: peak,
+                average: average)
+            )
+            .formaAnimation(FormaMotion.state, value: selectedID)
+            .onChange(of: selectedID) { _, id in
+              if id != nil { model.haptic(.selected) }
+            }
         }
-        .onChange(of: selectedID) { _, id in
-          if id != nil { model.haptic(.selected) }
+      }
+      // Bars are always drawn at their measured size. Only the selection
+      // changes position, and the first appearance fades the whole plot in.
+      .animation(nil, value: bars.map(\.volume))
+      .opacity(marksShown || motion != .full || bars.count == 1 ? 1 : 0)
+      .onAppear {
+        guard !marksShown else { return }
+        withFormaAnimation(motion, FormaMotion.reveal) { marksShown = true }
+      }
+      .accessibilityIdentifier("lifting-volume-chart")
+      if bars.count > 1 && peak > 0 {
+        HStack(spacing: FormaSpacing.xs) {
+          Path { path in
+            path.move(to: .zero)
+            path.addLine(to: CGPoint(x: 24, y: 0))
+          }
+          .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+          .frame(width: 24, height: 1).accessibilityHidden(true)
+          Text("Average \(Self.display(average)) kg × reps · \(countPhrase(bars.count, "workout"))")
         }
+        .font(.footnote).monospacedDigit().foregroundStyle(FormaTheme.secondary)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-          "Lifting volume over your latest \(countPhrase(sessions.count, "workout"))"
+          "Average of \(Self.spoken(average)) over \(countPhrase(bars.count, "workout"))"
         )
-        .accessibilityValue(Self.summary(bars, peak: peak, average: average))
-        // Audio Graphs and Chart Details read this, not the plotted session
-        // ids: workout names on the x-axis, spoken units on the y-axis.
-        .accessibilityChartDescriptor(
-          VolumeChartDescriptor(
-            categories: spokenCategories, volumes: bars.map(\.volume), peak: peak,
-            average: average))
-        .accessibilityIdentifier("lifting-volume-chart")
-      Text("Completed lifting sets only. Time, distance and carries are excluded.")
-        .font(.caption).foregroundStyle(FormaTheme.secondary)
+      }
+      if peak > 0 {
+        Text("Completed lifting sets only. Time, distance and carries are excluded.")
+          .font(.caption).foregroundStyle(FormaTheme.secondary)
+      }
       DisclosureGroup("Read chart values") {
         ForEach(bars) { bar in
-          let value =
-            "\(bar.volume.formatted(.number.precision(.fractionLength(0...2)))) kg × reps"
+          let value = "\(Self.display(bar.volume)) kg × reps"
           ViewThatFits(in: .horizontal) {
             HStack {
               Text(spokenCategories[bar.index])
@@ -232,12 +340,30 @@ struct VolumeChart: View {
               Text(spokenCategories[bar.index])
               Text(value).monospacedDigit()
             }
-          }.font(.subheadline).padding(.vertical, 6).accessibilityElement(children: .combine)
+          }.font(.subheadline).padding(.vertical, FormaSpacing.xs)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenCategories[bar.index])
+            .accessibilityValue(Self.spoken(bar.volume))
         }
       }.font(.subheadline)
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(FormaSpacing.lg)
     .background(FormaTheme.surface, in: RoundedRectangle(cornerRadius: FormaRadius.card))
+    .overlay { RoundedRectangle(cornerRadius: FormaRadius.card).strokeBorder(FormaTheme.line) }
+  }
+
+  /// A positive imported amount can be smaller than our two-decimal readout.
+  /// Keep it distinguishable from a workout that has no lifting volume.
+  static func display(_ volume: Double) -> String {
+    if volume > 0 && volume < 0.01 { return "<" + 0.01.formatted() }
+    return volume.formatted(.number.precision(.fractionLength(0...2)))
+  }
+
+  nonisolated static func spoken(_ volume: Double) -> String {
+    let amount =
+      volume > 0 && volume < 0.001 ? "less than \(0.001.formatted())" : volume.formatted()
+    return "\(amount) kilogram repetitions"
   }
 
   /// The value above the chart: the touched bar, or the latest workout, with
@@ -246,34 +372,42 @@ struct VolumeChart: View {
     let focus = bars.first { $0.id == selectedID } ?? bars.last
     if let focus {
       let previous = focus.index > 0 ? bars[focus.index - 1].volume : nil
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          // A detail under the summary metrics, so a step smaller than them.
-          Text(focus.volume.formatted(.number.precision(.fractionLength(0))))
-            .font(FormaFont.numeral(.title))
+      let layout =
+        textSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xxs))
+        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: FormaSpacing.xs))
+      VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+        layout {
+          Text(Self.display(focus.volume))
+            .font(FormaFont.numeral(.largeTitle)).foregroundStyle(FormaTheme.primary)
             .contentTransition(MetricValue.transition(for: motion, value: focus.volume))
           Text("kg × reps").font(.subheadline.weight(.semibold))
             .foregroundStyle(FormaTheme.secondary)
+            .fixedSize(horizontal: true, vertical: false)
         }
-        // At accessibility sizes a long workout name wraps, and the change capsule
-        // moves under it instead of squeezing it to a few letters.
-        let layout =
-          textSize.isAccessibilitySize
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-          : AnyLayout(HStackLayout(spacing: 8))
-        layout {
-          Text(selectedID == nil ? "Latest · \(focus.date)" : focus.title)
-            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-          if let previous, previous > 0 {
-            change(from: previous, to: focus.volume)
+        if bars.count > 1 {
+          layout {
+            Text(selectedID == nil ? "Latest · \(focus.date)" : focus.title)
+              .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+            if let previous, previous > 0 {
+              change(from: previous, to: focus.volume)
+            }
           }
+          .font(.footnote.weight(.medium)).foregroundStyle(FormaTheme.secondary)
         }
-        .font(.footnote.weight(.medium)).foregroundStyle(FormaTheme.secondary)
       }
       .formaAnimation(FormaMotion.state, value: focus.id)
-      .accessibilityElement(children: .combine)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(focus.title)
+      .accessibilityValue(spokenReadout(volume: focus.volume, previous: previous))
       .accessibilityIdentifier("lifting-volume-readout")
     }
+  }
+
+  private func spokenReadout(volume: Double, previous: Double?) -> String {
+    let amount = Self.spoken(volume)
+    guard let previous, previous > 0 else { return amount }
+    return amount + ". " + Self.changeSummary(from: previous, to: volume)
   }
 
   /// The change from the workout before, as a small capsule: an arrow and a
@@ -312,38 +446,54 @@ struct VolumeChart: View {
   private func chart(
     _ bars: [Bar], spokenCategories: [String], peak: Double, average: Double
   ) -> some View {
-    let focusID = selectedID ?? bars.last?.id
+    let focusID = bars.first { $0.id == selectedID }?.id ?? bars.last?.id
     return Chart {
       ForEach(bars) { bar in
         BarMark(
           x: .value("Session", bar.id),
           y: .value("Lifting volume, kg times reps", bar.volume),
-          width: .ratio(0.62)
+          width: .ratio(bars.count < 4 ? 0.42 : 0.64)
         )
         .foregroundStyle(barStyle(focused: bar.id == focusID))
-        .cornerRadius(6, style: .continuous)
+        .cornerRadius(4, style: .continuous)
         // Focus is marked by shape as well as colour.
         .annotation(position: .top, spacing: 2) {
           if bar.id == focusID {
-            Image(systemName: "arrowtriangle.down.fill").font(.caption2)
-              .foregroundStyle(FormaTheme.accent).accessibilityHidden(true)
+            Circle().fill(FormaTheme.lime)
+              .overlay { Circle().strokeBorder(FormaTheme.ink, lineWidth: 2) }
+              .frame(width: 12, height: 12).accessibilityHidden(true)
           }
         }
         .accessibilityLabel(Text(spokenCategories[bar.index]))
-        .accessibilityValue(Text("\(bar.volume.formatted()) kilogram repetitions"))
+        .accessibilityValue(Text(Self.spoken(bar.volume)))
       }
       if bars.count > 1, average > 0 {
         RuleMark(y: .value("Average", average))
           .foregroundStyle(FormaTheme.secondary.opacity(0.7))
           .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-          .annotation(position: .top, alignment: .leading, spacing: 2) {
-            Text("Avg \(average.formatted(.number.notation(.compactName)))")
-              .font(.caption2.weight(.semibold)).foregroundStyle(FormaTheme.secondary)
-          }
           .accessibilityHidden(true)
       }
     }
     .chartXSelection(value: $selectedID)
+    .chartBackground { proxy in
+      // Follow the focused category using the chart's own coordinates.
+      // No mark is stretched or interpolated during a selection.
+      GeometryReader { geometry in
+        if let frame = proxy.plotFrame, let focusID,
+          let x = proxy.position(forX: focusID), x.isFinite
+        {
+          let plot = geometry[frame]
+          let column = plot.width / CGFloat(max(1, bars.count))
+          RoundedRectangle(cornerRadius: FormaRadius.field)
+            .fill(FormaTheme.accent.opacity(0.09))
+            .frame(width: column * (bars.count < 4 ? 0.62 : 0.9), height: plot.height)
+            .position(x: plot.minX + x, y: plot.midY)
+            .animation(motion.allowsSpatialMotion ? FormaMotion.state : nil, value: focusID)
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
     .chartXAxis {
       AxisMarks(values: labelledBars(bars)) { value in
         AxisValueLabel {
@@ -392,11 +542,8 @@ struct VolumeChart: View {
   /// name and volume.
   private static func summary(_ bars: [Bar], peak: Double, average: Double) -> Text {
     guard let latest = bars.last else { return Text("No completed lifting sets") }
-    let newest = latest.volume.formatted(.number.precision(.fractionLength(0...2)))
-    let highest = peak.formatted(.number.precision(.fractionLength(0...2)))
-    let mean = average.formatted(.number.precision(.fractionLength(0)))
     return Text(
-      "Bar chart. Latest, \(latest.title), \(newest). Highest, \(highest). Average, \(mean). Kilogram repetitions."
+      "Bar chart. Latest, \(latest.title), \(spoken(latest.volume)). Highest, \(spoken(peak)). Average, \(spoken(average))."
     )
   }
 
@@ -410,6 +557,83 @@ struct VolumeChart: View {
   }
 }
 
+/// Show a single workout as its contributing lifts. Each rail spans that
+/// workout's total. Long workouts keep the first three contributions visible
+/// and combine the remaining ones without losing any of the volume.
+private struct FirstWorkoutLifts: View {
+  @Environment(AppModel.self) private var model
+  let session: WorkoutSession
+  let total: Double
+
+  private struct Lift: Identifiable {
+    let id: Int
+    let name: String
+    let volume: Double
+  }
+
+  private var lifts: [Lift] {
+    let catalog = model.catalog
+    let values = session.exercises.enumerated().compactMap { index, entry -> Lift? in
+      guard let exercise = model.exercise(entry.exerciseId), exercise.metric == "load_reps" else {
+        return nil
+      }
+      // Use the engine's existing completed-set and unit rules for each row.
+      var one = session
+      one.exercises = [entry]
+      let volume = WorkoutEngine.volume(one, catalog: catalog)
+      guard volume > 0 else { return nil }
+      return Lift(id: index, name: "\(index + 1). \(exercise.name)", volume: volume)
+    }
+    guard values.count > 4 else { return values }
+    let others = values.dropFirst(3)
+    let combined = Lift(
+      id: -1, name: "\(others.count) more exercises", volume: others.reduce(0) { $0 + $1.volume })
+    return Array(values.prefix(3)) + [combined]
+  }
+
+  var body: some View {
+    let contributions = lifts
+    VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+      ForEach(Array(contributions.enumerated()), id: \.element.id) { index, lift in
+        VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+          let amount = VolumeChart.display(lift.volume)
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: FormaSpacing.md) {
+              Text(lift.name).fixedSize()
+              Spacer(minLength: 0)
+              Text(amount).monospacedDigit().fixedSize()
+            }
+            VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+              Text(lift.name)
+              Text(amount).monospacedDigit()
+            }
+          }
+          .font(.subheadline.weight(.semibold))
+          GeometryReader { proxy in
+            let share = min(1, max(0, lift.volume / total))
+            ZStack(alignment: .leading) {
+              Capsule().fill(FormaTheme.line)
+              Capsule().fill(FormaTheme.accent).frame(width: proxy.size.width * CGFloat(share))
+            }
+          }
+          .frame(height: FormaSpacing.xs).accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lift.name)
+        .accessibilityValue(VolumeChart.spoken(lift.volume))
+        .formaReveal(order: index)
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Lifting volume by exercise")
+    .accessibilityValue(VolumeChart.spoken(total))
+    .accessibilityChartDescriptor(
+      VolumeChartDescriptor(
+        categories: contributions.map(\.name), volumes: contributions.map(\.volume),
+        peak: total, average: 0, byExercise: true))
+  }
+}
+
 /// The volume chart as Audio Graphs and Chart Details describe it. Swift
 /// Charts would otherwise build one from the plotted values, whose x-axis is
 /// the sessions' ids.
@@ -418,12 +642,14 @@ struct VolumeChartDescriptor: AXChartDescriptorRepresentable {
   let volumes: [Double]
   let peak: Double
   let average: Double
+  var byExercise = false
 
   func makeChartDescriptor() -> AXChartDescriptor {
     let spoken: @Sendable (Double) -> String = {
-      "\($0.formatted()) kilogram repetitions"
+      VolumeChart.spoken($0)
     }
-    let x = AXCategoricalDataAxisDescriptor(title: "Workout", categoryOrder: categories)
+    let x = AXCategoricalDataAxisDescriptor(
+      title: byExercise ? "Exercise" : "Workout", categoryOrder: categories)
     let y = AXNumericDataAxisDescriptor(
       title: "Lifting volume", range: 0...max(1, peak), gridlinePositions: [],
       valueDescriptionProvider: spoken)
@@ -431,9 +657,12 @@ struct VolumeChartDescriptor: AXChartDescriptorRepresentable {
       name: "Lifting volume", isContinuous: false,
       dataPoints: zip(categories, volumes).map { AXDataPoint(x: $0, y: $1) })
     return AXChartDescriptor(
-      title: "Lifting volume, \(countPhrase(categories.count, "workout"))",
-      summary:
-        "Bar chart of completed lifting sets, oldest first. Average \(spoken(average)). Highest \(spoken(peak)).",
+      title: byExercise
+        ? "Lifting volume by exercise"
+        : "Lifting volume, \(countPhrase(categories.count, "workout"))",
+      summary: byExercise
+        ? "Share of the workout total, \(spoken(peak))."
+        : "Bar chart of completed lifting sets, oldest first. Average \(spoken(average)). Highest \(spoken(peak)).",
       xAxis: x, yAxis: y, additionalAxes: [], series: [series])
   }
 }
@@ -441,7 +670,6 @@ struct VolumeChartDescriptor: AXChartDescriptorRepresentable {
 struct SessionDetailView: View {
   @Environment(AppModel.self) private var model
   private let sessionID: String
-  private var current: WorkoutSession? { model.history.first { $0.id == sessionID } }
 
   init(session: WorkoutSession) {
     sessionID = session.id
@@ -453,8 +681,10 @@ struct SessionDetailView: View {
 
   var body: some View {
     Group {
-      if let current {
-        details(current)
+      if let replay = SessionReplay(
+        sessionID: sessionID, history: model.history, completionDate: { TrainingDate.date($0) })
+      {
+        SessionReplayView(replay: replay)
       } else {
         ContentUnavailableView(
           "This workout was removed", systemImage: "clock.arrow.circlepath",
@@ -465,55 +695,6 @@ struct SessionDetailView: View {
     }
     .background(FormaTheme.canvas)
     .navigationTitle("Workout details").navigationBarTitleDisplayMode(.inline)
-  }
-
-  private func details(_ session: WorkoutSession) -> some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 24) {
-        Text(TrainingDate.label(TrainingDate.date(session), template: "EEEE d MMMM yyyy"))
-          .font(.subheadline).foregroundStyle(FormaTheme.secondary)
-        EditorialTitle(text: session.name)
-        AdaptiveMetricGroup {
-          // A workout with no recorded length leaves the metric out, never "0".
-          if let duration = session.duration, duration >= 0 {
-            MetricValue(
-              value: duration < 60 ? "<1" : "\(Int(duration / 60))",
-              label: duration >= 60 && duration < 120 ? "Minute" : "Minutes",
-              spoken: (
-                "Duration", duration < 60 ? "Under 1 minute" : countPhrase(Int(duration / 60), "minute")
-              ))
-          }
-          MetricValue(
-            value: WorkoutEngine.volume(session, catalog: model.catalog).formatted(
-              .number.precision(.fractionLength(0...1))), label: "Volume · kg × reps")
-        }
-        // Only exercises with a completed set: a heading with nothing under it
-        // says nothing. Each name is a heading for the VoiceOver rotor.
-        ForEach(session.exercises.filter { $0.sets.contains(where: \.done) }) { entry in
-          let exercise = model.exercise(entry.exerciseId)
-          VStack(alignment: .leading, spacing: 12) {
-            Text(exercise?.name ?? entry.exerciseId).font(.headline)
-              .accessibilityAddTraits(.isHeader)
-            ForEach(Array(entry.sets.enumerated()), id: \.offset) { index, set in
-              if set.done {
-                VStack(alignment: .leading, spacing: 6) {
-                  Text("Set \(index + 1)").foregroundStyle(FormaTheme.secondary)
-                  Text(measurementText(set, exercise: exercise))
-                    .monospacedDigit()
-                }.font(.subheadline).accessibilityElement(children: .combine)
-              }
-            }
-            Divider()
-          }
-        }
-        if let watch = session.watch { WatchSummaryCard(summary: watch) }
-        if !session.notes.isEmpty {
-          Text("Session notes").font(.headline).accessibilityAddTraits(.isHeader)
-          Text(session.notes).font(.body).textSelection(.enabled)
-        }
-        LocalSaveStatus(saving: false)
-      }.padding(24)
-    }
   }
 }
 

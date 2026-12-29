@@ -14,6 +14,30 @@ final class OfflineWorkoutTests: XCTestCase {
     return app
   }
 
+  /// Replay and the journal both display the routine name. Count the entire
+  /// saved history via the heading, even if only one lazy row is on screen.
+  @MainActor
+  private func openOnlyJournalWorkout(in app: XCUIApplication) {
+    app.trainingTab("Progress").tap()
+    let row = app.buttons["progress-journal-latest"].firstMatch
+    app.revealTrainingControl(row)
+    XCTAssertTrue(row.waitForExistence(timeout: 15))
+    let heading = app.descendants(matching: .any).matching(identifier: "progress-journal-heading")
+      .firstMatch
+    XCTAssertTrue(heading.waitForExistence(timeout: 15))
+    XCTAssertEqual(heading.label, "Training journal, 1 workout")
+    XCTAssertFalse(
+      app.descendants(matching: .any).matching(identifier: "progress-empty").firstMatch.exists)
+    XCTAssertTrue(row.isHittable)
+    row.tap()
+    XCTAssertTrue(app.navigationBars["Workout details"].waitForExistence(timeout: 15))
+    let summary = app.descendants(matching: .any).matching(identifier: "session-replay-summary")
+      .firstMatch
+    XCTAssertTrue(summary.waitForExistence(timeout: 15))
+    XCTAssertTrue(summary.label.contains("Upper body strength"))
+    XCTAssertEqual(summary.value as? String, "1 of 18 sets completed")
+  }
+
   @MainActor
   func testFreshWorkspaceHasNoInventedProgress() {
     let app = launchFreshWorkspace()
@@ -59,14 +83,7 @@ final class OfflineWorkoutTests: XCTestCase {
     XCTAssertTrue(done.waitForExistence(timeout: 15))
     done.tap()
 
-    app.trainingTab("Progress").tap()
-    XCTAssertFalse(
-      app.descendants(matching: .any).matching(identifier: "progress-empty").firstMatch.exists)
-    let journal = app.staticTexts.matching(
-      NSPredicate(format: "label == %@", "Upper body strength"))
-    app.revealTrainingControl(journal.firstMatch)
-    XCTAssertTrue(journal.firstMatch.waitForExistence(timeout: 15))
-    XCTAssertEqual(journal.count, 1)
+    openOnlyJournalWorkout(in: app)
     // The same finished workout cannot be resumed and submitted again.
     app.trainingTab("Today").tap()
     XCTAssertTrue(start.waitForExistence(timeout: 15))
@@ -234,12 +251,7 @@ final class OfflineWorkoutTests: XCTestCase {
     let done = app.buttons["receipt-done"]
     XCTAssertTrue(done.waitForExistence(timeout: 15))
     done.tap()
-    app.trainingTab("Progress").tap()
-    let journal = app.staticTexts["Upper body strength"].firstMatch
-    app.revealTrainingControl(journal)
-    XCTAssertTrue(journal.waitForExistence(timeout: 15))
-    journal.tap()
-    XCTAssertTrue(app.navigationBars["Workout details"].waitForExistence(timeout: 15))
+    openOnlyJournalWorkout(in: app)
 
     app.trainingTab("You").tap()
     let delete = app.buttons["Delete training data on this iPhone"]
@@ -262,9 +274,27 @@ final class OfflineWorkoutTests: XCTestCase {
       NSPredicate(format: "identifier IN %@", ["removed-workout-detail", "progress-empty"])
     ).firstMatch
     XCTAssertTrue(cleared.waitForExistence(timeout: 15))
+    let stale = app.descendants(matching: .any).matching(
+      NSPredicate(
+        format: "identifier IN %@",
+        [
+          "session-replay-summary", "session-print-open", "local-save-status",
+          "progress-latest-replay", "progress-journal-heading", "progress-journal-latest",
+          "progress-journal-row",
+        ])
+    ).firstMatch
+    XCTAssertFalse(stale.exists)
     XCTAssertFalse(app.staticTexts["Upper body strength"].exists)
-    XCTAssertFalse(
-      app.descendants(matching: .any).matching(identifier: "local-save-status").firstMatch.exists)
+
+    // A removed-detail placeholder alone cannot establish that Progress also
+    // cleared its preview and journal. Return to the root and verify both.
+    if cleared.identifier == "removed-workout-detail" {
+      app.trainingTab("Progress").tap()
+    }
+    let empty = app.descendants(matching: .any).matching(identifier: "progress-empty").firstMatch
+    XCTAssertTrue(empty.waitForExistence(timeout: 15))
+    XCTAssertFalse(stale.exists)
+    XCTAssertFalse(app.staticTexts["Upper body strength"].exists)
   }
 }
 

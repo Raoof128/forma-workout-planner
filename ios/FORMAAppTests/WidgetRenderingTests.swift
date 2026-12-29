@@ -105,6 +105,58 @@ final class WidgetRenderingTests: XCTestCase {
     }
   }
 
+  func testLargestTextShowsFocusedProgressOnlyWhenUnredacted() throws {
+    var saved = TrainingSnapshot.example
+    saved.active = .init(
+      id: "synthetic-active", name: "Upper body strength", completedSets: 3, totalSets: 18)
+    saved.week = .init(
+      sessions: 1, goal: 4, days: [true, false, false, false, false, false, false])
+    var moreSets = saved
+    moreSets.active?.completedSets = 8
+    var moreWorkouts = saved
+    // Keep the same trained days. A second workout on one day must change the count.
+    moreWorkouts.week?.sessions = 2
+    let cases: [(WidgetFamily, TrainingFocus, TrainingSnapshot)] = [
+      (.systemSmall, .nextSession, moreSets),
+      (.systemMedium, .nextSession, moreSets),
+      (.systemSmall, .week, moreWorkouts),
+    ]
+    for (family, focus, updated) in cases {
+      let size = CGSize(width: family == .systemSmall ? 170 : 360, height: 170)
+      for privacy in [false, true] {
+        let name = "\(family)-\(focus.rawValue)-largest-\(privacy ? "private" : "visible")"
+        func pixels(_ snapshot: TrainingSnapshot, _ suffix: String) throws -> [UInt8] {
+          let image = try render(
+            snapshot, family: family, size: size, scheme: .light, name: "\(name)-\(suffix)",
+            focus: focus, privacy: privacy, dynamicType: .accessibility5)
+          return try XCTUnwrap(rgbaPixels(in: image))
+        }
+        let before = try pixels(saved, "before")
+        let after = try pixels(updated, "after")
+        XCTAssertEqual(
+          before == after, privacy, "\(name) should reflect count changes only when visible")
+      }
+    }
+  }
+
+  func testSetMarksFollowRealCountsAndDisappearUnderPrivacy() throws {
+    func pixels(_ completed: Int, _ total: Int, privacy: Bool = false) throws -> [UInt8] {
+      let view = Color.white.frame(width: 138, height: 10).overlay {
+        WidgetSetMarks(completed: completed, total: total, accent: .black, pending: .gray)
+          .redacted(reason: privacy ? .privacy : [])
+      }
+      let renderer = ImageRenderer(content: view)
+      renderer.scale = 2
+      let image = try XCTUnwrap(renderer.uiImage)
+      return try XCTUnwrap(rgbaPixels(in: image))
+    }
+    let empty = try pixels(0, 0)
+    XCTAssertTrue(try pixels(3, 18, privacy: true) == empty)
+    XCTAssertTrue(try pixels(19, 18) == empty)
+    XCTAssertFalse(try pixels(3, 18) == pixels(4, 18))
+    XCTAssertFalse(try pixels(0, 40_000) == pixels(20_000, 40_000))
+  }
+
   /// Proves the harness would catch the original H-1 mistake: content marked privacy sensitive
   /// is drawn as placeholders under `.redacted(reason: .privacy)`, and unmarked content is not.
   func testRendererRedactsOnlyPrivacySensitiveContent() throws {
@@ -133,8 +185,8 @@ final class WidgetRenderingTests: XCTestCase {
   // redaction placeholders. Counted at 3x, so real text is in the hundreds.
   private static let minimumInk = 30
 
-  private func legibleInk(in image: UIImage, scheme: ColorScheme) -> Int {
-    guard let cgImage = image.cgImage else { return 0 }
+  private func rgbaPixels(in image: UIImage) -> [UInt8]? {
+    guard let cgImage = image.cgImage else { return nil }
     let width = cgImage.width
     let height = cgImage.height
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -148,7 +200,11 @@ final class WidgetRenderingTests: XCTestCase {
       context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
       return true
     }
-    guard drawn else { return 0 }
+    return drawn ? pixels : nil
+  }
+
+  private func legibleInk(in image: UIImage, scheme: ColorScheme) -> Int {
+    guard let pixels = rgbaPixels(in: image) else { return 0 }
     let background: Double = scheme == .dark ? 0 : 1
     var count = 0
     for offset in stride(from: 0, to: pixels.count, by: 4) {

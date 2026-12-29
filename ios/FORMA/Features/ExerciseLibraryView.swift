@@ -42,6 +42,7 @@ struct ExerciseLibraryView: View {
   @State private var picked: [String] = []
   @State private var guideExercise: Exercise?
   @State private var confirmingCancel = false
+  @State private var reviewing = false
 
   init(
     onSelect: ((Exercise) -> Bool)? = nil, canAdd: @escaping () -> Bool = { true },
@@ -75,11 +76,12 @@ struct ExerciseLibraryView: View {
     let full = isPicker && room == 0
     List {
       if let index { filterSection(index) }
+      if isPicker { reviewChoices }
       if showsRecent {
         Section {
           ForEach(recent) { exercise in row(exercise, chosen: chosen, full: full) }
         } header: {
-          Text("Recent")
+          libraryHeading("Recent", count: recent.count)
         }
       }
       Section {
@@ -89,6 +91,7 @@ struct ExerciseLibraryView: View {
         resultsHeader
       }
     }
+    .listSectionSpacing(FormaSpacing.sm)
     .searchable(
       text: $query.text, placement: .navigationBarDrawer(displayMode: .always),
       prompt: "Name, muscle or equipment"
@@ -119,9 +122,13 @@ struct ExerciseLibraryView: View {
     // Nor may a swipe-down close the sheet around the picker. The editor also
     // hears the count (`onChoicesChange`) and asks before discarding.
     .interactiveDismissDisabled(!picked.isEmpty)
-    .onChange(of: picked.count) { _, count in onChoicesChange?(count) }
+    .onChange(of: picked.count) { _, count in
+      if count == 0 { reviewing = false }
+      onChoicesChange?(count)
+    }
     .confirmationDialog(
-      picked.count == 1 ? "Discard 1 chosen exercise?" : "Discard \(picked.count) chosen exercises?",
+      picked.count == 1
+        ? "Discard 1 chosen exercise?" : "Discard \(picked.count) chosen exercises?",
       isPresented: $confirmingCancel, titleVisibility: .visible
     ) {
       Button("Discard choices", role: .destructive) {
@@ -137,26 +144,144 @@ struct ExerciseLibraryView: View {
     .navigationDestination(
       isPresented: Binding(get: { guideExercise != nil }, set: { if !$0 { guideExercise = nil } })
     ) {
-      if let guideExercise { GuideView(exercise: guideExercise) }
+      if let guideExercise {
+        GuideView(exercise: guideExercise, matchSelection: matchSelection)
+      }
     }
     .scrollContentBackground(.hidden)
     .background(FormaTheme.canvas)
     .task(id: model.catalog.count) { await prepare() }
   }
 
+  private var matchSelection: MovementMatchSelection? {
+    guard isPicker else { return nil }
+    return MovementMatchSelection(
+      chosenIDs: Set(picked), routineIDs: routineExerciseIDs, hasRoom: room > 0
+    ) { option in
+      guard let current = index?.exercise(id: option.id), current == option,
+        !picked.contains(current.id), room > 0
+      else { return }
+      toggle(current)
+      guideExercise = nil
+    }
+  }
+
   // MARK: Sections
 
+  /// Keep the same space before and after the first choice, so the row
+  /// under a finger never moves when the selection count changes.
+  private var reviewChoices: some View {
+    Section {
+      Button {
+        reviewing.toggle()
+      } label: {
+        HStack(spacing: FormaSpacing.sm) {
+          Text("Review choices")
+            .font(FormaDisplayFont.font(size: 23, relativeTo: .headline))
+            .foregroundStyle(picked.isEmpty ? FormaTheme.heroDetail : Color.white)
+            .multilineTextAlignment(.leading)
+            .layoutPriority(1)
+          Spacer(minLength: 0)
+          if !textSize.isAccessibilitySize {
+            // Preview only as many illustrations as fit beside the title.
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: -FormaSpacing.xxs) {
+                ForEach(picked.prefix(3), id: \.self) { id in
+                  ExerciseThumbnail(id: id, side: 32)
+                }
+              }
+              .fixedSize()
+              Color.clear.frame(width: 0, height: 0)
+            }
+          }
+          Text(picked.count.formatted())
+            .font(FormaFont.numeral(.title3))
+            .foregroundStyle(picked.isEmpty ? FormaTheme.heroDetail : FormaTheme.lime)
+            .fixedSize()
+            .contentTransition(
+              motion.allowsSpatialMotion ? .numericText(value: Double(picked.count)) : .opacity
+            )
+            .formaAnimation(FormaMotion.state, value: picked.count)
+          Image(systemName: "chevron.down")
+            .font(.subheadline.bold()).foregroundStyle(FormaTheme.heroDetail)
+            .rotationEffect(.degrees(reviewing ? 180 : 0))
+            .animation(motion.allowsSpatialMotion ? FormaMotion.state : nil, value: reviewing)
+        }
+        .frame(minHeight: 48).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(picked.isEmpty)
+      .listRowBackground(FormaTheme.heroInk)
+      .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+      .accessibilityLabel("Review choices")
+      .accessibilityValue("\(exerciseCount(picked.count)), \(reviewing ? "expanded" : "collapsed")")
+      .accessibilityIdentifier("exercise-review-choices")
+      if reviewing {
+        ForEach(Array(picked.enumerated()), id: \.element) { position, id in
+          if let exercise = index?.exercise(id: id) {
+            Button {
+              toggle(exercise)
+            } label: {
+              HStack(spacing: FormaSpacing.sm) {
+                Text(String(format: "%02d", position + 1))
+                  .font(FormaFont.numeral(.subheadline, weight: .semibold))
+                Text(exercise.name).font(.headline).foregroundStyle(FormaTheme.primary)
+                  .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "minus.circle").font(.title3)
+              }
+              .foregroundStyle(FormaTheme.accent)
+              .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(exercise.name) from choices")
+            .accessibilityValue("Choice \(position + 1) of \(picked.count)")
+            .accessibilityIdentifier("exercise-choice-remove-\(id)")
+          }
+        }
+      }
+    }
+  }
+
+  private func libraryHeading(_ title: String, count: Int?) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: FormaSpacing.xs) {
+      Text(title).font(FormaDisplayFont.font(size: 26, relativeTo: .title2))
+        .foregroundStyle(FormaTheme.primary)
+      if let count {
+        Text(count.formatted())
+          .font(FormaFont.numeral(.subheadline, weight: .semibold))
+          .foregroundStyle(FormaTheme.secondary)
+          .contentTransition(
+            motion.allowsSpatialMotion ? .numericText(value: Double(count)) : .opacity)
+      }
+    }
+    .textCase(nil)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+  }
+
   private var resultsHeader: some View {
-    HStack(alignment: .firstTextBaseline) {
-      Text(resultsTitle).contentTransition(.numericText())
-      Spacer(minLength: FormaSpacing.xs)
+    let stacked = textSize.isAccessibilitySize
+    let layout =
+      stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    return layout {
+      libraryHeading(
+        query.hasText || query.hasFilters ? "Results" : "All exercises",
+        count: index == nil ? nil : results.count
+      )
+      .accessibilityLabel(resultsTitle)
+      if !stacked { Spacer(minLength: FormaSpacing.xs) }
       if query.hasFilters {
-        Button("Clear filters") { setFilters(muscles: [], equipment: []) }
-          .font(.subheadline)
-          .textCase(nil)
-          .buttonStyle(.borderless)
-          .frame(minHeight: 44)
-          .accessibilityIdentifier("exercise-filters-clear")
+        Button {
+          setFilters(muscles: [], equipment: [])
+        } label: {
+          Text("Clear filters").font(.subheadline).textCase(nil)
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("exercise-filters-clear")
       }
     }
   }
@@ -183,6 +308,8 @@ struct ExerciseLibraryView: View {
             .accessibilityIdentifier("exercise-filter-muscle-\(muscle)")
           }
         }
+        Divider().overlay(FormaTheme.line).padding(.horizontal, FormaSpacing.xxs)
+          .accessibilityHidden(true)
         chipRow("Equipment filters") {
           ForEach(index.equipmentFamilies) { family in
             FilterChip(title: family.title, isOn: query.equipment.contains(family)) {
@@ -199,11 +326,10 @@ struct ExerciseLibraryView: View {
     }
   }
 
-  private func chipRow<Chips: View>(_ label: String, @ViewBuilder chips: () -> Chips) -> some View
-  {
+  private func chipRow<Chips: View>(_ label: String, @ViewBuilder chips: () -> Chips) -> some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: FormaSpacing.xs) { chips() }
-        .padding(.horizontal, FormaSpacing.md)
+        .padding(.horizontal, FormaSpacing.xxs)
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -330,7 +456,7 @@ struct ExerciseLibraryView: View {
       } label: {
         HStack(spacing: FormaSpacing.sm) {
           SelectionMark(isOn: isChosen, dimmed: full && !isChosen)
-          ExerciseLibraryRow(exercise: exercise, inRoutine: inRoutine)
+          ExerciseLibraryRow(exercise: exercise, inRoutine: inRoutine, chosen: isChosen)
           Spacer(minLength: 0)
         }
         .frame(minHeight: 44)
@@ -344,14 +470,18 @@ struct ExerciseLibraryView: View {
       .accessibilityHint(
         isChosen
           ? "Removes it from your choices."
-          : full ? "This routine is full." : "Chooses it for this routine.")
+          : full ? "This routine is full." : "Chooses it for this routine."
+      )
       .accessibilityAction(named: "Technique guide") { guideExercise = exercise }
       .accessibilityIdentifier("exercise-row-\(exercise.id)")
       Button {
         guideExercise = exercise
       } label: {
         if stacked {
-          Label("Technique guide", systemImage: "info.circle").frame(minHeight: 44)
+          Label("Technique guide", systemImage: "info.circle")
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         } else {
           Image(systemName: "info.circle").font(.title3)
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -365,7 +495,8 @@ struct ExerciseLibraryView: View {
       .accessibilityInputLabels(
         stacked
           ? ["Technique guide", "Guide for \(exercise.name)", "Info \(exercise.name)"]
-          : ["Guide for \(exercise.name)", "Info \(exercise.name)"])
+          : ["Guide for \(exercise.name)", "Info \(exercise.name)"]
+      )
       .accessibilityIdentifier("exercise-guide-\(exercise.id)")
     }
   }
@@ -399,7 +530,11 @@ struct ExerciseLibraryView: View {
   private func refresh(animated: Bool) {
     guard let index else { return }
     let next = index.results(for: query)
-    if animated && LibraryFilterMotion.animates(from: results.map(\.id), to: next.map(\.id)) {
+    // List animates its own row positions even with a fade timing curve.
+    // Only the chip itself should cross-fade under Reduce Motion.
+    if animated && motion.allowsSpatialMotion
+      && LibraryFilterMotion.animates(from: results.map(\.id), to: next.map(\.id))
+    {
       withFormaAnimation(motion, FormaMotion.reveal) { results = next }
     } else {
       results = next
@@ -412,6 +547,7 @@ struct ExerciseLibraryView: View {
     query.equipment = equipment
     refresh(animated: true)
     model.haptic(.selected)
+    AccessibilityNotification.Announcement(exerciseCount(results.count)).post()
   }
 
   private func toggle(_ exercise: Exercise) {
@@ -483,14 +619,20 @@ struct ExerciseLibraryRow: View {
   @Environment(\.dynamicTypeSize) private var textSize
   let exercise: Exercise
   var inRoutine = false
+  var chosen = false
 
   var body: some View {
     HStack(spacing: FormaSpacing.sm) {
       if !textSize.isAccessibilitySize {
-        ExerciseThumbnail(id: exercise.id)
+        ExerciseThumbnail(id: exercise.id, chosen: chosen)
       }
-      VStack(alignment: .leading, spacing: 3) {
-        Text(exercise.name).font(.headline).foregroundStyle(FormaTheme.primary)
+      VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
+        Text(exercise.name)
+          .font(
+            textSize.isAccessibilitySize
+              ? .headline : FormaDisplayFont.font(size: 22, relativeTo: .headline)
+          )
+          .foregroundStyle(FormaTheme.primary)
           .multilineTextAlignment(.leading)
         Text("\(exercise.muscle) · \(exercise.equipment)").font(.subheadline)
           .foregroundStyle(FormaTheme.secondary)
@@ -519,27 +661,37 @@ private struct KeepsToolbarWhileSearching: ViewModifier {
 
 /// A capsule filter that is on or off; read as a toggle button.
 private struct FilterChip: View {
+  @Environment(\.formaMotion) private var motion
+  @Environment(\.colorSchemeContrast) private var contrast
+  @ScaledMetric(relativeTo: .subheadline) private var inset: CGFloat = 16
   let title: String
   let isOn: Bool
   let action: () -> Void
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: FormaSpacing.xxs) {
-        if isOn {
-          Image(systemName: "checkmark").font(.caption.weight(.bold)).accessibilityHidden(true)
+      // Reserve the check in the inset. Changing a filter should never
+      // change its width or slide any neighbouring chip under a finger.
+      Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
+        .foregroundStyle(isOn ? Color.white : FormaTheme.primary)
+        .padding(.horizontal, inset)
+        .frame(minHeight: 36)
+        .overlay(alignment: .leading) {
+          Image(systemName: "checkmark")
+            .font(.system(size: inset * 0.63, weight: .black))
+            .foregroundStyle(FormaTheme.lime)
+            .frame(width: inset)
+            .opacity(isOn ? 1 : 0)
+            .scaleEffect(!isOn && motion.allowsSpatialMotion ? 0.6 : 1)
+            .accessibilityHidden(true)
         }
-        Text(title).lineLimit(1)
-      }
-      .font(.subheadline.weight(isOn ? .semibold : .regular))
-      .foregroundStyle(isOn ? FormaTheme.ink : FormaTheme.primary)
-      .padding(.horizontal, 14)
-      .frame(minHeight: 34)
-      .background(isOn ? FormaTheme.lime : FormaTheme.surface, in: Capsule())
-      .overlay { Capsule().stroke(isOn ? Color.clear : FormaTheme.fieldBorder, lineWidth: 1) }
-      // 44 pt tall to the finger, 34 pt to the eye.
-      .padding(.vertical, 5)
-      .contentShape(Rectangle())
+        .background(isOn ? FormaTheme.heroInk : FormaTheme.surface, in: Capsule())
+        .overlay {
+          Capsule().strokeBorder(FormaTheme.boundary, lineWidth: contrast == .increased ? 2 : 1)
+        }
+        .formaAnimation(FormaMotion.state, value: isOn)
+        .padding(.vertical, FormaSpacing.xxs)
+        .contentShape(Rectangle())
     }
     .buttonStyle(PressableCardStyle())
     .accessibilityLabel(title)
@@ -548,47 +700,61 @@ private struct FilterChip: View {
   }
 }
 
-/// The multiple-selection mark (HIG Lists: a leading circle that fills).
+/// The fill settles inside a fixed ring. Neither state changes the row width.
 private struct SelectionMark: View {
   @Environment(\.formaMotion) private var motion
+  @Environment(\.colorSchemeContrast) private var contrast
+  @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 23
   let isOn: Bool
   let dimmed: Bool
 
   var body: some View {
-    Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-      .font(.title2)
-      .foregroundStyle(isOn ? FormaTheme.accent : FormaTheme.secondary)
-      .opacity(dimmed ? 0.4 : 1)
-      .contentTransition(motion.allowsSpatialMotion ? .symbolEffect(.replace) : .identity)
-      .formaAnimation(FormaMotion.state, value: isOn)
-      .accessibilityHidden(true)
+    ZStack {
+      Circle().strokeBorder(FormaTheme.boundary, lineWidth: contrast == .increased ? 2 : 1.5)
+      Circle().fill(FormaTheme.accent)
+        .overlay {
+          Image(systemName: "checkmark")
+            .font(.system(size: size * 0.55, weight: .black))
+            .foregroundStyle(FormaTheme.surface)
+        }
+        .opacity(isOn ? 1 : 0)
+        .scaleEffect(!isOn && motion.allowsSpatialMotion ? 0.58 : 1)
+    }
+    .frame(width: size, height: size)
+    .opacity(dimmed ? 0.5 : 1)
+    .formaAnimation(FormaMotion.state, value: isOn)
+    .accessibilityHidden(true)
   }
 }
 
 /// A small square of the exercise's illustration, cut from its sheet off the
 /// main thread. Rows only ask for it while on screen.
 struct ExerciseThumbnail: View {
+  @Environment(\.formaMotion) private var motion
   let id: String
+  var side: CGFloat = 60
+  var chosen = false
   @State private var loaded: (id: String, image: UIImage?)?
-
-  private static let side: CGFloat = 52
 
   var body: some View {
     let image = loaded?.id == id ? loaded?.image : ExerciseThumbnailCache.cached(id)
+    let frame = RoundedRectangle(cornerRadius: min(FormaRadius.field, side / 4), style: .continuous)
     ZStack {
-      // The sheets are drawn on white, as in the guide.
-      RoundedRectangle(cornerRadius: FormaRadius.field).fill(Color.white)
+      // Preserve the complete movement on its original white background.
+      frame.fill(Color.white)
       if let image {
         Image(uiImage: image).resizable().scaledToFit().padding(2)
+          .transition(motion.transition(.opacity))
       } else if loaded?.id == id {
         Image(systemName: "figure.strengthtraining.traditional")
           .font(.title3).foregroundStyle(Color.black.opacity(0.45))
       }
     }
-    .frame(width: Self.side, height: Self.side)
-    .clipShape(RoundedRectangle(cornerRadius: FormaRadius.field))
+    .frame(width: side, height: side)
+    .clipShape(frame)
     .overlay {
-      RoundedRectangle(cornerRadius: FormaRadius.field).stroke(FormaTheme.line, lineWidth: 1)
+      frame.strokeBorder(chosen ? FormaTheme.accent : FormaTheme.line, lineWidth: chosen ? 2 : 1)
+        .formaAnimation(FormaMotion.state, value: chosen)
     }
     .accessibilityIgnoresInvertColors()
     .accessibilityHidden(true)
@@ -600,7 +766,7 @@ struct ExerciseThumbnail: View {
       }
       let image = await ExerciseThumbnailCache.load(id)
       if Task.isCancelled { return }
-      loaded = (id, image)
+      withFormaAnimation(motion, FormaMotion.fade) { loaded = (id, image) }
     }
   }
 }
@@ -608,8 +774,8 @@ struct ExerciseThumbnail: View {
 /// Thumbnails by exercise ID. Bounded: 1,411 of them would not all fit.
 @MainActor
 enum ExerciseThumbnailCache {
-  /// Longest side in pixels: a 52 pt square on a 3× screen.
-  static let maxPixel: CGFloat = 156
+  /// Longest side in pixels: a 60 pt square on a 3× screen.
+  static let maxPixel: CGFloat = 180
 
   private static let cache: NSCache<NSString, UIImage> = {
     let cache = NSCache<NSString, UIImage>()

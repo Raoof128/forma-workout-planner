@@ -3,23 +3,47 @@
 A native SwiftUI app for **offline guest training and optional FORMA accounts**,
 with an iOS 17 deployment target. It shares the web app's version 2 data model.
 
-**Status on 13 November 2026:** version 1.0.0 (build 1) is on `main`. A signed
-build is installed on the owner's iPhone and Apple Watch, and the 1.0 back end
-is in production. The app has not been submitted to the App Store; the
-[submission checklist](docs/app-store-submission.md) lists what remains. This is
-not an App Store release or a claim of Apple approval.
+**30 December 2026 · 1.0.0 (4) is a new local candidate only.** Apple
+rejected build 3 under Guideline 4.3(a), citing similarity in the binary,
+metadata or concept without identifying a comparison app. Build 4 has
+not been uploaded or submitted. See the
+[build 4 review record](../docs/qa/review-upgrade-2026-12-30/README.md)
+and [submission checklist](docs/app-store-submission.md).
 
-The native interface lives in `FORMA/`; the independently testable domain and
-SQLite package live in `Sources/`. Generated catalogue, seed and legal snapshots
-come from the current JavaScript implementation, rather than the older counts and
-version-one examples in the plans.
+The SwiftUI screens live in `FORMA/`. The training logic and SQLite storage
+live in `Sources/`. The resource generator uses the web catalogue, starter
+workspace and policy text alongside the native notice.
+
+## Try the guest workflow
+
+1. From **Today**, open **Session Cut** for **Upper body strength**.
+   With the starter routine and default rests, choose 20 minutes and pin
+   **Barbell bench press**. The preview keeps 10 of 18 sets. Mark
+   **Barbell** unavailable to see why the pinned movement prevents a start.
+   Restore it to continue. Times are estimates and exclude setup.
+2. Start on iPhone. Use **Set Map** to jump between movements. Filled
+   marks in the preview count retained sets. During logging they count
+   saved completions. Finish after recording at least one set.
+3. Open **Session Replay** to see completed and unfinished sets, with
+   earlier comparisons when matching history exists. **Session Print**
+   renders a still image from the counts on this iPhone. Choose Lime, Ice
+   or Ember. Sharing the image is optional.
+4. Return to **Plan** to see the original 18 sets. To try **Movement Match**,
+   open a routine editor, tap **Add exercise** and open a movement's guide.
+   **Explore other equipment** compares up to three options when available.
+   **Choose** adds one to the pending selection. **Add** applies it to the
+   draft. Set targets independently for each movement.
+
+The [design notes](../docs/qa/review-upgrade-2026-12-30/DESIGN_RESEARCH.md)
+explain the visual choices. The [review walkthrough](../docs/qa/review-upgrade-2026-12-30/APP_REVIEW.md)
+is an unsent draft for the existing App Store record.
 
 ## Run on a Mac
 
 Use Xcode **26.1 or later**, the **iOS 26.1 or later SDK**, an installed iPhone
-simulator and XcodeGen 2.44.1 or later. The SDK floor compiles the availability-gated
-conditional tab accessory; the supported-device deployment target remains iOS 17.
-From the repository root:
+simulator and XcodeGen 2.44.1 or later. The SDK requirement allows the
+conditional tab accessory to compile while supporting iOS 17. Run these
+commands from the repository root.
 
 ```sh
 npm ci
@@ -32,12 +56,12 @@ open FORMA.xcodeproj
 
 Select the `FORMA` scheme and an installed iPhone simulator, then Run. The project
 uses two libraries, `FORMACore` and `FORMASurfaces`, from the local Swift package.
-`dev.raoufabedini.forma` (with `.watchkitapp`, `.widgets` and `.workoutactivity`)
-is the release bundle identifier under team `3L5A4R7JNY`; no certificate,
-production credential or distribution profile is checked in. Device signing
-requires that team’s App Group assignment for both the app and widget extension.
+The release bundle identifier is `dev.raoufabedini.forma` with suffixes
+`.watchkitapp`, `.widgets` and `.workoutactivity` for the companion and
+extensions. Device signing requires the configured team's App Group assignment
+for both the app and widget extension.
 
-To run the native UI suite from `ios/`, choose an installed iPhone simulator destination:
+Run the native UI suite from `ios/` with an installed iPhone simulator.
 
 ```sh
 xcodebuild test -project FORMA.xcodeproj -scheme FORMA \
@@ -46,37 +70,43 @@ xcodebuild test -project FORMA.xcodeproj -scheme FORMA \
 ```
 
 Replace the example device name with a simulator actually installed in Xcode.
-The hosted account tests exercise Keychain storage, so the simulator app is
-signed ad hoc (`-`); this does not need a signing certificate or a provisioning
-profile. Disabling signing causes the Keychain fixture writes to fail.
+The hosted account tests exercise Keychain storage. Ad hoc signing (`-`)
+allows the simulator to write Keychain fixtures without a signing certificate
+or provisioning profile.
 The CI workflow requires an iOS 26.1+ primary simulator and separately runs iOS 17
 compatibility and iOS 26.0 fallback journeys when those runtimes are installed.
-Missing optional runtimes are reported as **not run**, never as passes. Generated Xcode
-projects are reproducible outputs; review `project.yml` as their source.
+Report missing optional runtimes as **not run**. The Xcode project is
+generated from [project.yml](project.yml).
 
 ## Apple Watch
 
-The iPhone app embeds a watchOS 10+ companion (`FORMAWatch/`). Starting a workout
-checks for a paired Watch; when one is ready, the workout begins when Start is
-pressed on the Watch, which records heart rate and energy to Apple Health and
-mirrors the session to the iPhone. See [Apple Watch workouts](docs/apple-watch.md).
-Run the `FORMAWatch` scheme on a paired Watch simulator or device; HealthKit
-sensing and Watch-to-iPhone mirroring need physical devices.
+The iPhone app embeds a watchOS 10+ companion (`FORMAWatch/`). Training on
+iPhone alone needs no Health access. When starting with a paired Watch,
+review where the summary will go before opening the companion or linking an
+existing recording. The choice applies to this workout. Apple Health
+permissions are separate. A matching confirmed Health save can add duration,
+average and highest heart rate, and active energy to workout history.
+Signed-in history syncs to the member's FORMA account.
+
+Run the `FORMAWatch` scheme on a paired Watch simulator or device. Verify
+HealthKit sensing and Watch-to-iPhone mirroring on physical devices.
+See [Apple Watch workouts](docs/apple-watch.md).
 
 ## Home Screen and Lock Screen widgets
 
-The app embeds two extensions: `FORMAWidgets.appex` (the Training widget) and
-`FORMAWorkoutActivity.appex` (the workout Live Activity, kept apart so the widget's
-Complete data protection cannot hide it on a locked iPhone). In **You → Widgets**, turn on
+The Training widget (`FORMAWidgets.appex`) and workout Live Activity
+(`FORMAWorkoutActivity.appex`) use separate extensions. This keeps the
+widget's Complete data protection from hiding the Live Activity on a locked
+iPhone. In **You → Widgets**, turn on
 **Share training with widgets**, then add **Training at a glance** from the system widget gallery.
 Small, medium and large Home Screen layouts and circular, rectangular and inline
 Lock Screen layouts are supported. Edit the widget to choose Next session or This week.
-Tap View routine to review it in the app; Resume opens the current saved workout.
+Tap **View routine** to review the plan or **Resume** to open the saved workout.
 Widgets do not start workouts, log sets, run account requests or read Health.
 
-Sharing starts off for each service/owner training space. The app alone writes an
-atomic, versioned, minimal snapshot into `group.dev.raoufabedini.forma`; SQLite,
-credentials, notes and full history stay private. Complete protection hides
+Sharing starts off for each training space. The app writes a minimal
+snapshot into `group.dev.raoufabedini.forma`. The widget receives no SQLite
+database, credentials, notes or full history. Complete protection hides
 locked-device content and prevents iPhone-widget mirroring to Mac. Updates are
 system scheduled, so removal/reset/revocation can leave a cached view visible
 until WidgetKit updates. Remove a widget for immediate screen withdrawal.
@@ -86,68 +116,81 @@ The [29 October 2026 frontend and widget audit](docs/audits/frontend-widget-2026
 records that pass's file ledger, screenshots and tests. Its pairing and Live
 Activity gates are superseded by the [submission checklist](docs/app-store-submission.md).
 The shared widget view renderer exports visual evidence separately from real
-SpringBoard placement. To verify a built, signed app bundle, from the repository root:
+SpringBoard placement. Run the bundle check from the repository root with
+the path to the signed app.
 
 ```sh
 python3 scripts/check-ios-widget-bundle.py /path/to/FORMA.app
 ```
 
-This validates both extensions' embedding, manifests, entitlements (App Group and
-Complete protection on the widget only; neither on the Live Activity), signature and
-absence of SQLite/HealthKit linkage, plus the workout Live Activity contract
-(`NSSupportsLiveActivities`, its own bundle, its workout link, local-only requests). It is not a
-device-lock/privacy or App Store archive validation. The workout Live Activity
+This checks extension embedding, manifests, signatures, entitlements and
+the absence of SQLite and HealthKit linkage. Only the widget gets the App
+Group and Complete protection. The check also covers `NSSupportsLiveActivities`,
+the workout link and local-only requests. Locked-device privacy and the
+distribution archive need independent verification. The workout Live Activity
 (Lock Screen, Dynamic Island, StandBy, Watch Smart Stack) and its remaining device
 gates, and the deferred Watch complications, are in
 [the architecture decision](docs/audits/frontend-widget-2026-10/WIDGETKIT_ARCHITECTURE.md).
 
-## Website media and display font
+## Offline media and display font
 
-The app shows the website's media offline. In the technique guide, each exercise gets its cell of FORMA's illustration sheets, and 22 exercises also have a demo clip (public domain or CC BY), shown with its credit and licence. Titles use the website's display face, Barlow Condensed Bold, under the SIL Open Font License; its licence is bundled beside it.
+Today and Plan use three [AI-assisted studio covers](design/studio-artwork.md)
+made for the native app. The chosen cover uses the existing routine image
+index. The website displays its own pictures for those positions.
 
-- Regenerate after the web media changes, from the repository root: `python3 scripts/build-ios-media.py` (macOS; needs `sips` and fontTools).
-- CI runs `python3 scripts/build-ios-media.py --check`. It fails if `ios/FORMA/Media/media.json` drifts from `src/catalog/media.json` or `demos.json`, if a sheet is missing or the wrong size, if a clip differs from its web copy, or if a font file is missing.
-- Sheets are the web's 1536×1024 originals, re-encoded as HEIC. That brings 322 MB of PNG down to 15 MB, so nothing needs to be downloaded later. Clips and posters are copied as they are (4.9 MB).
-- The app reads `Media/media.json` once and crops a cell off the main thread. A demo shows its poster and plays only when asked: muted, looping, and mixed with any audio already playing.
-- The website's 32 animated demonstrations are SMIL animations, which iOS cannot play. `scripts/render-ios-animations.mjs` records them in headless Chromium (via Playwright): each frame is set to an exact time, so the motion is identical to the web at 30 fps. The frames become a silent H.264 loop (2.9 MB in all), plus each one's still start pose. The guide plays the loop unless motion is reduced, then shows the still, and it always has Pause/Play. A drawing is only re-recorded when its SVG changes.
-- The website's photos are bundled too: the hero photo on Today's next-session card (the earlier editorial art stays as the fallback), and its routine photo strip, cut into three panels and positioned as the web positions them, on Plan's routine rows and each routine's cover.
-- You › Pictures, videos & font lists every source and licence, and shows the font's licence text.
+All 1,411 selectable movements have an illustration of a movement or its
+equipment. The guide loads its cell from an HEIC sheet off the main thread.
+The app includes 32 animated demonstrations recorded from FORMA's SVG
+drawings with still frames for reduced motion. It also includes 13 credited
+demo clips with posters, nine from the CDC and four from the U.S. Army.
+They play muted on request. Build 4 excludes the nine FitnessScape clips
+and their posters from the native bundle. The website keeps its copies.
+All nine exercises retain written guides and artwork.
+
+From the repository root, run `python3 scripts/build-ios-media.py --check`
+to verify the native selection and detect stale files before packaging.
+Review unexpected files in `ios/FORMA/Media/demos/` individually. After
+intentional changes, regenerate with `python3 scripts/build-ios-media.py`
+on macOS using `sips` and fontTools. The
+[media generator](../scripts/build-ios-media.py) documents the derived files.
+Barlow Condensed Bold ships with its SIL Open Font License.
+See **You → Pictures, videos & font** for the media credits and font terms.
 
 ## Hold timer
 
-Timed holds offer the web's countdown above their sets: adjust the length, start,
-pause, end early or cancel. When it ends, it logs the seconds (the legacy plank
-logs a rep per 10 seconds) into the next unfinished set and starts rest, as
-ticking it would. One physical hold can claim only one save; a failed write keeps
-the exact ended duration for Retry save or Cancel timed set. The rules live in `Sources/FORMACore/HoldTimer.swift`.
+Use the countdown above a timed set to adjust the length, start, pause,
+end early or cancel. Finishing records seconds in the next unfinished set
+and starts rest. The legacy plank records one rep per 10 seconds. A failed
+write preserves the duration for **Retry save** or **Cancel timed set**.
+The [hold timer](Sources/FORMACore/HoldTimer.swift) allows one save per hold.
 
 ## Scope and verification boundaries
 
-The [Apple design research](docs/apple-design-2026.md) records the current HIG,
-Liquid Glass API availability and WWDC26 sources used in the refinement pass.
-The [file review](docs/native-design-review.md) records every native project
-file's disposition and the improvements made.
+The earlier [Apple design research](docs/apple-design-2026.md) and
+[file review](docs/native-design-review.md) document the initial design pass.
 
-Signed-out training stays local. Optional email/password accounts use the
+Guest training stays out of account sync. Optional email/password accounts use the
 website's existing account service, with verification, two-step sign-in, account
-management and a separate member cache that syncs routines and workouts. Guest
-training is brought into an account only through an explicit review and backup.
+management and a separate member cache that syncs routines and workouts.
+Bringing guest training into an account replaces its training after review,
+backup and confirmation. If the guest copy contains Watch summaries, the
+person must also approve sending those summaries to the specified account.
+That approval applies only to the reviewed copy and signed-in session.
 See [the account review and tab bar report](docs/account-review-and-tab-bar-2026-10-28.md)
-for validation and hosted-test boundaries. JSON backup-file import is not yet
-implemented; export and importing this phone's guest training are supported.
+for validation and hosted-test boundaries. The app can export a JSON backup
+and import this phone's guest training. It cannot restore a JSON backup file.
 
-The app introduces no tracking, advertising, purchases or medical advice. The
-Apple Watch companion records workouts into Apple Health (see the Apple Watch section above), and the
-finished workout keeps a heart-rate and energy summary; nothing else uses HealthKit. Server authentication and infrastructure releases remain separate. Guest
-progress begins empty; starter routines are editable examples, not past workouts.
+Guest progress begins empty. The starter routines are editable examples.
+Session Print omits names, dates, notes, measurements and Watch readings.
+A shared image reveals exercise and set counts. Full training exports can
+include personal details and Watch summaries. See the
+[native privacy notice](FORMA/Resources/native-privacy.md).
 
-The original prototype started on Linux; the October 2026 audit uses macOS/Xcode.
-Swift package tests can exercise the
-domain and SQLite on Linux when a compatible compiler and SQLite development
-headers are available. SwiftUI, the app binary, XCUITest, device protection,
-VoiceOver, Dynamic Type, sunlight readability, energy use and App Store archive
-validation require macOS/Xcode and real devices. A successful package test is not
-evidence that the iPhone interface builds or meets those gates.
+The Swift package tests can exercise the training logic and SQLite on
+Linux with a compatible compiler and SQLite development headers. Use
+macOS and Xcode for SwiftUI, XCUITest and archive verification. Check device
+protection, VoiceOver, Dynamic Type, sunlight readability and energy use
+on physical devices.
 
 The UI suite uses the DEBUG-only `--ui-testing` partition and
 `--reset-workspace` launch arguments. A production workspace must never be
@@ -160,11 +203,9 @@ and review the [privacy inventory](docs/privacy-inventory.md). The
 and [implementation plan](docs/implementation-plan.md) are records from the first
 native milestone in October 2026.
 
-No binary has been uploaded and no App Store Connect record exists yet.
-
 ## Verify native exports against the web contract
 
-From the repository root, with Swift and Node available:
+Run these checks from the repository root with Swift and Node available.
 
 ```sh
 node scripts/build-ios-resources.mjs --check
@@ -173,16 +214,16 @@ swift run --package-path ios FORMAContractProbe . /tmp/forma-native-contracts.js
 node scripts/check-ios-contracts.mjs /tmp/forma-native-contracts.json
 ```
 
-The probe is a development executable, not part of the iPhone binary. It starts,
+The development probe runs separately from the iPhone binary. It starts,
 completes and finishes one fictional native workout for every accepted exercise
 ID. The final command checks the actual Swift-encoded output through
 `src/storage.js` with strict field validation. This establishes the emitted slice's
-contract compatibility, not support for arbitrary web imports or account sync.
+contract compatibility. Web imports and account sync need their own tests.
 
 Numeric edits stay explicitly **unsaved** until a local transaction completes.
 The keyboard's Done action, set completion and Save & close persist valid values.
-An incomplete numeric draft can be lost on process termination; completed,
-acknowledged sets and committed rest state are stored in SQLite. Physical-device
+An incomplete numeric draft can be lost on process termination. SQLite keeps
+acknowledged sets and committed rest state. Physical-device
 interruption and keyboard tests remain required.
 
 ### History

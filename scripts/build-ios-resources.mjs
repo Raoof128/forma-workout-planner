@@ -233,8 +233,8 @@ function nativeLegal() {
     ...legalDocuments,
     nativeGuestNotice: {
       title: "FORMA on iPhone and Apple Watch: your data",
-      version: "1.1",
-      effective: "1 December 2026",
+      version: "1.2",
+      effective: "30 December 2026",
       status: "native-app-notice",
       summary:
         "FORMA keeps your training records on your device. If you choose to sign in to a FORMA account, your name, email address and workout records are also sent to, and stored in, that account so they match the website. With your permission, a workout you start on Apple Watch records heart rate and energy to Apple Health, and a short summary of them is saved with that workout. Your training is shared with a coaching tool or AI assistant only if you create a coach token for it, and Apple Watch health measurements are never shared that way. It includes no analytics or advertising.",
@@ -245,11 +245,14 @@ function nativeLegal() {
         },
         { h: "Export your training", id: "export-training" },
         {
+          p: "Session Print draws an image on your iPhone from the number of sets and completed sets for each exercise. If you share the image, it includes the artwork, exercise count and set totals. It omits names, dates, weights, notes and Watch readings. Anyone you share it with can keep a copy.",
+        },
+        {
           p: "You can export a FORMA JSON backup through the system file exporter. Importing a backup file is not available in the iPhone app; signed in, you can instead bring the training recorded on this iPhone into your account. An exported backup contains your training records and is readable by anyone who can access that file. Exported copies remain wherever you choose to save or share them, including after deleting local app data, signing out or uninstalling the app.",
         },
         { h: "Without an account", id: "no-account" },
         {
-          p: "Using FORMA without an account sends nothing about your training anywhere. There is no analytics SDK, advertising SDK or cross-app tracking. Opening an external support or source link uses the destination service under its own terms.",
+          p: "Guest training does not sync to a FORMA account. Session Cut runs on this iPhone. You can still choose to use Apple Watch, save a workout to Apple Health or export a file. There is no analytics SDK, advertising SDK or cross-app tracking. Opening an external support or source link uses the destination service under its own terms.",
         },
         { h: "With a FORMA account", id: "account" },
         {
@@ -277,11 +280,11 @@ function nativeLegal() {
         },
         { h: "Workout on the Lock Screen", id: "live-activity" },
         {
-          p: "While a workout is in progress, FORMA can show a Live Activity on the Lock Screen and in the Dynamic Island: the workout and current exercise names, set counts, elapsed time and rest timers. The names are hidden where the system hides sensitive content. It is created on this iPhone, contains no notes, account details or heart rate, and sends nothing anywhere. It ends when the workout finishes or is discarded, and you can turn it off with Show workout on Lock Screen in You.",
+          p: "While a workout is in progress, FORMA can show a Live Activity on the Lock Screen and in the Dynamic Island: the workout and current exercise names, set counts, elapsed time and rest timers. The names are hidden where the system hides sensitive content. It is created on this iPhone, contains no notes, account details or heart rate, and does not upload data to FORMA. It ends when the workout finishes or is discarded, and you can turn it off with Show workout on Lock Screen in You.",
         },
         { h: "Apple Watch and Apple Health", id: "apple-health" },
         {
-          p: "If you start a workout on Apple Watch, FORMA asks for permission to save workouts and to read and save heart rate and active energy in Apple Health. The Watch records them while the workout runs and saves the workout to Apple Health when it ends. Your iPhone shows the live values. When you finish, FORMA saves a summary with that workout: the time recorded, average and highest heart rate, and active energy. The summary is part of your training records and exports; signed in, it is sent to your account with the rest of the workout and shown on the website. The individual readings stay in Apple Health. Discarding the Watch recording keeps no summary. You can change these permissions in the Health app at any time. Training without a Watch needs no Health permission.",
+          p: "With your permission, Apple Watch can save workouts to Apple Health and read and save heart rate and active energy. Linking the recording to an iPhone workout is a separate choice. After a confirmed save, FORMA can keep duration, average and highest heart rate, and active energy in that workout’s history. A signed-in account syncs this summary for your history and progress on the website. Guest summaries stay with your local workouts unless you export them or choose to bring them into an account. Importing guest training that contains Watch summaries asks for separate approval. The individual readings stay in Apple Health. Discarding the Watch recording keeps no summary. You can change Health permissions in the Health app. Training on iPhone only needs no Health permission.",
         },
         { h: "Health and safety", id: "health-safety" },
         {

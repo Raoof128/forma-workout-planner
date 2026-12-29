@@ -10,6 +10,7 @@
   /// in both. The Dynamic Island is always black and always uses the dark palette.
   struct WorkoutActivityPalette {
     let isDark: Bool
+    var highContrast = false
 
     static let dark = WorkoutActivityPalette(isDark: true)
 
@@ -39,7 +40,7 @@
 
     var primary: Color { isDark ? .white : Self.color(BrandPalette.ink) }
     var secondary: Color {
-      Self.color(isDark ? BrandPalette.secondaryText.dark : BrandPalette.secondaryText.light)
+      Self.color(BrandPalette.secondaryText.hex(dark: isDark, highContrast: highContrast))
     }
     /// Emphasis: timers, the ring and the mark.
     var accent: Color { isDark ? Self.color(BrandPalette.lime) : Self.color(BrandPalette.ink) }
@@ -69,11 +70,26 @@
 
     func restIsOver(isStale: Bool) -> Bool { isStale && restEnd != nil }
 
+    /// A rest deadline means the next set is ready. Any other stale date is the idle
+    /// timeout, including while paused, so the workout needs a fresh read in the app.
+    func needsRefresh(isStale: Bool) -> Bool { isStale && restEnd == nil }
+
     /// Elapsed time since the workout started. The system counts it, nothing is sent.
     var elapsedRange: ClosedRange<Date> { startedAt...Date.distantFuture }
   }
 
   // MARK: Pieces
+
+  private struct WorkoutRefreshPrompt: View {
+    let palette: WorkoutActivityPalette
+
+    var body: some View {
+      Label("Open FORMA to update", systemImage: "arrow.clockwise")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(palette.primary)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    }
+  }
 
   /// The FORMA mark: a plain symbol, no container, as the HIG asks of a compact Island.
   struct WorkoutMark: View {
@@ -98,6 +114,8 @@
       }
       .progressViewStyle(.circular)
       .tint(palette.accent)
+      .accessibilityLabel("Rest remaining")
+      .accessibilityValue(Text(timerInterval: range, countsDown: true))
     }
   }
 
@@ -263,6 +281,7 @@
   /// row first, so the exercise, the set and the buttons stay.
   struct WorkoutLockScreenView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     /// StandBy shows the card full screen: the rest timer gets the room.
     @Environment(\.isActivityFullscreen) private var isFullscreen
     var sessionID: String
@@ -270,13 +289,20 @@
     var state: WorkoutActivityState
     var isStale: Bool
     private var palette: WorkoutActivityPalette {
-      WorkoutActivityPalette(isDark: colorScheme == .dark)
+      WorkoutActivityPalette(isDark: colorScheme == .dark, highContrast: contrast == .increased)
     }
 
     var body: some View {
-      ViewThatFits(in: .vertical) {
-        card(showHeader: true)
-        card(showHeader: false)
+      Group {
+        if state.needsRefresh(isStale: isStale) {
+          WorkoutRefreshPrompt(palette: palette)
+        } else {
+          ViewThatFits(in: .vertical) {
+            card(showHeader: true)
+            card(showHeader: false)
+          }
+          .frame(maxHeight: 132)
+        }
       }
       // The HIG's standard Lock Screen margin for Live Activities.
       .padding(14)
@@ -284,7 +310,7 @@
     }
 
     private func card(showHeader: Bool) -> some View {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 4) {
         if showHeader { header }
         HStack(alignment: .center, spacing: 12) {
           VStack(alignment: .leading, spacing: 2) {
@@ -292,9 +318,12 @@
               .font(.headline).foregroundStyle(palette.primary)
               .lineLimit(1).minimumScaleFactor(0.8)
               .privacySensitive()
-            Text(progressLine)
-              .font(.subheadline.weight(.medium)).foregroundStyle(palette.secondary)
-              .lineLimit(1).minimumScaleFactor(0.8)
+            if !progressLine.isEmpty {
+              Text(progressLine)
+                .font(.subheadline.weight(.medium)).monospacedDigit()
+                .foregroundStyle(palette.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            }
           }
           Spacer(minLength: 0)
           if state.isResting {
@@ -307,6 +336,11 @@
               state: state, isStale: isStale, palette: palette,
               timerFont: isFullscreen ? .largeTitle.weight(.bold) : .title2.weight(.bold))
           }
+        }
+        if showHeader {
+          WidgetSetMarks(
+            completed: state.doneSets, total: state.totalSets, accent: palette.accent,
+            pending: palette.secondary)
         }
         WorkoutActions(
           sessionID: sessionID, ownerEpoch: ownerEpoch, state: state, isStale: isStale,
@@ -333,11 +367,10 @@
       }
     }
 
-    /// "Set 3 of 4 · 7 of 18 done", or a stale notice when the app has not updated it for hours.
+    /// The exercise ordinal and the completed count describe two different things.
     private var progressLine: String {
-      if isStale, !state.isResting { return "Open FORMA to update" }
       var parts: [String] = []
-      if let set = state.setLabel { parts.append(set) }
+      if !state.isFinishedAllSets, let set = state.setLabel { parts.append(set) }
       if state.totalSets > 0 { parts.append("\(state.doneSets) of \(state.totalSets) done") }
       return parts.joined(separator: " · ")
     }
@@ -351,13 +384,22 @@
   @available(iOS 18.0, *)
   struct WorkoutSmallView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     var state: WorkoutActivityState
     var isStale: Bool
     private var palette: WorkoutActivityPalette {
-      WorkoutActivityPalette(isDark: colorScheme == .dark)
+      WorkoutActivityPalette(isDark: colorScheme == .dark, highContrast: contrast == .increased)
     }
 
     var body: some View {
+      if state.needsRefresh(isStale: isStale) {
+        WorkoutRefreshPrompt(palette: palette)
+      } else {
+        status
+      }
+    }
+
+    private var status: some View {
       HStack(spacing: 8) {
         if let range = state.countdown(isStale: isStale) {
           ActivityRestRing(range: range, palette: palette)
@@ -376,7 +418,7 @@
               state: state, isStale: isStale, palette: palette, timerFont: .headline,
               alignment: .leading)
           } else {
-            Text(state.setLabel ?? "FORMA workout")
+            Text(state.isFinishedAllSets ? "All sets done" : state.setLabel ?? "FORMA workout")
               .font(.subheadline.weight(.medium)).foregroundStyle(palette.secondary)
               .lineLimit(1)
           }
@@ -398,14 +440,25 @@
       if let range = state.countdown(isStale: isStale) {
         ActivityRestRing(range: range, palette: .dark)
           .frame(width: 22, height: 22)
-          .accessibilityLabel("Rest")
+      } else if state.needsRefresh(isStale: isStale) {
+        symbol("arrow.clockwise", label: "Open FORMA to update")
+      } else if state.restIsOver(isStale: isStale) {
+        symbol("bell.fill", label: "Rest over")
+      } else if state.restPausedSeconds != nil {
+        symbol("pause.fill", label: WorkoutActivitySpeech.pausedRest(state))
       } else {
         WorkoutMark(palette: .dark)
       }
     }
+
+    private func symbol(_ name: String, label: String) -> some View {
+      Image(systemName: name)
+        .font(.body.weight(.semibold)).foregroundStyle(WorkoutActivityPalette.dark.accent)
+        .accessibilityLabel(label)
+    }
   }
 
-  /// Compact trailing: the rest countdown while resting, else the elapsed time. Both are short.
+  /// On expiry, switching straight to elapsed time can look like another rest.
   struct IslandCompactTrailing: View {
     var state: WorkoutActivityState
     var isStale: Bool
@@ -413,9 +466,13 @@
       Group {
         if let range = state.countdown(isStale: isStale) {
           WorkoutTimer(range: range, countsDown: true, maxWidth: 48)
+        } else if state.needsRefresh(isStale: isStale) {
+          Text("Open").accessibilityHidden(true)
+        } else if state.restIsOver(isStale: isStale) {
+          Text("Ready").accessibilityHidden(true)
         } else if let paused = state.restPausedSeconds {
           Text(WorkoutActivityState.clock(paused)).monospacedDigit()
-            .accessibilityLabel(WorkoutActivitySpeech.pausedRest(state))
+            .accessibilityHidden(true)
         } else {
           WorkoutTimer(range: state.elapsedRange, countsDown: false, maxWidth: 48)
             .elapsedTimeAccessibility(state.elapsedRange)
@@ -462,22 +519,18 @@
     var state: WorkoutActivityState
     var isStale: Bool
     var body: some View {
-      if let range = state.countdown(isStale: isStale) {
-        ActivityRestRing(range: range, palette: .dark)
-          .padding(2)
-          .accessibilityLabel("Rest")
-      } else {
-        WorkoutMark(palette: .dark)
-      }
+      IslandCompactLeading(state: state, isStale: isStale)
     }
   }
 
   struct IslandExpandedLeading: View {
     var state: WorkoutActivityState
+    var isStale: Bool
     var body: some View {
       VStack(alignment: .leading, spacing: 2) {
         WorkoutMark(palette: .dark)
-        if let set = state.setLabel {
+        if !state.needsRefresh(isStale: isStale), !state.isFinishedAllSets, let set = state.setLabel
+        {
           Text(set).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.8)
         }
@@ -490,7 +543,9 @@
     var isStale: Bool
     private let palette = WorkoutActivityPalette.dark
     var body: some View {
-      if state.isResting {
+      if state.needsRefresh(isStale: isStale) {
+        EmptyView()
+      } else if state.isResting {
         RestReadout(
           state: state, isStale: isStale, palette: palette, timerFont: .title3.weight(.bold))
       } else {
@@ -508,23 +563,44 @@
 
   struct IslandExpandedCenter: View {
     var state: WorkoutActivityState
+    var isStale: Bool
     var body: some View {
-      Text(state.exercise)
-        .font(.headline).foregroundStyle(.white)
-        .lineLimit(1).minimumScaleFactor(0.8)
-        .privacySensitive()
+      if !state.needsRefresh(isStale: isStale) {
+        Text(state.exercise)
+          .font(.headline).foregroundStyle(.white)
+          .lineLimit(1).minimumScaleFactor(0.8)
+          .privacySensitive()
+      }
     }
   }
 
   struct IslandExpandedBottom: View {
+    @Environment(\.redactionReasons) private var redaction
     var sessionID: String
     var ownerEpoch: String
     var state: WorkoutActivityState
     var isStale: Bool
     var body: some View {
-      WorkoutActions(
-        sessionID: sessionID, ownerEpoch: ownerEpoch, state: state, isStale: isStale, palette: .dark
-      )
+      if state.needsRefresh(isStale: isStale) {
+        WorkoutRefreshPrompt(palette: .dark)
+      } else {
+        VStack(spacing: 6) {
+          if state.totalSets > 0, !redaction.contains(.privacy) {
+            HStack(spacing: 10) {
+              Text("\(state.doneSets) of \(state.totalSets) sets done")
+                .font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1)
+                .foregroundStyle(WorkoutActivityPalette.dark.secondary).layoutPriority(1)
+              WidgetSetMarks(
+                completed: state.doneSets, total: state.totalSets,
+                accent: WorkoutActivityPalette.dark.accent,
+                pending: WorkoutActivityPalette.dark.secondary)
+            }
+          }
+          WorkoutActions(
+            sessionID: sessionID, ownerEpoch: ownerEpoch, state: state, isStale: isStale,
+            palette: .dark)
+        }
+      }
     }
   }
 #endif

@@ -71,6 +71,23 @@ final class WatchEndFinishTests: XCTestCase {
     return (model, session)
   }
 
+  /// Exercise the same reviewed start ticket as the Watch sheet.
+  private func begin(
+    _ routine: Routine, on model: AppModel, alongside target: AppModel.WatchStartTarget?
+  ) async throws {
+    if model.workspace?.routines.contains(routine) != true {
+      let saved = await model.commit { $0.routines.append(routine) }
+      XCTAssertTrue(saved)
+    }
+    let workspace = try XCTUnwrap(model.workspace)
+    let request = try WorkoutStart(
+      source: routine, restSeconds: workspace.profile.restSeconds, owner: model.storeIdentity,
+      epoch: model.widgets.epoch)
+    model.pendingStart = request
+    if target != nil { XCTAssertTrue(model.approveWatchLink(for: request)) }
+    await model.startPending(request, alongside: target)
+  }
+
   private func saved(
     _ id: UUID? = nil, elapsed: Double = 1_800
   ) throws -> WatchEndedNotice {
@@ -479,7 +496,8 @@ final class WatchEndFinishTests: XCTestCase {
     let session = EndSession()
     model.watch.follow(session)
     model.watch.apply(
-      metrics: WatchMetrics(state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
+      metrics: WatchMetrics(
+        state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
       from: model.watch.followedInstance)
     model.store = reopened
     model.workspace = try await reopened.load(seed: Workspace())
@@ -488,16 +506,19 @@ final class WatchEndFinishTests: XCTestCase {
     XCTAssertEqual(session.sent, [.end(save: false, recording: recordingID)])
     XCTAssertTrue(model.watchRecording.owedState.ends.isEmpty, "SQLite owns the discard")
 
-    model.watch.receivedDiscardNotice(try XCTUnwrap(WatchDiscardNotice(recordingID: UUID(), start: nil)))
+    model.watch.receivedDiscardNotice(
+      try XCTUnwrap(WatchDiscardNotice(recordingID: UUID(), start: nil)))
     let stillPending = try await reopened.pendingWatchDiscards()
     XCTAssertEqual(stillPending, [discard])
     model.watch.receivedDiscardNotice(
       try XCTUnwrap(WatchDiscardNotice(recordingID: recordingID, start: nil)))
     let afterPrivacyNotice = try await reopened.pendingWatchDiscards()
-    XCTAssertEqual(afterPrivacyNotice, [discard], "The privacy notice can precede a completed discard")
+    XCTAssertEqual(
+      afterPrivacyNotice, [discard], "The privacy notice can precede a completed discard")
     model.watch.receivedEndNotice(
-      try XCTUnwrap(WatchEndedNotice(
-        recordingID: recordingID, start: started, discarded: true, confirmedDisposition: true)))
+      try XCTUnwrap(
+        WatchEndedNotice(
+          recordingID: recordingID, start: started, discarded: true, confirmedDisposition: true)))
     for _ in 0..<100 {
       if try await reopened.pendingWatchDiscards().isEmpty { break }
       try await Task.sleep(for: .milliseconds(10))
@@ -536,7 +557,6 @@ final class WatchEndFinishTests: XCTestCase {
     }
   }
 
-
   /// M3: a workout started while the followed recording has an end owed is not
   /// logged alongside it, so that recording's end can't finish it.
   func testAWorkoutStartedAlongsideARecordingOwedAnEndIsNotBoundToIt() async throws {
@@ -564,7 +584,7 @@ final class WatchEndFinishTests: XCTestCase {
       model.watch.isOwedAnEnd(
         recording: model.watch.followedRecording, instance: model.watch.followedInstance))
 
-    await model.start(routine, alongside: model.watchStartTarget)
+    try await begin(routine, on: model, alongside: model.watchStartTarget)
     let active = try XCTUnwrap(model.workspace?.active)
     XCTAssertFalse(
       model.watchRecording.isRecording(active.id), "Not bound to a recording about to end")
@@ -586,10 +606,11 @@ final class WatchEndFinishTests: XCTestCase {
         state: .running, startedAt: started, elapsed: 60, recordingID: recordingID),
       from: model.watch.followedInstance)
     XCTAssertNotNil(model.watchStartTarget, "The recording appeared after the iPhone-only choice")
-    await model.start(routine, alongside: selectedWatch)
+    try await begin(routine, on: model, alongside: selectedWatch)
 
     let active = try XCTUnwrap(model.workspace?.active)
     XCTAssertFalse(model.watchRecording.isRecording(active.id))
+    XCTAssertFalse(model.showsLinkedWatchReadings)
   }
 
   func testStartAlongsideAWatchDoesNotAdoptAReplacementRecording() async throws {
@@ -612,10 +633,11 @@ final class WatchEndFinishTests: XCTestCase {
         state: .running, startedAt: started.addingTimeInterval(120), elapsed: 10,
         recordingID: UUID()),
       from: model.watch.followedInstance)
-    await model.start(routine, alongside: selectedWatch)
+    try await begin(routine, on: model, alongside: selectedWatch)
 
     let active = try XCTUnwrap(model.workspace?.active)
     XCTAssertFalse(model.watchRecording.isRecording(active.id))
+    XCTAssertFalse(model.showsLinkedWatchReadings)
   }
 
   /// M3: a note that settles an end this iPhone asked for is not news about

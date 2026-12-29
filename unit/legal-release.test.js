@@ -83,7 +83,9 @@ test("Terms 1.1 leave third-party licensed exercise content under its own licenc
 test("the native notice quotes the current policy versions and describes coach access", async () => {
   const legal = JSON.parse(await read("ios/FORMA/Resources/legal.json"));
   const notice = JSON.stringify(legal.nativeGuestNotice);
-  assert.equal(legal.nativeGuestNotice.version, "1.1");
+  assert.equal(legal.nativeGuestNotice.version, "1.2");
+  assert.match(notice, /Guest training does not sync to a FORMA account/);
+  assert.doesNotMatch(notice, /sends nothing about your training anywhere/);
   assert.match(
     notice,
     new RegExp(
@@ -93,7 +95,12 @@ test("the native notice quotes the current policy versions and describes coach a
   assert.match(notice, /never shared through coach tokens/);
   assert.match(notice, /Live Activity/);
   const markdown = await read("ios/FORMA/Resources/native-privacy.md");
-  assert.match(markdown, /Version 1\.1 · 1 December 2026/);
+  assert.match(markdown, /Version 1\.2 · 30 December 2026/);
+  for (const text of [notice, markdown.replace(/\s+/g, " ")]) {
+    assert.match(text, /Session Print draws an image on your iPhone/);
+    assert.match(text, /omits names, dates, weights, notes and Watch readings/);
+    assert.match(text, /Watch summaries asks for separate approval/);
+  }
   assert.match(markdown, /### Coach access/);
   assert.match(markdown, /never shared through coach tokens/);
   assert.match(markdown, /Privacy Policy \(version 1\.5\)/);
@@ -134,10 +141,10 @@ test("the app privacy manifest declares content and retained session data", asyn
   ]);
 });
 
-test("release build 1.0.0 (3) and complete extension Info.plists", async () => {
+test("release build 1.0.0 (4) and complete extension Info.plists", async () => {
   const project = await read("ios/project.yml");
   assert.match(project, /^ {4}MARKETING_VERSION: "1\.0\.0"$/m);
-  assert.match(project, /^ {4}CURRENT_PROJECT_VERSION: 3$/m);
+  assert.match(project, /^ {4}CURRENT_PROJECT_VERSION: 4$/m);
   // One project-wide value: no target may override it.
   assert.equal(project.match(/CURRENT_PROJECT_VERSION/g).length, 1);
   for (const path of [

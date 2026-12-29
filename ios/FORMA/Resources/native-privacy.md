@@ -1,6 +1,6 @@
 # Privacy on this iPhone
 
-Version 1.1 · 1 December 2026
+Version 1.2 · 30 December 2026
 
 FORMA for iPhone is a workout planner that works on its own and can
 optionally sign in to a FORMA account. Without an account it keeps your training
@@ -11,9 +11,10 @@ readable copy of the notice the app shows under You, Privacy & your data.
 ## Without an account
 
 Your routines, sets, workout history, notes, display name and training
-preferences are stored in the app's local workspace. Using FORMA without an
-account sends nothing about your training anywhere. The app includes no
-advertising, tracking or analytics SDK and requests no location, camera,
+preferences are stored in the app's local workspace. Guest training does not
+sync to a FORMA account. Session Cut runs on this iPhone. You can still choose
+to use Apple Watch, save a workout to Apple Health or export a file.
+The app includes no advertising, tracking or analytics SDK and requests no location, camera,
 microphone, contacts or photo-library permission. Exercise search runs on the
 device.
 
@@ -104,17 +105,18 @@ in the Health app), or the training recorded on this iPhone without an account.
 
 ## Apple Watch and Apple Health
 
-If you start a workout on Apple Watch, FORMA asks for Apple Health permission to
-save workouts and to read and save heart rate and active energy. The Watch
-records them during the workout and saves the workout to Apple Health when it
-ends. Your iPhone shows the live values. When you finish, FORMA saves a summary
-with that workout: the time recorded, average and highest heart rate, and active
-energy. The summary is part of your training records and exports; signed in, it
-is sent to your account with the rest of the workout and shown on the website.
-The individual readings stay in Apple Health. Discarding the Watch recording
-keeps no summary. Manage these permissions in the Health app. Training without a Watch needs no
-Health permission. Bundled exercise guides retain their source and licence
-information.
+With your permission, Apple Watch can save workouts to Apple Health and read
+and save heart rate and active energy. Linking the recording to an iPhone
+workout is a separate choice. After a confirmed save, FORMA can keep duration,
+average and highest heart rate, and active energy in that workout’s history.
+A signed-in account syncs this summary for your history and progress on the
+website. Guest summaries stay with your local workouts unless you export them
+or choose to bring them into an account. Importing guest training that contains
+Watch summaries asks for separate approval.
+
+Individual readings stay in Apple Health. Discarding the Watch recording keeps
+no summary. Manage permissions in the Health app. Training on iPhone only
+needs no Health permission.
 
 ## Training widgets
 
@@ -151,6 +153,11 @@ guarantee against access on an unlocked or compromised device. Deleting the app,
 losing the device or resetting local training data can remove the only copy of
 training recorded without an account. Export a backup if you want to keep a
 separate copy.
+
+Session Print draws an image on your iPhone from the number of sets and
+completed sets for each exercise. If you share the image, it includes the
+artwork, exercise count and set totals. It omits names, dates, weights, notes
+and Watch readings. Anyone you share it with can keep a copy.
 
 Export is an action you choose. A backup may contain all your training records
 and notes. The Files or sharing destination you select may copy it to iCloud,

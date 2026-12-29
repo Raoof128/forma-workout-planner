@@ -41,13 +41,13 @@ private func workoutActivity() -> some WidgetConfiguration {
   } dynamicIsland: { context in
     DynamicIsland {
       DynamicIslandExpandedRegion(.leading) {
-        IslandExpandedLeading(state: context.state)
+        IslandExpandedLeading(state: context.state, isStale: context.isStale)
       }
       DynamicIslandExpandedRegion(.trailing) {
         IslandExpandedTrailing(state: context.state, isStale: context.isStale)
       }
       DynamicIslandExpandedRegion(.center) {
-        IslandExpandedCenter(state: context.state)
+        IslandExpandedCenter(state: context.state, isStale: context.isStale)
       }
       DynamicIslandExpandedRegion(.bottom) {
         IslandExpandedBottom(

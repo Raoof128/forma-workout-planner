@@ -26,6 +26,7 @@ final class WorkoutClockTests: XCTestCase {
   }
 }
 
+@MainActor
 final class WorkoutCopyTests: XCTestCase {
   func testFinishMessageIsCountsPlusOneConsequence() {
     XCTAssertEqual(

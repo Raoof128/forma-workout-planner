@@ -156,8 +156,52 @@ struct TrainingDataView: View {
   }
 }
 
-/// Counts, a saved copy of the account's current data, a confirmation, then the
-/// replacement: the website's import, step for step.
+/// The decision belongs to this guest snapshot and this signed-in session.
+/// It never grants permission for another import or for future Watch workouts.
+struct PhoneWatchImport: Equatable {
+  let count: Int
+  private let email: String?
+  private let guestRevision: Int
+  private let member: String?
+  private let generation: Int
+
+  init(phone: Workspace, profile: AccountProfile?, member: String?, generation: Int) {
+    count = phone.history.reduce(into: 0) { count, workout in
+      if workout.watch != nil { count += 1 }
+    }
+    guestRevision = phone.revision
+    self.member = member
+    self.generation = generation
+    if let profile, profile.id == member, !profile.id.isEmpty,
+      !profile.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    {
+      email = profile.email
+    } else {
+      email = nil
+    }
+  }
+
+  var summaryCount: String {
+    count == 1 ? "1 Apple Watch summary" : "\(count) Apple Watch summaries"
+  }
+
+  var consentText: String? {
+    guard count > 0, let email else { return nil }
+    return
+      "I agree to send \(summaryCount) to my FORMA account (\(email)) for my workout history and progress."
+  }
+
+  func missingRequirement(copyReady: Bool, acknowledged: Bool, approval: Self?) -> String? {
+    if !copyReady { return "Save a copy of your account data first." }
+    if !acknowledged { return "Tick the box once you’ve reviewed the counts." }
+    guard count > 0 else { return nil }
+    guard email != nil else { return "Reopen the review to confirm your FORMA account." }
+    guard approval == self else { return "Review the Apple Watch data and agree to include it." }
+    return nil
+  }
+}
+
+/// Review the guest snapshot, save a copy of the account and confirm replacement.
 struct PhoneTrainingReview: View {
   @Environment(AppModel.self) private var model
   let summary: PhoneTrainingSummary
@@ -169,15 +213,15 @@ struct PhoneTrainingReview: View {
   @State private var savedCopyRevision: Int?
   @State private var copyReady = false
   @State private var acknowledged = false
+  @State private var watchApproval: PhoneWatchImport?
   @State private var confirming = false
   @State private var working = false
   @State private var error: String?
 
-  /// Why "Replace account" is still dimmed, in words.
-  private var replaceMissing: String? {
-    if !copyReady { return "Save a copy of your account data first." }
-    if !acknowledged { return "Tick the box once you’ve reviewed the counts." }
-    return nil
+  private var watchImport: PhoneWatchImport {
+    PhoneWatchImport(
+      phone: phone, profile: model.account.profile, member: model.activeMember,
+      generation: model.syncGeneration)
   }
 
   private var canSave: Bool {
@@ -186,6 +230,9 @@ struct PhoneTrainingReview: View {
   }
 
   var body: some View {
+    let watch = watchImport
+    let replaceMissing = watch.missingRequirement(
+      copyReady: copyReady, acknowledged: acknowledged, approval: watchApproval)
     Form {
       Section {
         Text(
@@ -198,6 +245,33 @@ struct PhoneTrainingReview: View {
         }
       } header: {
         Text("Confirm training data")
+      }
+
+      if watch.count > 0 {
+        Section {
+          Text(
+            "Each summary includes active time and may include average and peak heart rate and active energy."
+          )
+          .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+          if let consentText = watch.consentText {
+            Toggle(
+              isOn: Binding(
+                get: { watchApproval == watch },
+                set: { watchApproval = $0 ? watch : nil })
+            ) {
+              Text(verbatim: consentText).privacySensitive()
+            }
+            .toggleStyle(CheckboxToggleStyle())
+            .disabled(working)
+            .accessibilityIdentifier("phone-training-watch-consent")
+          } else {
+            Text("Reopen the review to confirm your FORMA account.")
+          }
+        } header: {
+          Text("Apple Watch data")
+        } footer: {
+          Text("This import includes all summaries. Go back to cancel the import.")
+        }
       }
 
       Section {
@@ -233,7 +307,7 @@ struct PhoneTrainingReview: View {
         ) {
           confirming = true
         }
-        .disabled(!acknowledged || !copyReady || working)
+        .disabled(replaceMissing != nil || working)
         if let missing = replaceMissing, !working {
           Text(missing).font(.footnote).foregroundStyle(FormaTheme.secondary)
             .accessibilityIdentifier("phone-training-reason")
@@ -244,7 +318,9 @@ struct PhoneTrainingReview: View {
     .navigationTitle("Bring your phone training").navigationBarTitleDisplayMode(.inline)
     // A review the member has started holds a widget link back.
     .protectWidgetNavigation(
-      while: exporting || copyReady || acknowledged || confirming || working)
+      while: exporting || copyReady || acknowledged || watchApproval != nil || confirming || working
+    )
+    .onDisappear { watchApproval = nil }
     .fileExporter(
       isPresented: $exporting, document: document, contentType: .json,
       defaultFilename: "forma-account-copy-before-import"
@@ -263,8 +339,18 @@ struct PhoneTrainingReview: View {
     ) {
       Button("Replace account training", role: .destructive) { Task { await bringIn() } }
         .accessibilityIdentifier("phone-training-confirm")
+      if watch.count > 0 {
+        Button("Cancel", role: .cancel) { watchApproval = nil }
+      }
     } message: {
-      Text("Your account’s current routines and workouts will be replaced. You saved a copy first.")
+      if watch.count > 0 {
+        Text(
+          "This replaces your account’s routines and workouts and syncs \(watch.summaryCount) to your FORMA account. You saved a copy first."
+        )
+      } else {
+        Text(
+          "Your account’s current routines and workouts will be replaced. You saved a copy first.")
+      }
     }
   }
 
@@ -288,8 +374,19 @@ struct PhoneTrainingReview: View {
 
   private func bringIn() async {
     guard !working else { return }
+    // The account can change while the confirmation is up. Recheck before
+    // bringPhoneTraining reserves the guest data or changes the member store.
+    if let reason = watchImport.missingRequirement(
+      copyReady: copyReady, acknowledged: acknowledged, approval: watchApproval)
+    {
+      error = reason
+      return
+    }
     working = true
-    defer { working = false }
+    defer {
+      watchApproval = nil
+      working = false
+    }
     error = nil
     let status = await model.bringPhoneTraining(phone, reviewedRevision: savedCopyRevision)
     switch status {

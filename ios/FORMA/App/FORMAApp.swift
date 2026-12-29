@@ -99,8 +99,8 @@ struct RootView: View {
             model.startSheetDismissed()
             handleWidgetRoute()
           }
-        ) { routine in
-          StartWorkoutSheet(routine: routine).environment(model)
+        ) { request in
+          StartWorkoutSheet(request: request).environment(model)
         }
         // Clearing the receipt while the cover is still sliding away would
         // re-render it as an empty screen, so clear it once dismissal ends.

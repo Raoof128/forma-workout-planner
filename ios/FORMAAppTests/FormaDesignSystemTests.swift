@@ -207,9 +207,37 @@ final class FormaDesignSystemTests: XCTestCase {
     }
   }
 
-  /// The Today strip is 112pt tall and at most about 430pt wide. A 1536 px
-  /// source decoded to roughly 6 MiB for it; the bundled asset must stay
-  /// right-sized.
+  func testStudioSwipeRespectsVerticalScrollDirectionAndTheEdges() {
+    func step(_ x: CGFloat, _ y: CGFloat, _ position: Int = 0, _ count: Int = 3, rtl: Bool = false)
+      -> Int?
+    {
+      StudioSequence.step(from: position, count: count, horizontal: x, vertical: y, rtl: rtl)
+    }
+    XCTAssertNil(step(.nan, 0))
+    XCTAssertNil(step(61, 90))
+    XCTAssertNil(step(-70, 55))
+    XCTAssertNil(step(26, 0))
+    XCTAssertNil(step(100, 0, 0, 1))
+    XCTAssertNil(step(100, 0, 3))
+    XCTAssertEqual(step(-60, 6), 1)
+    XCTAssertEqual(step(50, 3), 2)
+    XCTAssertEqual(step(-70, 5, 2), 0)
+    XCTAssertEqual(step(60, 3, rtl: true), 1)
+  }
+
+  func testEveryRoutineCoverUsesItsOwnStudioImage() throws {
+    XCTAssertEqual(StudioCover.allCases.map(\.rawValue), [0, 1, 2])
+    XCTAssertEqual(Set(StudioCover.allCases.map(\.asset)).count, 3)
+    for cover in StudioCover.allCases {
+      let image = try XCTUnwrap(UIImage(named: cover.asset, in: .main, compatibleWith: nil))
+      let pixels = try XCTUnwrap(image.cgImage)
+      XCTAssertEqual(pixels.width, 1536)
+      XCTAssertEqual(pixels.height, 1024)
+      XCTAssertEqual(StudioCover(index: cover.rawValue), cover)
+    }
+    XCTAssertEqual(StudioCover(index: Int.min), .dumbbell)
+  }
+
   func testTrainingEditorialIsRightSizedForTheStrip() throws {
     let image = try XCTUnwrap(UIImage(named: "TrainingEditorial", in: .main, compatibleWith: nil))
     XCTAssertLessThanOrEqual(image.size.width * image.scale, 1290)

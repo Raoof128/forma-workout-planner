@@ -190,7 +190,14 @@ final class AppModel {
     workspace?.active == nil && pendingStart == nil && !checkingWatchForStart
   }
   /// The routine waiting on the Apple Watch start sheet.
-  var pendingStart: Routine?
+  var pendingStart: WorkoutStart? {
+    didSet {
+      if oldValue?.id != pendingStart?.id { approvedWatchLink = nil }
+    }
+  }
+  /// A Watch link is approved only for the particular workout on the start
+  /// sheet. Reopening the same template must never inherit an earlier choice.
+  @ObservationIgnored private var approvedWatchLink: UUID?
   /// Receipts can arrive before training opens or while a workout is saving.
   /// Measurements wait only in memory; the owner's store keeps the binding.
   private struct WatchSummaryReceipt {
@@ -246,14 +253,14 @@ final class AppModel {
     self.watchRecording = watchRecording
     account.app = self
     watch.onWatchStarted = { [weak self] routineID in
-      guard let self, self.pendingStart?.id == routineID,
-        let routine = self.workspace?.routines.first(where: { $0.id == routineID })
-      else { return }
-      let owner = self.storeIdentity
+      guard let self, let request = self.pendingStart,
+        self.approvedWatchLink == request.id, request.routine.id == routineID
+      else {
+        return
+      }
       let watchTarget = self.watchStartTarget
       Task {
-        guard owner == self.storeIdentity else { return }
-        await self.start(routine, alongside: watchTarget)
+        await self.startPending(request, alongside: watchTarget, fromWatch: true)
       }
     }
     watch.onConfirmedWatchSummary = { [weak self] summary, recording in
@@ -356,7 +363,9 @@ final class AppModel {
     guard workspace != nil, let store, loadedWatchDiscardStore !== store else { return }
     do {
       let rows = try await store.pendingWatchDiscards()
-      guard workspace != nil, self.store === store, loadedWatchDiscardStore !== store else { return }
+      guard workspace != nil, self.store === store, loadedWatchDiscardStore !== store else {
+        return
+      }
       loadedWatchDiscardStore = store
       for row in rows { registerCommittedWatchDiscard(row, store: store) }
     } catch {
@@ -366,7 +375,8 @@ final class AppModel {
     }
   }
 
-  private static let watchDiscardLog = Logger(subsystem: "dev.raoufabedini.forma", category: "watch")
+  private static let watchDiscardLog = Logger(
+    subsystem: "dev.raoufabedini.forma", category: "watch")
 
   private func registerCommittedWatchDiscard(_ row: CommittedWatchDiscard, store: WorkspaceStore) {
     guard self.store === store else { return }
@@ -393,7 +403,8 @@ final class AppModel {
           if self.store === store { self.watchDiscardRows.removeValue(forKey: row.id) }
         } catch {
           Self.watchDiscardLog.error(
-            "Watch discard acknowledgement not stored: \(error.localizedDescription, privacy: .private)")
+            "Watch discard acknowledgement not stored: \(error.localizedDescription, privacy: .private)"
+          )
         }
       }
     }
@@ -772,8 +783,21 @@ final class AppModel {
   /// Start buttons come here. With a paired Apple Watch the start sheet waits
   /// for its Start button; without one, the workout starts on this iPhone.
   func requestStart(_ routine: Routine) async {
-    guard !checkingWatchForStart else { return }
-    let owner = storeIdentity
+    guard let workspace else { return }
+    do {
+      let request = try WorkoutStart(
+        source: routine, restSeconds: workspace.profile.restSeconds,
+        owner: storeIdentity, epoch: widgets.epoch)
+      await requestStart(request)
+    } catch {
+      reportFailure("Review your routine", WorkoutStart.changed)
+    }
+  }
+
+  func requestStart(_ request: WorkoutStart) async {
+    guard !checkingWatchForStart, pendingStart == nil,
+      request.owner == storeIdentity, request.epoch == widgets.epoch
+    else { return }
     if workspace?.active != nil {
       receipt = nil
       workoutPresented = true
@@ -784,15 +808,42 @@ final class AppModel {
     defer { checkingWatchForStart = false }
     await restoreCommittedWatchDiscards()
     await watch.refresh()
-    guard owner == storeIdentity,
-      let current = workspace?.routines.first(where: { $0.id == routine.id && $0.archivedAt == nil }
-      )
-    else { return }
-    if watch.availability.hasPairedWatch {
-      pendingStart = current
-    } else {
-      await start(current)
+    guard request.owner == storeIdentity, request.epoch == widgets.epoch else { return }
+    guard request.matches(workspace, owner: storeIdentity, epoch: widgets.epoch) else {
+      reportFailure("Review your routine", WorkoutStart.changed)
+      return
     }
+    if watch.availability.hasPairedWatch {
+      pendingStart = request
+    } else {
+      await start(request, alongside: nil, requiresSheet: false, linkWatch: false)
+    }
+  }
+
+  @discardableResult
+  func approveWatchLink(for request: WorkoutStart) -> Bool {
+    guard pendingStart?.id == request.id, workspace?.active == nil,
+      request.matches(workspace, owner: storeIdentity, epoch: widgets.epoch)
+    else { return false }
+    approvedWatchLink = request.id
+    return true
+  }
+
+  func startPending(
+    _ request: WorkoutStart, alongside selectedWatch: WatchStartTarget?, fromWatch: Bool = false
+  ) async {
+    guard pendingStart?.id == request.id, request.owner == storeIdentity,
+      request.epoch == widgets.epoch
+    else { return }
+    let link = fromWatch || selectedWatch != nil
+    if link {
+      guard approvedWatchLink == request.id else { return }
+    } else {
+      // A phone-only tap withdraws an earlier invitation, even if a Watch
+      // callback is already waiting for the database gate.
+      approvedWatchLink = nil
+    }
+    await start(request, alongside: selectedWatch, requiresSheet: true, linkWatch: link)
   }
 
   struct WatchStartTarget {
@@ -815,20 +866,32 @@ final class AppModel {
     return WatchStartTarget(instance: instance, recording: recording)
   }
 
-  func start(_ routine: Routine, alongside selectedWatch: WatchStartTarget? = nil) async {
+  private func start(
+    _ request: WorkoutStart, alongside selectedWatch: WatchStartTarget?,
+    requiresSheet: Bool, linkWatch: Bool
+  ) async {
     if workspace?.active != nil {
       receipt = nil
       presentWorkout()
       return
     }
+    let routine = request.routine
     var startedSessionID: String?
-    if await commit({ value in
-      guard value.active == nil else { return }
-      let session = try WorkoutEngine.start(
-        routine: routine, now: Self.now, restSeconds: value.profile.restSeconds, catalog: catalog)
-      startedSessionID = session.id
-      value.active = session
-    }) {
+    if await commit(
+      forOwnerEpoch: request.epoch,
+      { value in
+        guard !requiresSheet || pendingStart?.id == request.id,
+          !linkWatch || approvedWatchLink == request.id
+        else { return }
+        guard request.matches(value, owner: storeIdentity, epoch: widgets.epoch)
+        else { throw AppFailure(WorkoutStart.changed) }
+        guard value.active == nil else { return }
+        let session = try WorkoutEngine.start(
+          routine: routine, now: Self.now, restSeconds: value.profile.restSeconds, catalog: catalog)
+        startedSessionID = session.id
+        value.active = session
+      })
+    {
       receipt = nil
       guard let id = startedSessionID, workspace?.active?.id == id else {
         presentWorkout()
@@ -882,6 +945,18 @@ final class AppModel {
     return (nil, markedInstance)
   }
 
+  /// A nearby recording can belong to a different workout. Never show its
+  /// heart rate or energy inside a phone-only session.
+  var showsLinkedWatchReadings: Bool {
+    guard let id = workspace?.active?.id, let target = boundWatchTarget(for: id) else {
+      return false
+    }
+    if let recording = target.recording {
+      return watch.followedRecording?.relation(to: recording) == .same
+    }
+    return target.instance != nil && target.instance == watch.followedInstance
+  }
+
   func willRequestWatchEnd(for session: WorkoutSession) -> Bool {
     boundSavedWatchEnd(for: session) == nil && boundWatchTarget(for: session.id) != nil
   }
@@ -896,9 +971,12 @@ final class AppModel {
     // be asked to discard it, and the person is told it may be in Health.
     let watchSaved = workspace?.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
     let target = boundWatchTarget(for: id)
-    let durable = watchSaved ? nil : target?.recording.map {
-      CommittedWatchDiscard(sessionID: id, recording: $0, requestedAt: .now)
-    }
+    let durable =
+      watchSaved
+      ? nil
+      : target?.recording.map {
+        CommittedWatchDiscard(sessionID: id, recording: $0, requestedAt: .now)
+      }
     let discarded = await commit(forActiveSession: id, watchDiscard: durable) { value in
       try requireWorkoutBasis(basis, in: value)
       value.active = nil
@@ -1075,9 +1153,11 @@ final class AppModel {
     let watchSaved = workspace.active.flatMap { boundSavedWatchEnd(for: $0) } != nil
     let target = workspace.active.flatMap { boundWatchTarget(for: $0.id) }
     let durable = workspace.active.flatMap { active in
-      watchSaved ? nil : target?.recording.map {
-        CommittedWatchDiscard(sessionID: active.id, recording: $0, requestedAt: .now)
-      }
+      watchSaved
+        ? nil
+        : target?.recording.map {
+          CommittedWatchDiscard(sessionID: active.id, recording: $0, requestedAt: .now)
+        }
     }
     var stagedVeto = false
     do {
