@@ -43,9 +43,18 @@ describes the 4 December submission.
    the animated guide. The [drawing workflow](MOVEMENT_GUIDES.md) covers
    the 39 movements and the checks on their 178 positions.
 
+## Guide attribution
+
+Search the library for **Nordic Curl**. Its instructions and original
+exercise entry have different providers. **Frog stand balance** has an
+original entry credit and further references. A shared source appears
+once when all attribution fields match. The same rule applies to entries
+in older workouts. Before distribution, follow the
+[content review](PROVENANCE.md#evidence-and-remaining-decisions).
+
 ## Validation boundary
 
-The local package suite passed 403 tests across the two libraries. All 1,711
+The local package suite passed 405 tests across the two libraries. All 1,711
 Swift-generated workouts passed strict JavaScript workspace validation. The
 JavaScript checks passed 190 unit and 47 Worker cases. Native resource and
 media checks, lint, formatting, TypeScript and documentation checks were run.

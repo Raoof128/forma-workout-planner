@@ -10,18 +10,19 @@ Adding them together would overstate coverage.
 
 | Check | Observed result |
 | --- | --- |
-| FORMACore and FORMASurfaces | 353 and 50 Swift package tests passed. |
+| FORMACore and FORMASurfaces | 355 and 50 Swift package tests passed. |
 | Native and web compatibility | All 1,711 Swift-generated workout examples passed the strict JavaScript validator. |
 | Native branch JavaScript | 190 unit and 47 Worker tests passed. The website branch has additional tests. |
 | Exercise animation files | 39 H.264 files at 960 × 720 and 30 fps with no audio. A full FFmpeg decode produced 5,553 frames. Every sequence contained multiple distinct frames. |
 | Exercise artwork | 39 moving drawings, 39 static starts and 178 study positions. Each sampled timestamp is checked against the caption in the SVG. All 178 PNGs had at least a 26 px inset to the dark foreground at 960 × 576. |
+| Catalogue credits | Separate entry credits for 36 selectable movements and 260 compatibility IDs. All 60 current guides without a primary source matched the reviewed files or starter text and reference lists. Catalogue and notices in the export matched the release. |
 | Signing | The local archive check verifies the iPhone, Watch and two extensions against their distribution profiles and matching symbol files. The local check is independent of Apple's upload and review services. |
 
 ## Distribution evidence
 
-The signed local archive and export use revision `ada6fa2`, version
-`1.0.0`, build `4`. The exported IPA was 30,075,287 bytes. Its SHA-256 was
-`3a8d7e6f92a05cc6bc4b2e692b2703544489da15864a6f227df2aea6286abfa5`.
+The signed local archive and export use revision `06f5e49`, version
+`1.0.0`, build `4`. The exported IPA was 30,076,840 bytes. Its SHA-256 was
+`1595ae7f9dcd1cccaea8564214ab78fadb5662a835d7073c72a84797dc1350f6`.
 The package contained the iPhone app, Watch app, workout activity extension
 and widget. All four signatures, distribution profiles, versions and dSYMs
 passed the local checks. The privacy manifests and bundled resources were
@@ -75,8 +76,8 @@ Device identifiers, provisioning material and raw system logs are omitted.
 
 Registration validation and system widget gallery automation are
 simulator-only tests. A simulator runtime was unavailable. The earlier
-phone screenshots predate the final guide controls, the centered compact
-tab button and the rounded print edges. A final device pass is still
+phone screenshots predate the latest guide controls and credit sections,
+the centered compact tab button and the rounded print edges. A full pass is still
 required for those changes and the updated timed hold scenarios.
 
 ## How to repeat

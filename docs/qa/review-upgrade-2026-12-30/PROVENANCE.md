@@ -92,8 +92,19 @@ Selectable guide sources credit Free Exercise DB on 830 rows and wger on
 521. The other 60 have no primary source listed. Of the wger rows, 461
 cite CC BY-SA 4.0, 47 cite CC BY-SA 3.0 and 13 cite CC0.
 
+On a guide screen the entry and the instructions can have different
+sources. A second credit appears when the original entry has a distinct
+attribution. This rule covers 36 current exercises and 260 older IDs.
+All six source fields count, including the author's modification notice.
+
+The 60 guides without a current primary credit match 32 reviewed
+replacements, 15 machine additions and 13 starter exercises in the
+release source. The 32 retain original records from wger (29) or Free
+Exercise DB (three). These checks establish the source history. Permission
+and any obligations attached to the original material still need review.
+
 The [three AI-assisted studio covers](../../../ios/design/studio-artwork.md)
-reuse the routine image index. The website keeps its own artwork.
+reuse the routine image index. The web client also has smaller artwork for compact layouts.
 The [earlier artwork records](../../../ios/design/artwork-provenance.md)
 describe the original icon and editorial assets. The
 [in-app credits](../../../ios/FORMA/Features/ExerciseMedia.swift)
