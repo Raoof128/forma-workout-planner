@@ -39,7 +39,7 @@
     },
     {
       "path": "src/catalog/curation.json",
-      "sha256": "860bcd1fe39298789701ea65a1a6dca2f6a7e7af569451531cb7b44855fabd3b"
+      "sha256": "711660f66161cccf43ef8e28e1acaeaa809c8b72e9fe76f0173529660c322d1c"
     },
     {
       "path": "src/catalog/curation.js",
@@ -73,8 +73,8 @@
   "outputs": [
     {
       "path": "ios/FORMA/Resources/catalog.json",
-      "sha256": "5c11c73ba7a1c8c6cd5e1bcfa72f1450f6587ff67df9ecc473e4b160825393a7",
-      "bytes": 3684762
+      "sha256": "166d7b8275e4042fed644f79f192ec7279c719a4430b887e9f59665b2792fdbe",
+      "bytes": 3687357
     },
     {
       "path": "ios/FORMA/Resources/seed-workspace.json",

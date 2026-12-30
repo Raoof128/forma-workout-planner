@@ -92,12 +92,15 @@ Selectable guide sources credit Free Exercise DB on 830 rows and wger on
 521. The other 60 have no primary source listed. Of the wger rows, 461
 cite CC BY-SA 4.0, 47 cite CC BY-SA 3.0 and 13 cite CC0.
 
-The [display review](../../research/catalog-display-review.json) covers 276
-selectable movements. It corrects 30 names and 251 equipment labels, with
-five movements in both groups. Previous names remain searchable. The 251
-include 115 generic equipment entries, 135 bodyweight labels that concealed
-an accessory or station and one calf-machine shrug misidentified as a shoulder
-press station. Session Cut can now omit sled work without removing jump rope.
+The [display review](../../research/catalog-display-review.json) covers 487
+selectable movements. It corrects 30 names and 464 equipment labels, with
+seven movements in both groups. Previous names remain searchable. This
+replaces all 115 generic equipment labels and identifies required stations,
+benches, training partners and accessories in other guides. A further 93
+historical IDs inherit the current equipment label of their movement.
+Session Cut can now omit sled work without removing jump rope. Marking a
+bench unavailable in the upper-body starter removes the bench press, row
+and seated shoulder press from the one-workout copy.
 The [catalogue generator](../../../scripts/build-catalog-curation.mjs) reapplies
 the reviewed changes after its station rules and limits these patches to names,
 equipment and filter tags. The underlying import and instructions stay intact.

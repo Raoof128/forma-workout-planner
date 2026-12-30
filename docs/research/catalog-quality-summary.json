@@ -1,7 +1,7 @@
 {
   "reviewedAt": "2026-10-14",
   "displayReviewedAt": "2026-12-30",
-  "displayCorrections": 276,
+  "displayCorrections": 487,
   "compatibilityRecords": 1711,
   "originalIdsPreserved": 1661,
   "selectableMovements": 1411,
@@ -11,6 +11,6 @@
   "authoredMachineAdditions": 15,
   "authoredGuideRepairs": 34,
   "newMeasurementIdentities": 35,
-  "metadataOverrides": 616,
+  "metadataOverrides": 757,
   "originalEquipmentFamiliesReviewed": 76
 }

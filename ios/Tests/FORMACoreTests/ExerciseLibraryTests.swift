@@ -131,6 +131,27 @@ final class ExerciseLibraryTests: XCTestCase {
     }
   }
 
+  func testStarterCutWithoutABenchKeepsOnlyIndependentExercises() throws {
+    let seedURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("FORMA/Resources/seed-workspace.json")
+    let seed = try JSONDecoder().decode(Workspace.self, from: Data(contentsOf: seedURL))
+    let source = try XCTUnwrap(seed.routines.first)
+    let catalog = try catalog()
+    let cut = SessionCut.make(
+      routine: source, catalog: catalog, restSeconds: seed.profile.restSeconds, minutes: 45,
+      pinned: [], excludedEquipment: ["Bench"])
+    XCTAssertNil(cut.issue)
+    XCTAssertEqual(cut.counts, [0, 0, 0, 3, 3, 3])
+    XCTAssertEqual(cut.result?.exercises.map(\.exerciseId), ["pulldown", "curl", "triceps"])
+    XCTAssertEqual(source.exercises.map(\.sets), [3, 3, 3, 3, 3, 3])
+    let conflict = SessionCut.make(
+      routine: source, catalog: catalog, restSeconds: seed.profile.restSeconds, minutes: 45,
+      pinned: [1], excludedEquipment: ["Bench"])
+    XCTAssertNil(conflict.result)
+    XCTAssertNotNil(conflict.issue)
+  }
+
   // MARK: Index
 
   func testIndexHoldsOnlySelectableExercisesInCatalogueOrder() throws {
