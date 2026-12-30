@@ -54,9 +54,9 @@ in older workouts. Before distribution, follow the
 
 ## Validation boundary
 
-The local package suite passed 405 tests across the two libraries. All 1,711
+The local package suite passed 408 tests across the two libraries. All 1,711
 Swift-generated workouts passed strict JavaScript workspace validation. The
-JavaScript checks passed 190 unit and 47 Worker cases. Native resource and
+JavaScript checks passed 195 unit and 47 Worker cases. Native resource and
 media checks, lint, formatting, TypeScript and documentation checks were run.
 No API deployment, account mutation or production website change was made.
 

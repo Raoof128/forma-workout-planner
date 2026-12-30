@@ -10,25 +10,29 @@ Adding them together would overstate coverage.
 
 | Check | Observed result |
 | --- | --- |
-| FORMACore and FORMASurfaces | 355 and 50 Swift package tests passed. |
+| FORMACore and FORMASurfaces | 358 and 50 Swift package tests passed. |
 | Native and web compatibility | All 1,711 Swift-generated workout examples passed the strict JavaScript validator. |
-| Native branch JavaScript | 190 unit and 47 Worker tests passed. The website branch has additional tests. |
+| Native branch JavaScript | 195 unit and 47 Worker tests passed. The website branch has additional tests. |
 | Exercise animation files | 39 H.264 files at 960 × 720 and 30 fps with no audio. A full FFmpeg decode produced 5,553 frames. Every sequence contained multiple distinct frames. |
 | Exercise artwork | 39 moving drawings, 39 static starts and 178 study positions. Each sampled timestamp is checked against the caption in the SVG. All 178 PNGs had at least a 26 px inset to the dark foreground at 960 × 576. |
+| Practice illustrations | Apple ImageIO decoded all 1,411 frames from 190 sheets in the archive. The 20 new illustrations have at least eight pixels of inset. |
+| Equipment and names | 464 selectable equipment labels and 30 names changed. Another 93 historical IDs inherit the revised labels. Guide text, logging fields and IDs match the earlier build 4 catalogue. |
 | Catalogue credits | Separate entry credits for 36 selectable movements and 260 compatibility IDs. All 60 current guides without a primary source matched the reviewed files or starter text and reference lists. Catalogue and notices in the export matched the release. |
 | Signing | The local archive check verifies the iPhone, Watch and two extensions against their distribution profiles and matching symbol files. The local check is independent of Apple's upload and review services. |
 
 ## Distribution evidence
 
-The signed local archive and export use revision `06f5e49`, version
-`1.0.0`, build `4`. The exported IPA was 30,076,840 bytes. Its SHA-256 was
-`1595ae7f9dcd1cccaea8564214ab78fadb5662a835d7073c72a84797dc1350f6`.
+The signed local archive and export use revision `9d3f232`, version
+`1.0.0`, build `4`. The exported IPA was 30,375,290 bytes. Its SHA-256 was
+`2d8f2778c26350646b7d8c8fb186de56e52c15128d3f39d9cd303fd01c9dd059`.
 The package contained the iPhone app, Watch app, workout activity extension
 and widget. All four signatures, distribution profiles, versions and dSYMs
 passed the local checks. The privacy manifests and bundled resources were
 checked against the intended production files. The package did not contain
-the isolated QA identity. An unpacked source copy matched all 719 checked
-project files.
+the isolated QA identity. An unpacked source copy matched all 724 checked
+project files. The separately signed QA app and its widget also compiled
+for a generic iOS destination from the same 724 inputs. That check did
+not run the new version on the phone.
 
 Xcode reported skipped metadata extraction for a target without an
 AppIntents framework dependency. Archiving and export both succeeded.
@@ -77,8 +81,9 @@ Device identifiers, provisioning material and raw system logs are omitted.
 Registration validation and system widget gallery automation are
 simulator-only tests. A simulator runtime was unavailable. The earlier
 phone screenshots predate the latest guide controls and credit sections,
-the centered compact tab button and the rounded print edges. A full pass is still
-required for those changes and the updated timed hold scenarios.
+the centred compact tab button, rounded print edges, revised illustrations
+and equipment filters. A full pass is still required for those changes and
+the updated timed hold scenarios.
 
 ## How to repeat
 
