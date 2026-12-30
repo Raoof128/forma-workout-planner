@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
 } from "lucide-react";
+import { studySteps } from "../exerciseStudy.js";
 import animations from "../catalog/animations.json";
 
 export function hasExerciseAnimation(id) {
@@ -17,30 +18,9 @@ export function hasExerciseAnimation(id) {
   );
 }
 
-function studySteps(id, steps) {
-  if (
-    !Array.isArray(steps) ||
-    steps.length < 2 ||
-    steps.length > 12 ||
-    !/^[a-z0-9-]+$/.test(id)
-  )
-    return [];
-  // A partial or misnumbered sequence could pair a cue with the wrong pose.
-  return steps.every(
-    (step, index) =>
-      typeof step?.cue === "string" &&
-      step.cue.trim() &&
-      Number.isFinite(step.time) &&
-      step.time >= 0 &&
-      step.src === `/exercise-steps/${id}-${index}.png`,
-  )
-    ? steps
-    : [];
-}
-
 export function guideStepCount(id) {
   if (!hasExerciseAnimation(id)) return 0;
-  return studySteps(id, animations[id].steps).length;
+  return studySteps(id, animations[id]).length;
 }
 
 function StudyPose({ src, alt, current, onFailure }) {
@@ -126,7 +106,7 @@ export default function ExerciseAnimation({ id, name, study }) {
 
 function Demonstration({ id, name, study }) {
   const entry = animations[id];
-  const steps = studySteps(id, entry.steps);
+  const steps = studySteps(id, entry);
   const [preference] = useState(() =>
     globalThis.matchMedia?.("(prefers-reduced-motion: reduce)"),
   );

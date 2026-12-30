@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { studySteps } from "../src/exerciseStudy.js";
 import { guideExercise, selectableExercises } from "../src/data.js";
 import animations from "../src/catalog/animations.json" with { type: "json" };
 
@@ -40,6 +41,7 @@ test("every labelled phase has a local, correctly sized pose in timeline order",
   const expected = new Set();
   const directory = path.join(root, "public/exercise-steps");
   for (const [id, { steps, seconds }] of Object.entries(animations)) {
+    assert.equal(studySteps(id, animations[id]), steps, id);
     assert.ok(steps.length >= 2 && steps.length <= 12, id);
     let previous = -1;
     for (const [index, { cue, time, src }] of steps.entries()) {
@@ -87,4 +89,49 @@ test("movement guides include the turn and the final position, without a simulat
     const drawing = fs.readFileSync(path.join(root, "public", src), "utf8");
     assert.doesNotMatch(drawing, /\b60 s(?:econds)?\b/);
   }
+});
+test("study images require a bounded local name and an intact timeline", () => {
+  const sequence = (id) => ({
+    seconds: 2,
+    steps: [0, 1].map((time) => ({
+      src: `/exercise-steps/${id}-${time}.png`,
+      time,
+      cue: "Hold",
+    })),
+  });
+  const ok = sequence("db-row-2");
+  assert.equal(studySteps("db-row-2", ok), ok.steps);
+  for (const id of [
+    "",
+    "ROW",
+    "row\n",
+    "row.1",
+    "row/2",
+    "row%20",
+    "røw",
+    "a".repeat(129),
+    1,
+    null,
+  ]) {
+    assert.deepEqual(studySteps(id, sequence(id)), []);
+  }
+  const [one, two] = ok.steps;
+  for (const steps of [
+    null,
+    [one],
+    new Array(2),
+    new Array(13).fill(one),
+    [one, null],
+    [one, { ...two, src: one.src }],
+    [one, { ...two, src: "https://example.org/1.png" }],
+    [one, { ...two, time: 0 }],
+    [one, { ...two, time: 2 }],
+    [one, { ...two, time: NaN }],
+    [one, { ...two, cue: " " }],
+    [one, { ...two, cue: "x".repeat(141) }],
+  ]) {
+    assert.deepEqual(studySteps("db-row-2", { ...ok, steps }), []);
+  }
+  assert.deepEqual(studySteps("db-row-2", undefined), []);
+  assert.deepEqual(studySteps("db-row-2", { ...ok, seconds: Infinity }), []);
 });
