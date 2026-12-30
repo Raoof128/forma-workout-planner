@@ -343,6 +343,8 @@ private struct ActiveTrainingAccessory: ViewModifier {
     .padding(.horizontal, FormaSpacing.md).padding(.vertical, FormaSpacing.xxs)
     .frame(maxWidth: .infinity)
     .background {
+      // In compact mode only the two capsules need backing. Keep the
+      // visible controls on both sides of the folded bar interactive.
       TrainingBarBackdrop()
         .opacity(compact ? 0 : 1)
         .animation(motion.animation(FormaMotion.reveal), value: compact)

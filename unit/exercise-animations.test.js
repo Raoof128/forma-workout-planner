@@ -60,3 +60,31 @@ test("every labelled phase has a local, correctly sized pose in timeline order",
   assert.equal(expected.size, 178);
   assert.deepEqual(new Set(fs.readdirSync(directory)), expected);
 });
+
+test("movement guides include the turn and the final position, without a simulated hold timer", () => {
+  for (const id of [
+    "squat",
+    "db-pullups",
+    "db-barbell-deadlift",
+    "db-bent-over-barbell-row",
+  ]) {
+    const { seconds, steps } = animations[id];
+    const end = steps.at(-1).time;
+    assert.ok(end < seconds && end > seconds - 1 / 30, id);
+  }
+  const presses = Object.values(animations).filter(({ src }) =>
+    /\/leg-press(?:es-wide)?\.svg$/.test(src),
+  );
+  assert.equal(presses.length, 2);
+  for (const { steps } of presses) {
+    // The descent ends at 2.5s with no dwell. A midpoint misses the lowest pose.
+    assert.ok(steps[1].time > 2.46 && steps[1].time < 2.5);
+  }
+  for (const src of [
+    animations["db-plank"].src,
+    animations["db-plank"].still,
+  ]) {
+    const drawing = fs.readFileSync(path.join(root, "public", src), "utf8");
+    assert.doesNotMatch(drawing, /\b60 s(?:econds)?\b/);
+  }
+});

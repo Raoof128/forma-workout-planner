@@ -62,16 +62,27 @@ def resolve_ids(names):
 
 
 def study_steps(exercise, exercise_id):
-    """Capture the midpoint of each labelled phase, away from caption changes."""
+    """Keep an end position visible even when the loop has no labelled pause."""
     if not re.fullmatch("[a-z0-9-]+", exercise_id):
         raise ValueError("Invalid study guide ID")
     elapsed = 0.0
     steps = []
-    for duration, _, label in exercise["steps"]:
+    phases = exercise["steps"]
+    for index, (duration, targets, label) in enumerate(phases):
         if label.strip():
+            if duration <= 0:
+                raise ValueError(f"Empty phase for {exercise_id}")
+            # A following labelled hold already shows the end of the move.
+            # Otherwise sample just before the cue changes. Two midpoints on
+            # a down/up pair would show the same partial squat or bent elbow.
+            following = phases[index + 1] if index + 1 < len(phases) else None
+            has_hold = following and not following[1] and following[2].strip()
+            offset = duration / 2
+            if targets and not has_hold:
+                offset = duration - min(0.015, duration * 0.05)
             steps.append({
                 "cue": label.strip(),
-                "time": round(elapsed + duration / 2, 3),
+                "time": round(elapsed + offset, 3),
                 "src": f"/exercise-steps/{exercise_id}-{len(steps)}.png",
             })
         elapsed += duration

@@ -292,6 +292,45 @@ struct ExerciseIllustration: View {
   }
 }
 
+/// A valid URL by itself cannot tell us whether AVFoundation can decode the
+/// clip. The queue and its looper can fail independently. Observe both and
+/// report once, on the main actor, while this particular player is mounted.
+@MainActor
+final class ExercisePlaybackMonitor {
+  private var observations: [NSKeyValueObservation] = []
+  private var failure: (@MainActor () -> Void)?
+
+  init(queue: AVQueuePlayer, looper: AVPlayerLooper, onFailure: @escaping @MainActor () -> Void) {
+    failure = onFailure
+    // Read status from the observed object. KVO can deliver a nil change
+    // value for AVFoundation's Objective-C enums, including a real failure.
+    observations = [
+      queue.observe(\.status, options: [.initial]) { @Sendable [weak self] observed, _ in
+        if observed.status == .failed {
+          Task { @MainActor [weak self] in self?.reportFailure() }
+        }
+      },
+      looper.observe(\.status, options: [.initial]) { @Sendable [weak self] observed, _ in
+        if observed.status == .failed {
+          Task { @MainActor [weak self] in self?.reportFailure() }
+        }
+      },
+    ]
+  }
+
+  func invalidate() {
+    for observation in observations { observation.invalidate() }
+    observations.removeAll()
+    failure = nil
+  }
+
+  private func reportFailure() {
+    let notify = failure
+    invalidate()
+    notify?()
+  }
+}
+
 /// A demo clip: the poster until the person presses play, then a muted,
 /// looping player with the system controls. Nothing plays by itself.
 private struct ExerciseDemoClip: View {
@@ -303,6 +342,8 @@ private struct ExerciseDemoClip: View {
   @State private var player: AVQueuePlayer?
   @State private var looper: AVPlayerLooper?
   @State private var posterImage: UIImage?
+  @State private var monitor: ExercisePlaybackMonitor?
+  @State private var unavailable = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: FormaSpacing.sm) {
@@ -313,7 +354,7 @@ private struct ExerciseDemoClip: View {
           VideoPlayer(player: player)
         } else {
           poster
-          if let url = ExerciseMediaLibrary.url(clipID, "mp4", in: "demos") {
+          if !unavailable, let url = ExerciseMediaLibrary.url(clipID, "mp4", in: "demos") {
             Button {
               play(url)
             } label: {
@@ -354,11 +395,16 @@ private struct ExerciseDemoClip: View {
       guard !Task.isCancelled else { return }
       withFormaAnimation(motion, FormaMotion.fade) { posterImage = loaded }
     }
-    .onDisappear {
-      player?.pause()
-      player = nil
-      looper = nil
-    }
+    .onDisappear { stopDemo() }
+  }
+
+  private func stopDemo() {
+    monitor?.invalidate()
+    monitor = nil
+    player?.pause()
+    looper?.disableLooping()
+    player = nil
+    looper = nil
   }
 
   @ViewBuilder private var poster: some View {
@@ -400,8 +446,14 @@ private struct ExerciseDemoClip: View {
     // The clips have no audio track, so a muted player never interrupts what
     // the person is listening to; the app-wide audio session is left alone.
     queue.isMuted = true
-    looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+    let loop = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+    looper = loop
     player = queue
+    monitor = ExercisePlaybackMonitor(queue: queue, looper: loop) {
+      unavailable = true
+      stopDemo()
+      AccessibilityNotification.Announcement("Video unavailable").post()
+    }
     queue.play()
   }
 }
@@ -423,6 +475,7 @@ private struct ExerciseAnimationPlayer: View {
   let name: String
   let animation: ExerciseMediaLibrary.Animation
   @State private var mode: Mode = .initial
+  @State private var playbackFailed = false
   @AccessibilityFocusState private var focus: Focus?
 
   private var hasSteps: Bool {
@@ -437,7 +490,7 @@ private struct ExerciseAnimationPlayer: View {
   }
 
   var body: some View {
-    let video = ExerciseMediaLibrary.url(id, "mp4", in: "animations")
+    let video = playbackFailed ? nil : ExerciseMediaLibrary.url(id, "mp4", in: "animations")
     VStack(alignment: .leading, spacing: 0) {
       if case .study(let index) = mode, animation.steps.indices.contains(index) {
         study(index, canPlay: video != nil)
@@ -479,7 +532,14 @@ private struct ExerciseAnimationPlayer: View {
       .aspectRatio(animation.width / max(1, animation.height), contentMode: .fit)
       .overlay {
         if let video, playing || mode == .paused {
-          LoopingVideo(url: video, isPlaying: playing)
+          LoopingVideo(url: video, isPlaying: playing) {
+            guard mode == .playing || mode == .paused else { return }
+            playbackFailed = true
+            mode = .poster
+            let message =
+              hasSteps ? "Animation unavailable. Steps are available." : "Animation unavailable."
+            AccessibilityNotification.Announcement(message).post()
+          }
         } else {
           BundledImage(path: ("animations", id))
         }
@@ -624,10 +684,11 @@ private struct ExerciseAnimationPlayer: View {
 private struct LoopingVideo: UIViewRepresentable {
   let url: URL
   let isPlaying: Bool
+  let onFailure: @MainActor () -> Void
 
   func makeUIView(context: Context) -> PlayerView {
     let view = PlayerView()
-    view.prepare(url)
+    view.prepare(url, onFailure: onFailure)
     return view
   }
 
@@ -642,6 +703,7 @@ private struct LoopingVideo: UIViewRepresentable {
     private var looper: AVPlayerLooper?
     private var player: AVQueuePlayer?
 
+    private var monitor: ExercisePlaybackMonitor?
     private var wantsPlayback = false
 
     override func didMoveToWindow() {
@@ -658,12 +720,14 @@ private struct LoopingVideo: UIViewRepresentable {
       }
     }
 
-    func prepare(_ url: URL) {
+    func prepare(_ url: URL, onFailure: @escaping @MainActor () -> Void) {
       let queue = AVQueuePlayer()
       queue.isMuted = true
       // A looping drawing, not footage: the screen still sleeps as usual.
       queue.preventsDisplaySleepDuringVideoPlayback = false
-      looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+      let loop = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+      looper = loop
+      monitor = ExercisePlaybackMonitor(queue: queue, looper: loop, onFailure: onFailure)
       let layer = self.layer as? AVPlayerLayer
       layer?.player = queue
       layer?.videoGravity = .resizeAspect
@@ -671,7 +735,10 @@ private struct LoopingVideo: UIViewRepresentable {
     }
 
     func stop() {
+      monitor?.invalidate()
+      monitor = nil
       setPlaying(false)
+      looper?.disableLooping()
       (layer as? AVPlayerLayer)?.player = nil
       looper = nil
       player = nil

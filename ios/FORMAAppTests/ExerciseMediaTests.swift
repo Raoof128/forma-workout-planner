@@ -1,3 +1,4 @@
+import AVFoundation
 import FORMACore
 import UIKit
 import XCTest
@@ -7,6 +8,38 @@ import XCTest
 /// The native selection of website media is complete, readable and credited.
 @MainActor
 final class ExerciseMediaTests: XCTestCase {
+  func testPlaybackFailureIsDeliveredOnceUnlessTheGuideWasClosed() async throws {
+    let missing = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString).appendingPathExtension("mp4")
+    for closed in [false, true] {
+      let queue = AVQueuePlayer()
+      queue.isMuted = true
+      let loop = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: missing))
+      var callbacks = 0
+      let monitor = ExercisePlaybackMonitor(queue: queue, looper: loop) {
+        callbacks += 1
+      }
+      defer {
+        monitor.invalidate()
+        queue.pause()
+        loop.disableLooping()
+        queue.removeAllItems()
+      }
+      if closed { monitor.invalidate() }
+      queue.play()
+      for _ in 0..<250 {
+        if (loop.status == .failed || queue.status == .failed) && (closed || callbacks > 0) {
+          break
+        }
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      // A failure callback may be queued on the main actor during teardown.
+      await Task.yield()
+      XCTAssertTrue(loop.status == .failed || queue.status == .failed)
+      XCTAssertEqual(callbacks, closed ? 0 : 1)
+    }
+  }
+
   func testNativeIndexCoversExactlyTheBundledDemos() throws {
     let library = ExerciseMediaLibrary.shared
     XCTAssertEqual(library.images.count, 1_411)

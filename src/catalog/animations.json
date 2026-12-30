@@ -88,7 +88,7 @@
       },
       {
         "cue": "Pull back with the abs \u00b7 1\u20132 s",
-        "time": 4.55,
+        "time": 5.285,
         "src": "/exercise-steps/db-ab-roller-3.png"
       }
     ]
@@ -149,7 +149,7 @@
       },
       {
         "cue": "Send your hips back, then bend your knees",
-        "time": 3.75,
+        "time": 4.585,
         "src": "/exercise-steps/db-barbell-deadlift-3.png"
       }
     ]
@@ -177,7 +177,7 @@
       },
       {
         "cue": "Lower the hips under control",
-        "time": 3.3,
+        "time": 4.085,
         "src": "/exercise-steps/db-barbell-hip-thrust-3.png"
       }
     ]
@@ -271,7 +271,7 @@
       },
       {
         "cue": "Lower slowly until your arms are straight",
-        "time": 3.9,
+        "time": 4.785,
         "src": "/exercise-steps/db-bent-over-barbell-row-3.png"
       }
     ]
@@ -332,7 +332,7 @@
       },
       {
         "cue": "Lower your heels under control",
-        "time": 4.1,
+        "time": 5.085,
         "src": "/exercise-steps/db-calf-press-on-the-leg-press-machine-3.png"
       }
     ]
@@ -380,7 +380,7 @@
       },
       {
         "cue": "Lower under control \u00b7 2 s",
-        "time": 6.1,
+        "time": 6.985,
         "src": "/exercise-steps/db-cross-body-hammer-curl-7.png"
       }
     ]
@@ -418,7 +418,7 @@
       },
       {
         "cue": "All reps, then switch hands",
-        "time": 4.4,
+        "time": 4.685,
         "src": "/exercise-steps/db-dumbbell-side-bend-5.png"
       }
     ]
@@ -446,7 +446,7 @@
       },
       {
         "cue": "Arms long under control",
-        "time": 3.3,
+        "time": 4.085,
         "src": "/exercise-steps/db-face-pull-3.png"
       }
     ]
@@ -474,7 +474,7 @@
       },
       {
         "cue": "Lower to a full stretch \u00b7 2 s",
-        "time": 3.5,
+        "time": 4.485,
         "src": "/exercise-steps/db-incline-dumbbell-curl-3.png"
       }
     ]
@@ -502,7 +502,7 @@
       },
       {
         "cue": "Lower to the chest under control \u00b7 2 s",
-        "time": 2.9,
+        "time": 3.885,
         "src": "/exercise-steps/db-incline-dumbbell-press-3.png"
       }
     ]
@@ -530,7 +530,7 @@
       },
       {
         "cue": "Lower slowly to 90\u00b0 \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/db-leg-extensions-3.png"
       }
     ]
@@ -558,7 +558,7 @@
       },
       {
         "cue": "Return slowly to the chest \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/db-leverage-decline-chest-press-3.png"
       }
     ]
@@ -586,7 +586,7 @@
       },
       {
         "cue": "Lower to shoulder height \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/db-leverage-shoulder-press-3.png"
       }
     ]
@@ -614,7 +614,7 @@
       },
       {
         "cue": "Lower to straight legs \u00b7 2 s",
-        "time": 2.9,
+        "time": 3.885,
         "src": "/exercise-steps/db-lying-leg-curls-3.png"
       }
     ]
@@ -642,7 +642,7 @@
       },
       {
         "cue": "Return under control \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/db-machine-bench-press-3.png"
       }
     ]
@@ -651,26 +651,26 @@
     "src": "/exercise-animations/plank.svg",
     "still": "/exercise-animations/plank-still.svg",
     "seconds": 6.4,
-    "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady for 60 seconds. The set ends if the hips sag.",
+    "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady. The set ends if the hips sag.",
     "steps": [
       {
         "cue": "Elbows under shoulders, one straight line",
-        "time": 0.75,
+        "time": 1.485,
         "src": "/exercise-steps/db-plank-0.png"
       },
       {
         "cue": "Squeeze the glutes, brace, breathe",
-        "time": 2.25,
+        "time": 2.985,
         "src": "/exercise-steps/db-plank-1.png"
       },
       {
         "cue": "Eyes to the floor, neck long",
-        "time": 3.75,
+        "time": 4.485,
         "src": "/exercise-steps/db-plank-2.png"
       },
       {
         "cue": "End the set if the hips sag",
-        "time": 5.45,
+        "time": 6.385,
         "src": "/exercise-steps/db-plank-3.png"
       }
     ]
@@ -698,7 +698,7 @@
       },
       {
         "cue": "Lower slowly until your arms are straight",
-        "time": 5.0,
+        "time": 5.985,
         "src": "/exercise-steps/db-pullups-3.png"
       }
     ]
@@ -792,7 +792,7 @@
       },
       {
         "cue": "Return to straight legs \u00b7 2 s",
-        "time": 3.5,
+        "time": 4.485,
         "src": "/exercise-steps/db-seated-leg-curl-3.png"
       }
     ]
@@ -886,7 +886,7 @@
       },
       {
         "cue": "Let the bar rise, arms long \u00b7 2 s",
-        "time": 3.05,
+        "time": 4.035,
         "src": "/exercise-steps/db-wide-grip-lat-pulldown-3.png"
       }
     ]
@@ -914,7 +914,7 @@
       },
       {
         "cue": "Lower slowly \u00b7 2 s",
-        "time": 3.15,
+        "time": 4.135,
         "src": "/exercise-steps/lateral-3.png"
       }
     ]
@@ -932,7 +932,7 @@
       },
       {
         "cue": "Lower while the hips stay down \u00b7 2 s",
-        "time": 1.5,
+        "time": 2.485,
         "src": "/exercise-steps/legpress-1.png"
       },
       {
@@ -960,7 +960,7 @@
       },
       {
         "cue": "Step one foot back",
-        "time": 0.9,
+        "time": 1.335,
         "src": "/exercise-steps/lunge-1.png"
       },
       {
@@ -975,7 +975,7 @@
       },
       {
         "cue": "Push through the front foot",
-        "time": 3.75,
+        "time": 4.185,
         "src": "/exercise-steps/lunge-4.png"
       },
       {
@@ -1051,7 +1051,7 @@
       },
       {
         "cue": "Lower to a full stretch \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/row-3.png"
       }
     ]
@@ -1079,7 +1079,7 @@
       },
       {
         "cue": "Push through both feet to stand",
-        "time": 3.9,
+        "time": 4.485,
         "src": "/exercise-steps/squat-3.png"
       }
     ]
@@ -1107,7 +1107,7 @@
       },
       {
         "cue": "Return, torso stays upright \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.885,
         "src": "/exercise-steps/wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8-3.png"
       }
     ]
@@ -1135,7 +1135,7 @@
       },
       {
         "cue": "Let the arms rise slowly \u00b7 2 s",
-        "time": 3.0,
+        "time": 3.985,
         "src": "/exercise-steps/wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde-3.png"
       }
     ]
@@ -1153,7 +1153,7 @@
       },
       {
         "cue": "Lower until the knees reach 90\u00b0 \u00b7 2 s",
-        "time": 1.5,
+        "time": 2.485,
         "src": "/exercise-steps/wger-661287d4-d1dc-485c-896b-73f90b000536-1.png"
       },
       {

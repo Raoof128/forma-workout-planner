@@ -15521,7 +15521,7 @@
     },
     "db-plank": {
       "seconds": 6.4,
-      "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady for 60 seconds. The set ends if the hips sag.",
+      "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady. The set ends if the hips sag.",
       "steps": [
         "Elbows under shoulders, one straight line",
         "Squeeze the glutes, brace, breathe",
@@ -15530,7 +15530,7 @@
       ],
       "width": 960,
       "height": 720,
-      "sha256": "cb3ddae45b64bfbefc384f19ff500dedfb21c9331a54a782ce2926fe16945df5"
+      "sha256": "4cc7580856ae3247cc68eaf1a7bbdb83653e9784cf1967bda5cdf917e032e260"
     },
     "db-pullups": {
       "seconds": 6.0,

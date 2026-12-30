@@ -381,6 +381,8 @@ struct TrainingTabBar: View {
 
   var body: some View {
     HStack(spacing: 0) {
+      // Fold toward the middle. A trailing capsule landed directly on
+      // switches and disclosure buttons in the You tab during a scroll.
       if compact { Spacer(minLength: 0) }
       Group {
         if compact {
@@ -400,9 +402,10 @@ struct TrainingTabBar: View {
       .background {
         if compact { Capsule().fill(FormaTheme.canvas.opacity(0.95)) }
       }
+      if compact { Spacer(minLength: 0) }
     }
     // Keep the viewport stable during a drag to avoid scroll feedback.
-    .frame(minHeight: tabHeight + 12, alignment: .trailing)
+    .frame(minHeight: tabHeight + 12)
     .buttonStyle(TrainingTabPress())
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Training tabs")
@@ -423,6 +426,7 @@ struct TrainingTabBar: View {
           .frame(width: 38, height: 38)
           .background(FormaTheme.lime, in: Circle())
         Text(navigation.selection.title).font(.subheadline.weight(.semibold))
+          .lineLimit(1).minimumScaleFactor(0.85)
         Image(systemName: "chevron.up").font(.caption.weight(.bold))
       }
       .formaControlForeground(.primary)

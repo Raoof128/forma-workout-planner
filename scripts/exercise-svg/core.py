@@ -291,22 +291,11 @@ def plank_sag():
     return ghost([SHOULDER_P[:2], sag, (knee[0], knee[1] + 18), ANKLE_P[:2]]) + cross(sag[0], sag[1] + 50)
 
 
-def plank_timer(total, steps):
-    cx, cy, r = 872, 160, 36
-    circ = 2 * math.pi * r
-    return (
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{LINE}" stroke-width="8"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round" '
-        f'stroke-dasharray="{circ:.1f}" stroke-dashoffset="{circ:.1f}" transform="rotate(-90 {cx} {cy})">'
-        f'<animate attributeName="stroke-dashoffset" values="{circ:.1f};0" dur="{total:.2f}s" repeatCount="indefinite"/></circle>'
-        f'<text class="h" x="{cx}" y="{cy + 10}" font-size="28" text-anchor="middle">60 s</text>'
-        f'<text class="t" x="{cx}" y="{cy + 64}" font-size="16" text-anchor="middle" style="fill:#59635d">hold</text>'
-    )
-
-
+# The demonstration loops independently of any prescribed hold. Only the
+# workout screen runs a real timer, with the duration chosen for that set.
 PLANK = {
     "slug": "plank", "name": "Plank", "muscles": "Abs · deep core · glutes",
-    "desc": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady for 60 seconds. The set ends if the hips sag.",
+    "desc": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady. The set ends if the hips sag.",
     "pose": plank_pose, "start": {"b": 0},
     "steps": [
         (1.5, {"b": 1}, "Elbows under shoulders, one straight line"),
@@ -315,7 +304,7 @@ PLANK = {
         (1.9, {"b": 0}, "End the set if the hips sag"),
     ],
     "path": None, "track": None,
-    "overlays": [(plank_timer, None), (plank_line(), [0, 1, 2]), (plank_sag(), [3])],
+    "overlays": [(plank_line(), [0, 1, 2]), (plank_sag(), [3])],
 }
 
 

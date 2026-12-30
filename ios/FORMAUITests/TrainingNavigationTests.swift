@@ -86,6 +86,8 @@ final class TrainingNavigationTests: XCTestCase {
     XCTAssertTrue(expand.waitForExistence(timeout: 5))
     XCTAssertTrue(expand.isHittable)
     XCTAssertEqual(expand.value as? String, "You selected")
+    XCTAssertGreaterThanOrEqual(expand.frame.height, 44)
+    XCTAssertEqual(expand.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 4)
     keepFrame(app, name: "29-compact-tabs")
     expand.tap()
     let plan = app.trainingTab("Plan")
