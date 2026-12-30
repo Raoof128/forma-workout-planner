@@ -1310,25 +1310,22 @@ struct GuideView: View {
       }
       if let source = exercise.source {
         Section("Guide credits") {
-          if let title = source.title { Text(title).font(.headline) }
-          if let author = source.author, !author.isEmpty { Text("By \(author)") }
-          if let url = safeWebURL(source.url) { Link("Original source", destination: url) }
-          if let license = source.license {
-            if let url = safeWebURL(source.licenseUrl) {
-              Link(license, destination: url)
-            } else {
-              Text(license)
-            }
-          }
-          if let modified = source.modified, !modified.isEmpty {
-            Text(modified).font(.footnote).foregroundStyle(FormaTheme.secondary)
-          }
+          creditDetails(source)
+        }
+      }
+      if let record = exercise.separateRecordSource {
+        Section("Original exercise entry") {
+          creditDetails(record)
         }
       }
       if !exercise.references.isEmpty {
         Section("Additional references") {
           ForEach(Array(exercise.references.enumerated()), id: \.offset) { _, reference in
-            if let url = safeWebURL(reference.url) { Link(reference.title, destination: url) }
+            if let url = safeWebURL(reference.url) {
+              Link(reference.title, destination: url)
+            } else {
+              Text(reference.title)
+            }
           }
         }
       }
@@ -1342,9 +1339,27 @@ struct GuideView: View {
         preview: $matchPreview, selection: matchSelection, enabled: showsMatches))
   }
 
+  @ViewBuilder
+  private func creditDetails(_ source: ExerciseSource) -> some View {
+    if let title = source.title { Text(title).font(.headline) }
+    if let author = source.author, !author.isEmpty { Text("By \(author)") }
+    if let url = safeWebURL(source.url) { Link("Original source", destination: url) }
+    if let license = source.license {
+      if let url = safeWebURL(source.licenseUrl) {
+        Link(license, destination: url)
+      } else {
+        Text(license)
+      }
+    }
+    if let modified = source.modified, !modified.isEmpty {
+      Text(modified).font(.footnote).foregroundStyle(FormaTheme.secondary)
+    }
+  }
+
   private func safeWebURL(_ text: String?) -> URL? {
     guard let text, let url = URL(string: text),
-      ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil
+      ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host?.isEmpty == false,
+      url.user == nil, url.password == nil
     else { return nil }
     return url
   }

@@ -28,6 +28,42 @@ final class ExerciseLibraryTests: XCTestCase {
       selectable: selectable, aliases: aliases)
   }
 
+  func testExerciseAndGuideRetainTheirOwnCredits() throws {
+    let entries = try catalog()
+    XCTAssertEqual(entries.count, 1711)
+    var selected = 0
+    var repaired = 0
+    var legacy = 0
+    for exercise in entries {
+      let record = exercise.separateRecordSource
+      if exercise.rawSource == exercise.source || exercise.rawSource == nil {
+        XCTAssertNil(record, exercise.id)
+      } else {
+        XCTAssertEqual(record, exercise.rawSource, exercise.id)
+        if exercise.selectable {
+          selected += 1
+          if exercise.source == nil { repaired += 1 }
+        } else {
+          legacy += 1
+        }
+      }
+    }
+    XCTAssertEqual(selected, 36)
+    XCTAssertEqual(repaired, 32)
+    XCTAssertEqual(legacy, 260)
+  }
+
+  func testSameURLDoesNotHideDifferentCreditNotices() {
+    var entry = exercise("test", "Example")
+    entry.source = ExerciseSource(title: "A", url: "https://example.org", modified: "Shortened")
+    entry.rawSource = entry.source
+    XCTAssertNil(entry.separateRecordSource)
+    entry.rawSource?.modified = "Original"
+    XCTAssertEqual(entry.separateRecordSource?.modified, "Original")
+    entry.rawSource = nil
+    XCTAssertNil(entry.separateRecordSource)
+  }
+
   // MARK: Equipment groups
 
   func testEquipmentGroupsCombinationsAndMachines() {
@@ -99,8 +135,9 @@ final class ExerciseLibraryTests: XCTestCase {
 
   func testTextResultsHoldExactlyWhatSearchMatches() throws {
     let index = ExerciseLibraryIndex(catalog: try catalog())
-    for text in ["press", "Dumbbell chest", "DEVELOPPE", "bar-bell row", "zzzz", "💪", "a b c", "legs"]
-    {
+    for text in [
+      "press", "Dumbbell chest", "DEVELOPPE", "bar-bell row", "zzzz", "💪", "a b c", "legs",
+    ] {
       let ranked = index.results(for: ExerciseLibraryQuery(text: text)).map(\.id)
       XCTAssertEqual(
         Set(ranked), Set(Exercise.filter(index.exercises, matching: text).map(\.id)), text)
@@ -168,7 +205,8 @@ final class ExerciseLibraryTests: XCTestCase {
     XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest"])), ["a", "c"])
     XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest", "Back"])), ["a", "b", "c"])
     XCTAssertEqual(ids(ExerciseLibraryQuery(equipment: [.band])), ["d"])
-    XCTAssertEqual(ids(ExerciseLibraryQuery(equipment: [.barbell, .bodyweight])), ["a", "b", "d", "e"])
+    XCTAssertEqual(
+      ids(ExerciseLibraryQuery(equipment: [.barbell, .bodyweight])), ["a", "b", "d", "e"])
     XCTAssertEqual(ids(ExerciseLibraryQuery(muscles: ["Chest"], equipment: [.barbell])), ["a"])
     XCTAssertEqual(
       ids(ExerciseLibraryQuery(text: "row", muscles: ["Chest", "Back"], equipment: [.barbell])),

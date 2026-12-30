@@ -108,6 +108,13 @@ public struct Exercise: Codable, Identifiable, Equatable, Sendable {
   public var loadType: String
   public var source: ExerciseSource?
   public var rawSource: ExerciseSource?
+
+  /// A saved entry can resolve to a different guide or to new FORMA instructions.
+  /// Compare every credit field so a changed author or notice stays visible.
+  public var separateRecordSource: ExerciseSource? {
+    rawSource == source ? nil : rawSource
+  }
+
   public var selectable: Bool
   public var guide: String
   public var aliases: [String] { didSet { refreshSearchKey() } }
