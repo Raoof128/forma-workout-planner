@@ -27,9 +27,9 @@
         "x": 0,
         "y": 0,
         "width": 384,
-        "height": 324
+        "height": 316
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-2f2192c3-6e95-41b5-9438-2f1497f56767",
@@ -74,12 +74,12 @@
       },
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat.",
       "bounds": {
-        "x": 768,
+        "x": 764,
         "y": 0,
-        "width": 384,
+        "width": 394,
         "height": 324
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-cf434716-f846-46d8-b267-8b33d311d8b5",
@@ -125,11 +125,11 @@
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat.",
       "bounds": {
         "x": 0,
-        "y": 324,
+        "y": 316,
         "width": 384,
-        "height": 334
+        "height": 342
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-2b6c09f7-dbf1-45ea-baf6-9a12e0b12396",
@@ -202,9 +202,9 @@
         "x": 1152,
         "y": 324,
         "width": 384,
-        "height": 334
+        "height": 326
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-7e74b1f1-636b-4821-b4be-3711328b89b4",
@@ -250,10 +250,10 @@
       "bounds": {
         "x": 384,
         "y": 658,
-        "width": 384,
+        "width": 391,
         "height": 366
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-reverse-band-bench-press",
@@ -272,12 +272,12 @@
       },
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat.",
       "bounds": {
-        "x": 768,
-        "y": 658,
-        "width": 384,
-        "height": 366
+        "x": 775,
+        "y": 655,
+        "width": 377,
+        "height": 369
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-reverse-band-box-squat",
@@ -297,11 +297,11 @@
       "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat.",
       "bounds": {
         "x": 1152,
-        "y": 658,
+        "y": 650,
         "width": 384,
-        "height": 366
+        "height": 374
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-7c70c5c0-961b-4134-8a41-5b9860bd0977.png",

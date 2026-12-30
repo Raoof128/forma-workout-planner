@@ -34,7 +34,14 @@
       "column": 2,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 334
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-guillotine-bench-press",
@@ -54,7 +61,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 324
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-hip-thrust",
@@ -64,7 +78,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-incline-bench-press-medium-grip",
@@ -74,7 +95,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 334,
+        "width": 384,
+        "height": 349
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-incline-shoulder-raise",
@@ -94,7 +122,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 665,
+        "width": 384,
+        "height": 359
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-rear-delt-row",
@@ -124,7 +159,14 @@
       "column": 3,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 672,
+        "width": 384,
+        "height": 352
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-efcc1be1-9566-4341-bf5b-fb01a22b841b.png",

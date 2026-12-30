@@ -50,9 +50,9 @@
         "x": 384,
         "y": 0,
         "width": 384,
-        "height": 342
+        "height": 348
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-e5a62151-5350-4c86-8a19-3e9ca7bf0f38",
@@ -124,9 +124,9 @@
         "x": 0,
         "y": 342,
         "width": 384,
-        "height": 320
+        "height": 313
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-glute-kickback",

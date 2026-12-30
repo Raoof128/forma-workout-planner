@@ -124,11 +124,11 @@
       "reviewNote": "Reviewed eyes-closed single-leg balance, bell circle handoff on one leg, dome-up BOSU balance, one-dumbbell single-leg hinge, overhead-band-assisted high-box step, cone-line single-leg hop and lateral cone hop, goblet kettlebell lunge, bent-knee one-leg soft landing, box-assisted stride-jump flight phase and two-leg seated reach.",
       "bounds": {
         "x": 0,
-        "y": 341,
+        "y": 335,
         "width": 384,
-        "height": 323
+        "height": 329
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-single-leg-hop-progression",
@@ -247,11 +247,11 @@
       "reviewNote": "Reviewed eyes-closed single-leg balance, bell circle handoff on one leg, dome-up BOSU balance, one-dumbbell single-leg hinge, overhead-band-assisted high-box step, cone-line single-leg hop and lateral cone hop, goblet kettlebell lunge, bent-knee one-leg soft landing, box-assisted stride-jump flight phase and two-leg seated reach.",
       "bounds": {
         "x": 384,
-        "y": 666,
+        "y": 661,
         "width": 384,
-        "height": 358
+        "height": 363
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-single-leg-stride-jump",
@@ -271,11 +271,11 @@
       "reviewNote": "Reviewed eyes-closed single-leg balance, bell circle handoff on one leg, dome-up BOSU balance, one-dumbbell single-leg hinge, overhead-band-assisted high-box step, cone-line single-leg hop and lateral cone hop, goblet kettlebell lunge, bent-knee one-leg soft landing, box-assisted stride-jump flight phase and two-leg seated reach.",
       "bounds": {
         "x": 768,
-        "y": 662,
+        "y": 656,
         "width": 384,
-        "height": 362
+        "height": 368
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-5a5e8883-b185-40ff-b292-9e433d13b5e7",

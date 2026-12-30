@@ -120,11 +120,11 @@
       "reviewNote": "Reviewed single-bell clean front rack, squat receiving phase of clean-and-jerk and jerk, supine bell press, looked-at overhead side military press, para-press lockout, bent-over bell row, snatch standing lockout, split receiving jerk/snatch and single-arm anchored landmine row.",
       "bounds": {
         "x": 0,
-        "y": 334,
+        "y": 329,
         "width": 384,
-        "height": 342
+        "height": 347
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-one-arm-kettlebell-para-press",

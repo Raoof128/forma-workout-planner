@@ -1,0 +1,43 @@
+{
+  "name": "practice-studio-03",
+  "columns": 2,
+  "rows": 2,
+  "kind": "movement_illustration",
+  "sourceAssetPath": "assets/exercise-artwork/practice-studio-03.png",
+  "publicPath": "/exercise-media/original/practice-studio-03.png",
+  "prompt": "Create a new original exercise manual illustration sheet at 1536 by 1024, landscape 3:2, PURE WHITE background. Exact TWO rows, TWO columns. Four wholly separate independent scenes, each centered within a 768 wide x 512 high panel. Generous WHITE margin of at least 55px on ALL sides of each panel. Entire human figures AND equipment are fully within each panel. White strips separate panels. Absolutely no lines, numbers, arrows, lettering, text, logo, scenery or borders. Fine ink contours, realistic professional sports handbook illustration, expressive adult faces, gentle modeled shading and detailed folded fabric, believable human proportions, soft grey contact shadows on white floor. Muted natural palette, charcoal technical sports clothing with fine lime piping. All subjects are fully dressed adults wearing t-shirts, dark long training shorts or leggings and sneakers. No shoes or fingertips cut off. Each scene shows one distinct adult, four people total, four independent diagrams. No duplicated poses. Plan the generous borders carefully, include the whole equipment.\nTOP LEFT at (384,256) a strong adult man with short dark hair in a charcoal t-shirt doing a flat bench press with a wooden board on his chest (board press). Three-quarter view looking from the side so we see his entire body from head to toe AND the complete barbell. His head, back and hips are on the horizontal bench, knees bent and both feet on the floor. He grips a horizontal bar with both hands a little wider than shoulders. Both elbows bent, lowering a single straight barbell until it touches a small horizontal block of two stacked pale natural wood boards resting across his chest. Single continuous steel bar with one black plate on each tip. Both barbell ends fully visible. No rack, no extra bar. Show all of the bench, both feet and all weights.\nTOP RIGHT at (1152,256) adult woman with dark hair tied up, charcoal T-shirt and leggings performing One Half Locust yoga on a thin pale grey mat, seen directly from her RIGHT side, head on right feet on left. She lies face down on her belly. She has raised her chest slightly and bent her RIGHT knee up behind her. She is reaching BACK with her right hand to hold the upper side of her raised RIGHT FOOT, distinct from ankle. Her LEFT leg extends STRAIGHT and rests on the ground with whole foot visible far left. Far arm tucked against hip. The pose is gentle and natural. One raised foot, one on floor. No equipment.\nBOTTOM LEFT at (384,768) athletic Black woman in dark T-shirt and leggings doing seated neutral-grip lat pulldown at lower position. Front three-quarter view. She sits at lat pulldown machine, knees under thigh pad, both feet resting on floor. Elbows down, shoulders level. She pulls a neutral-grip attachment toward her upper chest: two parallel vertical grips, shoulder width apart, in her fists, palms facing each OTHER. Grips joined by a metal crossbar, a single visible vertical cable runs from its center UP to pulley of the machine. Upright and compact grey weight stack are beside her. Entire machine and top pulley must be visible. Both her shoes fully visible, keep a wide white margin under her feet.\nBOTTOM RIGHT at (1152,768) athletic adult man in dark T-shirt and shorts performing a lying barbell triceps extension. Side oblique view. He lies on back fully supported on a horizontal flat black bench, his head nearest LEFT end of the bench, both knees bent at right, both feet flat on ground. His upper arms are extended well BEHIND his head towards the LEFT, both elbows bent, both hands gripping a SINGLE short barbell in a narrow grip, small plate on each tip. The weights hang just below the bench top, far past the end where his head is, behind and slightly lower than his head, without touching his head or bench. Keep this a long horizontal composition, full bar, whole body and all of bench and shoes visible. White space on all sides. \nMaintain exactly four detailed separate illustrations, scale every object down enough that no part of any person, bench or weight comes near an invisible panel boundary.",
+  "cells": [
+    {
+      "id": "db-board-press",
+      "title": "Board Press",
+      "column": 0,
+      "row": 0,
+      "bounds": {
+        "x": 28,
+        "y": 18,
+        "width": 716,
+        "height": 482
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Full bar, both end plates, the boards, complete bench and shoes fit together at the lower point.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Board Press · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-eaa7927e-6ea0-4fd5-bbcd-525fe90a184b",
+      "title": "Neutral-grip chest pulldown",
+      "column": 0,
+      "row": 1,
+      "bounds": {
+        "x": 114,
+        "y": 504,
+        "width": 554,
+        "height": 520
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The two neutral handles, cable, top pulley, thigh pads and both shoes are visible.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Neutral-grip chest pulldown · One position from the movement. Follow the full guide for the sequence."
+    }
+  ]
+}

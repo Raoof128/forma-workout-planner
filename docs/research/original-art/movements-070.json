@@ -76,9 +76,9 @@
         "x": 768,
         "y": 0,
         "width": 384,
-        "height": 335
+        "height": 328
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-reverse-plate-curls",
@@ -172,11 +172,11 @@
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
       "bounds": {
         "x": 768,
-        "y": 335,
+        "y": 328,
         "width": 384,
-        "height": 313
+        "height": 312
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-rhomboids-smr",
@@ -198,9 +198,9 @@
         "x": 1152,
         "y": 335,
         "width": 384,
-        "height": 313
+        "height": 305
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-rickshaw-carry",
@@ -220,11 +220,11 @@
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
       "bounds": {
         "x": 0,
-        "y": 648,
+        "y": 642,
         "width": 384,
-        "height": 376
+        "height": 382
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-rickshaw-deadlift",
@@ -244,11 +244,11 @@
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
       "bounds": {
         "x": 384,
-        "y": 648,
+        "y": 642,
         "width": 384,
-        "height": 376
+        "height": 382
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-ring-dips",
@@ -268,11 +268,11 @@
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
       "bounds": {
         "x": 768,
-        "y": 648,
+        "y": 640,
         "width": 384,
-        "height": 376
+        "height": 384
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6c9c9d14-e6bf-43ed-9859-a689e2131fe0",
@@ -293,11 +293,11 @@
       "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
       "bounds": {
         "x": 1152,
-        "y": 648,
+        "y": 640,
         "width": 384,
-        "height": 376
+        "height": 384
       },
-      "cropReviewNote": "Inspected source panel separator pixels and complete representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-a4ac297c-d460-4a34-88cc-accb0b3ff84c.png",

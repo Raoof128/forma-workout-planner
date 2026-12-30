@@ -93,7 +93,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 321
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dips-triceps-version",
@@ -110,7 +117,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 384,
+        "y": 335,
+        "width": 384,
+        "height": 330
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-7c8eb1ac-2d7e-4ca7-919a-1848ba38e0f4",
@@ -128,7 +142,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 326
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-donkey-calf-raises",
@@ -145,7 +166,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 1152,
+        "y": 341,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-adbb1d4c-962b-4a26-a353-9c47a2b37a93",
@@ -163,7 +191,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 0,
+        "y": 662,
+        "width": 384,
+        "height": 362
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-fe249e2f-5856-420f-8a34-1b02c7fde141",
@@ -181,7 +216,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 384,
+        "y": 665,
+        "width": 384,
+        "height": 359
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-double-kettlebell-jerk",
@@ -198,7 +240,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 768,
+        "y": 667,
+        "width": 384,
+        "height": 357
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-double-kettlebell-push-press",
@@ -215,7 +264,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase."
+      "reviewNote": "Visually reviewed against complete guide: correct support, apparatus, named grip and representative phase; intact anatomy. Compound multi-step exercises depict a valid working phase.",
+      "bounds": {
+        "x": 1152,
+        "y": 666,
+        "width": 384,
+        "height": 358
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-2c1bd867-47f7-463d-98a1-456eda013400.png",

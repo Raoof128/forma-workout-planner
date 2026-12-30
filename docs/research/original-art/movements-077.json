@@ -76,9 +76,9 @@
         "x": 768,
         "y": 0,
         "width": 384,
-        "height": 341
+        "height": 348
       },
-      "cropReviewNote": "Inspected borderless sheet; per-column empty foreground gaps preserve complete main figures (first column splits at 661, others at 683)."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-f956977e-cc05-4db2-a387-ba6140b1ef34",
@@ -101,9 +101,9 @@
         "x": 1152,
         "y": 0,
         "width": 384,
-        "height": 341
+        "height": 345
       },
-      "cropReviewNote": "Inspected borderless sheet; per-column empty foreground gaps preserve complete main figures (first column splits at 661, others at 683)."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-716286dd-05b1-4f87-8b3b-a0c559bcafc4",
@@ -173,11 +173,11 @@
       "reviewNote": "Reviewed supported dumbbell shoulder press, near-upright Smith shoulder press, unloaded and dumbbell straight-arm shoulder shrugs, three-point one-foot-raised push-up, weighted standing side bend, lateral cone hop, bilateral front-raise phase, chair-supported straight-leg side swing, side-lying top-leg assisted groin stretch, bent-bottom-knee side hip abduction and gentle hand-assisted lateral neck stretch.",
       "bounds": {
         "x": 768,
-        "y": 341,
+        "y": 348,
         "width": 384,
-        "height": 342
+        "height": 335
       },
-      "cropReviewNote": "Inspected borderless sheet; per-column empty foreground gaps preserve complete main figures (first column splits at 661, others at 683)."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-side-laterals-to-front-raise",
@@ -197,11 +197,11 @@
       "reviewNote": "Reviewed supported dumbbell shoulder press, near-upright Smith shoulder press, unloaded and dumbbell straight-arm shoulder shrugs, three-point one-foot-raised push-up, weighted standing side bend, lateral cone hop, bilateral front-raise phase, chair-supported straight-leg side swing, side-lying top-leg assisted groin stretch, bent-bottom-knee side hip abduction and gentle hand-assisted lateral neck stretch.",
       "bounds": {
         "x": 1152,
-        "y": 341,
+        "y": 345,
         "width": 384,
-        "height": 342
+        "height": 343
       },
-      "cropReviewNote": "Inspected borderless sheet; per-column empty foreground gaps preserve complete main figures (first column splits at 661, others at 683)."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-side-leg-raises",
@@ -221,11 +221,11 @@
       "reviewNote": "Reviewed supported dumbbell shoulder press, near-upright Smith shoulder press, unloaded and dumbbell straight-arm shoulder shrugs, three-point one-foot-raised push-up, weighted standing side bend, lateral cone hop, bilateral front-raise phase, chair-supported straight-leg side swing, side-lying top-leg assisted groin stretch, bent-bottom-knee side hip abduction and gentle hand-assisted lateral neck stretch.",
       "bounds": {
         "x": 0,
-        "y": 661,
+        "y": 656,
         "width": 384,
-        "height": 363
+        "height": 368
       },
-      "cropReviewNote": "Inspected borderless sheet; per-column empty foreground gaps preserve complete main figures (first column splits at 661, others at 683)."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-side-lying-groin-stretch",

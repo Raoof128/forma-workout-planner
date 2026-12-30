@@ -51,10 +51,10 @@
       "bounds": {
         "x": 512,
         "y": 0,
-        "width": 512,
+        "width": 505,
         "height": 512
       },
-      "cropReviewNote": "Inspected full figures and equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-one-arm-dumbbell-palms-up-wrist-curl",
@@ -74,12 +74,12 @@
       "correctionRequirement": "Hold: single-arm palms-up wrist grip is not clearly distinguished from pronated frame.",
       "reviewNote": "Reviewed partner wrist-supported seated biceps stretch, suspended harness neck load, supinated supported one-arm/bar wrist curls, soles-facing butterfly overhead side stretch and grounded-hip shoulder-extension stretch.",
       "bounds": {
-        "x": 1024,
+        "x": 1017,
         "y": 0,
-        "width": 512,
+        "width": 519,
         "height": 512
       },
-      "cropReviewNote": "Inspected full figures and equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-overhead-stretch",
@@ -125,11 +125,11 @@
       "reviewNote": "Reviewed partner wrist-supported seated biceps stretch, suspended harness neck load, supinated supported one-arm/bar wrist curls, soles-facing butterfly overhead side stretch and grounded-hip shoulder-extension stretch.",
       "bounds": {
         "x": 512,
-        "y": 512,
+        "y": 507,
         "width": 512,
-        "height": 512
+        "height": 517
       },
-      "cropReviewNote": "Inspected full figures and equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-a00b852c-0d2b-4b4a-bbc2-ef538f211b6c",

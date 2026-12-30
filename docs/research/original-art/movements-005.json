@@ -14,7 +14,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 331
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-backward-drag",
@@ -54,7 +61,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 331,
+        "width": 384,
+        "height": 339
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-balance-board",
@@ -64,7 +78,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 320
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-ball-leg-curl",
@@ -74,7 +95,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 318
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-band-assisted-pull-up",
@@ -94,7 +122,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 670,
+        "width": 384,
+        "height": 354
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-band-good-morning-pull-through",
@@ -104,7 +139,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 661,
+        "width": 384,
+        "height": 363
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-band-hip-adductions",
@@ -124,7 +166,14 @@
           "title": "Free Exercise DB band hip movement reference",
           "url": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Band_Hip_Adductions.json"
         }
-      ]
+      ],
+      "bounds": {
+        "x": 768,
+        "y": 659,
+        "width": 384,
+        "height": 365
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-band-pull-apart",
@@ -134,7 +183,14 @@
       "column": 3,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 663,
+        "width": 384,
+        "height": 361
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-14f7a0fc-294c-4176-9188-d30994b70a9a.png",

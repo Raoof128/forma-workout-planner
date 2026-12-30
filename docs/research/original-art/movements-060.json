@@ -291,11 +291,11 @@
       "reviewNote": "Reviewed single-arm medicine-ball floor release, open-palm bell catch, single-arm overhead squat, supported leaning lateral raise, stationary bell biceps curl, half-kneeling wall thoracic rotation phase, securely anchored feet with weighted Otis sit-up, partner-supported overhead lat stretch, static overhead bar lockout and overhead medicine-ball slam preparation.",
       "bounds": {
         "x": 1152,
-        "y": 667,
+        "y": 658,
         "width": 384,
-        "height": 357
+        "height": 366
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-d5fc26ec-d1fa-4c87-b786-3d30adb31684.png",

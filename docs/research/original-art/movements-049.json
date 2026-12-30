@@ -52,9 +52,9 @@
         "x": 385,
         "y": 0,
         "width": 384,
-        "height": 321
+        "height": 314
       },
-      "cropReviewNote": "Inspected generated sheet and detected actual panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-a092afaf-aa5a-4384-b407-a6b52cf1c008",
@@ -248,11 +248,11 @@
       "reviewNote": "Reviewed suspended floor L-sit and heel-supported regression, two-hand landmine rotation with anchored pivot, handle-attached jammer squat setup, two-bench legs-supported Larsen press, diagonal single-arm cross-body cable pulldown, lateral bounding preparation and airborne lateral box landing phase.",
       "bounds": {
         "x": 385,
-        "y": 639,
+        "y": 633,
         "width": 384,
-        "height": 385
+        "height": 391
       },
-      "cropReviewNote": "Inspected generated sheet and detected actual panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-lateral-bound",

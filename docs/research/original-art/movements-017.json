@@ -22,7 +22,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 329
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-fdeb0973-121f-494d-8b94-54f1d7ba003f",
@@ -92,7 +99,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 329,
+        "width": 384,
+        "height": 327
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-clean-and-press",
@@ -109,7 +123,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 330,
+        "width": 384,
+        "height": 327
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-clean-deadlift",
@@ -160,7 +181,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 656,
+        "width": 384,
+        "height": 368
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-clean-shrug",
@@ -177,7 +205,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 657,
+        "width": 384,
+        "height": 367
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-clock-push-up",
@@ -212,7 +247,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified apparatus, body support, grip and representative exercise phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 670,
+        "width": 384,
+        "height": 354
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-2b212b4c-4aa1-4804-b706-1dbce11237b3.png",

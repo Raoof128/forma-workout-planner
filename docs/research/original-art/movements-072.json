@@ -52,10 +52,10 @@
       "bounds": {
         "x": 384,
         "y": 0,
-        "width": 385,
+        "width": 388,
         "height": 341
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-32c129f7-cc28-4ebc-8465-e4fa62e220b1",
@@ -128,9 +128,9 @@
         "x": 0,
         "y": 341,
         "width": 384,
-        "height": 309
+        "height": 308
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses.",
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame.",
       "caption": "Run - Interval Training · Uphill running example; follow the guide for interval choices."
     },
     {
@@ -224,11 +224,11 @@
       "reviewNote": "Reviewed generic barbell row example, upright narrow seated cable row, foot-anchored quadruped band kickback, uphill running interval example, palms-beside-front-foot runner stretch, low Russian push-up forward phase, two-hand sandbag platform loading, straight-arm scapular push-up and slightly bent-arm dumbbell shoulder raise.",
       "bounds": {
         "x": 0,
-        "y": 650,
+        "y": 649,
         "width": 384,
-        "height": 374
+        "height": 375
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-scapular-pull-up",

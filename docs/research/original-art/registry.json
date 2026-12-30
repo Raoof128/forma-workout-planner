@@ -195,7 +195,13 @@
         "columns": 3,
         "rows": 2,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1024,
+          "y": 503,
+          "width": 512,
+          "height": 521
+        }
       },
       "width": 1536,
       "height": 1024
@@ -239,7 +245,13 @@
         "columns": 3,
         "rows": 2,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 505,
+          "width": 512,
+          "height": 519
+        }
       },
       "width": 1536,
       "height": 1024
@@ -327,7 +339,13 @@
         "columns": 3,
         "rows": 2,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
       },
       "width": 1536,
       "height": 1024
@@ -371,7 +389,13 @@
         "columns": 3,
         "rows": 2,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1024,
+          "y": 0,
+          "width": 512,
+          "height": 503
+        }
       },
       "width": 1536,
       "height": 1024
@@ -439,7 +463,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 371,
+          "height": 332
+        }
       }
     },
     "forma-original-machines-03-3-0": {
@@ -461,7 +491,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1139,
+          "y": 0,
+          "width": 397,
+          "height": 341
+        }
       }
     },
     "forma-original-machines-03-0-1": {
@@ -483,7 +519,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-machines-03-1-1": {
@@ -505,7 +547,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       }
     },
     "forma-original-machines-03-2-1": {
@@ -527,7 +575,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 336
+        }
       }
     },
     "forma-original-machines-03-3-1": {
@@ -549,7 +603,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       }
     },
     "forma-original-machines-03-0-2": {
@@ -571,7 +631,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       }
     },
     "forma-original-machines-03-1-2": {
@@ -593,7 +659,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       }
     },
     "forma-original-machines-03-2-2": {
@@ -615,7 +687,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       }
     },
     "forma-original-machines-03-3-2": {
@@ -637,7 +715,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       }
     },
     "forma-original-machines-04-0-0": {
@@ -725,7 +809,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-machines-04-1-1": {
@@ -747,7 +837,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-machines-04-2-1": {
@@ -769,7 +865,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 391,
+          "height": 316
+        }
       }
     },
     "forma-original-machines-04-3-1": {
@@ -791,7 +893,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 323
+        }
       }
     },
     "forma-original-machines-04-0-2": {
@@ -813,7 +921,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 673,
+          "width": 384,
+          "height": 351
+        }
       }
     },
     "forma-original-machines-04-1-2": {
@@ -835,7 +949,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       }
     },
     "forma-original-machines-04-2-2": {
@@ -857,7 +977,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       }
     },
     "forma-original-machines-04-3-2": {
@@ -879,7 +1005,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       }
     },
     "forma-original-foundations-01-0-0": {
@@ -901,7 +1033,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 391,
+          "height": 341
+        }
       }
     },
     "forma-original-foundations-01-1-0": {
@@ -989,7 +1127,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       }
     },
     "forma-original-foundations-01-1-1": {
@@ -1033,7 +1177,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 319
+        }
       }
     },
     "forma-original-foundations-01-3-1": {
@@ -1077,7 +1227,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       }
     },
     "forma-original-foundations-01-1-2": {
@@ -1121,7 +1277,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 660,
+          "width": 370,
+          "height": 364
+        }
       }
     },
     "forma-original-foundations-01-3-2": {
@@ -1143,7 +1305,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1138,
+          "y": 683,
+          "width": 398,
+          "height": 341
+        }
       }
     },
     "forma-original-movements-001-0-0": {
@@ -1231,7 +1399,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 310
+        }
       }
     },
     "forma-original-movements-001-3-1": {
@@ -1253,7 +1427,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 312
+        }
       }
     },
     "forma-original-movements-001-1-2": {
@@ -1297,7 +1477,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 651,
+          "width": 384,
+          "height": 373
+        }
       }
     },
     "forma-original-movements-002-0-0": {
@@ -1319,7 +1505,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       }
     },
     "forma-original-movements-002-1-0": {
@@ -1341,7 +1533,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       }
     },
     "forma-original-movements-002-2-0": {
@@ -1363,7 +1561,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-movements-002-3-0": {
@@ -1407,7 +1611,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 333,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-movements-002-1-1": {
@@ -1429,7 +1639,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 333,
+          "width": 384,
+          "height": 320
+        }
       }
     },
     "forma-original-movements-002-3-1": {
@@ -1473,7 +1689,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 660,
+          "width": 384,
+          "height": 364
+        }
       }
     },
     "forma-original-movements-002-1-2": {
@@ -1495,7 +1717,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       }
     },
     "forma-original-movements-002-2-2": {
@@ -1605,7 +1833,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 761,
+          "y": 0,
+          "width": 397,
+          "height": 316
+        }
       }
     },
     "forma-original-cardio-01-3-0": {
@@ -1627,7 +1861,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-cardio-01-0-1": {
@@ -1649,7 +1889,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 302
+        }
       }
     },
     "forma-original-cardio-01-1-1": {
@@ -1693,7 +1939,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 316,
+          "width": 384,
+          "height": 337
+        }
       }
     },
     "forma-original-cardio-01-3-1": {
@@ -1715,7 +1967,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 325,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-cardio-01-0-2": {
@@ -1737,7 +1995,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 643,
+          "width": 384,
+          "height": 381
+        }
       }
     },
     "forma-original-cardio-01-1-2": {
@@ -1759,7 +2023,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       }
     },
     "forma-original-cardio-01-2-2": {
@@ -1781,7 +2051,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       }
     },
     "forma-original-cardio-01-3-2": {
@@ -1803,7 +2079,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 650,
+          "width": 384,
+          "height": 374
+        }
       }
     },
     "forma-original-movements-003-0-0": {
@@ -1891,7 +2173,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       }
     },
     "forma-original-movements-003-0-1": {
@@ -1913,7 +2201,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 310
+        }
       }
     },
     "forma-original-movements-003-1-1": {
@@ -1957,7 +2251,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       }
     },
     "forma-original-movements-003-3-1": {
@@ -1979,7 +2279,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 330,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-003-0-2": {
@@ -2001,7 +2307,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 651,
+          "width": 384,
+          "height": 373
+        }
       }
     },
     "forma-original-movements-003-2-2": {
@@ -2023,7 +2335,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       }
     },
     "forma-original-movements-003-3-2": {
@@ -2045,7 +2363,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1145,
+          "y": 659,
+          "width": 391,
+          "height": 365
+        }
       }
     },
     "forma-original-movements-004-0-0": {
@@ -2089,7 +2413,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       }
     },
     "forma-original-movements-004-2-0": {
@@ -2111,7 +2441,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-movements-004-3-0": {
@@ -2177,7 +2513,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 330,
+          "width": 384,
+          "height": 323
+        }
       }
     },
     "forma-original-movements-004-2-1": {
@@ -2199,7 +2541,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 323
+        }
       }
     },
     "forma-original-movements-004-3-1": {
@@ -2221,7 +2569,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-movements-004-0-2": {
@@ -2265,7 +2619,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       }
     },
     "forma-original-movements-004-2-2": {
@@ -2287,7 +2647,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       }
     },
     "forma-original-movements-004-3-2": {
@@ -2309,7 +2675,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       }
     },
     "forma-original-movements-005-0-0": {
@@ -2331,7 +2703,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-movements-005-1-0": {
@@ -2397,7 +2775,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 331,
+          "width": 384,
+          "height": 339
+        }
       }
     },
     "forma-original-movements-005-1-1": {
@@ -2419,7 +2803,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 320
+        }
       }
     },
     "forma-original-movements-005-2-1": {
@@ -2441,7 +2831,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       }
     },
     "forma-original-movements-005-0-2": {
@@ -2463,7 +2859,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 670,
+          "width": 384,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-005-1-2": {
@@ -2485,7 +2887,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       }
     },
     "forma-original-movements-005-3-2": {
@@ -2507,7 +2915,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       }
     },
     "forma-original-movements-006-0-0": {
@@ -2529,7 +2943,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-006-1-0": {
@@ -2551,7 +2971,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-006-0-1": {
@@ -2573,7 +2999,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-006-1-1": {
@@ -2595,7 +3027,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 325,
+          "width": 384,
+          "height": 358
+        }
       }
     },
     "forma-original-movements-006-2-1": {
@@ -2617,7 +3055,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 325,
+          "width": 377,
+          "height": 336
+        }
       }
     },
     "forma-original-movements-006-0-2": {
@@ -2683,7 +3127,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       }
     },
     "forma-original-movements-007-0-0": {
@@ -2727,7 +3177,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       }
     },
     "forma-original-movements-007-3-0": {
@@ -2771,7 +3227,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-007-1-1": {
@@ -2793,7 +3255,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-007-2-1": {
@@ -2815,7 +3283,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 334,
+          "width": 384,
+          "height": 349
+        }
       }
     },
     "forma-original-movements-007-3-1": {
@@ -2859,7 +3333,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       }
     },
     "forma-original-movements-007-2-2": {
@@ -2903,7 +3383,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       }
     },
     "forma-original-movements-008-0-0": {
@@ -2925,7 +3411,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 348
+        }
       }
     },
     "forma-original-movements-008-1-0": {
@@ -2969,7 +3461,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 342
+        }
       }
     },
     "forma-original-movements-008-3-0": {
@@ -3013,7 +3511,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 348,
+          "width": 384,
+          "height": 300
+        }
       }
     },
     "forma-original-movements-008-1-1": {
@@ -3035,7 +3539,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 322
+        }
       }
     },
     "forma-original-movements-008-2-1": {
@@ -3101,7 +3611,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 648,
+          "width": 384,
+          "height": 376
+        }
       }
     },
     "forma-original-movements-008-1-2": {
@@ -3123,7 +3639,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       }
     },
     "forma-original-movements-008-3-2": {
@@ -3167,7 +3689,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-movements-009-1-0": {
@@ -3189,7 +3717,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-009-2-0": {
@@ -3233,7 +3767,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-009-0-1": {
@@ -3255,7 +3795,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 327,
+          "width": 384,
+          "height": 335
+        }
       }
     },
     "forma-original-movements-009-1-1": {
@@ -3277,7 +3823,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 324,
+          "width": 384,
+          "height": 337
+        }
       }
     },
     "forma-original-movements-009-2-1": {
@@ -3299,7 +3851,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 323
+        }
       }
     },
     "forma-original-movements-009-3-1": {
@@ -3321,7 +3879,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 324,
+          "width": 384,
+          "height": 338
+        }
       }
     },
     "forma-original-movements-009-0-2": {
@@ -3343,7 +3907,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       }
     },
     "forma-original-movements-009-1-2": {
@@ -3365,7 +3935,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       }
     },
     "forma-original-movements-009-2-2": {
@@ -3387,7 +3963,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       }
     },
     "forma-original-movements-009-3-2": {
@@ -3409,7 +3991,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       }
     },
     "forma-original-movements-010-1-0": {
@@ -3541,7 +4129,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 676,
+          "width": 384,
+          "height": 348
+        }
       }
     },
     "forma-original-cable-config-01-0-0": {
@@ -3563,7 +4157,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 418,
+          "height": 406
+        }
       }
     },
     "forma-original-cable-config-01-1-0": {
@@ -3585,7 +4185,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 418,
+          "y": 0,
+          "width": 418,
+          "height": 406
+        }
       }
     },
     "forma-original-cable-config-01-2-0": {
@@ -3607,7 +4213,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 836,
+          "y": 0,
+          "width": 418,
+          "height": 404
+        }
       }
     },
     "forma-original-cable-config-01-0-1": {
@@ -3629,7 +4241,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 406,
+          "width": 418,
+          "height": 401
+        }
       }
     },
     "forma-original-cable-config-01-1-1": {
@@ -3651,7 +4269,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 418,
+          "y": 406,
+          "width": 418,
+          "height": 401
+        }
       }
     },
     "forma-original-cable-config-01-2-1": {
@@ -3673,7 +4297,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 836,
+          "y": 404,
+          "width": 418,
+          "height": 411
+        }
       }
     },
     "forma-original-cable-config-01-0-2": {
@@ -3695,7 +4325,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 807,
+          "width": 418,
+          "height": 447
+        }
       }
     },
     "forma-original-cable-config-01-1-2": {
@@ -3717,7 +4353,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 418,
+          "y": 807,
+          "width": 418,
+          "height": 447
+        }
       }
     },
     "forma-original-cable-config-01-2-2": {
@@ -3739,7 +4381,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 836,
+          "y": 815,
+          "width": 418,
+          "height": 439
+        }
       }
     },
     "forma-original-machines-05-0-0": {
@@ -3761,7 +4409,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-machines-05-1-0": {
@@ -3827,7 +4481,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-machines-05-0-1": {
@@ -3849,7 +4509,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 331,
+          "width": 384,
+          "height": 352
+        }
       }
     },
     "forma-original-machines-05-1-1": {
@@ -3871,7 +4537,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 288
+        }
       }
     },
     "forma-original-machines-05-2-1": {
@@ -3893,7 +4565,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 395,
+          "height": 291
+        }
       }
     },
     "forma-original-machines-05-3-1": {
@@ -3915,7 +4593,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1163,
+          "y": 329,
+          "width": 373,
+          "height": 334
+        }
       }
     },
     "forma-original-machines-05-2-2": {
@@ -4047,7 +4731,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 308
+        }
       }
     },
     "forma-original-movements-011-2-1": {
@@ -4069,7 +4759,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 336,
+          "width": 384,
+          "height": 347
+        }
       }
     },
     "forma-original-movements-011-0-2": {
@@ -4091,7 +4787,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 649,
+          "width": 387,
+          "height": 375
+        }
       }
     },
     "forma-original-movements-011-1-2": {
@@ -4113,7 +4815,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 387,
+          "y": 649,
+          "width": 381,
+          "height": 375
+        }
       }
     },
     "forma-original-movements-011-2-2": {
@@ -4157,7 +4865,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       }
     },
     "forma-original-movements-012-0-0": {
@@ -4179,7 +4893,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-012-1-0": {
@@ -4201,7 +4921,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       }
     },
     "forma-original-movements-012-2-0": {
@@ -4245,7 +4971,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 328
+        }
       }
     },
     "forma-original-movements-012-0-1": {
@@ -4267,7 +4999,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 324,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-012-2-1": {
@@ -4289,7 +5027,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 303
+        }
       }
     },
     "forma-original-movements-012-3-1": {
@@ -4311,7 +5055,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 328,
+          "width": 384,
+          "height": 316
+        }
       }
     },
     "forma-original-movements-012-1-2": {
@@ -4333,7 +5083,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       }
     },
     "forma-original-movements-012-2-2": {
@@ -4355,7 +5111,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 644,
+          "width": 384,
+          "height": 380
+        }
       }
     },
     "forma-original-movements-012-3-2": {
@@ -4377,7 +5139,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 644,
+          "width": 384,
+          "height": 380
+        }
       }
     },
     "forma-original-movements-013-0-0": {
@@ -4487,7 +5255,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 335,
+          "width": 384,
+          "height": 333
+        }
       }
     },
     "forma-original-movements-013-2-1": {
@@ -4553,7 +5327,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       }
     },
     "forma-original-movements-013-1-2": {
@@ -4663,7 +5443,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-014-2-0": {
@@ -4685,7 +5471,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-movements-014-3-0": {
@@ -4707,7 +5499,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 328
+        }
       }
     },
     "forma-original-movements-014-0-1": {
@@ -4729,7 +5527,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-movements-014-1-1": {
@@ -4751,7 +5555,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-014-2-1": {
@@ -4773,7 +5583,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 351
+        }
       }
     },
     "forma-original-movements-014-3-1": {
@@ -4795,7 +5611,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 328,
+          "width": 384,
+          "height": 335
+        }
       }
     },
     "forma-original-movements-014-0-2": {
@@ -4817,7 +5639,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       }
     },
     "forma-original-movements-014-1-2": {
@@ -4883,7 +5711,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       }
     },
     "forma-original-movements-015-0-0": {
@@ -4949,7 +5783,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       }
     },
     "forma-original-movements-015-3-0": {
@@ -5213,7 +6053,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 308
+        }
       }
     },
     "forma-original-movements-016-1-1": {
@@ -5235,7 +6081,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 298
+        }
       }
     },
     "forma-original-movements-016-2-1": {
@@ -5257,7 +6109,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 297
+        }
       }
     },
     "forma-original-movements-016-3-1": {
@@ -5301,7 +6159,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 649,
+          "width": 384,
+          "height": 375
+        }
       }
     },
     "forma-original-movements-016-1-2": {
@@ -5323,7 +6187,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 639,
+          "width": 384,
+          "height": 385
+        }
       }
     },
     "forma-original-movements-016-2-2": {
@@ -5345,7 +6215,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 638,
+          "width": 384,
+          "height": 386
+        }
       }
     },
     "forma-original-movements-018-0-0": {
@@ -5499,7 +6375,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-movements-018-3-1": {
@@ -5521,7 +6403,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 340
+        }
       }
     },
     "forma-original-movements-018-0-2": {
@@ -5675,7 +6563,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-019-2-1": {
@@ -5741,7 +6635,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       }
     },
     "forma-original-movements-019-2-2": {
@@ -5785,7 +6685,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 679,
+          "width": 384,
+          "height": 345
+        }
       }
     },
     "forma-original-movements-020-0-0": {
@@ -5851,7 +6757,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       }
     },
     "forma-original-movements-020-0-1": {
@@ -5873,7 +6785,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 311
+        }
       }
     },
     "forma-original-movements-020-1-1": {
@@ -5895,7 +6813,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 309
+        }
       }
     },
     "forma-original-movements-020-2-1": {
@@ -5917,7 +6841,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 333,
+          "width": 384,
+          "height": 320
+        }
       }
     },
     "forma-original-movements-020-3-1": {
@@ -5939,7 +6869,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 322
+        }
       }
     },
     "forma-original-movements-020-2-2": {
@@ -5961,7 +6897,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       }
     },
     "forma-original-movements-020-3-2": {
@@ -5983,7 +6925,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       }
     },
     "forma-original-movements-017-0-0": {
@@ -6005,7 +6953,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-017-2-0": {
@@ -6071,7 +7025,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 329,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-movements-017-1-1": {
@@ -6093,7 +7053,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 330,
+          "width": 384,
+          "height": 327
+        }
       }
     },
     "forma-original-movements-017-2-1": {
@@ -6137,7 +7103,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 656,
+          "width": 384,
+          "height": 368
+        }
       }
     },
     "forma-original-movements-017-1-2": {
@@ -6159,7 +7131,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       }
     },
     "forma-original-movements-017-3-2": {
@@ -6181,7 +7159,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 670,
+          "width": 384,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-021-0-0": {
@@ -6291,7 +7275,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 313
+        }
       }
     },
     "forma-original-movements-021-3-1": {
@@ -6313,7 +7303,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-021-0-2": {
@@ -6335,7 +7331,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 654,
+          "width": 384,
+          "height": 370
+        }
       }
     },
     "forma-original-movements-021-1-2": {
@@ -6357,7 +7359,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       }
     },
     "forma-original-movements-022-0-0": {
@@ -6467,7 +7475,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 330
+        }
       }
     },
     "forma-original-movements-022-3-1": {
@@ -6533,7 +7547,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 671,
+          "width": 384,
+          "height": 353
+        }
       }
     },
     "forma-original-movements-022-2-2": {
@@ -6555,7 +7575,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 671,
+          "width": 384,
+          "height": 353
+        }
       }
     },
     "forma-original-movements-022-3-2": {
@@ -6687,7 +7713,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 321
+        }
       }
     },
     "forma-original-movements-023-1-1": {
@@ -6709,7 +7741,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 335,
+          "width": 384,
+          "height": 330
+        }
       }
     },
     "forma-original-movements-023-2-1": {
@@ -6731,7 +7769,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       }
     },
     "forma-original-movements-023-3-1": {
@@ -6753,7 +7797,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-023-0-2": {
@@ -6775,7 +7825,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       }
     },
     "forma-original-movements-023-1-2": {
@@ -6797,7 +7853,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       }
     },
     "forma-original-movements-023-2-2": {
@@ -6819,7 +7881,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       }
     },
     "forma-original-movements-023-3-2": {
@@ -6841,7 +7909,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       }
     },
     "forma-original-movements-024-0-0": {
@@ -6929,7 +8003,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-movements-024-0-1": {
@@ -6951,7 +8031,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       }
     },
     "forma-original-movements-024-1-1": {
@@ -6995,7 +8081,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 336
+        }
       }
     },
     "forma-original-movements-024-3-1": {
@@ -7017,7 +8109,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 332,
+          "width": 384,
+          "height": 351
+        }
       }
     },
     "forma-original-movements-024-0-2": {
@@ -7039,7 +8137,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 673,
+          "width": 384,
+          "height": 351
+        }
       }
     },
     "forma-original-movements-024-2-2": {
@@ -7061,7 +8165,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 677,
+          "width": 384,
+          "height": 347
+        }
       }
     },
     "forma-original-movements-024-3-2": {
@@ -7391,7 +8501,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 313
+        }
       }
     },
     "forma-original-movements-026-2-1": {
@@ -7413,7 +8529,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 314
+        }
       }
     },
     "forma-original-movements-026-3-1": {
@@ -7435,7 +8557,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       }
     },
     "forma-original-movements-026-0-2": {
@@ -7457,7 +8585,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 683,
+          "width": 389,
+          "height": 341
+        }
       }
     },
     "forma-original-movements-026-1-2": {
@@ -7479,7 +8613,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 654,
+          "width": 384,
+          "height": 370
+        }
       }
     },
     "forma-original-movements-026-2-2": {
@@ -7501,7 +8641,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       }
     },
     "forma-original-movements-026-3-2": {
@@ -7523,7 +8669,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       }
     },
     "forma-original-movements-027-0-0": {
@@ -7567,7 +8719,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 334
+        }
       }
     },
     "forma-original-movements-027-1-1": {
@@ -7589,7 +8747,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 335,
+          "width": 384,
+          "height": 348
+        }
       }
     },
     "forma-original-movements-027-2-1": {
@@ -7611,7 +8775,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 340
+        }
       }
     },
     "forma-original-movements-027-3-1": {
@@ -7633,7 +8803,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 348
+        }
       }
     },
     "forma-original-movements-027-0-2": {
@@ -7655,7 +8831,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 675,
+          "width": 384,
+          "height": 349
+        }
       }
     },
     "forma-original-movements-027-1-2": {
@@ -7721,7 +8903,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       }
     },
     "forma-original-movements-028-1-0": {
@@ -7743,7 +8931,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 370,
+          "height": 341
+        }
       }
     },
     "forma-original-movements-028-2-0": {
@@ -7765,7 +8959,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 754,
+          "y": 0,
+          "width": 398,
+          "height": 325
+        }
       }
     },
     "forma-original-movements-028-3-0": {
@@ -7809,7 +9009,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 334,
+          "width": 384,
+          "height": 349
+        }
       }
     },
     "forma-original-movements-028-1-1": {
@@ -7831,7 +9037,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 336,
+          "width": 384,
+          "height": 322
+        }
       }
     },
     "forma-original-movements-028-2-1": {
@@ -7853,7 +9065,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 325,
+          "width": 384,
+          "height": 344
+        }
       }
     },
     "forma-original-movements-028-3-1": {
@@ -7875,7 +9093,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 315
+        }
       }
     },
     "forma-original-movements-028-1-2": {
@@ -7897,7 +9121,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 658,
+          "width": 384,
+          "height": 366
+        }
       }
     },
     "forma-original-movements-028-2-2": {
@@ -7919,7 +9149,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 669,
+          "width": 384,
+          "height": 355
+        }
       }
     },
     "forma-original-movements-028-3-2": {
@@ -7941,7 +9177,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 656,
+          "width": 384,
+          "height": 368
+        }
       }
     },
     "forma-original-movements-029-0-0": {
@@ -8007,7 +9249,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-029-0-1": {
@@ -8029,7 +9277,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 331
+        }
       }
     },
     "forma-original-movements-029-2-1": {
@@ -8051,7 +9305,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 329
+        }
       }
     },
     "forma-original-movements-029-3-1": {
@@ -8073,7 +9333,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-029-0-2": {
@@ -8095,7 +9361,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       }
     },
     "forma-original-movements-029-1-2": {
@@ -8139,7 +9411,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 670,
+          "width": 377,
+          "height": 354
+        }
       }
     },
     "forma-original-movements-029-3-2": {
@@ -8161,7 +9439,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1145,
+          "y": 683,
+          "width": 391,
+          "height": 341
+        }
       }
     },
     "forma-original-movements-030-0-0": {
@@ -8249,7 +9533,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       }
     },
     "forma-original-movements-030-3-1": {
@@ -8315,7 +9605,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       }
     },
     "forma-original-movements-030-2-2": {
@@ -8337,7 +9633,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       }
     },
     "forma-original-movements-030-3-2": {
@@ -8441,8 +9743,8 @@
         "bounds": {
           "x": 0,
           "y": 302,
-          "width": 384,
-          "height": 340
+          "width": 377,
+          "height": 332
         }
       }
     },
@@ -8467,10 +9769,10 @@
         "column": 1,
         "row": 1,
         "bounds": {
-          "x": 384,
+          "x": 377,
           "y": 302,
-          "width": 384,
-          "height": 340
+          "width": 391,
+          "height": 332
         }
       }
     },
@@ -8496,9 +9798,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 642,
+          "y": 634,
           "width": 384,
-          "height": 382
+          "height": 390
         }
       }
     },
@@ -8524,9 +9826,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 642,
+          "y": 634,
           "width": 384,
-          "height": 382
+          "height": 390
         }
       }
     },
@@ -8637,8 +9939,8 @@
         "bounds": {
           "x": 768,
           "y": 0,
-          "width": 384,
-          "height": 342
+          "width": 391,
+          "height": 348
         }
       }
     },
@@ -8663,9 +9965,9 @@
         "column": 3,
         "row": 0,
         "bounds": {
-          "x": 1152,
+          "x": 1159,
           "y": 0,
-          "width": 384,
+          "width": 377,
           "height": 342
         }
       }
@@ -8720,9 +10022,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 342,
+          "y": 336,
           "width": 384,
-          "height": 322
+          "height": 328
         }
       }
     },
@@ -8860,9 +10162,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 664,
+          "y": 658,
           "width": 384,
-          "height": 360
+          "height": 366
         }
       }
     },
@@ -9000,9 +10302,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 341,
-          "width": 385,
-          "height": 327
+          "y": 332,
+          "width": 382,
+          "height": 336
         }
       }
     },
@@ -9027,10 +10329,10 @@
         "column": 1,
         "row": 1,
         "bounds": {
-          "x": 385,
+          "x": 382,
           "y": 341,
-          "width": 383,
-          "height": 327
+          "width": 386,
+          "height": 320
         }
       }
     },
@@ -9112,9 +10414,9 @@
         "row": 2,
         "bounds": {
           "x": 385,
-          "y": 668,
+          "y": 661,
           "width": 383,
-          "height": 356
+          "height": 363
         }
       }
     },
@@ -9448,9 +10750,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 652,
+          "y": 647,
           "width": 384,
-          "height": 372
+          "height": 377
         }
       }
     },
@@ -9618,7 +10920,7 @@
           "x": 384,
           "y": 342,
           "width": 384,
-          "height": 330
+          "height": 336
         }
       }
     },
@@ -9646,7 +10948,7 @@
           "x": 768,
           "y": 342,
           "width": 384,
-          "height": 330
+          "height": 336
         }
       }
     },
@@ -9814,7 +11116,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       }
     },
@@ -9870,7 +11172,7 @@
           "x": 0,
           "y": 342,
           "width": 384,
-          "height": 320
+          "height": 313
         }
       }
     },
@@ -10206,7 +11508,7 @@
           "x": 1152,
           "y": 320,
           "width": 384,
-          "height": 349
+          "height": 345
         }
       }
     },
@@ -10316,9 +11618,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 669,
+          "y": 665,
           "width": 384,
-          "height": 355
+          "height": 359
         }
       }
     },
@@ -10512,9 +11814,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 339,
+          "y": 334,
           "width": 384,
-          "height": 327
+          "height": 332
         }
       }
     },
@@ -10540,9 +11842,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 666,
-          "width": 384,
-          "height": 358
+          "y": 664,
+          "width": 389,
+          "height": 360
         }
       }
     },
@@ -11046,7 +12348,7 @@
           "x": 1152,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 333
         }
       }
     },
@@ -11101,7 +12403,7 @@
         "bounds": {
           "x": 384,
           "y": 683,
-          "width": 384,
+          "width": 377,
           "height": 341
         }
       }
@@ -11128,9 +12430,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 683,
+          "y": 675,
           "width": 384,
-          "height": 341
+          "height": 349
         }
       }
     },
@@ -11494,7 +12796,7 @@
           "x": 0,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 338
         }
       }
     },
@@ -11522,7 +12824,7 @@
           "x": 769,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 334
         }
       }
     },
@@ -11550,7 +12852,7 @@
           "x": 1153,
           "y": 342,
           "width": 383,
-          "height": 341
+          "height": 334
         }
       }
     },
@@ -11576,9 +12878,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 683,
+          "y": 680,
           "width": 384,
-          "height": 341
+          "height": 344
         }
       }
     },
@@ -11632,9 +12934,9 @@
         "row": 2,
         "bounds": {
           "x": 769,
-          "y": 683,
+          "y": 676,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       }
     },
@@ -11746,7 +13048,7 @@
           "x": 1154,
           "y": 0,
           "width": 382,
-          "height": 341
+          "height": 334
         }
       }
     },
@@ -11774,7 +13076,7 @@
           "x": 0,
           "y": 341,
           "width": 385,
-          "height": 318
+          "height": 317
         }
       }
     },
@@ -11800,9 +13102,9 @@
         "row": 1,
         "bounds": {
           "x": 1154,
-          "y": 341,
+          "y": 334,
           "width": 382,
-          "height": 318
+          "height": 331
         }
       }
     },
@@ -11855,10 +13157,10 @@
         "column": 1,
         "row": 2,
         "bounds": {
-          "x": 385,
-          "y": 659,
-          "width": 383,
-          "height": 365
+          "x": 378,
+          "y": 652,
+          "width": 390,
+          "height": 372
         }
       }
     },
@@ -11884,9 +13186,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 659,
+          "y": 652,
           "width": 386,
-          "height": 365
+          "height": 372
         }
       }
     },
@@ -11997,7 +13299,7 @@
         "bounds": {
           "x": 0,
           "y": 350,
-          "width": 384,
+          "width": 386,
           "height": 300
         }
       }
@@ -12164,9 +13466,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 331,
+          "y": 325,
           "width": 384,
-          "height": 327
+          "height": 333
         }
       }
     },
@@ -12698,7 +14000,7 @@
           "x": 0,
           "y": 342,
           "width": 385,
-          "height": 324
+          "height": 317
         }
       }
     },
@@ -12751,9 +14053,9 @@
         "column": 2,
         "row": 1,
         "bounds": {
-          "x": 768,
+          "x": 762,
           "y": 342,
-          "width": 385,
+          "width": 396,
           "height": 324
         }
       }
@@ -12780,9 +14082,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 666,
+          "y": 659,
           "width": 385,
-          "height": 358
+          "height": 365
         }
       }
     },
@@ -13174,7 +14476,7 @@
           "x": 385,
           "y": 0,
           "width": 384,
-          "height": 321
+          "height": 314
         }
       }
     },
@@ -13312,9 +14614,9 @@
         "row": 2,
         "bounds": {
           "x": 385,
-          "y": 639,
+          "y": 633,
           "width": 384,
-          "height": 385
+          "height": 391
         }
       }
     },
@@ -13594,7 +14896,7 @@
           "x": 1152,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 344
         }
       }
     },
@@ -14014,7 +15316,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 334
         }
       }
     },
@@ -14070,7 +15372,7 @@
           "x": 1153,
           "y": 0,
           "width": 383,
-          "height": 341
+          "height": 334
         }
       }
     },
@@ -14098,7 +15400,7 @@
           "x": 0,
           "y": 341,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       }
     },
@@ -14124,9 +15426,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 341,
+          "y": 334,
           "width": 384,
-          "height": 342
+          "height": 349
         }
       }
     },
@@ -14713,7 +16015,7 @@
         "bounds": {
           "x": 768,
           "y": 654,
-          "width": 384,
+          "width": 391,
           "height": 370
         }
       }
@@ -15022,7 +16324,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 327
         }
       }
     },
@@ -15050,7 +16352,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 327
         }
       }
     },
@@ -15104,9 +16406,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 335,
+          "y": 327,
           "width": 384,
-          "height": 335
+          "height": 343
         }
       }
     },
@@ -15132,9 +16434,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 335,
+          "y": 327,
           "width": 384,
-          "height": 335
+          "height": 343
         }
       }
     },
@@ -15412,9 +16714,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 650,
+          "y": 644,
           "width": 384,
-          "height": 374
+          "height": 380
         }
       }
     },
@@ -15524,9 +16826,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 334,
+          "y": 326,
           "width": 384,
-          "height": 326
+          "height": 334
         }
       }
     },
@@ -15692,9 +16994,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 334,
+          "y": 329,
           "width": 384,
-          "height": 342
+          "height": 347
         }
       }
     },
@@ -16140,9 +17442,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 667,
+          "y": 658,
           "width": 384,
-          "height": 357
+          "height": 366
         }
       }
     },
@@ -16336,9 +17638,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 659,
+          "y": 655,
           "width": 384,
-          "height": 365
+          "height": 369
         }
       }
     },
@@ -16506,7 +17808,7 @@
           "x": 384,
           "y": 328,
           "width": 384,
-          "height": 325
+          "height": 317
         }
       }
     },
@@ -16534,7 +17836,7 @@
           "x": 1153,
           "y": 328,
           "width": 383,
-          "height": 325
+          "height": 317
         }
       }
     },
@@ -16702,7 +18004,7 @@
           "x": 384,
           "y": 342,
           "width": 384,
-          "height": 361
+          "height": 334
         }
       }
     },
@@ -16730,7 +18032,7 @@
           "x": 768,
           "y": 342,
           "width": 384,
-          "height": 361
+          "height": 345
         }
       }
     },
@@ -16812,9 +18114,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 703,
+          "y": 687,
           "width": 384,
-          "height": 321
+          "height": 337
         }
       }
     },
@@ -17234,7 +18536,7 @@
           "x": 1153,
           "y": 348,
           "width": 383,
-          "height": 325
+          "height": 315
         }
       }
     },
@@ -18242,7 +19544,7 @@
           "x": 0,
           "y": 0,
           "width": 384,
-          "height": 324
+          "height": 316
         }
       }
     },
@@ -18295,9 +19597,9 @@
         "column": 2,
         "row": 0,
         "bounds": {
-          "x": 768,
+          "x": 764,
           "y": 0,
-          "width": 384,
+          "width": 394,
           "height": 324
         }
       }
@@ -18324,9 +19626,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 324,
+          "y": 316,
           "width": 384,
-          "height": 334
+          "height": 342
         }
       }
     },
@@ -18410,7 +19712,7 @@
           "x": 1152,
           "y": 324,
           "width": 384,
-          "height": 334
+          "height": 326
         }
       }
     },
@@ -18437,7 +19739,7 @@
         "bounds": {
           "x": 384,
           "y": 658,
-          "width": 384,
+          "width": 391,
           "height": 366
         }
       }
@@ -18463,10 +19765,10 @@
         "column": 2,
         "row": 2,
         "bounds": {
-          "x": 768,
-          "y": 658,
-          "width": 384,
-          "height": 366
+          "x": 775,
+          "y": 655,
+          "width": 377,
+          "height": 369
         }
       }
     },
@@ -18492,9 +19794,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 658,
+          "y": 650,
           "width": 384,
-          "height": 366
+          "height": 374
         }
       }
     },
@@ -18690,7 +19992,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 328
         }
       }
     },
@@ -18772,9 +20074,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 335,
+          "y": 328,
           "width": 384,
-          "height": 313
+          "height": 312
         }
       }
     },
@@ -18802,7 +20104,7 @@
           "x": 1152,
           "y": 335,
           "width": 384,
-          "height": 313
+          "height": 305
         }
       }
     },
@@ -18828,9 +20130,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 648,
+          "y": 642,
           "width": 384,
-          "height": 376
+          "height": 382
         }
       }
     },
@@ -18856,9 +20158,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 648,
+          "y": 642,
           "width": 384,
-          "height": 376
+          "height": 382
         }
       }
     },
@@ -18884,9 +20186,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 648,
+          "y": 640,
           "width": 384,
-          "height": 376
+          "height": 384
         }
       }
     },
@@ -18912,9 +20214,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 648,
+          "y": 640,
           "width": 384,
-          "height": 376
+          "height": 384
         }
       }
     },
@@ -19026,7 +20328,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 346
+          "height": 352
         }
       }
     },
@@ -19082,7 +20384,7 @@
           "x": 384,
           "y": 346,
           "width": 384,
-          "height": 296
+          "height": 288
         }
       }
     },
@@ -19136,9 +20438,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 642,
-          "width": 384,
-          "height": 382
+          "y": 634,
+          "width": 340,
+          "height": 390
         }
       }
     },
@@ -19221,7 +20523,7 @@
         "bounds": {
           "x": 384,
           "y": 0,
-          "width": 385,
+          "width": 388,
           "height": 341
         }
       }
@@ -19278,7 +20580,7 @@
           "x": 0,
           "y": 341,
           "width": 384,
-          "height": 309
+          "height": 308
         }
       }
     },
@@ -19360,9 +20662,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 650,
+          "y": 649,
           "width": 384,
-          "height": 374
+          "height": 375
         }
       }
     },
@@ -19612,9 +20914,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 321,
+          "y": 316,
           "width": 384,
-          "height": 328
+          "height": 333
         }
       }
     },
@@ -19754,7 +21056,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 337
+          "height": 329
         }
       }
     },
@@ -19808,9 +21110,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 337,
+          "y": 334,
           "width": 384,
-          "height": 351
+          "height": 354
         }
       }
     },
@@ -19836,9 +21138,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 337,
+          "y": 335,
           "width": 384,
-          "height": 351
+          "height": 359
         }
       }
     },
@@ -19864,9 +21166,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 337,
+          "y": 329,
           "width": 384,
-          "height": 351
+          "height": 356
         }
       }
     },
@@ -19894,7 +21196,7 @@
           "x": 1152,
           "y": 337,
           "width": 384,
-          "height": 351
+          "height": 348
         }
       }
     },
@@ -20342,7 +21644,7 @@
           "x": 384,
           "y": 333,
           "width": 384,
-          "height": 333
+          "height": 338
         }
       }
     },
@@ -20370,7 +21672,7 @@
           "x": 768,
           "y": 333,
           "width": 384,
-          "height": 333
+          "height": 348
         }
       }
     },
@@ -20480,9 +21782,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 666,
+          "y": 681,
           "width": 384,
-          "height": 358
+          "height": 343
         }
       }
     },
@@ -20594,7 +21896,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       }
     },
@@ -20622,7 +21924,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 345
         }
       }
     },
@@ -20704,9 +22006,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 341,
+          "y": 348,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       }
     },
@@ -20732,9 +22034,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 341,
+          "y": 345,
           "width": 384,
-          "height": 342
+          "height": 343
         }
       }
     },
@@ -20760,9 +22062,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 661,
+          "y": 656,
           "width": 384,
-          "height": 363
+          "height": 368
         }
       }
     },
@@ -21936,9 +23238,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 341,
+          "y": 335,
           "width": 384,
-          "height": 323
+          "height": 329
         }
       }
     },
@@ -22048,9 +23350,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 666,
+          "y": 661,
           "width": 384,
-          "height": 358
+          "height": 363
         }
       }
     },
@@ -22076,9 +23378,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 662,
+          "y": 656,
           "width": 384,
-          "height": 362
+          "height": 368
         }
       }
     },
@@ -22188,9 +23490,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 338,
+          "y": 332,
           "width": 384,
-          "height": 324
+          "height": 330
         }
       }
     },
@@ -22272,9 +23574,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 682,
+          "y": 676,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       }
     },
@@ -22300,9 +23602,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 667,
+          "y": 661,
           "width": 384,
-          "height": 357
+          "height": 363
         }
       }
     },
@@ -22442,7 +23744,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       }
     },
@@ -22496,9 +23798,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 342,
+          "y": 335,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       }
     },
@@ -22552,9 +23854,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 342,
+          "y": 335,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       }
     },
@@ -22860,9 +24162,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 335,
+          "y": 330,
           "width": 384,
-          "height": 327
+          "height": 332
         }
       }
     },
@@ -23364,9 +24666,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 304,
+          "y": 298,
           "width": 384,
-          "height": 367
+          "height": 373
         }
       }
     },
@@ -23392,9 +24694,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 320,
+          "y": 314,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       }
     },
@@ -23420,9 +24722,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 306,
+          "y": 300,
           "width": 384,
-          "height": 366
+          "height": 372
         }
       }
     },
@@ -23476,9 +24778,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 671,
+          "y": 665,
           "width": 384,
-          "height": 353
+          "height": 359
         }
       }
     },
@@ -23504,9 +24806,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 662,
+          "y": 656,
           "width": 384,
-          "height": 362
+          "height": 368
         }
       }
     },
@@ -23532,9 +24834,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 672,
+          "y": 668,
           "width": 384,
-          "height": 352
+          "height": 356
         }
       }
     },
@@ -23644,7 +24946,7 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 341,
+          "y": 335,
           "width": 384,
           "height": 342
         }
@@ -23756,9 +25058,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 683,
+          "y": 677,
           "width": 384,
-          "height": 341
+          "height": 347
         }
       }
     },
@@ -24819,9 +26121,9 @@
         "column": 2,
         "row": 1,
         "bounds": {
-          "x": 768,
+          "x": 763,
           "y": 341,
-          "width": 384,
+          "width": 389,
           "height": 336
         }
       }
@@ -24904,9 +26206,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 677,
+          "y": 671,
           "width": 384,
-          "height": 347
+          "height": 353
         }
       }
     },
@@ -25156,9 +26458,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 670,
+          "y": 665,
           "width": 384,
-          "height": 354
+          "height": 359
         }
       }
     },
@@ -25324,9 +26626,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 337,
+          "y": 333,
           "width": 384,
-          "height": 346
+          "height": 350
         }
       }
     },
@@ -25380,9 +26682,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 340,
+          "y": 334,
           "width": 384,
-          "height": 315
+          "height": 321
         }
       }
     },
@@ -25408,9 +26710,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 340,
+          "y": 334,
           "width": 384,
-          "height": 343
+          "height": 349
         }
       }
     },
@@ -25437,8 +26739,8 @@
         "bounds": {
           "x": 0,
           "y": 683,
-          "width": 384,
-          "height": 341
+          "width": 406,
+          "height": 250
         }
       }
     },
@@ -25463,10 +26765,10 @@
         "column": 1,
         "row": 2,
         "bounds": {
-          "x": 384,
-          "y": 672,
-          "width": 384,
-          "height": 352
+          "x": 405,
+          "y": 666,
+          "width": 363,
+          "height": 358
         }
       }
     },
@@ -25492,9 +26794,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 655,
+          "y": 652,
           "width": 384,
-          "height": 369
+          "height": 372
         }
       }
     },
@@ -25718,7 +27020,7 @@
           "x": 1152,
           "y": 339,
           "width": 384,
-          "height": 343
+          "height": 342
         }
       }
     },
@@ -25744,9 +27046,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 682,
+          "y": 676,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       }
     },
@@ -25772,9 +27074,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 682,
+          "y": 681,
           "width": 384,
-          "height": 342
+          "height": 343
         }
       }
     },
@@ -25914,7 +27216,7 @@
           "x": 384,
           "y": 340,
           "width": 384,
-          "height": 342
+          "height": 334
         }
       }
     },
@@ -26248,9 +27550,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 680,
+          "y": 675,
           "width": 384,
-          "height": 344
+          "height": 349
         }
       }
     },
@@ -26472,9 +27774,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 645,
+          "y": 640,
           "width": 384,
-          "height": 379
+          "height": 384
         }
       }
     },
@@ -26500,9 +27802,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 642,
+          "y": 636,
           "width": 384,
-          "height": 382
+          "height": 388
         }
       }
     },
@@ -26640,9 +27942,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 339,
+          "y": 333,
           "width": 384,
-          "height": 317
+          "height": 323
         }
       }
     },
@@ -26837,7 +28139,7 @@
         "bounds": {
           "x": 0,
           "y": 0,
-          "width": 384,
+          "width": 396,
           "height": 341
         }
       }
@@ -26863,9 +28165,9 @@
         "column": 1,
         "row": 0,
         "bounds": {
-          "x": 384,
+          "x": 396,
           "y": 0,
-          "width": 384,
+          "width": 372,
           "height": 338
         }
       }
@@ -26976,9 +28278,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 338,
+          "y": 333,
           "width": 384,
-          "height": 345
+          "height": 350
         }
       }
     },
@@ -27006,7 +28308,7 @@
           "x": 768,
           "y": 341,
           "width": 384,
-          "height": 369
+          "height": 376
         }
       }
     },
@@ -27202,7 +28504,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 346
         }
       }
     },
@@ -27313,7 +28615,7 @@
         "bounds": {
           "x": 384,
           "y": 341,
-          "width": 384,
+          "width": 389,
           "height": 340
         }
       }
@@ -27368,9 +28670,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 341,
+          "y": 338,
           "width": 384,
-          "height": 340
+          "height": 343
         }
       }
     },
@@ -27818,7 +29120,7 @@
           "x": 0,
           "y": 0,
           "width": 512,
-          "height": 512
+          "height": 482
         }
       }
     },
@@ -27872,9 +29174,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 512,
+          "y": 482,
           "width": 512,
-          "height": 512
+          "height": 542
         }
       }
     },
@@ -27900,9 +29202,9 @@
         "row": 1,
         "bounds": {
           "x": 512,
-          "y": 512,
+          "y": 482,
           "width": 512,
-          "height": 512
+          "height": 542
         }
       }
     },
@@ -29973,7 +31275,7 @@
         "bounds": {
           "x": 512,
           "y": 0,
-          "width": 512,
+          "width": 505,
           "height": 512
         }
       }
@@ -29999,9 +31301,9 @@
         "column": 2,
         "row": 0,
         "bounds": {
-          "x": 1024,
+          "x": 1017,
           "y": 0,
-          "width": 512,
+          "width": 519,
           "height": 512
         }
       }
@@ -30056,9 +31358,9 @@
         "row": 1,
         "bounds": {
           "x": 512,
-          "y": 512,
+          "y": 507,
           "width": 512,
-          "height": 512
+          "height": 517
         }
       }
     },
@@ -31229,7 +32531,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 650,
+          "width": 384,
+          "height": 374
+        }
       }
     },
     "forma-original-movements-005-2-2": {
@@ -31251,7 +32559,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       }
     },
     "forma-original-movements-044-1-2": {
@@ -31276,9 +32590,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 650,
+          "y": 645,
           "width": 384,
-          "height": 374
+          "height": 379
         }
       }
     },
@@ -32481,7 +33795,7 @@
         "bounds": {
           "x": 580,
           "y": 500,
-          "width": 430,
+          "width": 435,
           "height": 524
         }
       }
@@ -33154,7 +34468,7 @@
           "x": 0,
           "y": 0,
           "width": 768,
-          "height": 481
+          "height": 474
         }
       }
     },
@@ -35145,6 +36459,566 @@
           "height": 1024
         }
       }
+    },
+    "forma-original-practice-studio-01-0-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Lateral-to-Front Raises",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-01-1-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "One-handed kettlebell curl",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 1,
+        "row": 0,
+        "bounds": {
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-01-2-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Respiración profunda (de pie o sentado)",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 2,
+        "row": 0,
+        "bounds": {
+          "x": 1024,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-01-0-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Reverse plate curl",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 512,
+          "width": 512,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-01-1-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Dumbbell shoulder raise",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
+        "bounds": {
+          "x": 512,
+          "y": 512,
+          "width": 464,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-01-2-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Latissimus Dorsi-SMR",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-01.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 3,
+        "rows": 2,
+        "column": 2,
+        "row": 1,
+        "bounds": {
+          "x": 989,
+          "y": 586,
+          "width": 547,
+          "height": 370
+        }
+      }
+    },
+    "forma-original-practice-studio-02-0-0": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Barbell incline shoulder raise",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-02.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 92,
+          "y": 0,
+          "width": 600,
+          "height": 510
+        }
+      }
+    },
+    "forma-original-practice-studio-02-1-0": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Inverted lat pull down",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-02.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 0,
+        "bounds": {
+          "x": 889,
+          "y": 0,
+          "width": 617,
+          "height": 510
+        }
+      }
+    },
+    "forma-original-practice-studio-02-0-1": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Seated front deltoid",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-02.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
+        "bounds": {
+          "x": 36,
+          "y": 514,
+          "width": 704,
+          "height": 510
+        }
+      }
+    },
+    "forma-original-practice-studio-02-1-1": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Seated glute",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-02.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
+        "bounds": {
+          "x": 833,
+          "y": 514,
+          "width": 583,
+          "height": 510
+        }
+      }
+    },
+    "forma-original-practice-studio-03-0-0": {
+      "src": "/exercise-media/original/practice-studio-03.png?v=a0ba894a6027",
+      "sha256": "a0ba894a60272446803c050cabf4cc014ee4650e532919c8aa4167ef78ba6f6f",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Board Press",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-03.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 28,
+          "y": 18,
+          "width": 716,
+          "height": 482
+        }
+      }
+    },
+    "forma-original-practice-studio-03-0-1": {
+      "src": "/exercise-media/original/practice-studio-03.png?v=a0ba894a6027",
+      "sha256": "a0ba894a60272446803c050cabf4cc014ee4650e532919c8aa4167ef78ba6f6f",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Neutral-grip chest pulldown",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-03.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
+        "bounds": {
+          "x": 114,
+          "y": 504,
+          "width": 554,
+          "height": 520
+        }
+      }
+    },
+    "forma-original-practice-studio-04-0-0": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Hip Airplane",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-04.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 28,
+          "y": 0,
+          "width": 728,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-04-1-0": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Exercise Band Dorsiflexion",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-04.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 0,
+        "bounds": {
+          "x": 764,
+          "y": 42,
+          "width": 772,
+          "height": 450
+        }
+      }
+    },
+    "forma-original-practice-studio-04-0-1": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Incline Static Hold",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-04.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
+        "bounds": {
+          "x": 80,
+          "y": 512,
+          "width": 632,
+          "height": 512
+        }
+      }
+    },
+    "forma-original-practice-studio-04-1-1": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Bear Crawl Sled Drags",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-04.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
+        "bounds": {
+          "x": 723,
+          "y": 567,
+          "width": 813,
+          "height": 396
+        }
+      }
+    },
+    "forma-original-practice-studio-05-0-0": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "One-Arm Long Bar Row",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-05.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 10,
+          "y": 0,
+          "width": 743,
+          "height": 520
+        }
+      }
+    },
+    "forma-original-practice-studio-05-1-0": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "One Half Locust",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-05.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 0,
+        "bounds": {
+          "x": 774,
+          "y": 75,
+          "width": 762,
+          "height": 410
+        }
+      }
+    },
+    "forma-original-practice-studio-05-0-1": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Rhomboids-SMR",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-05.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 575,
+          "width": 756,
+          "height": 418
+        }
+      }
+    },
+    "forma-original-practice-studio-05-1-1": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
+      "width": 1536,
+      "height": 1024,
+      "sourceLabel": "FORMA original artwork",
+      "title": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
+      "kind": "movement_illustration",
+      "original": true,
+      "sourceUrl": "/exercise-media/original/practice-studio-05.png",
+      "creator": "FORMA (AI-assisted original illustration)",
+      "credit": "Original artwork created for FORMA.",
+      "creditLinks": [],
+      "license": "Original artwork commissioned for FORMA (AI-assisted)",
+      "licenseUrl": "https://openai.com/policies/terms-of-use/",
+      "region": {
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
+        "bounds": {
+          "x": 761,
+          "y": 575,
+          "width": 775,
+          "height": 446
+        }
+      }
     }
   },
   "exercises": {
@@ -36780,10 +38654,10 @@
       "guideSha256": "993926887ea36c9048ab9768b9ed531e549c8852d10923396962a6d7a16f8ab8"
     },
     "db-barbell-incline-shoulder-raise": {
-      "assetId": "forma-original-movements-007-3-1",
-      "caption": "Barbell Incline Shoulder Raise · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-02-0-0",
+      "caption": "Barbell incline shoulder raise · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "reviewNote": "The full start position shows a supported back, extended arms, two end plates and both feet.",
       "guideSha256": "dd05b045b9b83eb4a157c43c8a0f1ae0f4ccbf78ed57da5e7de180a7bdf6b777"
     },
     "db-barbell-lunge": {
@@ -36878,10 +38752,10 @@
       "guideSha256": "1f017fc915f59abc5c09c935c293937146a209db26770fdc0569b92c0363bec1"
     },
     "db-bear-crawl-sled-drags": {
-      "assetId": "forma-original-movements-008-3-2",
-      "caption": "Bear Crawl Sled Drags · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-04-1-1",
+      "caption": "Bear Crawl Sled Drags · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "reviewNote": "The loaded sled, strap, belt and athlete fit with space beyond the supporting hands.",
       "guideSha256": "2249a3c63bad2b869a89451b1bb8b0c8f5e76a4830a0e3b615f9822d25b02b30"
     },
     "wger-b7267f90-8706-442b-b918-507e16092b8e": {
@@ -39678,10 +41552,10 @@
       "guideSha256": "68782ce708d519b540d8a7f6830c0e2045228b45cd7ceaf56a474d5caf61359f"
     },
     "wger-1639425c-7dc6-4776-b039-47ef14a328ee": {
-      "assetId": "forma-original-movements-043-0-2",
-      "caption": "Inverted Lat Pull Down · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-02-1-0",
+      "caption": "Inverted lat pull down · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed wide-grip elevated push-up, neutral ring row, straight-elbow scapular incline push-up, reclined dumbbell skullcrusher, mid-press incline dumbbell hold, working-side anchored band internal rotation, narrow supinated lat pulldown, heel-supported bar and suspension inverted rows and prone bent-leg crossover stretch.",
+      "reviewNote": "The lower position shows the grip and both elbows, thigh pads, pulley, cable and feet.",
       "guideSha256": "933e800ba05234b4cdb29285b87f8f4f0b6bff747860a030c8b93c14e7d20515"
     },
     "db-inverted-row": {
@@ -40105,17 +41979,17 @@
       "guideSha256": "247191e7b7ddbbc07452e1761857b8dec6072b83fa0fab06918b8a0ea781fd35"
     },
     "wger-dac3c714-f0c6-4d97-8283-17be7dd77b65": {
-      "assetId": "forma-original-movements-050-1-1",
-      "caption": "Lateral-to-Front Raises · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-0-0",
+      "caption": "Lateral-to-Front Raises · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed lateral cone leap and single-leg bound, under-foot band lateral raise, low-height lateral isometric, optional-band lateral squat walk, lateral-to-front raise wide phase, axillary lat roller, downward-turned levator stretch with free hand behind back, opposing hand/head lateral isometric and prone bent-knee hamstring curl.",
+      "reviewNote": "The side position shows both complete dumbbells at shoulder height and both feet.",
       "guideSha256": "aac4882f00fc0e39c8b217ebfb0f5a360607e7652c9e93c873cea84e774e7e6e"
     },
     "db-latissimus-dorsi-smr": {
-      "assetId": "forma-original-movements-050-2-1",
-      "caption": "Latissimus Dorsi-SMR · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-2-1",
+      "caption": "Latissimus Dorsi-SMR · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed lateral cone leap and single-leg bound, under-foot band lateral raise, low-height lateral isometric, optional-band lateral squat walk, lateral-to-front raise wide phase, axillary lat roller, downward-turned levator stretch with free hand behind back, opposing hand/head lateral isometric and prone bent-knee hamstring curl.",
+      "reviewNote": "The side-lying athlete, extended arm and short roller are entirely visible. Allow a wider frame on the left.",
       "guideSha256": "042cf7434967df4b38f7813eff104eef7a75520507f789453c437241df423123"
     },
     "wger-7f8997d2-e21f-492f-a470-b9f0c5e54f1d": {
@@ -40686,10 +42560,10 @@
       "guideSha256": "b7969fa55f10e6a42d2102396da107b705f5693886e68041bd13cca91c74758d"
     },
     "db-one-arm-long-bar-row": {
-      "assetId": "forma-original-movements-059-3-2",
-      "caption": "One-Arm Long Bar Row · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-05-0-0",
+      "caption": "One-Arm Long Bar Row · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed single-bell clean front rack, squat receiving phase of clean-and-jerk and jerk, supine bell press, looked-at overhead side military press, para-press lockout, bent-over bell row, snatch standing lockout, split receiving jerk/snatch and single-arm anchored landmine row.",
+      "reviewNote": "The lifter, loaded end and fixed end fit within one view of the row.",
       "guideSha256": "6f1171087f09b7d5bc76b5013905af15efe0054ab40ef43b456caa323c0431ea"
     },
     "db-one-arm-medicine-ball-slam": {
@@ -40721,10 +42595,10 @@
       "guideSha256": "ea452183d627dde702bcbbd4c7a95f9b8ecf12e88c61a106b2d35a62b298c57e"
     },
     "wger-d7d4fc16-08cd-4568-87e7-d9e4e2f77393": {
-      "assetId": "forma-original-movements-060-1-1",
-      "caption": "one-handed kettlebell curls · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-1-0",
+      "caption": "One-handed kettlebell curl · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed single-arm medicine-ball floor release, open-palm bell catch, single-arm overhead squat, supported leaning lateral raise, stationary bell biceps curl, half-kneeling wall thoracic rotation phase, securely anchored feet with weighted Otis sit-up, partner-supported overhead lat stretch, static overhead bar lockout and overhead medicine-ball slam preparation.",
+      "reviewNote": "One arched handle and bell below the gripping hand. The other hand is empty and both feet are shown.",
       "guideSha256": "10e5b4fbc60feb2f0f85aff474465237030f3f804ed661672c7b8698be9056b4"
     },
     "wger-164b83aa-195e-4eed-b820-b81df950d9bb": {
@@ -41316,10 +43190,10 @@
       "guideSha256": "fa2c8f24a5262f6967039a057ace56eda3fe8526a9c708e5bb7e6a8a2e4f0c54"
     },
     "wger-fae44c34-2e85-4d22-8fb8-7b14faf14719": {
-      "assetId": "forma-original-movements-068-2-1",
-      "caption": "Respiración profunda (de pie o sentado) · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-2-0",
+      "caption": "Respiración profunda (de pie o sentado) · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed supine straight-arm reach-up crunch, rear-foot-elevated hip-flexor stretch, deep-water relaxed recovery bobbing with feet off bottom, neutral single-arm cable row, dumbbell-supported renegade row, standing chest/abdomen conscious breathing, seated rest state, partner medicine-ball stance catch/pass and top-anchored reverse-band bench press/box squat.",
+      "reviewNote": "Standing breathing position with one hand on chest, one on abdomen and both feet in view.",
       "guideSha256": "4b6309396ce68c83978b17a236b324d0ae53640f9cdbec24af7537afa9746016"
     },
     "wger-af5a3520-25eb-4dd7-b802-a7382b8ce3ef": {
@@ -41400,10 +43274,10 @@
       "guideSha256": "db562c74f4018094b1e30b0ec4295846673d8d298d3cf6ba29ec9bcb67dbdf07"
     },
     "db-reverse-plate-curls": {
-      "assetId": "forma-original-movements-070-3-0",
-      "caption": "Reverse Plate Curls · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-0-1",
+      "caption": "Reverse plate curl · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
+      "reviewNote": "One plate and two overhand grips visible with the elbows bent, both feet on the floor.",
       "guideSha256": "12383ebcd6f596f29ed2384fee961ca5ed16c80a61aec556db94fd2d6769a503"
     },
     "wger-603895ca-20a0-4272-a62b-293d14220390": {
@@ -41421,10 +43295,10 @@
       "guideSha256": "5afa3bb02ef142b24c9489cdba3974310f36e3911cb3b7bd3e6a7e9ddab969a7"
     },
     "db-rhomboids-smr": {
-      "assetId": "forma-original-movements-070-3-1",
-      "caption": "Rhomboids-SMR · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-05-0-1",
+      "caption": "Rhomboids-SMR · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed backward-step lunge, extended-hip kneeling reverse Nordic lean, pronated upper-rim plate curl, prone straight-arm snow-angel phase, low-anchor upward band woodchop, crossed-arm upper-back foam roll, walking rickshaw frame carry and hip-hinged frame deadlift, bent-elbow ring dip and straight-arm turned-out support hold.",
+      "reviewNote": "The roller is under the upper back with arms crossed. Both feet are visible together on the ground.",
       "guideSha256": "bd7d90ba53f6ca66ff2098190b1d91f6ef926dbd837eda3c8679e3c89f764bb2"
     },
     "db-rickshaw-carry": {
@@ -41575,10 +43449,10 @@
       "guideSha256": "a952304e48b301b4e5faa283c8534d25d8318d40ff0e213fd57755a26068274f"
     },
     "wger-9a644b0e-8691-4216-b2cc-f058f58ec96d": {
-      "assetId": "forma-original-movements-072-3-2",
-      "caption": "Schoulder Raise (Dumbbell) · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-01-1-1",
+      "caption": "Dumbbell shoulder raise · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed generic barbell row example, upright narrow seated cable row, foot-anchored quadruped band kickback, uphill running interval example, palms-beside-front-foot runner stretch, low Russian push-up forward phase, two-hand sandbag platform loading, straight-arm scapular push-up and slightly bent-arm dumbbell shoulder raise.",
+      "reviewNote": "One dumbbell in each hand. Both bent elbows and both feet are visible.",
       "guideSha256": "a006df8b55df03ec3ddb4fb94ad78bfe1186aace50ce5e3e741c528f499abd88"
     },
     "db-scissor-kick": {
@@ -41715,17 +43589,17 @@
       "guideSha256": "6a1414182697f0f4804843fe5675606d25ad38b707468372996941528ba2c2e2"
     },
     "db-seated-front-deltoid": {
-      "assetId": "forma-original-movements-074-2-2",
-      "caption": "Seated Front Deltoid · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-02-0-1",
+      "caption": "Seated front deltoid · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed single-leg bent-opposite-knee towel calf stretch, thigh-supported close supinated bar curl, hand-supported seated corkscrew knee rotation, thigh-loaded dumbbell heel raise, twisting seated curls and outward inner-biceps curl, thigh-supported pronated/supinated dumbbell wrist curls, bench hand-supported knee pull-in, single-leg seated hamstring reach, partner wrist-supported horizontal deltoid stretch and partner shoulder-supported seated figure-four glute stretch.",
+      "reviewNote": "Both adults fit in the illustration, including the seated athlete’s outstretched hands and the partner’s head.",
       "guideSha256": "30e06d31db9ead2405a1ac2d495c6cb5895df6cda257dd5a9045427ce46297a0"
     },
     "db-seated-glute": {
-      "assetId": "forma-original-movements-074-3-2",
-      "caption": "Seated Glute · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-02-1-1",
+      "caption": "Seated glute · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed single-leg bent-opposite-knee towel calf stretch, thigh-supported close supinated bar curl, hand-supported seated corkscrew knee rotation, thigh-loaded dumbbell heel raise, twisting seated curls and outward inner-biceps curl, thigh-supported pronated/supinated dumbbell wrist curls, bench hand-supported knee pull-in, single-leg seated hamstring reach, partner wrist-supported horizontal deltoid stretch and partner shoulder-supported seated figure-four glute stretch.",
+      "reviewNote": "The ankle crosses the opposite knee and the partner braces the shoulders. Both heads are visible.",
       "guideSha256": "8a88ec008e325dd2fb77ebeb238f4ba67154082b1851dd09f29bf2df52be3fb5"
     },
     "db-seated-good-mornings": {
@@ -42093,10 +43967,10 @@
       "guideSha256": "e9b528a8f6d67b9e273a07fd1ba23496bdcc1da828eb5c598946460e8a139371"
     },
     "db-board-press": {
-      "assetId": "forma-original-corrections-003-0-1",
-      "caption": "Board Press · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-03-0-0",
+      "caption": "Board Press · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Correction reviewed: shoulder-only perpendicular bench pullover with unsupported hips, outdoor conventional bicycle, strapped stable chest boards for bar press, inverted bell body above grip and two feet landing on box.",
+      "reviewNote": "Full bar, both end plates, the boards, complete bench and shoes fit together at the lower point.",
       "guideSha256": "631250b16b69cd33135e431a2ddd835bf7d33f82bf32baca3253494131f96cb7"
     },
     "db-bottoms-up-clean-from-the-hang-position": {
@@ -43717,10 +45591,10 @@
       "guideSha256": "1a5d649dcd67165084da255120bf1b32c44f778b0e13564844be8a62f3fe3c28"
     },
     "wger-29a361d5-1300-4fb4-90d6-d6350bec9cb9": {
-      "assetId": "forma-original-corrections-010-2-0",
-      "caption": "Exercise Band Dorsiflexion · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-04-1-0",
+      "caption": "Exercise Band Dorsiflexion · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed figure-four opposite-elbow crunch, front-foot-elevated rear lunge, forward-resisted seated dorsiflexion and midline-crossing one-arm kettlebell floor press.",
+      "reviewNote": "The support hands, upright shoe, band around the forefoot and anchor post are visible in profile.",
       "guideSha256": "21067dc36f6160696030a0a586356a5e003fa540f4274568a2f0efc530064ae4"
     },
     "db-extended-range-one-arm-kettlebell-floor-press": {
@@ -43738,10 +45612,10 @@
       "guideSha256": "3a7cb2aa18efec95faee54fb04c086c3d09dccf7f3511a5fd9550b31fde8cd69"
     },
     "wger-553fb643-32f0-447f-aecb-cdf75398d742": {
-      "assetId": "forma-original-corrections-012-0-1",
-      "caption": "Hip Airplane · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-04-0-0",
+      "caption": "Hip Airplane · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed rear-shoulder bar good morning on safety pins, unloaded single-leg hip-airplane posture and unloaded hip hinge.",
+      "reviewNote": "One foot supports the stance. The raised leg and arms extend fully, with the torso close to horizontal.",
       "guideSha256": "64531c7870b9bc4f13e873d6d4016fdbb4d888266e5a29dc8d78447784a867ee"
     },
     "wger-e4c9bfde-cf06-4c24-9c56-c0bbc13c49b5": {
@@ -43934,10 +45808,10 @@
       "guideSha256": "ead38257fcb21bd4e7add26134b9a12ebdba1e226a8d8663267b71f906dadcf6"
     },
     "db-lying-close-grip-barbell-triceps-extension-behind-the-head": {
-      "assetId": "forma-original-corrections-018-1-1",
-      "caption": "Lying Close-Grip Barbell Triceps Extension Behind The Head · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-05-1-1",
+      "caption": "Lying Close-Grip Barbell Triceps Extension Behind The Head · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed unstrapped supine leg-up stretch, wide-bar low cable row, deep cambered prone row, behind-head triceps extension with horizontal upper arms and supinated tall-flat-bench curl.",
+      "reviewNote": "Shows the starting position with both arms extended beyond the end of the bench. Both hands grip one short bar.",
       "guideSha256": "56cbd72e3a7593777538b4d94913e8683f3a020749da2f7872823aa7a62e9f49"
     },
     "db-lying-high-bench-barbell-curl": {
@@ -44011,10 +45885,10 @@
       "guideSha256": "d41cf9345e340ea3a44fea7b13490c9a50949695976c61b5c01ab29f2fb9866b"
     },
     "db-one-half-locust": {
-      "assetId": "forma-original-corrections-021-0-1",
-      "caption": "One Half Locust · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-05-1-0",
+      "caption": "One Half Locust · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Reviewed supported horizontal dumbbell grip in supinated triceps extension, hand-under-hip half-locust stretch and under-knee single-knee chest stretch.",
+      "reviewNote": "Shows the lifted chest and same-side foot hold. Both the raised and straight legs are entirely visible.",
       "guideSha256": "971038f7822483ecd9849b167aaa99b82155aaa8cd86fa6a057b0d30aafac925"
     },
     "db-one-knee-to-chest": {
@@ -44550,10 +46424,10 @@
       "guideSha256": "049e7ba811d6488f4b700f86464515ce4a3ec261b6856e854742b45b4049b12b"
     },
     "wger-eaa7927e-6ea0-4fd5-bbcd-525fe90a184b": {
-      "assetId": "forma-original-movements-044-1-2",
-      "caption": "Neutral-grip chest pulldown · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-03-0-1",
+      "caption": "Neutral-grip chest pulldown · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Re-inspected original full sheet and matching representative pose against independently clarified guide and researched source metadata; ID and logging units preserved.",
+      "reviewNote": "The two neutral handles, cable, top pulley, thigh pads and both shoes are visible.",
       "guideSha256": "9a1c81ea69969933993d7d8598b2993300de0ae781109d0ee26096a8e1a5326d"
     },
     "wger-a4f78033-90d7-45a2-96fa-509b41281ea3": {
@@ -45166,10 +47040,10 @@
       "guideSha256": "11b66c39d1fd1f1c40b12900874bf759fea1bcc199a3e28643a53bb5f5316473"
     },
     "forma-wger-88afb956-8d4a-45b3-8c7c-c23719316bfe": {
-      "assetId": "forma-original-movements-043-0-1",
-      "caption": "Incline Static Hold · Representative exercise position; follow the guide for the complete movement.",
+      "assetId": "forma-original-practice-studio-04-0-1",
+      "caption": "Incline Static Hold · One position from the movement. Follow the full guide for the sequence.",
       "reviewStatus": "accepted",
-      "reviewNote": "Carried over on 2026-10-21 from wger-88afb956-8d4a-45b3-8c7c-c23719316bfe, accepted for the same movement and guide; the timed identity changes only how sets are measured.",
+      "reviewNote": "Shows the hold above the chest with two bent elbows, a supported back, two dumbbells and both feet planted.",
       "guideSha256": "36d570a9c2b2c0a4c1e474978b72b75c630bb4247b5bff4682d140e12f9fcf03"
     },
     "forma-wger-8381f40c-3168-4d98-af60-6a89800dd308": {

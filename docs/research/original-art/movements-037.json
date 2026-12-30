@@ -198,9 +198,9 @@
         "x": 1152,
         "y": 320,
         "width": 384,
-        "height": 349
+        "height": 345
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose.",
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame.",
       "caption": "Hang Clean · Receiving phase; follow the guide for the specific starting height and complete lift."
     },
     {
@@ -296,11 +296,11 @@
       "reviewNote": "Reviewed seated straight-leg hamstring choke, standing hamstring kick, supine single-leg strap stretch, posterior-thigh roller, freestanding handstand, wall-supported bent-arm handstand press and freestanding press, front-rack hang-clean receiving positions, wide-grip overhead snatch receiving squats and chain-suspended rear-shoulder good morning. Olympic-lift captions describe receiving phase; guide supplies distinct starting height.",
       "bounds": {
         "x": 1152,
-        "y": 669,
+        "y": 665,
         "width": 384,
-        "height": 355
+        "height": 359
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-1d874908-e38c-456f-a81e-a1a918ee84b0.png",

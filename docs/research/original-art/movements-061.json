@@ -217,11 +217,11 @@
       "reviewNote": "Reviewed barbell overhead squat, interlaced palms-to-ceiling stretch, partner-held overhead triceps stretch, seated overhead EZ extension, kneeling supported pronated dumbbell/bar wrist extensions, parallel bar dip, quadruped dumbbell clamped behind bent knee, supported straight-arm dumbbell kickback and flat-bench paused chest press.",
       "bounds": {
         "x": 0,
-        "y": 659,
+        "y": 655,
         "width": 384,
-        "height": 365
+        "height": 369
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-2539f907-0c10-4af5-807c-48cd15fd0878",

@@ -21,7 +21,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 333
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternate-hammer-curl",
@@ -38,7 +45,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 384,
+        "height": 333
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternate-heel-touchers",
@@ -55,7 +69,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 331
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternate-incline-dumbbell-curl",
@@ -89,7 +110,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 0,
+        "y": 333,
+        "width": 384,
+        "height": 327
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6c34000f-5d0b-43a9-b16e-00fd00c6db78",
@@ -107,7 +135,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 333,
+        "width": 384,
+        "height": 320
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternating-deltoid-raise",
@@ -158,7 +193,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 0,
+        "y": 660,
+        "width": 384,
+        "height": 364
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternating-kettlebell-press",
@@ -175,7 +217,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 653,
+        "width": 384,
+        "height": 371
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-alternating-kettlebell-row",

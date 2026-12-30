@@ -89,7 +89,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 308
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-25cbc266-aa84-44f5-989b-53c9cc8fdc77",
@@ -107,7 +114,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 298
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-childs-pose",
@@ -124,7 +138,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 297
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-chin-to-chest-stretch",
@@ -159,7 +180,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 649,
+        "width": 384,
+        "height": 375
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-chin-up",
@@ -176,7 +204,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 639,
+        "width": 384,
+        "height": 385
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-circus-bell",
@@ -193,7 +228,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 638,
+        "width": 384,
+        "height": 386
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-ca3ca5d0-5231-4420-ad06-fa3d32693a1b",

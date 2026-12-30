@@ -56,7 +56,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 333
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-crunch-hands-overhead",
@@ -90,7 +97,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 311
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-crunches",
@@ -107,7 +121,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 309
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-b7ff64bc-7a7c-4dbc-af6f-fabc20425f5f",
@@ -125,7 +146,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 333,
+        "width": 384,
+        "height": 320
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-cuban-press",
@@ -142,7 +170,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 335,
+        "width": 384,
+        "height": 322
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-9828f705-350b-4afd-86c4-fcc0e8a0fb4b",
@@ -196,7 +231,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 653,
+        "width": 384,
+        "height": 371
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-3de523ee-d359-4044-a792-6de22eef0495",
@@ -214,7 +256,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 657,
+        "width": 384,
+        "height": 367
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-a3a83516-f99c-4bf6-9dc1-dddb5a982bc9.png",

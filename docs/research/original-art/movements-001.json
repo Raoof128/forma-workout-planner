@@ -128,7 +128,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 310
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-ab-roller",
@@ -145,7 +152,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 1152,
+        "y": 341,
+        "width": 384,
+        "height": 312
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-d015a276-02ad-4c28-9d36-aedfbb431f53",
@@ -172,7 +186,14 @@
           "title": "Reviewed upstream exercise identity and movement requirements",
           "url": "https://wger.de/en/exercise/1096/view/"
         }
-      ]
+      ],
+      "bounds": {
+        "x": 0,
+        "y": 650,
+        "width": 384,
+        "height": 374
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-adductor",
@@ -206,7 +227,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 651,
+        "width": 384,
+        "height": 373
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-advanced-kettlebell-windmill",

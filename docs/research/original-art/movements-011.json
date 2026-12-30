@@ -112,7 +112,14 @@
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
-      "caption": "Blackroll · Example foam-rolling position; use slow, controlled movement as described in the guide."
+      "caption": "Blackroll · Example foam-rolling position; use slow, controlled movement as described in the guide.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 308
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-24f988e7-51eb-44f5-92f2-d4e0199c2269",
@@ -131,7 +138,14 @@
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
       "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
-      "caption": "Blaze · Illustrative strength/cardio station from a mixed HIIT workout."
+      "caption": "Blaze · Illustrative strength/cardio station from a mixed HIIT workout.",
+      "bounds": {
+        "x": 768,
+        "y": 336,
+        "width": 384,
+        "height": 347
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-board-press",
@@ -166,7 +180,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 0,
+        "y": 649,
+        "width": 387,
+        "height": 375
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-body-tricep-press",
@@ -183,7 +204,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 387,
+        "y": 649,
+        "width": 381,
+        "height": 375
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-body-up",
@@ -218,7 +246,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 1152,
+        "y": 655,
+        "width": 384,
+        "height": 369
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-dfae1ab8-79ca-4f18-af96-680822ec2a73.png",

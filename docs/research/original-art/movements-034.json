@@ -291,11 +291,11 @@
       "reviewNote": "Reviewed sled dual-handle press, hands-on-shoulder rotation setup, free-arm barbell front rack squat, crossed-arm jump squat, hands-behind-head frog-hop setup, soles-together partial frog crunch, wide-knee forearm frog stretch, crossed front-rack squats with/without bench, box landing and alternating pronated front raise.",
       "bounds": {
         "x": 1152,
-        "y": 652,
+        "y": 647,
         "width": 384,
-        "height": 372
+        "height": 377
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-8e5191cd-db0c-4852-8755-ce22d464d5c2.png",

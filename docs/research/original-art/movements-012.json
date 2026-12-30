@@ -21,7 +21,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 324
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-bodyweight-mid-row",
@@ -38,7 +45,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 384,
+        "height": 330
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-bodyweight-squat",
@@ -72,7 +86,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 1152,
+        "y": 0,
+        "width": 384,
+        "height": 328
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-bottoms-up",
@@ -89,7 +110,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 0,
+        "y": 324,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-bottoms-up-clean-from-the-hang-position",
@@ -124,7 +152,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 303
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-box-jump-multiple-response",
@@ -141,7 +176,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 1152,
+        "y": 328,
+        "width": 384,
+        "height": 316
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-002c6a4f-28ac-4b07-8e94-053e5b05d52b",
@@ -176,7 +218,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 384,
+        "y": 653,
+        "width": 384,
+        "height": 371
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-box-squat",
@@ -193,7 +242,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 768,
+        "y": 644,
+        "width": 384,
+        "height": 380
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-box-squat-with-bands",
@@ -210,7 +266,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout."
+      "reviewNote": "Visually inspected against complete guide: correct apparatus, support and representative posture/phase. Class/drill entries show an explicitly illustrative example rather than a complete workout.",
+      "bounds": {
+        "x": 1152,
+        "y": 644,
+        "width": 384,
+        "height": 380
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-7069450a-8347-4403-8d1e-331a6dab516b.png",

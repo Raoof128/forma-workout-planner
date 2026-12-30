@@ -150,9 +150,9 @@
         "x": 384,
         "y": 342,
         "width": 384,
-        "height": 330
+        "height": 336
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-front-plate-raise",
@@ -174,9 +174,9 @@
         "x": 768,
         "y": 342,
         "width": 384,
-        "height": 330
+        "height": 336
       },
-      "cropReviewNote": "Inspected generated sheet and separator lines; actual panel bounds retain intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-front-raise-and-pullover",

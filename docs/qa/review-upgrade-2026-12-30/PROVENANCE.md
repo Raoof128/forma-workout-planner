@@ -110,6 +110,12 @@ describe the original icon and editorial assets. The
 [in-app credits](../../../ios/FORMA/Features/ExerciseMedia.swift)
 cover the illustrations, 39 recorded SVG animations, demos and Barlow Condensed.
 
+The [practice drawings](../../../ios/design/studio-artwork.md#practice-illustrations)
+add 20 AI-assisted illustrations across five source sheets. Reframing
+another 362 shared views updates 500 guides. All 1,411 selectable IDs,
+logging fields and guide text hashes are unchanged. The review checked
+framing and visual correspondence. Professional technique review is pending.
+
 Build 3 included 22 third-party demonstration clips. The
 [native generator](../../../scripts/build-ios-media.py) retains 13 clips
 with posters, nine from the CDC and four from the U.S. Army. It excludes

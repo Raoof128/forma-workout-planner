@@ -122,9 +122,9 @@
         "x": 0,
         "y": 342,
         "width": 384,
-        "height": 341
+        "height": 338
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-f89b3662-f911-4aab-9402-cfa6d47cea2b",
@@ -172,9 +172,9 @@
         "x": 769,
         "y": 342,
         "width": 384,
-        "height": 341
+        "height": 334
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-incline-push-up",
@@ -196,9 +196,9 @@
         "x": 1153,
         "y": 342,
         "width": 383,
-        "height": 341
+        "height": 334
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-incline-push-up-close-grip",
@@ -218,11 +218,11 @@
       "reviewNote": "Reviewed pronated incline press, neutral hammer curl, outward supinated inner-biceps curl, one foot from stability ball touching floor in plank, palms-supported incline push-up, close and medium Smith-bar push-ups, elevated feet with lateral hand platforms for depth-jump landing.",
       "bounds": {
         "x": 0,
-        "y": 683,
+        "y": 680,
         "width": 384,
-        "height": 341
+        "height": 344
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-incline-push-up-depth-jump",
@@ -266,11 +266,11 @@
       "reviewNote": "Reviewed pronated incline press, neutral hammer curl, outward supinated inner-biceps curl, one foot from stability ball touching floor in plank, palms-supported incline push-up, close and medium Smith-bar push-ups, elevated feet with lateral hand platforms for depth-jump landing.",
       "bounds": {
         "x": 769,
-        "y": 683,
+        "y": 676,
         "width": 384,
-        "height": 341
+        "height": 348
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-incline-push-up-reverse-grip",

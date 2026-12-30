@@ -39,7 +39,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 384,
+        "height": 329
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-1bb3bbaf-2dc2-4651-95db-71faf5304075",
@@ -57,7 +64,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 332
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-df3a6900-55c1-435b-bcde-7510dc229b20",
@@ -75,7 +89,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 0,
+        "width": 384,
+        "height": 328
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-de06856d-109d-4bef-acab-0918028cea36",
@@ -93,7 +114,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 327
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-calf-raise-on-a-dumbbell",
@@ -110,7 +138,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 329,
+        "width": 384,
+        "height": 354
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-calf-raises-with-bands",
@@ -127,7 +162,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 332,
+        "width": 384,
+        "height": 351
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-db4eaf0f-f4d4-4e63-b9fb-258985bc2858",
@@ -145,7 +187,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 328,
+        "width": 384,
+        "height": 335
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-calf-stretch-elbows-against-wall",
@@ -162,7 +211,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 668,
+        "width": 384,
+        "height": 356
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-calf-stretch-hands-against-wall",
@@ -213,7 +269,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: proper apparatus, body support, free-weight/band placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 663,
+        "width": 384,
+        "height": 361
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-385639e2-b16b-4927-a8fa-5580894bac0b.png",

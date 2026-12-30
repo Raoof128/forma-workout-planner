@@ -1,0 +1,75 @@
+{
+  "name": "practice-studio-05",
+  "columns": 2,
+  "rows": 2,
+  "kind": "movement_illustration",
+  "sourceAssetPath": "assets/exercise-artwork/practice-studio-05.png",
+  "publicPath": "/exercise-media/original/practice-studio-05.png",
+  "prompt": "Create a new original exercise manual illustration sheet at 1536 by 1024, landscape 3:2, PURE WHITE background. Exact TWO rows, TWO columns. Four wholly separate independent scenes, each centered within a 768 wide x 512 high panel. Generous WHITE margin of at least 55px on ALL sides of each panel. Entire human figures AND equipment are fully within each panel. White strips separate panels. Absolutely no lines, numbers, arrows, lettering, text, logo, scenery or borders. Fine ink contours, realistic professional sports handbook illustration, expressive adult faces, gentle modeled shading and detailed folded fabric, believable human proportions, soft grey contact shadows on white floor. Muted natural palette, charcoal technical sports clothing with fine lime piping. All subjects are fully dressed adults wearing t-shirts, dark long training shorts or leggings and sneakers. No shoes or fingertips cut off. Each scene shows one distinct adult, four people total, four independent diagrams. No duplicated poses. Plan the generous borders carefully, include the whole equipment.\nIn each panel draw one horizontal exercise scene. Show everything accurately including hands, feet, equipment and the correct grips.\nTOP LEFT center x384 y256: One-arm landmine row exercise, full body. Athletic man, short dark hair. Side view. He is bent over with his back straight inclined at an angle, knees slightly bent, standing to the side of a single long metal bar. One end of this straight landmine bar is pivoted in a small black metal floor mount at the far RIGHT, completely visible and INSIDE the panel. He grips the free end of this metal bar at the LEFT next to a single black weight plate, using his near hand. His near elbow is drawn back and the weight plate is lifted toward his waist off the floor. His far arm is free, braced against his thigh. One straight shaft from the single plate to the anchor. Both his shoes are completely visible.\nTOP RIGHT center x1152 y256: textbook ONE HALF LOCUST gentle stretch. Slight high angle, three quarter view looking DOWN at an athletic woman in T-shirt and dark leggings lying on her belly on the white floor. Head to the LEFT, feet to the RIGHT. Front leg and arm closest to the viewer are the SAME SIDE. Her NEAREST leg is bent at the knee with that foot lifted up behind her. Her NEAREST arm extends BACK and the visible hand GRASPS the shoe of that raised foot behind her. This arm is entirely visible and belongs to the same side of her body as the bent leg. The FAR leg lies flat on ground and extends straight behind her, complete shoe visible at the right edge with room to spare. Her other arm on the FAR side is tucked underneath her hips and hidden. Upper chest lifted a little off the floor. Show only ONE arm reaching back, on the side FACING the camera. Emphasize same-side reach. No arms extended forward.\nBOTTOM LEFT center x384 y768: upper back foam rolling. Full body, athletic woman wearing charcoal training t-shirt, dark shorts, athletic shoes. Clear side view, head at left. She is lying SUPINE on floor, face up. One small grey cylindrical foam roller lies UNDER her upper back at the level of both shoulder blades. Round end of roller faces the viewer. She crosses her arms over chest as if hugging herself. Both knees bent and both feet flat on floor at right. Her hips are ever so slightly raised above the floor, her back long and straight. Everything entirely visible inside bottom left.\nBOTTOM RIGHT center x1152 y768: behind head triceps barbell extension, the STRAIGHT ARM phase. A muscular man in T-shirt and black shorts, lying on his back on a flat black horizontal weight bench. Head at LEFT END, knees bent, feet flat on floor on RIGHT side. Draw three-quarter diagonal view looking slightly down at the man's head, so BOTH hands are distinct and VISIBLE. He stretches his arms entirely STRAIGHT back behind his head, parallel to the ground, pointing all the way to the LEFT past the end of the bench. Elbows straight and arms nearly in line with his TORSO. Both hands grip the SAME short straight metal barbell at shoulder width, ONE SMALL dark weight plate on each end of bar. Bar held horizontally fully BEHIND the head, LEVEL with the forehead, beyond end of bench. Both ends of bar visible. Show his arms, wrists, bar and feet fully WITHIN his own panel with ample space.\nExactly these FOUR scenes in two by two grid with clean whitespace. No words.",
+  "cells": [
+    {
+      "id": "db-one-arm-long-bar-row",
+      "title": "One-Arm Long Bar Row",
+      "column": 0,
+      "row": 0,
+      "bounds": {
+        "x": 10,
+        "y": 0,
+        "width": 743,
+        "height": 520
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The lifter, loaded end and fixed end fit within one view of the row.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "One-Arm Long Bar Row · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-one-half-locust",
+      "title": "One Half Locust",
+      "column": 1,
+      "row": 0,
+      "bounds": {
+        "x": 774,
+        "y": 75,
+        "width": 762,
+        "height": 410
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Shows the lifted chest and same-side foot hold. Both the raised and straight legs are entirely visible.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "One Half Locust · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-rhomboids-smr",
+      "title": "Rhomboids-SMR",
+      "column": 0,
+      "row": 1,
+      "bounds": {
+        "x": 0,
+        "y": 575,
+        "width": 756,
+        "height": 418
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The roller is under the upper back with arms crossed. Both feet are visible together on the ground.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Rhomboids-SMR · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-lying-close-grip-barbell-triceps-extension-behind-the-head",
+      "title": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
+      "column": 1,
+      "row": 1,
+      "bounds": {
+        "x": 761,
+        "y": 575,
+        "width": 775,
+        "height": 446
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Shows the starting position with both arms extended beyond the end of the bench. Both hands grip one short bar.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Lying Close-Grip Barbell Triceps Extension Behind The Head · One position from the movement. Follow the full guide for the sequence."
+    }
+  ]
+}

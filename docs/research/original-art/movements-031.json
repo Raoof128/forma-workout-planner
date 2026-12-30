@@ -124,10 +124,10 @@
       "bounds": {
         "x": 0,
         "y": 302,
-        "width": 384,
-        "height": 340
+        "width": 377,
+        "height": 332
       },
-      "cropReviewNote": "Inspected source sheet: separator rows 301–302 and 640–641; preserve complete row-three heads and equipment using actual panel bounds."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-external-rotation",
@@ -146,12 +146,12 @@
       },
       "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative position; intact anatomy. Broad stretch/drill entries show a clearly representative example.",
       "bounds": {
-        "x": 384,
+        "x": 377,
         "y": 302,
-        "width": 384,
-        "height": 340
+        "width": 391,
+        "height": 332
       },
-      "cropReviewNote": "Inspected source sheet: separator rows 301–302 and 640–641; preserve complete row-three heads and equipment using actual panel bounds."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-a4413bcc-dcd1-4332-a09a-fee94a265e22",
@@ -221,11 +221,11 @@
       "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative position; intact anatomy. Broad stretch/drill entries show a clearly representative example.",
       "bounds": {
         "x": 0,
-        "y": 642,
+        "y": 634,
         "width": 384,
-        "height": 382
+        "height": 390
       },
-      "cropReviewNote": "Inspected source sheet: separator rows 301–302 and 640–641; preserve complete row-three heads and equipment using actual panel bounds."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-3c33c9fd-20cc-4dff-ac88-c992bb9b2e33",
@@ -246,11 +246,11 @@
       "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative position; intact anatomy. Broad stretch/drill entries show a clearly representative example.",
       "bounds": {
         "x": 384,
-        "y": 642,
+        "y": 634,
         "width": 384,
-        "height": 382
+        "height": 390
       },
-      "cropReviewNote": "Inspected source sheet: separator rows 301–302 and 640–641; preserve complete row-three heads and equipment using actual panel bounds."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-4925b6c0-bbe6-4864-a649-23ec18d49985",

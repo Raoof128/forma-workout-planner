@@ -122,10 +122,10 @@
       "bounds": {
         "x": 0,
         "y": 350,
-        "width": 384,
+        "width": 386,
         "height": 300
       },
-      "cropReviewNote": "Inspected white gutters in borderless sheet: separate panel rows at 350 and 650 pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-it-band-and-glute-stretch",
@@ -237,11 +237,11 @@
       "reviewNote": "Re-inspected original full sheet and matching representative pose against independently clarified guide and researched source metadata; ID and logging units preserved.",
       "bounds": {
         "x": 384,
-        "y": 650,
+        "y": 645,
         "width": 384,
-        "height": 374
+        "height": 379
       },
-      "cropReviewNote": "Inspected white gutters in borderless sheet: separate panel rows at 350 and 650 pixels.",
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame.",
       "previousTitle": "JALONES PECHO NEUTRO",
       "previousGuideText": "El Jalón al pecho es un ejercicio importante para fortalecer la espalda y mejorar la postura, lo que puede contribuir a una vida más saludable. Para realizar este ejercicio correctamente y evitar lesiones, es importante seguir algunos pasos clave: 1. Colóquese frente a la máquina de poleas con las rodillas ligeramente dobladas y los pies en el suelo. 2. Agarre el mango de la polea con las palmas hacia abajo y las manos separadas a la anchura de los hombros. 3. Tire hacia abajo del mango hasta que toque o se acerque al pecho, manteniendo la posición durante uno o dos segundos. 4. Vuelva a subir el mango lentamente a la posición inicial, asegurándose de mantener los brazos y las manos rectos y la espalda recta durante todo el movimiento.",
       "previousGuideSource": {

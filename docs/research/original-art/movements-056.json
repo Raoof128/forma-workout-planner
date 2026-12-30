@@ -75,9 +75,9 @@
         "x": 768,
         "y": 0,
         "width": 384,
-        "height": 335
+        "height": 327
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-mountain-climbers",
@@ -99,9 +99,9 @@
         "x": 1152,
         "y": 0,
         "width": 384,
-        "height": 335
+        "height": 327
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-moving-claw-series",
@@ -169,11 +169,11 @@
       "reviewNote": "Reviewed close-grip modified pulldown bench setup, two-loop knee/ankle monster walk, hand-supported mountain climber, running claw heel-recovery phase, ring muscle-up support, narrow-stance rear-rack squat and unloaded neck full/half-circle sequences.",
       "bounds": {
         "x": 768,
-        "y": 335,
+        "y": 327,
         "width": 384,
-        "height": 335
+        "height": 343
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-narrow-stance-squats",
@@ -193,11 +193,11 @@
       "reviewNote": "Reviewed close-grip modified pulldown bench setup, two-loop knee/ankle monster walk, hand-supported mountain climber, running claw heel-recovery phase, ring muscle-up support, narrow-stance rear-rack squat and unloaded neck full/half-circle sequences.",
       "bounds": {
         "x": 1152,
-        "y": 335,
+        "y": 327,
         "width": 384,
-        "height": 335
+        "height": 343
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-0d50ce1e-1731-40e8-82e0-c8f512d0a8c9",

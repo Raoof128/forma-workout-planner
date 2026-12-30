@@ -150,9 +150,9 @@
         "x": 384,
         "y": 340,
         "width": 384,
-        "height": 342
+        "height": 334
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-two-arm-kettlebell-clean",

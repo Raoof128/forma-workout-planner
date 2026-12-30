@@ -29,9 +29,9 @@
         "x": 0,
         "y": 0,
         "width": 768,
-        "height": 481
+        "height": 474
       },
-      "cropReviewNote": "Inspected original 1536x1024 PNG; actual cell boundaries x=768, y=481. Complete athlete and intended apparatus retained inside this panel without adjacent-cell intrusion.",
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame.",
       "ids": [
         "db-sit-up"
       ]

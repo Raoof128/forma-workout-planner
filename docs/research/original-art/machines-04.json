@@ -61,7 +61,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 332
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Chest-supported seated row machine",
@@ -72,7 +79,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 331
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Plate-loaded iso row",
@@ -83,7 +97,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 391,
+        "height": 316
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Plate-loaded shrug/deadlift lever machine",
@@ -95,7 +116,14 @@
       "column": 3,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 1152,
+        "y": 341,
+        "width": 384,
+        "height": 323
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Seated dip/triceps press machine",
@@ -107,7 +135,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 0,
+        "y": 673,
+        "width": 384,
+        "height": 351
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Seated lateral raise machine",
@@ -118,7 +153,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 384,
+        "y": 672,
+        "width": 384,
+        "height": 352
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Cable lat pulldown station",
@@ -129,7 +171,14 @@
       "column": 2,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 768,
+        "y": 657,
+        "width": 384,
+        "height": 367
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "45-degree hack squat sled",
@@ -142,7 +191,14 @@
       "column": 3,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration."
+      "reviewNote": "Visually inspected: described seat/support, functional load lever, handles/pads and equipment identity match current guide; equipment reference, not a demonstration.",
+      "bounds": {
+        "x": 1152,
+        "y": 664,
+        "width": 384,
+        "height": 360
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceAssetPath": "assets/exercise-artwork/machines-04.png"

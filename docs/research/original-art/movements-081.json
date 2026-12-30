@@ -147,11 +147,11 @@
       "reviewNote": "Reviewed partial above-parallel sit squat, seated dorsiflexion calf reach, protective-kit roller skating, angled-upper-arm flat-bench dumbbell skullcrusher, airborne-limb prone T skydiver, waist-harness sled drag, away-facing bent-elbow overhead sled triceps extension and upright-handle sled push.",
       "bounds": {
         "x": 384,
-        "y": 338,
+        "y": 332,
         "width": 384,
-        "height": 324
+        "height": 330
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-893c07ea-2e24-49b6-92e4-d0033eedec62",
@@ -221,11 +221,11 @@
       "reviewNote": "Reviewed partial above-parallel sit squat, seated dorsiflexion calf reach, protective-kit roller skating, angled-upper-arm flat-bench dumbbell skullcrusher, airborne-limb prone T skydiver, waist-harness sled drag, away-facing bent-elbow overhead sled triceps extension and upright-handle sled push.",
       "bounds": {
         "x": 0,
-        "y": 682,
+        "y": 676,
         "width": 384,
-        "height": 342
+        "height": 348
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-sled-overhead-backward-walk",
@@ -269,11 +269,11 @@
       "reviewNote": "Reviewed partial above-parallel sit squat, seated dorsiflexion calf reach, protective-kit roller skating, angled-upper-arm flat-bench dumbbell skullcrusher, airborne-limb prone T skydiver, waist-harness sled drag, away-facing bent-elbow overhead sled triceps extension and upright-handle sled push.",
       "bounds": {
         "x": 768,
-        "y": 667,
+        "y": 661,
         "width": 384,
-        "height": 357
+        "height": 363
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-sled-push",

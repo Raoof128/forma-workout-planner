@@ -294,11 +294,11 @@
       "reviewNote": "Reviewed neutral parallel-handle pull-up option, legs-raised no-drive dumbbell press, correctly ordered no-push-up burpee sequence, partner-secured straight hip Nordic descent, side oblique crunch, side-lying hand-to-foot quadriceps stretch, bent-forearm wall lat lean and towel-assisted one-arm chin.",
       "bounds": {
         "x": 1152,
-        "y": 650,
+        "y": 644,
         "width": 384,
-        "height": 374
+        "height": 380
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-4552600e-2117-4df8-95c0-08b3c0f1527f.png",

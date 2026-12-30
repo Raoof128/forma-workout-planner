@@ -93,7 +93,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-26168c76-5e2a-4321-8755-5ca42bd341ad",
@@ -163,7 +170,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 666,
+        "width": 384,
+        "height": 358
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6e00afb6-272d-44a2-8ae3-e7fa41b50f06",
@@ -216,7 +230,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 679,
+        "width": 384,
+        "height": 345
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-9a1b4030-899c-4d1b-ac8c-e03d70cdf974.png",

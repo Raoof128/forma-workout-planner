@@ -12,7 +12,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 391,
+          "height": 341
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -57,7 +63,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -87,7 +99,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -102,7 +120,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -147,7 +171,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 319
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -177,7 +207,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -207,7 +243,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 660,
+          "width": 370,
+          "height": 364
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -222,7 +264,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1138,
+          "y": 683,
+          "width": 398,
+          "height": 341
+        }
       },
       "previewId": "a58448081c0eea45"
     },
@@ -360,7 +408,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 310
+        }
       },
       "previewId": "6dc763249541220d"
     },
@@ -405,7 +459,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 312
+        }
       },
       "previewId": "6dc763249541220d"
     },
@@ -435,7 +495,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 650,
+          "width": 384,
+          "height": 374
+        }
       },
       "previewId": "6dc763249541220d"
     },
@@ -480,7 +546,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 651,
+          "width": 384,
+          "height": 373
+        }
       },
       "previewId": "6dc763249541220d"
     },
@@ -516,7 +588,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -546,7 +624,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -561,7 +645,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -591,7 +681,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 333,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -606,7 +702,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 333,
+          "width": 384,
+          "height": 320
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -657,7 +759,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 660,
+          "width": 384,
+          "height": 364
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -672,7 +780,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       },
       "previewId": "1fecf9873db562ea"
     },
@@ -762,7 +876,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -777,7 +897,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 310
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -807,7 +933,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -822,7 +954,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 330,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -837,7 +975,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 651,
+          "width": 384,
+          "height": 373
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -873,7 +1017,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -888,7 +1038,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1145,
+          "y": 659,
+          "width": 391,
+          "height": 365
+        }
       },
       "previewId": "8a6a21210755faa9"
     },
@@ -918,7 +1074,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -933,7 +1095,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -978,7 +1146,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 330,
+          "width": 384,
+          "height": 323
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -993,7 +1167,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -1023,7 +1203,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -1038,7 +1224,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -1053,7 +1245,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1119,7 +1317,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 331,
+          "width": 384,
+          "height": 339
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1134,7 +1338,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1170,7 +1380,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 670,
+          "width": 384,
+          "height": 354
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1185,7 +1401,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1200,7 +1422,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1215,7 +1443,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -1230,7 +1464,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1245,7 +1485,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1302,7 +1548,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1317,7 +1569,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 325,
+          "width": 384,
+          "height": 358
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1332,7 +1590,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 325,
+          "width": 377,
+          "height": 336
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1398,7 +1662,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       },
       "previewId": "cadb89b4b8787f92"
     },
@@ -1470,7 +1740,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       },
       "previewId": "345b267d67c46e34"
     },
@@ -1500,7 +1776,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "345b267d67c46e34"
     },
@@ -1515,7 +1797,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "345b267d67c46e34"
     },
@@ -1530,24 +1818,36 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 334,
+          "width": 384,
+          "height": 349
+        }
       },
       "previewId": "345b267d67c46e34"
     },
-    "forma-original-movements-007-3-1": {
-      "src": "/exercise-media/original/movements-007.png?v=345b267d67c4",
-      "sha256": "345b267d67c46e347c27180e65abd5cbcfc71421950dd7f361fb9e657d12cff6",
+    "forma-original-practice-studio-02-0-0": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
       "width": 1536,
       "height": 1024,
-      "title": "Barbell Incline Shoulder Raise",
+      "title": "Barbell incline shoulder raise",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 1
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
+        "bounds": {
+          "x": 92,
+          "y": 0,
+          "width": 600,
+          "height": 510
+        }
       },
-      "previewId": "345b267d67c46e34"
+      "previewId": "700b0aaada16f4d6"
     },
     "forma-original-movements-007-0-2": {
       "src": "/exercise-media/original/movements-007.png?v=345b267d67c4",
@@ -1560,7 +1860,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       },
       "previewId": "345b267d67c46e34"
     },
@@ -1611,7 +1917,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       },
       "previewId": "345b267d67c46e34"
     },
@@ -1626,7 +1938,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 348
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1656,7 +1974,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 342
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1686,7 +2010,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 348,
+          "width": 384,
+          "height": 300
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1701,7 +2031,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 322
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1746,7 +2082,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 648,
+          "width": 384,
+          "height": 376
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1761,7 +2103,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       },
       "previewId": "38328fabd035e940"
     },
@@ -1786,20 +2134,26 @@
       },
       "previewId": "d4736cdd328edbf4"
     },
-    "forma-original-movements-008-3-2": {
-      "src": "/exercise-media/original/movements-008.png?v=38328fabd035",
-      "sha256": "38328fabd035e940482b24dcf92e3bfad75254a301f7cc2fd934c9652b4584bf",
+    "forma-original-practice-studio-04-1-1": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
       "width": 1536,
       "height": 1024,
       "title": "Bear Crawl Sled Drags",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 2
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
+        "bounds": {
+          "x": 723,
+          "y": 567,
+          "width": 813,
+          "height": 396
+        }
       },
-      "previewId": "38328fabd035e940"
+      "previewId": "6b8b55108c4dc802"
     },
     "forma-original-movements-009-0-0": {
       "src": "/exercise-media/original/movements-009.png?v=8bc9d85481b3",
@@ -1812,7 +2166,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1827,7 +2187,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1872,7 +2238,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1887,7 +2259,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 327,
+          "width": 384,
+          "height": 335
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1902,7 +2280,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 324,
+          "width": 384,
+          "height": 337
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1917,7 +2301,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 323
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1932,7 +2322,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 324,
+          "width": 384,
+          "height": 338
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1947,7 +2343,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1962,7 +2364,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1977,7 +2385,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -1992,7 +2406,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       },
       "previewId": "8bc9d85481b37d51"
     },
@@ -2166,7 +2586,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 676,
+          "width": 384,
+          "height": 348
+        }
       },
       "previewId": "3c47845bdd363e6f"
     },
@@ -2259,7 +2685,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -2325,7 +2757,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 308
+        }
       },
       "previewId": "e05951b6f60fb543"
     },
@@ -2340,30 +2778,36 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 336,
+          "width": 384,
+          "height": 347
+        }
       },
       "previewId": "e05951b6f60fb543"
     },
-    "forma-original-corrections-003-0-1": {
-      "src": "/exercise-media/original/corrections-003.png?v=68133a9bb69d",
-      "sha256": "68133a9bb69d1a1137956edd9f8121f554e45a614445edbcbec620169fb326bd",
+    "forma-original-practice-studio-03-0-0": {
+      "src": "/exercise-media/original/practice-studio-03.png?v=a0ba894a6027",
+      "sha256": "a0ba894a60272446803c050cabf4cc014ee4650e532919c8aa4167ef78ba6f6f",
       "width": 1536,
       "height": 1024,
       "title": "Board Press",
       "kind": "movement_illustration",
       "region": {
-        "columns": 3,
+        "columns": 2,
         "rows": 2,
         "column": 0,
-        "row": 1,
+        "row": 0,
         "bounds": {
-          "x": 0,
-          "y": 489,
-          "width": 513,
-          "height": 535
+          "x": 28,
+          "y": 18,
+          "width": 716,
+          "height": 482
         }
       },
-      "previewId": "68133a9bb69d1a11"
+      "previewId": "a0ba894a60272446"
     },
     "forma-original-movements-011-0-2": {
       "src": "/exercise-media/original/movements-011.png?v=e05951b6f60f",
@@ -2376,7 +2820,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 649,
+          "width": 387,
+          "height": 375
+        }
       },
       "previewId": "e05951b6f60fb543"
     },
@@ -2391,7 +2841,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 387,
+          "y": 649,
+          "width": 381,
+          "height": 375
+        }
       },
       "previewId": "e05951b6f60fb543"
     },
@@ -2421,7 +2877,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       },
       "previewId": "e05951b6f60fb543"
     },
@@ -2436,7 +2898,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2451,7 +2919,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 330
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2481,7 +2955,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 328
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2496,7 +2976,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 836,
+          "y": 404,
+          "width": 418,
+          "height": 411
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2511,7 +2997,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 324,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2547,7 +3039,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 303
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2562,7 +3060,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 328,
+          "width": 384,
+          "height": 316
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2598,7 +3102,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2613,7 +3123,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 644,
+          "width": 384,
+          "height": 380
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2628,7 +3144,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 644,
+          "width": 384,
+          "height": 380
+        }
       },
       "previewId": "650a2531cfa2a461"
     },
@@ -2703,7 +3225,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 335,
+          "width": 384,
+          "height": 333
+        }
       },
       "previewId": "08aaba80f7aa581c"
     },
@@ -2769,7 +3297,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       },
       "previewId": "08aaba80f7aa581c"
     },
@@ -2859,7 +3393,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -2874,7 +3414,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -2889,7 +3435,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 328
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -2904,7 +3456,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -2919,7 +3477,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 406,
+          "width": 418,
+          "height": 401
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2934,7 +3498,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 418,
+          "y": 0,
+          "width": 418,
+          "height": 406
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2949,7 +3519,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 836,
+          "y": 0,
+          "width": 418,
+          "height": 404
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2964,7 +3540,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 418,
+          "y": 807,
+          "width": 418,
+          "height": 447
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2979,7 +3561,13 @@
         "columns": 3,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 418,
+          "y": 406,
+          "width": 418,
+          "height": 401
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -2994,7 +3582,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 418,
+          "height": 406
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -3009,7 +3603,13 @@
         "columns": 3,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 807,
+          "width": 418,
+          "height": 447
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -3024,7 +3624,13 @@
         "columns": 3,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 836,
+          "y": 815,
+          "width": 418,
+          "height": 439
+        }
       },
       "previewId": "05d3a45491471792"
     },
@@ -3039,7 +3645,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 288
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -3054,7 +3666,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -3069,7 +3687,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 351
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -3084,7 +3708,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -3099,7 +3729,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 328,
+          "width": 384,
+          "height": 335
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -3114,7 +3750,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -3144,7 +3786,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 336
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -3174,7 +3822,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 663,
+          "width": 384,
+          "height": 361
+        }
       },
       "previewId": "e25870687719f860"
     },
@@ -3219,7 +3873,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       },
       "previewId": "4de6d1dd38c49ded"
     },
@@ -3345,7 +4005,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 650,
+          "width": 384,
+          "height": 374
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -3456,7 +4122,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 308
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3471,7 +4143,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 298
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3486,7 +4164,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 297
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3516,7 +4200,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 649,
+          "width": 384,
+          "height": 375
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3531,7 +4221,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 639,
+          "width": 384,
+          "height": 385
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3546,7 +4242,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 638,
+          "width": 384,
+          "height": 386
+        }
       },
       "previewId": "b543eec975516426"
     },
@@ -3582,7 +4284,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3648,7 +4356,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 329,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3663,7 +4377,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 330,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3714,7 +4434,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 656,
+          "width": 384,
+          "height": 368
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3729,7 +4455,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3765,7 +4497,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 670,
+          "width": 384,
+          "height": 354
+        }
       },
       "previewId": "299a79dfc8453800"
     },
@@ -3870,7 +4608,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "5ffc450d8968a6c4"
     },
@@ -3885,7 +4629,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 340
+        }
       },
       "previewId": "5ffc450d8968a6c4"
     },
@@ -4032,7 +4782,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "9ef6ba13e095203e"
     },
@@ -4098,7 +4854,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       },
       "previewId": "9ef6ba13e095203e"
     },
@@ -4149,7 +4911,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 679,
+          "width": 384,
+          "height": 345
+        }
       },
       "previewId": "9ef6ba13e095203e"
     },
@@ -4215,7 +4983,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 311
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4230,7 +5004,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 309
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4245,7 +5025,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 333,
+          "width": 384,
+          "height": 320
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4260,7 +5046,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 322
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4317,7 +5109,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4332,7 +5130,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 657,
+          "width": 384,
+          "height": 367
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -4407,7 +5211,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 313
+        }
       },
       "previewId": "3a167624d586d55c"
     },
@@ -4443,7 +5253,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 654,
+          "width": 384,
+          "height": 370
+        }
       },
       "previewId": "3a167624d586d55c"
     },
@@ -4458,7 +5274,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 664,
+          "width": 384,
+          "height": 360
+        }
       },
       "previewId": "3a167624d586d55c"
     },
@@ -4596,7 +5418,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 330
+        }
       },
       "previewId": "60f79d7a7ae0523f"
     },
@@ -4662,7 +5490,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 671,
+          "width": 384,
+          "height": 353
+        }
       },
       "previewId": "60f79d7a7ae0523f"
     },
@@ -4677,7 +5511,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 671,
+          "width": 384,
+          "height": 353
+        }
       },
       "previewId": "60f79d7a7ae0523f"
     },
@@ -4752,7 +5592,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 673,
+          "width": 384,
+          "height": 351
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -4782,7 +5628,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 321
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4797,7 +5649,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 335,
+          "width": 384,
+          "height": 330
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4812,7 +5670,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4827,7 +5691,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4842,7 +5712,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 662,
+          "width": 384,
+          "height": 362
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4857,7 +5733,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4872,7 +5754,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4887,7 +5775,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 666,
+          "width": 384,
+          "height": 358
+        }
       },
       "previewId": "e6530149e7a9387c"
     },
@@ -4947,7 +5841,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "d04a0328ba332910"
     },
@@ -4962,7 +5862,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 336
+        }
       },
       "previewId": "d04a0328ba332910"
     },
@@ -4977,7 +5883,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 332,
+          "width": 384,
+          "height": 351
+        }
       },
       "previewId": "d04a0328ba332910"
     },
@@ -4992,7 +5904,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 673,
+          "width": 384,
+          "height": 351
+        }
       },
       "previewId": "d04a0328ba332910"
     },
@@ -5028,7 +5946,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 677,
+          "width": 384,
+          "height": 347
+        }
       },
       "previewId": "d04a0328ba332910"
     },
@@ -5337,7 +6261,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 313
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5352,7 +6282,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 314
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5367,7 +6303,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 318
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5382,7 +6324,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 683,
+          "width": 389,
+          "height": 341
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5397,7 +6345,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 654,
+          "width": 384,
+          "height": 370
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5412,7 +6366,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5427,7 +6387,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 659,
+          "width": 384,
+          "height": 365
+        }
       },
       "previewId": "d816cc6a64fe9d0c"
     },
@@ -5462,7 +6428,7 @@
           "x": 0,
           "y": 0,
           "width": 512,
-          "height": 512
+          "height": 482
         }
       },
       "previewId": "cd229e7a97dfee54"
@@ -5520,7 +6486,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 334
+        }
       },
       "previewId": "26b1c9723c4b90e8"
     },
@@ -5535,7 +6507,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 335,
+          "width": 384,
+          "height": 348
+        }
       },
       "previewId": "26b1c9723c4b90e8"
     },
@@ -5550,7 +6528,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 340
+        }
       },
       "previewId": "26b1c9723c4b90e8"
     },
@@ -5565,7 +6549,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 335,
+          "width": 384,
+          "height": 348
+        }
       },
       "previewId": "26b1c9723c4b90e8"
     },
@@ -5580,7 +6570,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 675,
+          "width": 384,
+          "height": 349
+        }
       },
       "previewId": "26b1c9723c4b90e8"
     },
@@ -5613,9 +6609,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 512,
+          "y": 482,
           "width": 512,
-          "height": 512
+          "height": 542
         }
       },
       "previewId": "cd229e7a97dfee54"
@@ -5646,7 +6642,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 334
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5661,7 +6663,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 384,
+          "y": 0,
+          "width": 370,
+          "height": 341
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5676,7 +6684,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 754,
+          "y": 0,
+          "width": 398,
+          "height": 325
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5706,7 +6720,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 334,
+          "width": 384,
+          "height": 349
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5721,7 +6741,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 336,
+          "width": 384,
+          "height": 322
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5736,7 +6762,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 325,
+          "width": 384,
+          "height": 344
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5751,7 +6783,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 315
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5787,7 +6825,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 658,
+          "width": 384,
+          "height": 366
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5802,7 +6846,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 669,
+          "width": 384,
+          "height": 355
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5817,7 +6867,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 656,
+          "width": 384,
+          "height": 368
+        }
       },
       "previewId": "58bfd736b4e79d2d"
     },
@@ -5865,9 +6921,9 @@
         "row": 1,
         "bounds": {
           "x": 512,
-          "y": 512,
+          "y": 482,
           "width": 512,
-          "height": 512
+          "height": 542
         }
       },
       "previewId": "cd229e7a97dfee54"
@@ -5883,7 +6939,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -5898,7 +6960,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -5934,7 +7002,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -5949,7 +7023,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 329,
+          "width": 384,
+          "height": 354
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -5964,7 +7044,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -5994,7 +7080,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1145,
+          "y": 683,
+          "width": 391,
+          "height": 341
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -6075,7 +7167,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "58994f2c7acf73e0"
     },
@@ -6156,7 +7254,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 665,
+          "width": 384,
+          "height": 359
+        }
       },
       "previewId": "58994f2c7acf73e0"
     },
@@ -6171,7 +7275,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 661,
+          "width": 384,
+          "height": 363
+        }
       },
       "previewId": "58994f2c7acf73e0"
     },
@@ -6211,26 +7321,26 @@
       },
       "previewId": "a946a262a253dcd7"
     },
-    "forma-original-corrections-010-2-0": {
-      "src": "/exercise-media/original/corrections-010.png?v=760514bf9d60",
-      "sha256": "760514bf9d60eff50902e70756c9e11cb7fd067edcacb59a9780434ba28de5bf",
+    "forma-original-practice-studio-04-1-0": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
       "width": 1536,
       "height": 1024,
       "title": "Exercise Band Dorsiflexion",
       "kind": "movement_illustration",
       "region": {
-        "columns": 3,
+        "columns": 2,
         "rows": 2,
-        "column": 2,
+        "column": 1,
         "row": 0,
         "bounds": {
-          "x": 1024,
-          "y": 0,
-          "width": 512,
-          "height": 483
+          "x": 764,
+          "y": 42,
+          "width": 772,
+          "height": 450
         }
       },
-      "previewId": "760514bf9d60eff5"
+      "previewId": "6b8b55108c4dc802"
     },
     "forma-original-movements-031-2-0": {
       "src": "/exercise-media/original/movements-031.png?v=a946a262a253",
@@ -6289,8 +7399,8 @@
         "bounds": {
           "x": 0,
           "y": 302,
-          "width": 384,
-          "height": 340
+          "width": 377,
+          "height": 332
         }
       },
       "previewId": "a946a262a253dcd7"
@@ -6308,10 +7418,10 @@
         "column": 1,
         "row": 1,
         "bounds": {
-          "x": 384,
+          "x": 377,
           "y": 302,
-          "width": 384,
-          "height": 340
+          "width": 391,
+          "height": 332
         }
       },
       "previewId": "a946a262a253dcd7"
@@ -6372,9 +7482,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 642,
+          "y": 634,
           "width": 384,
-          "height": 382
+          "height": 390
         }
       },
       "previewId": "a946a262a253dcd7"
@@ -6393,9 +7503,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 642,
+          "y": 634,
           "width": 384,
-          "height": 382
+          "height": 390
         }
       },
       "previewId": "a946a262a253dcd7"
@@ -6499,8 +7609,8 @@
         "bounds": {
           "x": 768,
           "y": 0,
-          "width": 384,
-          "height": 342
+          "width": 391,
+          "height": 348
         }
       },
       "previewId": "778a2a44873a8b91"
@@ -6518,9 +7628,9 @@
         "column": 3,
         "row": 0,
         "bounds": {
-          "x": 1152,
+          "x": 1159,
           "y": 0,
-          "width": 384,
+          "width": 377,
           "height": 342
         }
       },
@@ -6561,9 +7671,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 342,
+          "y": 336,
           "width": 384,
-          "height": 322
+          "height": 328
         }
       },
       "previewId": "778a2a44873a8b91"
@@ -6666,9 +7776,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 664,
+          "y": 658,
           "width": 384,
-          "height": 360
+          "height": 366
         }
       },
       "previewId": "778a2a44873a8b91"
@@ -6792,9 +7902,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 341,
-          "width": 385,
-          "height": 327
+          "y": 332,
+          "width": 382,
+          "height": 336
         }
       },
       "previewId": "683055889ca2923f"
@@ -6812,10 +7922,10 @@
         "column": 1,
         "row": 1,
         "bounds": {
-          "x": 385,
+          "x": 382,
           "y": 341,
-          "width": 383,
-          "height": 327
+          "width": 386,
+          "height": 320
         }
       },
       "previewId": "683055889ca2923f"
@@ -6897,9 +8007,9 @@
         "row": 2,
         "bounds": {
           "x": 385,
-          "y": 668,
+          "y": 661,
           "width": 383,
-          "height": 356
+          "height": 363
         }
       },
       "previewId": "683055889ca2923f"
@@ -7170,9 +8280,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 652,
+          "y": 647,
           "width": 384,
-          "height": 372
+          "height": 377
         }
       },
       "previewId": "145f10be437c64ef"
@@ -7256,7 +8366,7 @@
           "x": 384,
           "y": 342,
           "width": 384,
-          "height": 330
+          "height": 336
         }
       },
       "previewId": "31e7cc256554e304"
@@ -7277,7 +8387,7 @@
           "x": 768,
           "y": 342,
           "width": 384,
-          "height": 330
+          "height": 336
         }
       },
       "previewId": "31e7cc256554e304"
@@ -7424,7 +8534,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       },
       "previewId": "24d954330e57700f"
@@ -7487,7 +8597,7 @@
           "x": 0,
           "y": 342,
           "width": 384,
-          "height": 320
+          "height": 313
         }
       },
       "previewId": "24d954330e57700f"
@@ -7554,7 +8664,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 331,
+          "width": 384,
+          "height": 352
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -7826,7 +8942,7 @@
           "x": 1152,
           "y": 320,
           "width": 384,
-          "height": 349
+          "height": 345
         }
       },
       "previewId": "3019b65bc79f0a56"
@@ -7908,9 +9024,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 669,
+          "y": 665,
           "width": 384,
-          "height": 355
+          "height": 359
         }
       },
       "previewId": "3019b65bc79f0a56"
@@ -8055,9 +9171,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 339,
+          "y": 334,
           "width": 384,
-          "height": 327
+          "height": 332
         }
       },
       "previewId": "5c15e41da88cca68"
@@ -8220,7 +9336,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 653,
+          "width": 384,
+          "height": 371
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -8266,26 +9388,26 @@
       },
       "previewId": "3d32e65e20080038"
     },
-    "forma-original-corrections-012-0-1": {
-      "src": "/exercise-media/original/corrections-012.png?v=d9afd817088c",
-      "sha256": "d9afd817088c6494fd66df7c02c8e3418d78404b202122ae0a680edfd907e822",
+    "forma-original-practice-studio-04-0-0": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
       "width": 1536,
       "height": 1024,
       "title": "Hip Airplane",
       "kind": "movement_illustration",
       "region": {
-        "columns": 3,
+        "columns": 2,
         "rows": 2,
         "column": 0,
-        "row": 1,
+        "row": 0,
         "bounds": {
-          "x": 0,
-          "y": 490,
-          "width": 512,
-          "height": 534
+          "x": 28,
+          "y": 0,
+          "width": 728,
+          "height": 512
         }
       },
-      "previewId": "d9afd817088c6494"
+      "previewId": "6b8b55108c4dc802"
     },
     "forma-original-movements-039-2-1": {
       "src": "/exercise-media/original/movements-039.png?v=3d32e65e2008",
@@ -8534,7 +9656,7 @@
           "x": 1152,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 333
         }
       },
       "previewId": "5b243d916bfa254c"
@@ -8575,7 +9697,7 @@
         "bounds": {
           "x": 384,
           "y": 683,
-          "width": 384,
+          "width": 377,
           "height": 341
         }
       },
@@ -8616,9 +9738,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 683,
+          "y": 675,
           "width": 384,
-          "height": 341
+          "height": 349
         }
       },
       "previewId": "5b243d916bfa254c"
@@ -8933,7 +10055,7 @@
           "x": 0,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 338
         }
       },
       "previewId": "08046f2bc89724b2"
@@ -8975,7 +10097,7 @@
           "x": 769,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 334
         }
       },
       "previewId": "08046f2bc89724b2"
@@ -8996,7 +10118,7 @@
           "x": 1153,
           "y": 342,
           "width": 383,
-          "height": 341
+          "height": 334
         }
       },
       "previewId": "08046f2bc89724b2"
@@ -9015,9 +10137,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 683,
+          "y": 680,
           "width": 384,
-          "height": 341
+          "height": 344
         }
       },
       "previewId": "08046f2bc89724b2"
@@ -9057,9 +10179,9 @@
         "row": 2,
         "bounds": {
           "x": 769,
-          "y": 683,
+          "y": 676,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       },
       "previewId": "08046f2bc89724b2"
@@ -9164,7 +10286,7 @@
           "x": 1154,
           "y": 0,
           "width": 382,
-          "height": 341
+          "height": 334
         }
       },
       "previewId": "fd615d8ccc3f9fa2"
@@ -9225,33 +10347,33 @@
         "row": 1,
         "bounds": {
           "x": 1154,
-          "y": 341,
+          "y": 334,
           "width": 382,
-          "height": 318
+          "height": 331
         }
       },
       "previewId": "fd615d8ccc3f9fa2"
     },
-    "forma-original-movements-043-0-2": {
-      "src": "/exercise-media/original/movements-043.png?v=fd615d8ccc3f",
-      "sha256": "fd615d8ccc3f9fa2054bc9ad8f78746ed6e34eae73171f760afd78d4ffe2a68d",
+    "forma-original-practice-studio-02-1-0": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
       "width": 1536,
       "height": 1024,
-      "title": "Inverted Lat Pull Down",
+      "title": "Inverted lat pull down",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 0,
-        "row": 2,
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 0,
         "bounds": {
-          "x": 0,
-          "y": 659,
-          "width": 385,
-          "height": 365
+          "x": 889,
+          "y": 0,
+          "width": 617,
+          "height": 510
         }
       },
-      "previewId": "fd615d8ccc3f9fa2"
+      "previewId": "700b0aaada16f4d6"
     },
     "forma-original-movements-043-1-2": {
       "src": "/exercise-media/original/movements-043.png?v=fd615d8ccc3f",
@@ -9266,10 +10388,10 @@
         "column": 1,
         "row": 2,
         "bounds": {
-          "x": 385,
-          "y": 659,
-          "width": 383,
-          "height": 365
+          "x": 378,
+          "y": 652,
+          "width": 390,
+          "height": 372
         }
       },
       "previewId": "fd615d8ccc3f9fa2"
@@ -9288,9 +10410,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 659,
+          "y": 652,
           "width": 386,
-          "height": 365
+          "height": 372
         }
       },
       "previewId": "fd615d8ccc3f9fa2"
@@ -9415,7 +10537,7 @@
         "bounds": {
           "x": 0,
           "y": 350,
-          "width": 384,
+          "width": 386,
           "height": 300
         }
       },
@@ -9505,26 +10627,26 @@
       },
       "previewId": "9e68620a532c1103"
     },
-    "forma-original-movements-044-1-2": {
-      "src": "/exercise-media/original/movements-044.png?v=1c6e866cced3",
-      "sha256": "1c6e866cced3dec2cb78c25d06fea638602a14b9e721c45afcd8c53d98c55437",
+    "forma-original-practice-studio-03-0-1": {
+      "src": "/exercise-media/original/practice-studio-03.png?v=a0ba894a6027",
+      "sha256": "a0ba894a60272446803c050cabf4cc014ee4650e532919c8aa4167ef78ba6f6f",
       "width": 1536,
       "height": 1024,
       "title": "Neutral-grip chest pulldown",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 1,
-        "row": 2,
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
         "bounds": {
-          "x": 384,
-          "y": 650,
-          "width": 384,
-          "height": 374
+          "x": 114,
+          "y": 504,
+          "width": 554,
+          "height": 520
         }
       },
-      "previewId": "1c6e866cced3dec2"
+      "previewId": "a0ba894a60272446"
     },
     "forma-original-movements-044-2-2": {
       "src": "/exercise-media/original/movements-044.png?v=1c6e866cced3",
@@ -9681,9 +10803,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 331,
+          "y": 325,
           "width": 384,
-          "height": 327
+          "height": 333
         }
       },
       "previewId": "5a1637e3e31309bd"
@@ -10187,7 +11309,7 @@
           "x": 0,
           "y": 342,
           "width": 385,
-          "height": 324
+          "height": 317
         }
       },
       "previewId": "a67cd01263cc9e31"
@@ -10226,9 +11348,9 @@
         "column": 2,
         "row": 1,
         "bounds": {
-          "x": 768,
+          "x": 762,
           "y": 342,
-          "width": 385,
+          "width": 396,
           "height": 324
         }
       },
@@ -10269,9 +11391,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 666,
+          "y": 659,
           "width": 385,
-          "height": 358
+          "height": 365
         }
       },
       "previewId": "a67cd01263cc9e31"
@@ -10731,9 +11853,9 @@
         "row": 2,
         "bounds": {
           "x": 385,
-          "y": 639,
+          "y": 633,
           "width": 384,
-          "height": 385
+          "height": 391
         }
       },
       "previewId": "dae1c794cf8e020a"
@@ -10885,47 +12007,47 @@
       },
       "previewId": "3a6ca58ad42f7e6d"
     },
-    "forma-original-movements-050-1-1": {
-      "src": "/exercise-media/original/movements-050.png?v=3a6ca58ad42f",
-      "sha256": "3a6ca58ad42f7e6d7958cf2b6257733da0436e4beca5a81e10d6d8c32cb2d8ef",
+    "forma-original-practice-studio-01-0-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
       "title": "Lateral-to-Front Raises",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 1,
-        "row": 1,
+        "columns": 3,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
         "bounds": {
-          "x": 384,
-          "y": 342,
-          "width": 384,
-          "height": 341
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 512
         }
       },
-      "previewId": "3a6ca58ad42f7e6d"
+      "previewId": "cb608cfaa5c12904"
     },
-    "forma-original-movements-050-2-1": {
-      "src": "/exercise-media/original/movements-050.png?v=3a6ca58ad42f",
-      "sha256": "3a6ca58ad42f7e6d7958cf2b6257733da0436e4beca5a81e10d6d8c32cb2d8ef",
+    "forma-original-practice-studio-01-2-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
       "title": "Latissimus Dorsi-SMR",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
+        "columns": 3,
+        "rows": 2,
         "column": 2,
         "row": 1,
         "bounds": {
-          "x": 768,
-          "y": 342,
-          "width": 384,
-          "height": 341
+          "x": 989,
+          "y": 586,
+          "width": 547,
+          "height": 370
         }
       },
-      "previewId": "3a6ca58ad42f7e6d"
+      "previewId": "cb608cfaa5c12904"
     },
     "forma-original-movements-050-3-1": {
       "src": "/exercise-media/original/movements-050.png?v=3a6ca58ad42f",
@@ -10943,7 +12065,7 @@
           "x": 1152,
           "y": 342,
           "width": 384,
-          "height": 341
+          "height": 344
         }
       },
       "previewId": "3a6ca58ad42f7e6d"
@@ -11043,7 +12165,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 371,
+          "height": 332
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -11289,7 +12417,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -11304,7 +12438,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 323
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -11334,7 +12474,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -11364,7 +12510,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 391,
+          "height": 316
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -11379,7 +12531,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1152,
+          "y": 0,
+          "width": 384,
+          "height": 329
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -11441,7 +12599,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 334
         }
       },
       "previewId": "503ee4f8fbf17554"
@@ -11483,7 +12641,7 @@
           "x": 1153,
           "y": 0,
           "width": 383,
-          "height": 341
+          "height": 334
         }
       },
       "previewId": "503ee4f8fbf17554"
@@ -11504,7 +12662,7 @@
           "x": 0,
           "y": 341,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       },
       "previewId": "503ee4f8fbf17554"
@@ -11523,9 +12681,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 341,
+          "y": 334,
           "width": 384,
-          "height": 342
+          "height": 349
         }
       },
       "previewId": "503ee4f8fbf17554"
@@ -11803,26 +12961,26 @@
       },
       "previewId": "299affeb663cd6ee"
     },
-    "forma-original-corrections-018-1-1": {
-      "src": "/exercise-media/original/corrections-018.png?v=299affeb663c",
-      "sha256": "299affeb663cd6ee5c6ebacb5ccbe821fcbb97db89bc5259082641c349a4418a",
+    "forma-original-practice-studio-05-1-1": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
       "width": 1536,
       "height": 1024,
       "title": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
       "kind": "movement_illustration",
       "region": {
-        "columns": 3,
+        "columns": 2,
         "rows": 2,
         "column": 1,
         "row": 1,
         "bounds": {
-          "x": 512,
-          "y": 512,
-          "width": 512,
-          "height": 512
+          "x": 761,
+          "y": 575,
+          "width": 775,
+          "height": 446
         }
       },
-      "previewId": "299affeb663cd6ee"
+      "previewId": "424e6c71eb22fa64"
     },
     "forma-original-movements-053-0-2": {
       "src": "/exercise-media/original/movements-053.png?v=0d4105174c8f",
@@ -12024,7 +13182,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1139,
+          "y": 0,
+          "width": 397,
+          "height": 341
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -12144,7 +13308,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 341,
+          "width": 395,
+          "height": 291
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -12163,7 +13333,7 @@
         "bounds": {
           "x": 768,
           "y": 654,
-          "width": 384,
+          "width": 391,
           "height": 370
         }
       },
@@ -12201,7 +13371,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -12216,7 +13392,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 668,
+          "width": 384,
+          "height": 356
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -12231,7 +13413,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -12246,7 +13434,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 384,
+          "y": 672,
+          "width": 384,
+          "height": 352
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -12261,7 +13455,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1163,
+          "y": 329,
+          "width": 373,
+          "height": 334
+        }
       },
       "previewId": "bfb65dab3f437a28"
     },
@@ -12575,7 +13775,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 327
         }
       },
       "previewId": "adcf6ec7ef71cdf9"
@@ -12596,7 +13796,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 327
         }
       },
       "previewId": "adcf6ec7ef71cdf9"
@@ -12657,9 +13857,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 335,
+          "y": 327,
           "width": 384,
-          "height": 335
+          "height": 343
         }
       },
       "previewId": "adcf6ec7ef71cdf9"
@@ -12678,9 +13878,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 335,
+          "y": 327,
           "width": 384,
-          "height": 335
+          "height": 343
         }
       },
       "previewId": "adcf6ec7ef71cdf9"
@@ -13014,9 +14214,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 650,
+          "y": 644,
           "width": 384,
-          "height": 374
+          "height": 380
         }
       },
       "previewId": "a557f46a49b38350"
@@ -13147,26 +14347,26 @@
       },
       "previewId": "fab8fcd58af0f4be"
     },
-    "forma-original-corrections-021-0-1": {
-      "src": "/exercise-media/original/corrections-021.png?v=fab8fcd58af0",
-      "sha256": "fab8fcd58af0f4be2e7971770ea45e69fe2253bcdf4e9532389ac48b90694b79",
+    "forma-original-practice-studio-05-1-0": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
       "width": 1536,
       "height": 1024,
       "title": "One Half Locust",
       "kind": "movement_illustration",
       "region": {
-        "columns": 3,
+        "columns": 2,
         "rows": 2,
-        "column": 0,
-        "row": 1,
+        "column": 1,
+        "row": 0,
         "bounds": {
-          "x": 0,
-          "y": 512,
-          "width": 512,
-          "height": 512
+          "x": 774,
+          "y": 75,
+          "width": 762,
+          "height": 410
         }
       },
-      "previewId": "fab8fcd58af0f4be"
+      "previewId": "424e6c71eb22fa64"
     },
     "forma-original-movements-058-3-1": {
       "src": "/exercise-media/original/movements-058.png?v=519757770796",
@@ -13182,9 +14382,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 334,
+          "y": 326,
           "width": 384,
-          "height": 326
+          "height": 334
         }
       },
       "previewId": "519757770796f0a1"
@@ -13225,7 +14425,7 @@
         "bounds": {
           "x": 580,
           "y": 500,
-          "width": 430,
+          "width": 435,
           "height": 524
         }
       },
@@ -13371,9 +14571,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 334,
+          "y": 329,
           "width": 384,
-          "height": 342
+          "height": 347
         }
       },
       "previewId": "895ea43159594b32"
@@ -13504,26 +14704,26 @@
       },
       "previewId": "895ea43159594b32"
     },
-    "forma-original-movements-059-3-2": {
-      "src": "/exercise-media/original/movements-059.png?v=895ea4315959",
-      "sha256": "895ea43159594b32dd242e72961f7e6d352c93327da8c85eba9691488cfc1656",
+    "forma-original-practice-studio-05-0-0": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
       "width": 1536,
       "height": 1024,
       "title": "One-Arm Long Bar Row",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 2,
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 0,
         "bounds": {
-          "x": 1152,
-          "y": 676,
-          "width": 384,
-          "height": 348
+          "x": 10,
+          "y": 0,
+          "width": 743,
+          "height": 520
         }
       },
-      "previewId": "895ea43159594b32"
+      "previewId": "424e6c71eb22fa64"
     },
     "forma-original-movements-060-0-0": {
       "src": "/exercise-media/original/movements-060.png?v=863c3001b6eb",
@@ -13630,26 +14830,26 @@
       },
       "previewId": "863c3001b6ebcbe8"
     },
-    "forma-original-movements-060-1-1": {
-      "src": "/exercise-media/original/movements-060.png?v=863c3001b6eb",
-      "sha256": "863c3001b6ebcbe8f473522cab59d4c4e955ba798637b02c07eaae0bd55e9ab9",
+    "forma-original-practice-studio-01-1-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
-      "title": "one-handed kettlebell curls",
+      "title": "One-handed kettlebell curl",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
+        "columns": 3,
+        "rows": 2,
         "column": 1,
-        "row": 1,
+        "row": 0,
         "bounds": {
-          "x": 384,
-          "y": 342,
-          "width": 384,
-          "height": 325
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 512
         }
       },
-      "previewId": "863c3001b6ebcbe8"
+      "previewId": "cb608cfaa5c12904"
     },
     "forma-original-movements-060-2-1": {
       "src": "/exercise-media/original/movements-060.png?v=863c3001b6eb",
@@ -13770,9 +14970,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 667,
+          "y": 658,
           "width": 384,
-          "height": 357
+          "height": 366
         }
       },
       "previewId": "863c3001b6ebcbe8"
@@ -13959,9 +15159,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 659,
+          "y": 655,
           "width": 384,
-          "height": 365
+          "height": 369
         }
       },
       "previewId": "6c67ea33845391d1"
@@ -14165,7 +15365,7 @@
           "x": 384,
           "y": 328,
           "width": 384,
-          "height": 325
+          "height": 317
         }
       },
       "previewId": "fbc80c11e7ac8e8e"
@@ -14207,7 +15407,7 @@
           "x": 1153,
           "y": 328,
           "width": 383,
-          "height": 325
+          "height": 317
         }
       },
       "previewId": "fbc80c11e7ac8e8e"
@@ -14396,7 +15596,7 @@
           "x": 384,
           "y": 342,
           "width": 384,
-          "height": 361
+          "height": 334
         }
       },
       "previewId": "1ceb5046dd0cc6ac"
@@ -14417,7 +15617,7 @@
           "x": 768,
           "y": 342,
           "width": 384,
-          "height": 361
+          "height": 345
         }
       },
       "previewId": "1ceb5046dd0cc6ac"
@@ -14499,9 +15699,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 703,
+          "y": 687,
           "width": 384,
-          "height": 321
+          "height": 337
         }
       },
       "previewId": "1ceb5046dd0cc6ac"
@@ -14517,7 +15717,13 @@
         "columns": 3,
         "rows": 2,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1024,
+          "y": 503,
+          "width": 512,
+          "height": 521
+        }
       },
       "previewId": "5f129a7034711b30"
     },
@@ -14957,7 +16163,7 @@
           "x": 1153,
           "y": 348,
           "width": 383,
-          "height": 325
+          "height": 315
         }
       },
       "previewId": "09ebda90e5d4101c"
@@ -15566,7 +16772,7 @@
           "x": 0,
           "y": 0,
           "width": 384,
-          "height": 324
+          "height": 316
         }
       },
       "previewId": "30ad6b76cd966778"
@@ -15605,9 +16811,9 @@
         "column": 2,
         "row": 0,
         "bounds": {
-          "x": 768,
+          "x": 764,
           "y": 0,
-          "width": 384,
+          "width": 394,
           "height": 324
         }
       },
@@ -15624,7 +16830,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 302
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -15642,9 +16854,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 324,
+          "y": 316,
           "width": 384,
-          "height": 334
+          "height": 342
         }
       },
       "previewId": "30ad6b76cd966778"
@@ -15670,26 +16882,26 @@
       },
       "previewId": "30ad6b76cd966778"
     },
-    "forma-original-movements-068-2-1": {
-      "src": "/exercise-media/original/movements-068.png?v=30ad6b76cd96",
-      "sha256": "30ad6b76cd966778fa1a1d879c5c7de3f07f0864e71904401b68bbf73f70a752",
+    "forma-original-practice-studio-01-2-0": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
       "title": "Respiración profunda (de pie o sentado)",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
+        "columns": 3,
+        "rows": 2,
         "column": 2,
-        "row": 1,
+        "row": 0,
         "bounds": {
-          "x": 768,
-          "y": 324,
-          "width": 384,
-          "height": 334
+          "x": 1024,
+          "y": 0,
+          "width": 512,
+          "height": 512
         }
       },
-      "previewId": "30ad6b76cd966778"
+      "previewId": "cb608cfaa5c12904"
     },
     "forma-original-movements-068-3-1": {
       "src": "/exercise-media/original/movements-068.png?v=30ad6b76cd96",
@@ -15707,7 +16919,7 @@
           "x": 1152,
           "y": 324,
           "width": 384,
-          "height": 334
+          "height": 326
         }
       },
       "previewId": "30ad6b76cd966778"
@@ -15748,7 +16960,7 @@
         "bounds": {
           "x": 384,
           "y": 658,
-          "width": 384,
+          "width": 391,
           "height": 366
         }
       },
@@ -15767,10 +16979,10 @@
         "column": 2,
         "row": 2,
         "bounds": {
-          "x": 768,
-          "y": 658,
-          "width": 384,
-          "height": 366
+          "x": 775,
+          "y": 655,
+          "width": 377,
+          "height": 369
         }
       },
       "previewId": "30ad6b76cd966778"
@@ -15789,9 +17001,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 658,
+          "y": 650,
           "width": 384,
-          "height": 366
+          "height": 374
         }
       },
       "previewId": "30ad6b76cd966778"
@@ -16085,31 +17297,31 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 335
+          "height": 328
         }
       },
       "previewId": "39112ee1c7431918"
     },
-    "forma-original-movements-070-3-0": {
-      "src": "/exercise-media/original/movements-070.png?v=39112ee1c743",
-      "sha256": "39112ee1c74319181b5ace506118485a0cf4a37a3297089aa3f9099a48106c25",
+    "forma-original-practice-studio-01-0-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
-      "title": "Reverse Plate Curls",
+      "title": "Reverse plate curl",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 0,
+        "columns": 3,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
         "bounds": {
-          "x": 1152,
-          "y": 0,
-          "width": 384,
-          "height": 335
+          "x": 0,
+          "y": 512,
+          "width": 512,
+          "height": 512
         }
       },
-      "previewId": "39112ee1c7431918"
+      "previewId": "cb608cfaa5c12904"
     },
     "forma-original-movements-070-0-1": {
       "src": "/exercise-media/original/movements-070.png?v=39112ee1c743",
@@ -16182,33 +17394,33 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 335,
+          "y": 328,
           "width": 384,
-          "height": 313
+          "height": 312
         }
       },
       "previewId": "39112ee1c7431918"
     },
-    "forma-original-movements-070-3-1": {
-      "src": "/exercise-media/original/movements-070.png?v=39112ee1c743",
-      "sha256": "39112ee1c74319181b5ace506118485a0cf4a37a3297089aa3f9099a48106c25",
+    "forma-original-practice-studio-05-0-1": {
+      "src": "/exercise-media/original/practice-studio-05.png?v=424e6c71eb22",
+      "sha256": "424e6c71eb22fa645d89925a199a476dc4e6d0787ae545031b18040030327558",
       "width": 1536,
       "height": 1024,
       "title": "Rhomboids-SMR",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
         "row": 1,
         "bounds": {
-          "x": 1152,
-          "y": 335,
-          "width": 384,
-          "height": 313
+          "x": 0,
+          "y": 575,
+          "width": 756,
+          "height": 418
         }
       },
-      "previewId": "39112ee1c7431918"
+      "previewId": "424e6c71eb22fa64"
     },
     "forma-original-movements-070-0-2": {
       "src": "/exercise-media/original/movements-070.png?v=39112ee1c743",
@@ -16224,9 +17436,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 648,
+          "y": 642,
           "width": 384,
-          "height": 376
+          "height": 382
         }
       },
       "previewId": "39112ee1c7431918"
@@ -16245,9 +17457,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 648,
+          "y": 642,
           "width": 384,
-          "height": 376
+          "height": 382
         }
       },
       "previewId": "39112ee1c7431918"
@@ -16266,9 +17478,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 648,
+          "y": 640,
           "width": 384,
-          "height": 376
+          "height": 384
         }
       },
       "previewId": "39112ee1c7431918"
@@ -16352,7 +17564,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 346
+          "height": 352
         }
       },
       "previewId": "b91ad81a864de3b6"
@@ -16394,7 +17606,7 @@
           "x": 384,
           "y": 346,
           "width": 384,
-          "height": 296
+          "height": 288
         }
       },
       "previewId": "b91ad81a864de3b6"
@@ -16476,9 +17688,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 642,
-          "width": 384,
-          "height": 382
+          "y": 634,
+          "width": 340,
+          "height": 390
         }
       },
       "previewId": "b91ad81a864de3b6"
@@ -16561,7 +17773,7 @@
         "bounds": {
           "x": 384,
           "y": 0,
-          "width": 385,
+          "width": 388,
           "height": 341
         }
       },
@@ -16578,7 +17790,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 761,
+          "y": 0,
+          "width": 397,
+          "height": 316
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -16640,7 +17858,7 @@
           "x": 0,
           "y": 341,
           "width": 384,
-          "height": 309
+          "height": 308
         }
       },
       "previewId": "8ebc6a68faf822b4"
@@ -16722,9 +17940,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 650,
+          "y": 649,
           "width": 384,
-          "height": 374
+          "height": 375
         }
       },
       "previewId": "8ebc6a68faf822b4"
@@ -16771,26 +17989,26 @@
       },
       "previewId": "8ebc6a68faf822b4"
     },
-    "forma-original-movements-072-3-2": {
-      "src": "/exercise-media/original/movements-072.png?v=8ebc6a68faf8",
-      "sha256": "8ebc6a68faf822b447bdad67d95db9aaaa991f8867a13fd478995626727cd091",
+    "forma-original-practice-studio-01-1-1": {
+      "src": "/exercise-media/original/practice-studio-01.png?v=cb608cfaa5c1",
+      "sha256": "cb608cfaa5c129044553b3e99545daf2a47529d8f34d9eb0f72c8a89e5b8737d",
       "width": 1536,
       "height": 1024,
-      "title": "Schoulder Raise (Dumbbell)",
+      "title": "Dumbbell shoulder raise",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 2,
+        "columns": 3,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
         "bounds": {
-          "x": 1152,
-          "y": 650,
-          "width": 384,
-          "height": 374
+          "x": 512,
+          "y": 512,
+          "width": 464,
+          "height": 512
         }
       },
-      "previewId": "8ebc6a68faf822b4"
+      "previewId": "cb608cfaa5c12904"
     },
     "forma-original-movements-073-0-0": {
       "src": "/exercise-media/original/movements-073.png?v=566e6421cad0",
@@ -16932,9 +18150,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 321,
+          "y": 316,
           "width": 384,
-          "height": 328
+          "height": 333
         }
       },
       "previewId": "566e6421cad019ec"
@@ -17055,7 +18273,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -17117,7 +18341,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 337
+          "height": 329
         }
       },
       "previewId": "fda040aa139a0a4c"
@@ -17157,9 +18381,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 337,
+          "y": 334,
           "width": 384,
-          "height": 351
+          "height": 354
         }
       },
       "previewId": "fda040aa139a0a4c"
@@ -17178,9 +18402,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 337,
+          "y": 335,
           "width": 384,
-          "height": 351
+          "height": 359
         }
       },
       "previewId": "fda040aa139a0a4c"
@@ -17199,9 +18423,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 337,
+          "y": 329,
           "width": 384,
-          "height": 351
+          "height": 356
         }
       },
       "previewId": "fda040aa139a0a4c"
@@ -17222,7 +18446,7 @@
           "x": 1152,
           "y": 337,
           "width": 384,
-          "height": 351
+          "height": 348
         }
       },
       "previewId": "fda040aa139a0a4c"
@@ -17269,47 +18493,47 @@
       },
       "previewId": "fda040aa139a0a4c"
     },
-    "forma-original-movements-074-2-2": {
-      "src": "/exercise-media/original/movements-074.png?v=fda040aa139a",
-      "sha256": "fda040aa139a0a4c35d18862724431b172197aab8ee69a7104fc5fb0d0357e5c",
+    "forma-original-practice-studio-02-0-1": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
       "width": 1536,
       "height": 1024,
-      "title": "Seated Front Deltoid",
+      "title": "Seated front deltoid",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 2,
-        "row": 2,
+        "columns": 2,
+        "rows": 2,
+        "column": 0,
+        "row": 1,
         "bounds": {
-          "x": 768,
-          "y": 688,
-          "width": 384,
-          "height": 336
+          "x": 36,
+          "y": 514,
+          "width": 704,
+          "height": 510
         }
       },
-      "previewId": "fda040aa139a0a4c"
+      "previewId": "700b0aaada16f4d6"
     },
-    "forma-original-movements-074-3-2": {
-      "src": "/exercise-media/original/movements-074.png?v=fda040aa139a",
-      "sha256": "fda040aa139a0a4c35d18862724431b172197aab8ee69a7104fc5fb0d0357e5c",
+    "forma-original-practice-studio-02-1-1": {
+      "src": "/exercise-media/original/practice-studio-02.png?v=700b0aaada16",
+      "sha256": "700b0aaada16f4d6350da11dde63476978382f93aa90b0ff13421e36f33982de",
       "width": 1536,
       "height": 1024,
-      "title": "Seated Glute",
+      "title": "Seated glute",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
-        "column": 3,
-        "row": 2,
+        "columns": 2,
+        "rows": 2,
+        "column": 1,
+        "row": 1,
         "bounds": {
-          "x": 1152,
-          "y": 688,
-          "width": 384,
-          "height": 336
+          "x": 833,
+          "y": 514,
+          "width": 583,
+          "height": 510
         }
       },
-      "previewId": "fda040aa139a0a4c"
+      "previewId": "700b0aaada16f4d6"
     },
     "forma-original-movements-075-0-0": {
       "src": "/exercise-media/original/movements-075.png?v=27775d2c4169",
@@ -17389,7 +18613,7 @@
         "bounds": {
           "x": 512,
           "y": 0,
-          "width": 512,
+          "width": 505,
           "height": 512
         }
       },
@@ -17448,7 +18672,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 327
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -17463,7 +18693,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 331
+        }
       },
       "previewId": "f5b781519cda52dc"
     },
@@ -17501,9 +18737,9 @@
         "column": 2,
         "row": 0,
         "bounds": {
-          "x": 1024,
+          "x": 1017,
           "y": 0,
-          "width": 512,
+          "width": 519,
           "height": 512
         }
       },
@@ -17544,9 +18780,9 @@
         "row": 1,
         "bounds": {
           "x": 512,
-          "y": 512,
+          "y": 507,
           "width": 512,
-          "height": 512
+          "height": 517
         }
       },
       "previewId": "13d9e2cfc2a7c89d"
@@ -17714,7 +18950,7 @@
           "x": 384,
           "y": 333,
           "width": 384,
-          "height": 333
+          "height": 338
         }
       },
       "previewId": "ba8b0407aaf177ac"
@@ -17735,7 +18971,7 @@
           "x": 768,
           "y": 333,
           "width": 384,
-          "height": 333
+          "height": 348
         }
       },
       "previewId": "ba8b0407aaf177ac"
@@ -17817,9 +19053,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 666,
+          "y": 681,
           "width": 384,
-          "height": 358
+          "height": 343
         }
       },
       "previewId": "ba8b0407aaf177ac"
@@ -17903,7 +19139,7 @@
           "x": 768,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       },
       "previewId": "7de284a38c9240bc"
@@ -17924,7 +19160,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 345
         }
       },
       "previewId": "7de284a38c9240bc"
@@ -17985,9 +19221,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 341,
+          "y": 348,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       },
       "previewId": "7de284a38c9240bc"
@@ -18006,9 +19242,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 341,
+          "y": 345,
           "width": 384,
-          "height": 342
+          "height": 343
         }
       },
       "previewId": "7de284a38c9240bc"
@@ -18027,9 +19263,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 661,
+          "y": 656,
           "width": 384,
-          "height": 363
+          "height": 368
         }
       },
       "previewId": "7de284a38c9240bc"
@@ -18657,9 +19893,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 341,
+          "y": 335,
           "width": 384,
-          "height": 323
+          "height": 329
         }
       },
       "previewId": "8a99798b6ba38ec1"
@@ -18762,9 +19998,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 666,
+          "y": 661,
           "width": 384,
-          "height": 358
+          "height": 363
         }
       },
       "previewId": "8a99798b6ba38ec1"
@@ -18783,9 +20019,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 662,
+          "y": 656,
           "width": 384,
-          "height": 362
+          "height": 368
         }
       },
       "previewId": "8a99798b6ba38ec1"
@@ -18869,7 +20105,7 @@
           "x": 0,
           "y": 0,
           "width": 768,
-          "height": 481
+          "height": 474
         }
       },
       "previewId": "fc04bdbd1b3bf754"
@@ -18930,9 +20166,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 338,
+          "y": 332,
           "width": 384,
-          "height": 324
+          "height": 330
         }
       },
       "previewId": "763ef6a906a0fe85"
@@ -18948,7 +20184,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 0,
+          "y": 643,
+          "width": 384,
+          "height": 381
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -19008,9 +20250,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 682,
+          "y": 676,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       },
       "previewId": "763ef6a906a0fe85"
@@ -19050,9 +20292,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 667,
+          "y": 661,
           "width": 384,
-          "height": 357
+          "height": 363
         }
       },
       "previewId": "763ef6a906a0fe85"
@@ -19157,7 +20399,7 @@
           "x": 1152,
           "y": 0,
           "width": 384,
-          "height": 342
+          "height": 335
         }
       },
       "previewId": "1fc1f029c6f72e23"
@@ -19218,9 +20460,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 342,
+          "y": 335,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       },
       "previewId": "1fc1f029c6f72e23"
@@ -19491,9 +20733,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 335,
+          "y": 330,
           "width": 384,
-          "height": 327
+          "height": 332
         }
       },
       "previewId": "db4109baafff958e"
@@ -19908,7 +21150,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 316,
+          "width": 384,
+          "height": 337
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -19926,9 +21174,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 304,
+          "y": 298,
           "width": 384,
-          "height": 367
+          "height": 373
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -19947,9 +21195,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 320,
+          "y": 314,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -19968,9 +21216,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 306,
+          "y": 300,
           "width": 384,
-          "height": 366
+          "height": 372
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -20010,9 +21258,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 671,
+          "y": 665,
           "width": 384,
-          "height": 353
+          "height": 359
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -20031,9 +21279,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 662,
+          "y": 656,
           "width": 384,
-          "height": 362
+          "height": 368
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -20052,9 +21300,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 672,
+          "y": 668,
           "width": 384,
-          "height": 352
+          "height": 356
         }
       },
       "previewId": "91e44c6209284cd5"
@@ -20199,7 +21447,7 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 341,
+          "y": 335,
           "width": 384,
           "height": 342
         }
@@ -20283,9 +21531,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 683,
+          "y": 677,
           "width": 384,
-          "height": 341
+          "height": 347
         }
       },
       "previewId": "5dbe2c3cd868ae24"
@@ -20427,7 +21675,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 326
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -20862,7 +22116,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 325,
+          "width": 384,
+          "height": 325
+        }
       },
       "previewId": "dc09bbfce794675d"
     },
@@ -21215,9 +22475,9 @@
         "column": 2,
         "row": 1,
         "bounds": {
-          "x": 768,
+          "x": 763,
           "y": 341,
-          "width": 384,
+          "width": 389,
           "height": 336
         }
       },
@@ -21300,9 +22560,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 677,
+          "y": 671,
           "width": 384,
-          "height": 347
+          "height": 353
         }
       },
       "previewId": "be66408348afe27a"
@@ -21510,9 +22770,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 670,
+          "y": 665,
           "width": 384,
-          "height": 354
+          "height": 359
         }
       },
       "previewId": "113188de18c4b118"
@@ -21570,7 +22830,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 1152,
+          "y": 667,
+          "width": 384,
+          "height": 357
+        }
       },
       "previewId": "32421c0609d4caa0"
     },
@@ -21693,9 +22959,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 337,
+          "y": 333,
           "width": 384,
-          "height": 346
+          "height": 350
         }
       },
       "previewId": "a3e675b18318a987"
@@ -21735,9 +23001,9 @@
         "row": 1,
         "bounds": {
           "x": 768,
-          "y": 340,
+          "y": 334,
           "width": 384,
-          "height": 315
+          "height": 321
         }
       },
       "previewId": "a3e675b18318a987"
@@ -21756,9 +23022,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 340,
+          "y": 334,
           "width": 384,
-          "height": 343
+          "height": 349
         }
       },
       "previewId": "a3e675b18318a987"
@@ -21778,8 +23044,8 @@
         "bounds": {
           "x": 0,
           "y": 683,
-          "width": 384,
-          "height": 341
+          "width": 406,
+          "height": 250
         }
       },
       "previewId": "a3e675b18318a987"
@@ -21797,10 +23063,10 @@
         "column": 1,
         "row": 2,
         "bounds": {
-          "x": 384,
-          "y": 672,
-          "width": 384,
-          "height": 352
+          "x": 405,
+          "y": 666,
+          "width": 363,
+          "height": 358
         }
       },
       "previewId": "a3e675b18318a987"
@@ -21819,9 +23085,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 655,
+          "y": 652,
           "width": 384,
-          "height": 369
+          "height": 372
         }
       },
       "previewId": "a3e675b18318a987"
@@ -22010,7 +23276,7 @@
           "x": 1152,
           "y": 339,
           "width": 384,
-          "height": 343
+          "height": 342
         }
       },
       "previewId": "767ad9cea01594c8"
@@ -22071,9 +23337,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 682,
+          "y": 676,
           "width": 384,
-          "height": 342
+          "height": 348
         }
       },
       "previewId": "767ad9cea01594c8"
@@ -22092,9 +23358,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 682,
+          "y": 681,
           "width": 384,
-          "height": 342
+          "height": 343
         }
       },
       "previewId": "767ad9cea01594c8"
@@ -22199,7 +23465,7 @@
           "x": 384,
           "y": 340,
           "width": 384,
-          "height": 342
+          "height": 334
         }
       },
       "previewId": "f5d8cfc93ab0aab0"
@@ -22533,9 +23799,9 @@
         "row": 2,
         "bounds": {
           "x": 384,
-          "y": 680,
+          "y": 675,
           "width": 384,
-          "height": 344
+          "height": 349
         }
       },
       "previewId": "a1675d86f73862f9"
@@ -22764,9 +24030,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 645,
+          "y": 640,
           "width": 384,
-          "height": 379
+          "height": 384
         }
       },
       "previewId": "fbf86c33851f516c"
@@ -22806,9 +24072,9 @@
         "row": 2,
         "bounds": {
           "x": 768,
-          "y": 642,
+          "y": 636,
           "width": 384,
-          "height": 382
+          "height": 388
         }
       },
       "previewId": "fbf86c33851f516c"
@@ -22932,9 +24198,9 @@
         "row": 1,
         "bounds": {
           "x": 0,
-          "y": 339,
+          "y": 333,
           "width": 384,
-          "height": 317
+          "height": 323
         }
       },
       "previewId": "a468c1fb8d854509"
@@ -23101,7 +24367,7 @@
         "bounds": {
           "x": 0,
           "y": 0,
-          "width": 384,
+          "width": 396,
           "height": 341
         }
       },
@@ -23120,9 +24386,9 @@
         "column": 1,
         "row": 0,
         "bounds": {
-          "x": 384,
+          "x": 396,
           "y": 0,
-          "width": 384,
+          "width": 372,
           "height": 338
         }
       },
@@ -23205,9 +24471,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 338,
+          "y": 333,
           "width": 384,
-          "height": 345
+          "height": 350
         }
       },
       "previewId": "06b9ab9523de9ae6"
@@ -23228,7 +24494,7 @@
           "x": 768,
           "y": 341,
           "width": 384,
-          "height": 369
+          "height": 376
         }
       },
       "previewId": "06b9ab9523de9ae6"
@@ -23375,7 +24641,7 @@
           "x": 384,
           "y": 0,
           "width": 384,
-          "height": 341
+          "height": 346
         }
       },
       "previewId": "41c111d9904c2c52"
@@ -23412,7 +24678,13 @@
         "columns": 3,
         "rows": 2,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 505,
+          "width": 512,
+          "height": 519
+        }
       },
       "previewId": "5f129a7034711b30"
     },
@@ -23529,7 +24801,13 @@
         "columns": 3,
         "rows": 2,
         "column": 0,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
       },
       "previewId": "5f129a7034711b30"
     },
@@ -23559,7 +24837,13 @@
         "columns": 3,
         "rows": 2,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 1024,
+          "y": 0,
+          "width": 512,
+          "height": 503
+        }
       },
       "previewId": "5f129a7034711b30"
     },
@@ -23578,7 +24862,7 @@
         "bounds": {
           "x": 384,
           "y": 341,
-          "width": 384,
+          "width": 389,
           "height": 340
         }
       },
@@ -23619,9 +24903,9 @@
         "row": 1,
         "bounds": {
           "x": 1152,
-          "y": 341,
+          "y": 338,
           "width": 384,
-          "height": 340
+          "height": 343
         }
       },
       "previewId": "41c111d9904c2c52"
@@ -23705,7 +24989,7 @@
           "x": 385,
           "y": 0,
           "width": 384,
-          "height": 321
+          "height": 314
         }
       },
       "previewId": "dae1c794cf8e020a"
@@ -23826,7 +25110,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 655,
+          "width": 384,
+          "height": 369
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
@@ -23862,7 +25152,13 @@
         "columns": 4,
         "rows": 3,
         "column": 3,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 1152,
+          "y": 341,
+          "width": 384,
+          "height": 324
+        }
       },
       "previewId": "3a167624d586d55c"
     },
@@ -23880,9 +25176,9 @@
         "row": 1,
         "bounds": {
           "x": 384,
-          "y": 342,
+          "y": 335,
           "width": 384,
-          "height": 341
+          "height": 348
         }
       },
       "previewId": "1fc1f029c6f72e23"
@@ -23901,9 +25197,9 @@
         "row": 2,
         "bounds": {
           "x": 1152,
-          "y": 648,
+          "y": 640,
           "width": 384,
-          "height": 376
+          "height": 384
         }
       },
       "previewId": "39112ee1c7431918"
@@ -23982,7 +25278,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 0
+        "row": 0,
+        "bounds": {
+          "x": 768,
+          "y": 0,
+          "width": 384,
+          "height": 333
+        }
       },
       "previewId": "aaaa8235832d53bd"
     },
@@ -23997,30 +25299,36 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 768,
+          "y": 332,
+          "width": 384,
+          "height": 323
+        }
       },
       "previewId": "c0be60fc3e8a6a6b"
     },
-    "forma-original-movements-043-0-1": {
-      "src": "/exercise-media/original/movements-043.png?v=fd615d8ccc3f",
-      "sha256": "fd615d8ccc3f9fa2054bc9ad8f78746ed6e34eae73171f760afd78d4ffe2a68d",
+    "forma-original-practice-studio-04-0-1": {
+      "src": "/exercise-media/original/practice-studio-04.png?v=6b8b55108c4d",
+      "sha256": "6b8b55108c4dc8020bc63a189f8aca1184738c574a474f208754af2ec79e8abb",
       "width": 1536,
       "height": 1024,
       "title": "Incline Static Hold",
       "kind": "movement_illustration",
       "region": {
-        "columns": 4,
-        "rows": 3,
+        "columns": 2,
+        "rows": 2,
         "column": 0,
         "row": 1,
         "bounds": {
-          "x": 0,
-          "y": 341,
-          "width": 385,
-          "height": 318
+          "x": 80,
+          "y": 512,
+          "width": 632,
+          "height": 512
         }
       },
-      "previewId": "fd615d8ccc3f9fa2"
+      "previewId": "6b8b55108c4dc802"
     },
     "forma-original-movements-038-0-2": {
       "src": "/exercise-media/original/movements-038.png?v=5c15e41da88c",
@@ -24036,9 +25344,9 @@
         "row": 2,
         "bounds": {
           "x": 0,
-          "y": 666,
-          "width": 384,
-          "height": 358
+          "y": 664,
+          "width": 389,
+          "height": 360
         }
       },
       "previewId": "5c15e41da88cca68"
@@ -24054,7 +25362,13 @@
         "columns": 4,
         "rows": 3,
         "column": 1,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 384,
+          "y": 341,
+          "width": 384,
+          "height": 320
+        }
       },
       "previewId": "386cc82df12d641d"
     },
@@ -24189,7 +25503,13 @@
         "columns": 4,
         "rows": 3,
         "column": 2,
-        "row": 2
+        "row": 2,
+        "bounds": {
+          "x": 768,
+          "y": 670,
+          "width": 377,
+          "height": 354
+        }
       },
       "previewId": "ed12068dedccab5c"
     },
@@ -24246,7 +25566,13 @@
         "columns": 4,
         "rows": 3,
         "column": 0,
-        "row": 1
+        "row": 1,
+        "bounds": {
+          "x": 0,
+          "y": 341,
+          "width": 384,
+          "height": 332
+        }
       },
       "previewId": "d04a0328ba332910"
     }
@@ -24354,9 +25680,21 @@
       "width": 768,
       "height": 512
     },
+    "700b0aaada16f4d6": {
+      "src": "/exercise-media/previews/practice-studio-02-3259c4b2ce85a475.webp?v=c1ef6a2c2e6c",
+      "sha256": "c1ef6a2c2e6cb8148c0defd6c5bad9aee778d85c4f3c78783c1510e3900ac797",
+      "width": 768,
+      "height": 512
+    },
     "38328fabd035e940": {
       "src": "/exercise-media/previews/movements-008-010bc0ce2e4b0d44.webp?v=c302b804dfee",
       "sha256": "c302b804dfeef747d633acf05f1c2196c5e8102ec9ce5a09c7b2531e0415e31c",
+      "width": 768,
+      "height": 512
+    },
+    "6b8b55108c4dc802": {
+      "src": "/exercise-media/previews/practice-studio-04-0e45d88c455f14ba.webp?v=3eeb5b64ef95",
+      "sha256": "3eeb5b64ef95f64f84d079ce615aa428f098e37581ccd12438a0bd169f51de45",
       "width": 768,
       "height": 512
     },
@@ -24399,6 +25737,12 @@
     "e9a79881f79535ed": {
       "src": "/exercise-media/previews/finish-e-001-retry-fce95115d68afce2.webp?v=90eb543243bc",
       "sha256": "90eb543243bcaba7dee399a82c778ff1d297069cc81e9346f1c8b6daaca95c73",
+      "width": 768,
+      "height": 512
+    },
+    "a0ba894a60272446": {
+      "src": "/exercise-media/previews/practice-studio-03-343365f4d0a1a50b.webp?v=093e3ed7f22c",
+      "sha256": "093e3ed7f22c42d1ec011d0d56574c9f1600186c86767dbd0aab49784383d206",
       "width": 768,
       "height": 512
     },
@@ -24852,6 +26196,12 @@
       "width": 768,
       "height": 512
     },
+    "cb608cfaa5c12904": {
+      "src": "/exercise-media/previews/practice-studio-01-b78c07b5e4626cde.webp?v=40a26fd3f1e5",
+      "sha256": "40a26fd3f1e5d9ecb1eba0e7a4062f1e4425ef46058b9b15b7d2b8fd2ee2bf07",
+      "width": 768,
+      "height": 512
+    },
     "31b331d0fabb317b": {
       "src": "/exercise-media/previews/movements-051-fd3b2b6613453ac2.webp?v=ca597207dee1",
       "sha256": "ca597207dee17f6c665aaa5f0583adaee0b4b8c6cc259e757efd41e6e0f2e7c0",
@@ -24873,6 +26223,12 @@
     "0d4105174c8fb7f9": {
       "src": "/exercise-media/previews/movements-053-deb8caa7d56c5516.webp?v=5cff22576900",
       "sha256": "5cff2257690050861d65bd2a6d173f29a2fdfa76c8ad51f9ae2161043e3681a5",
+      "width": 768,
+      "height": 512
+    },
+    "424e6c71eb22fa64": {
+      "src": "/exercise-media/previews/practice-studio-05-bf25f55522596fe5.webp?v=19798b030d4a",
+      "sha256": "19798b030d4a89aa8b7347f1a029d4c28cb61eb8eb765114e9d359dc7b60c518",
       "width": 768,
       "height": 512
     },
@@ -25761,8 +27117,8 @@
       "caption": "Barbell Incline Bench Press - Medium Grip · Representative exercise position; follow the guide for the complete movement."
     },
     "db-barbell-incline-shoulder-raise": {
-      "assetId": "forma-original-movements-007-3-1",
-      "caption": "Barbell Incline Shoulder Raise · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-02-0-0",
+      "caption": "Barbell incline shoulder raise · One position from the movement. Follow the full guide for the sequence."
     },
     "db-barbell-lunge": {
       "assetId": "forma-original-movements-007-0-2",
@@ -25825,8 +27181,8 @@
       "caption": "Bear crawl pull through · Representative exercise position; follow the guide for the complete movement."
     },
     "db-bear-crawl-sled-drags": {
-      "assetId": "forma-original-movements-008-3-2",
-      "caption": "Bear Crawl Sled Drags · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-04-1-1",
+      "caption": "Bear Crawl Sled Drags · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-b7267f90-8706-442b-b918-507e16092b8e": {
       "assetId": "forma-original-movements-009-0-0",
@@ -25969,8 +27325,8 @@
       "caption": "Blaze · Illustrative strength/cardio station from a mixed HIIT workout."
     },
     "db-board-press": {
-      "assetId": "forma-original-corrections-003-0-1",
-      "caption": "Board Press · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-03-0-0",
+      "caption": "Board Press · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-c4b2ed05-38d5-47fc-9ad1-c23f09fddd61": {
       "assetId": "forma-original-movements-011-0-2",
@@ -27081,8 +28437,8 @@
       "caption": "Exercise Ball Pull-In · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-29a361d5-1300-4fb4-90d6-d6350bec9cb9": {
-      "assetId": "forma-original-corrections-010-2-0",
-      "caption": "Exercise Band Dorsiflexion · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-04-1-0",
+      "caption": "Exercise Band Dorsiflexion · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-70c97a79-5e88-4549-a74c-0e5190a5c048": {
       "assetId": "forma-original-movements-031-2-0",
@@ -27513,8 +28869,8 @@
       "caption": "Hindu Squats · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-553fb643-32f0-447f-aecb-cdf75398d742": {
-      "assetId": "forma-original-corrections-012-0-1",
-      "caption": "Hip Airplane · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-04-0-0",
+      "caption": "Hip Airplane · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-6b127132-cc0b-4b40-ac8c-177a28ccb6e2": {
       "assetId": "forma-original-movements-039-2-1",
@@ -27705,8 +29061,8 @@
       "caption": "Internal Rotation with Band · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-1639425c-7dc6-4776-b039-47ef14a328ee": {
-      "assetId": "forma-original-movements-043-0-2",
-      "caption": "Inverted Lat Pull Down · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-02-1-0",
+      "caption": "Inverted lat pull down · One position from the movement. Follow the full guide for the sequence."
     },
     "db-inverted-row": {
       "assetId": "forma-original-movements-043-1-2",
@@ -27757,8 +29113,8 @@
       "caption": "JALON EN BANCO INCLINADO · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-eaa7927e-6ea0-4fd5-bbcd-525fe90a184b": {
-      "assetId": "forma-original-movements-044-1-2",
-      "caption": "Neutral-grip chest pulldown · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-03-0-1",
+      "caption": "Neutral-grip chest pulldown · One position from the movement. Follow the full guide for the sequence."
     },
     "db-janda-sit-up": {
       "assetId": "forma-original-movements-044-2-2",
@@ -28045,12 +29401,12 @@
       "caption": "Lateral Walk · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-dac3c714-f0c6-4d97-8283-17be7dd77b65": {
-      "assetId": "forma-original-movements-050-1-1",
-      "caption": "Lateral-to-Front Raises · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-0-0",
+      "caption": "Lateral-to-Front Raises · One position from the movement. Follow the full guide for the sequence."
     },
     "db-latissimus-dorsi-smr": {
-      "assetId": "forma-original-movements-050-2-1",
-      "caption": "Latissimus Dorsi-SMR · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-2-1",
+      "caption": "Latissimus Dorsi-SMR · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-28d18142-8777-4dba-a3a1-6151cec94500": {
       "assetId": "forma-original-cardio-01-1-2",
@@ -28261,8 +29617,8 @@
       "caption": "Cable station with flat bench · Equipment reference; follow the guide for setup and movement."
     },
     "db-lying-close-grip-barbell-triceps-extension-behind-the-head": {
-      "assetId": "forma-original-corrections-018-1-1",
-      "caption": "Lying Close-Grip Barbell Triceps Extension Behind The Head · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-05-1-1",
+      "caption": "Lying Close-Grip Barbell Triceps Extension Behind The Head · One position from the movement. Follow the full guide for the sequence."
     },
     "db-lying-close-grip-barbell-triceps-press-to-chin": {
       "assetId": "forma-original-movements-053-0-2",
@@ -28557,8 +29913,8 @@
       "caption": "One Arm Supinated Dumbbell Triceps Extension · Representative exercise position; follow the guide for the complete movement."
     },
     "db-one-half-locust": {
-      "assetId": "forma-original-corrections-021-0-1",
-      "caption": "One Half Locust · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-05-1-0",
+      "caption": "One Half Locust · One position from the movement. Follow the full guide for the sequence."
     },
     "db-one-handed-hang": {
       "assetId": "forma-original-movements-058-3-1",
@@ -28629,8 +29985,8 @@
       "caption": "One-Arm Kettlebell Split Snatch · Representative exercise position; follow the guide for the complete movement."
     },
     "db-one-arm-long-bar-row": {
-      "assetId": "forma-original-movements-059-3-2",
-      "caption": "One-Arm Long Bar Row · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-05-0-0",
+      "caption": "One-Arm Long Bar Row · One position from the movement. Follow the full guide for the sequence."
     },
     "db-one-arm-medicine-ball-slam": {
       "assetId": "forma-original-movements-060-0-0",
@@ -28653,8 +30009,8 @@
       "caption": "One-Arm Side Laterals · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-d7d4fc16-08cd-4568-87e7-d9e4e2f77393": {
-      "assetId": "forma-original-movements-060-1-1",
-      "caption": "one-handed kettlebell curls · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-1-0",
+      "caption": "One-handed kettlebell curl · One position from the movement. Follow the full guide for the sequence."
     },
     "db-one-legged-cable-kickback": {
       "assetId": "forma-original-cardio-01-1-2",
@@ -29069,8 +30425,8 @@
       "caption": "Renegade Row · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-fae44c34-2e85-4d22-8fb8-7b14faf14719": {
-      "assetId": "forma-original-movements-068-2-1",
-      "caption": "Respiración profunda (de pie o sentado) · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-2-0",
+      "caption": "Respiración profunda (de pie o sentado) · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-af5a3520-25eb-4dd7-b802-a7382b8ce3ef": {
       "assetId": "forma-original-movements-068-3-1",
@@ -29169,8 +30525,8 @@
       "caption": "Reverse Nordic Curl · Representative exercise position; follow the guide for the complete movement."
     },
     "db-reverse-plate-curls": {
-      "assetId": "forma-original-movements-070-3-0",
-      "caption": "Reverse Plate Curls · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-0-1",
+      "caption": "Reverse plate curl · One position from the movement. Follow the full guide for the sequence."
     },
     "wger-603895ca-20a0-4272-a62b-293d14220390": {
       "assetId": "forma-original-movements-070-0-1",
@@ -29189,8 +30545,8 @@
       "caption": "Reverse Wood Chops · Representative exercise position; follow the guide for the complete movement."
     },
     "db-rhomboids-smr": {
-      "assetId": "forma-original-movements-070-3-1",
-      "caption": "Rhomboids-SMR · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-05-0-1",
+      "caption": "Rhomboids-SMR · One position from the movement. Follow the full guide for the sequence."
     },
     "db-rickshaw-carry": {
       "assetId": "forma-original-movements-070-0-2",
@@ -29309,8 +30665,8 @@
       "caption": "Scapular Pushups · Representative exercise position; follow the guide for the complete movement."
     },
     "wger-9a644b0e-8691-4216-b2cc-f058f58ec96d": {
-      "assetId": "forma-original-movements-072-3-2",
-      "caption": "Schoulder Raise (Dumbbell) · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-01-1-1",
+      "caption": "Dumbbell shoulder raise · One position from the movement. Follow the full guide for the sequence."
     },
     "db-scissor-kick": {
       "assetId": "forma-original-movements-073-0-0",
@@ -29421,12 +30777,12 @@
       "caption": "Seated Floor Hamstring Stretch · Representative exercise position; follow the guide for the complete movement."
     },
     "db-seated-front-deltoid": {
-      "assetId": "forma-original-movements-074-2-2",
-      "caption": "Seated Front Deltoid · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-02-0-1",
+      "caption": "Seated front deltoid · One position from the movement. Follow the full guide for the sequence."
     },
     "db-seated-glute": {
-      "assetId": "forma-original-movements-074-3-2",
-      "caption": "Seated Glute · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-02-1-1",
+      "caption": "Seated glute · One position from the movement. Follow the full guide for the sequence."
     },
     "db-seated-good-mornings": {
       "assetId": "forma-original-movements-075-0-0",
@@ -30957,8 +32313,8 @@
       "caption": "Axe Hold · Representative exercise position; follow the guide for the complete movement."
     },
     "forma-wger-88afb956-8d4a-45b3-8c7c-c23719316bfe": {
-      "assetId": "forma-original-movements-043-0-1",
-      "caption": "Incline Static Hold · Representative exercise position; follow the guide for the complete movement."
+      "assetId": "forma-original-practice-studio-04-0-1",
+      "caption": "Incline Static Hold · One position from the movement. Follow the full guide for the sequence."
     },
     "forma-wger-8381f40c-3168-4d98-af60-6a89800dd308": {
       "assetId": "forma-original-movements-038-0-2",

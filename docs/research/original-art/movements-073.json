@@ -171,11 +171,11 @@
       "reviewNote": "Reviewed supine alternating scissor-kick phases, airborne split-leg scissors jump, bent-leg high-plank crossover scorpion, front-low-anchor seated band knee curl, soles-looped upright seated band row, supported seated military press lockout, rear-shoulder bar seated waist twist and forward-hinged seated rear-delt raise.",
       "bounds": {
         "x": 768,
-        "y": 321,
+        "y": 316,
         "width": 384,
-        "height": 328
+        "height": 333
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-barbell-twist",

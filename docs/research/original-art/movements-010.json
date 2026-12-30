@@ -104,7 +104,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 676,
+        "width": 384,
+        "height": 348
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-4ce9740f-313d-4419-8a23-6c884d3a1a17",

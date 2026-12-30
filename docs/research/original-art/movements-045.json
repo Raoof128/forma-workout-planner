@@ -121,11 +121,11 @@
       "reviewNote": "Reviewed split overhead jerk balance, flat close-grip JM press starting lockout, jogging stride, rope jump and star jump, chest-supported straight-elbow Kelso shrug, one-bell clean receiving phase and two-hand kettlebell deadlift hinge.",
       "bounds": {
         "x": 0,
-        "y": 331,
+        "y": 325,
         "width": 384,
-        "height": 327
+        "height": 333
       },
-      "cropReviewNote": "Inspected sheet and actual separator pixels; bounds retain the intended panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-4d255f25-f199-401a-bc81-7ffab1d0ed24",

@@ -196,9 +196,9 @@
         "x": 1152,
         "y": 339,
         "width": 384,
-        "height": 343
+        "height": 342
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-8019be2c-47a3-475f-8e16-a2fca761a8fe",
@@ -269,11 +269,11 @@
       "reviewNote": "Reviewed supine straight-arm shoulder press, supported hinged trap-3 raise, treadmill running, across-body triceps stretch, kneeling assistance-platform machine dip, tucked-elbow triceps push-up, overhead elbow stretch, neutral suspension hammer curl and suspended oblique knee draw.",
       "bounds": {
         "x": 768,
-        "y": 682,
+        "y": 676,
         "width": 384,
-        "height": 342
+        "height": 348
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6679b2ad-91b7-4a75-9230-3ae1101bdd50",
@@ -294,11 +294,11 @@
       "reviewNote": "Reviewed supine straight-arm shoulder press, supported hinged trap-3 raise, treadmill running, across-body triceps stretch, kneeling assistance-platform machine dip, tucked-elbow triceps push-up, overhead elbow stretch, neutral suspension hammer curl and suspended oblique knee draw.",
       "bounds": {
         "x": 1152,
-        "y": 682,
+        "y": 681,
         "width": 384,
-        "height": 342
+        "height": 343
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-8169321b-d1d2-4389-9cc2-f0bf8050cd4a.png",

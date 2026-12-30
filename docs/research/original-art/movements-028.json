@@ -22,7 +22,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 334
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-scaption",
@@ -39,7 +46,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 370,
+        "height": 341
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-seated-box-jump",
@@ -56,7 +70,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 754,
+        "y": 0,
+        "width": 398,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-seated-one-leg-calf-raise",
@@ -91,7 +112,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 334,
+        "width": 384,
+        "height": 349
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-shrug",
@@ -108,7 +136,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 336,
+        "width": 384,
+        "height": 322
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-side-bend",
@@ -125,7 +160,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 325,
+        "width": 384,
+        "height": 344
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-412ba9ab-ae29-4411-9bbc-74af1263494c",
@@ -143,7 +185,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 341,
+        "width": 384,
+        "height": 315
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-7cc24acf-3fc9-4d14-a461-cd00d1d18f0e",
@@ -179,7 +228,14 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 658,
+        "width": 384,
+        "height": 366
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-squat",
@@ -196,7 +252,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 669,
+        "width": 384,
+        "height": 355
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-squat-to-a-bench",
@@ -213,7 +276,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct support, apparatus, named grip and representative working phase; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 656,
+        "width": 384,
+        "height": 368
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-80a7d07b-f378-4029-a550-5974d47ecf28.png",

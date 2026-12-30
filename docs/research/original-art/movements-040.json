@@ -199,9 +199,9 @@
         "x": 1152,
         "y": 342,
         "width": 384,
-        "height": 341
+        "height": 333
       },
-      "cropReviewNote": "Inspected generated sheet and near-full-width separator lines; actual panel bounds retain the intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-ebe7d74b-78a8-4757-9310-6fb22b23aa58",
@@ -247,10 +247,10 @@
       "bounds": {
         "x": 384,
         "y": 683,
-        "width": 384,
+        "width": 377,
         "height": 341
       },
-      "cropReviewNote": "Inspected generated sheet and near-full-width separator lines; actual panel bounds retain the intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-hyperextensions-with-no-hyperextension-bench",
@@ -295,11 +295,11 @@
       "reviewNote": "Reviewed supine hip raise, straight-limb hollow hold, shoulder-height doorway turn-away stretch, wide deep horse stance, airborne bilateral hurdle hop, plate-loaded ball-supported Y raise, secured ankle hyperextension bench and horizontal suspended front-lever phase of ice-cream-maker drill.",
       "bounds": {
         "x": 1152,
-        "y": 683,
+        "y": 675,
         "width": 384,
-        "height": 341
+        "height": 349
       },
-      "cropReviewNote": "Inspected generated sheet and near-full-width separator lines; actual panel bounds retain the intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-eb543629-bc33-4f40-b9a8-23f5b49c64ce.png",

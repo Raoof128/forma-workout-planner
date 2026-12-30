@@ -1,0 +1,75 @@
+{
+  "name": "practice-studio-02",
+  "columns": 2,
+  "rows": 2,
+  "kind": "movement_illustration",
+  "sourceAssetPath": "assets/exercise-artwork/practice-studio-02.png",
+  "publicPath": "/exercise-media/original/practice-studio-02.png",
+  "prompt": "Create an ORIGINAL detailed fitness handbook illustration sheet on a wide 3:2 landscape pure white 1536 by 1024 canvas. Exact invisible layout of TWO columns by TWO rows. Four wholly separate scenes, one centered in each 768 by 512 panel with clean white margin of 55 px on all sides WITHIN its own panel. All shoes, heads, hands and equipment fully visible, no crops, no pieces crossing cells. Minimal fine-line realistic medical-style sports illustrations, lifelike adult proportions, expressive focused eyes and neat faces, subtle painterly shading in fabric and muscles, crisp clean silhouettes and contour lines. Lightly modeled charcoal sportswear with subtle electric lime piping and dark grey gym equipment. White white white clean negative space, restrained soft grey shadows on white ground only. No markings, text, numbers, arrows, titles, words or letters anywhere. No borders, no visible grid lines, no room or scenery. NOT photographic. All people wear full coverage sports t-shirts, leggings or long gym shorts and running shoes. Exact FOUR independent exercise diagrams.\nTOP LEFT at (384,256): One muscular adult man, side three-quarter view, from slightly towards his feet, lying with his back completely supported by an inclined weight bench with a 40 degree upward angled back pad, seat and steel legs. His feet are flat on ground. His arms are straight up toward ceiling, elbows straight. He holds one horizontal barbell with a medium overhand grip DIRECTLY ABOVE HIS SHOULDERS in the straight-arm start of a barbell incline shoulder raise, not curling it. Bar runs horizontally from left to right in the image, one compact dark plate on EACH end. His hands visibly grip the same continuous bar. No other weights or rack, show entire man, bench, feet, bar AND weights including tips, from some distance away.\nTOP RIGHT at (1152,256): ONE athletic adult female with hair in bun seated at a tall cable lat pulldown machine. Underhand reverse grip lat pulldown at the LOWER pulled-down position. Three-quarter frontal vantage from in front, so both forearms and grip obvious. She draws a single straight silver horizontal lat pulldown bar down towards upper chest, directly beneath chin, with both hands shoulder-width apart in a supinated CURL LIKE UNDERHAND GRIP, palms facing her, elbows tucked DOWN to her sides. The cable runs directly UP from a single center eye on the bar to one visible overhead pulley. Cable machine has black seat and thigh pads across her knees. Feet on floor. Her back is almost upright. Single weight stack and upright column behind to one side. Entire compact lat pulldown machine including feet, wire, top and bottom within image in a generous white margin.\nBOTTOM LEFT centered at (384,768): Seated Front Deltoid partner stretch. Frontal view, wide enough to show everyone. One adult athletic woman fully dressed in charcoal crew neck t-shirt, black leggings and shoes sitting upright on the floor, knees bent in front, feet flat. Her arms are stretched straight out to her left and right at shoulder level, palms down like a T, elbows straight. A second person, a male fitness trainer fully dressed in dark grey, stands just behind her in a slight squat position. Instructor has one hand gently supporting each of her upper arms near the elbows from behind for resistance. His FULL head, face, torso and shoes are visible. Both people entirely visible, including her fingertips, generous white space around both. No accessories.\nBOTTOM RIGHT centered at (1152,768): Seated glute partner stretch. Three-quarter front view. One athletic adult woman wearing charcoal T-shirt and long black leggings seated on the floor. Her left knee bent, left foot planted, her RIGHT ANKLE is crossed over her LEFT KNEE making a clear seated figure-four shape with her legs, toe of right shoe visible. Her torso leans slightly forward. Both hands lightly on shins. A second adult male fully dressed trainer in charcoal shirt and shorts standing behind her bends slightly forward at hips, both his hands resting gently on her shoulders to stabilize. Full heads and shoes visible. Make sure the partner standing has his entire head inside THIS panel, separated from the top panel by a wide white gap.\nStrict two rows, two columns, four separate diagrams. All persons adults. Total six adults on sheet. Each image has its own ample white margin.",
+  "cells": [
+    {
+      "id": "db-barbell-incline-shoulder-raise",
+      "title": "Barbell incline shoulder raise",
+      "column": 0,
+      "row": 0,
+      "bounds": {
+        "x": 92,
+        "y": 0,
+        "width": 600,
+        "height": 510
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The full start position shows a supported back, extended arms, two end plates and both feet.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Barbell incline shoulder raise · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-1639425c-7dc6-4776-b039-47ef14a328ee",
+      "title": "Inverted lat pull down",
+      "column": 1,
+      "row": 0,
+      "bounds": {
+        "x": 889,
+        "y": 0,
+        "width": 617,
+        "height": 510
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The lower position shows the grip and both elbows, thigh pads, pulley, cable and feet.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Inverted lat pull down · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-seated-front-deltoid",
+      "title": "Seated front deltoid",
+      "column": 0,
+      "row": 1,
+      "bounds": {
+        "x": 36,
+        "y": 514,
+        "width": 704,
+        "height": 510
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Both adults fit in the illustration, including the seated athlete’s outstretched hands and the partner’s head.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Seated front deltoid · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-seated-glute",
+      "title": "Seated glute",
+      "column": 1,
+      "row": 1,
+      "bounds": {
+        "x": 833,
+        "y": 514,
+        "width": 583,
+        "height": 510
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The ankle crosses the opposite knee and the partner braces the shoulders. Both heads are visible.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Seated glute · One position from the movement. Follow the full guide for the sequence."
+    }
+  ]
+}

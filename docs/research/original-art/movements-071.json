@@ -99,9 +99,9 @@
         "x": 1152,
         "y": 0,
         "width": 384,
-        "height": 346
+        "height": 352
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-d5ee3b1f-2879-406f-97a9-51a8b0817cd4",
@@ -149,9 +149,9 @@
         "x": 384,
         "y": 346,
         "width": 384,
-        "height": 296
+        "height": 288
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-af2f774c-296c-4d14-8e4a-fad77175ae37",
@@ -245,11 +245,11 @@
       "reviewNote": "Reviewed fully extended rocket jump, rear-rack heel-raised calf rocking phase, staggered cable rope triceps pushdown, wide front-chest Rocky pull-up phase, standing spinal roll-down, V-sit phase after rollover, raised-platform barbell RDL, foot-pinched rope climb and wide-grip stick overhead shoulder-mobility phase.",
       "bounds": {
         "x": 384,
-        "y": 642,
-        "width": 384,
-        "height": 382
+        "y": 634,
+        "width": 340,
+        "height": 390
       },
-      "cropReviewNote": "Inspected actual source panel separator pixels and representative poses."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-148f2ffc-05e2-486b-874f-2a401337a1c6",

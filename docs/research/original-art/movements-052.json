@@ -52,9 +52,9 @@
         "x": 384,
         "y": 0,
         "width": 384,
-        "height": 341
+        "height": 334
       },
-      "cropReviewNote": "Inspected generated sheet and full panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-linear-acceleration-wall-drill",
@@ -100,9 +100,9 @@
         "x": 1153,
         "y": 0,
         "width": 383,
-        "height": 341
+        "height": 334
       },
-      "cropReviewNote": "Inspected generated sheet and full panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-log-lift",
@@ -124,9 +124,9 @@
         "x": 0,
         "y": 341,
         "width": 384,
-        "height": 342
+        "height": 335
       },
-      "cropReviewNote": "Inspected generated sheet and full panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-london-bridges",
@@ -146,11 +146,11 @@
       "reviewNote": "Reviewed representative IT-band foam-roll step of Limber 11, one-hand sprint start, wall-supported knee drive, two-box depth-jump airborne transition, neutral-handle strongman log lockout, rope hand-over-hand lean with feet on fixed bar, taut-band overhead long-lunge pulse setup, heel-grasping kneeling ceiling stretch and unsupported-arm prone lower-back extension.",
       "bounds": {
         "x": 384,
-        "y": 341,
+        "y": 334,
         "width": 384,
-        "height": 342
+        "height": 349
       },
-      "cropReviewNote": "Inspected generated sheet and full panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-692d294d-925d-4a4e-8059-02a1a0ffdae4",

@@ -122,11 +122,11 @@
       "reviewNote": "Reviewed apparatus and supports: floor dips, sliding-heel bridge, barbell floor press with/without free-hanging chains, floor EZ extension, prone-bench alternating leg flutter, glute roller, unshod arch roller and straight-arm circle starting pose match guides.",
       "bounds": {
         "x": 0,
-        "y": 341,
-        "width": 385,
-        "height": 327
+        "y": 332,
+        "width": 382,
+        "height": 336
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6b68043c-a900-41f4-89fb-ea5c8193f216",
@@ -146,12 +146,12 @@
       },
       "reviewNote": "Reviewed apparatus and supports: floor dips, sliding-heel bridge, barbell floor press with/without free-hanging chains, floor EZ extension, prone-bench alternating leg flutter, glute roller, unshod arch roller and straight-arm circle starting pose match guides.",
       "bounds": {
-        "x": 385,
+        "x": 382,
         "y": 341,
-        "width": 383,
-        "height": 327
+        "width": 386,
+        "height": 320
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-flutter-kicks",
@@ -245,11 +245,11 @@
       "reviewNote": "Reviewed apparatus and supports: floor dips, sliding-heel bridge, barbell floor press with/without free-hanging chains, floor EZ extension, prone-bench alternating leg flutter, glute roller, unshod arch roller and straight-arm circle starting pose match guides.",
       "bounds": {
         "x": 385,
-        "y": 668,
+        "y": 661,
         "width": 383,
-        "height": 356
+        "height": 363
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-17947bd2-db2d-4ba6-998c-1bbf31cf228a",

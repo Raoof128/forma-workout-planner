@@ -1,0 +1,75 @@
+{
+  "name": "practice-studio-04",
+  "columns": 2,
+  "rows": 2,
+  "kind": "movement_illustration",
+  "sourceAssetPath": "assets/exercise-artwork/practice-studio-04.png",
+  "publicPath": "/exercise-media/original/practice-studio-04.png",
+  "prompt": "Create new original fitness manual artwork. ONE WIDE 1536x1024px canvas, ratio 3:2 on pure white. INVISIBLE two row, two column grid. Exactly four wholly independent sports manual illustrations with each scene inside its own separate 768x512px panel. Absolutely no borders, lines, text, arrows, numbers, labels, logos or scenery. A generous 60px margin of empty white space INSIDE each panel surrounds each figure and all of their equipment. Full bodies and shoes visible. Each of the four drawings has only ONE person. All are distinct athletic adults in fitted dark charcoal T-shirts and full length leggings or long training shorts with light lime piping, sneakers. Realistic anatomy, fine ink contours, gentle painterly shading, subtle fabric folds and faint grey shadows on white floor. Tasteful detailed handbook style, not a photograph nor a cartoon. Scale the figures and equipment to 77% of their available space, never touch a border.\nTOP LEFT center (384,256) Hip Airplane: an athletic Black woman with black hair tied up performing a hip airplane balance. Clear side view. She stands on ONE leg at center with the planted knee soft, leans her straight torso horizontally toward the RIGHT. Other leg lifted horizontally straight to the LEFT behind her. Head, trunk and lifted leg make a straight long horizontal line. Both arms extended sideways like wings, chest rotating slightly toward viewer. She looks slightly down. Focus on one grounded foot, one lifted foot and both hands in ample space. No equipment.\nTOP RIGHT center (1152,256) exercise band dorsiflexion. Realistic male athlete with short dark hair seen from side, seated upright on floor facing RIGHT, both legs stretched out on floor. His right foot is flexed, TOES POINTING UP. A slim bright lime green resistance band wraps around front of the right foot just below toes and extends horizontally to a low solid fixing point on a dark metal exercise post on the right. The band is taut and clearly visible. The post has a compact base. His hands rest on floor behind his hips, elbows soft, supporting torso. Show his arms, hands, feet, green band and entire compact post all within his panel. Leave space on left behind his hands.\nBOTTOM LEFT center (384,768) inclined dumbbell press isometric hold. Three-quarter FRONT view looking toward the head of bench. Adult woman in dark charcoal T-shirt and dark grey leggings reclines supported on black inclined weight bench at 40 degrees, both feet firmly planted on ground. She holds TWO visibly separate black dumbbells, one in each hand, parallel to each other, a few inches above EACH side of upper chest. Both elbows BENT to 90 degrees so forearms are vertical, dumbbells just above shoulder level, no overhead extension. Feet, shoes, legs and all of the bench visible. Entire scene surrounded by white margin.\nBOTTOM RIGHT center (1152,768) bear crawl pulling a small sled. Side profile. Athlete man in dark charcoal short sleeve T-shirt, black shorts and sneakers facing RIGHT. Hands on floor, extended arms under shoulders, back horizontal and flat, knees bent and hovering just above floor. He wears a belt or harness around his waist with a taut thin black strap extending to a small low black drag sled BEHIND him to the LEFT with two black weights stacked on its center pin. Strap attaches to his lower back. No other ropes or straps. Fully visible from sled to fingertips, which have ample empty white margin to the right.\nExactly four figures, four separate diagrams. No extra objects. Both feet, all fingertips and equipment visible in their own panel. NO panel dividers.",
+  "cells": [
+    {
+      "id": "wger-553fb643-32f0-447f-aecb-cdf75398d742",
+      "title": "Hip Airplane",
+      "column": 0,
+      "row": 0,
+      "bounds": {
+        "x": 28,
+        "y": 0,
+        "width": 728,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "One foot supports the stance. The raised leg and arms extend fully, with the torso close to horizontal.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Hip Airplane · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-29a361d5-1300-4fb4-90d6-d6350bec9cb9",
+      "title": "Exercise Band Dorsiflexion",
+      "column": 1,
+      "row": 0,
+      "bounds": {
+        "x": 764,
+        "y": 42,
+        "width": 772,
+        "height": 450
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The support hands, upright shoe, band around the forefoot and anchor post are visible in profile.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Exercise Band Dorsiflexion · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "forma-wger-88afb956-8d4a-45b3-8c7c-c23719316bfe",
+      "title": "Incline Static Hold",
+      "column": 0,
+      "row": 1,
+      "bounds": {
+        "x": 80,
+        "y": 512,
+        "width": 632,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Shows the hold above the chest with two bent elbows, a supported back, two dumbbells and both feet planted.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Incline Static Hold · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-bear-crawl-sled-drags",
+      "title": "Bear Crawl Sled Drags",
+      "column": 1,
+      "row": 1,
+      "bounds": {
+        "x": 723,
+        "y": 567,
+        "width": 813,
+        "height": 396
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The loaded sled, strap, belt and athlete fit with space beyond the supporting hands.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Bear Crawl Sled Drags · One position from the movement. Follow the full guide for the sequence."
+    }
+  ]
+}

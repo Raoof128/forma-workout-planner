@@ -124,7 +124,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 332
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-close-grip-standing-barbell-curl",
@@ -141,7 +148,14 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy."
+      "reviewNote": "Visually checked against full guide: correct support, apparatus, grip and representative position; intact anatomy.",
+      "bounds": {
+        "x": 1152,
+        "y": 335,
+        "width": 384,
+        "height": 340
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-d8d1b919-94e1-4e91-b37e-29bb8a479740",

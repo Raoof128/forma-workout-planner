@@ -130,10 +130,10 @@
       "bounds": {
         "x": 580,
         "y": 500,
-        "width": 430,
+        "width": 435,
         "height": 524
       },
-      "cropReviewNote": "Reviewed original 1536x1024 source; bounds follow whitespace between panels, with per-row column boundaries adjusted to retain complete figures.",
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame.",
       "ids": [
         "db-one-leg-barbell-squat"
       ]

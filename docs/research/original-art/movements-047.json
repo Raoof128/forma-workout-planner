@@ -123,9 +123,9 @@
         "x": 0,
         "y": 342,
         "width": 385,
-        "height": 324
+        "height": 317
       },
-      "cropReviewNote": "Inspected generated sheet and detected actual panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-kettlebell-windmill",
@@ -169,12 +169,12 @@
       },
       "reviewNote": "Reviewed wide kettlebell high pull, standing bilateral swing endpoint, overhead lunge and squat phases of get-up, side hinge with overhead bell, water kickboard flutter kick, ring muscle-up top support, opposite-hand knee crossover stretch, standing knee-circle setup and knee-supported push-up.",
       "bounds": {
-        "x": 768,
+        "x": 762,
         "y": 342,
-        "width": 385,
+        "width": 396,
         "height": 324
       },
-      "cropReviewNote": "Inspected generated sheet and detected actual panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-107ea68a-d976-49ed-be75-3b0cf253c36a",
@@ -219,11 +219,11 @@
       "reviewNote": "Reviewed wide kettlebell high pull, standing bilateral swing endpoint, overhead lunge and squat phases of get-up, side hinge with overhead bell, water kickboard flutter kick, ring muscle-up top support, opposite-hand knee crossover stretch, standing knee-circle setup and knee-supported push-up.",
       "bounds": {
         "x": 0,
-        "y": 666,
+        "y": 659,
         "width": 385,
-        "height": 358
+        "height": 365
       },
-      "cropReviewNote": "Inspected generated sheet and detected actual panel separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-knee-across-the-body",

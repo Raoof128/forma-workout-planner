@@ -1,0 +1,107 @@
+{
+  "name": "practice-studio-01",
+  "columns": 3,
+  "rows": 2,
+  "kind": "movement_illustration",
+  "sourceAssetPath": "assets/exercise-artwork/practice-studio-01.png",
+  "publicPath": "/exercise-media/original/practice-studio-01.png",
+  "prompt": "Create the actual clean artwork for an original exercise manual. One wide horizontal 1536x1024 3:2 canvas, pure white #ffffff background. SIX separate small high-quality full-body sports illustrations arranged precisely in a 3-column, 2-row invisible grid of six equally sized square cells. All six adults are completely visible including shoes and all equipment. Do not crop a single part of a person even at the edges. Leave a generous white buffer at least 8% on each of the four edges INSIDE every cell. Each person's height is about 78% of a cell, so there are wide white gutters. NO dividers, borders, text, type, arrows, numbers, logos, scenery or other graphics. Each cell depicts exactly one fully dressed adult athlete. Art style: sophisticated anatomical fitness handbook illustration with crisply defined silhouettes, fine ink contour work, gentle painterly natural blended shading and believable fabric folds. Realistic adult proportions, natural skin, focused warm expressions. White negative space and faint soft grey grounding shadows. Charcoal and black athletic clothing, subtle lime piping. Restrained colour. This is a precise sports instruction diagram, not a photo, not a cartoon, not a poster.\nTOP LEFT cell center x=256 y=256: one muscular adult man with short dark hair dressed in charcoal T-shirt, black shorts and trainers, frontal view. Full-length standing dumbbell lateral raise at the side position. Both arms almost straight extended horizontally out to his left and right at shoulder height, elbows soft. He holds ONE small dark dumbbell in each outstretched hand. Two separate dumbbells. Both feet firmly on floor.\nTOP MIDDLE center x=768 y=256: one athletic Black woman in charcoal sleeveless full-length top, grey leggings, and trainers, seen three quarter front. Standing SINGLE ARM KETTLEBELL BICEPS CURL. One elbow tucked to side, forearm angled up, hand at chest height gripping arched handle of a single compact black cast iron kettlebell with ball hanging BELOW that hand. Her other arm is resting loose at her other side, empty. Feet visible.\nTOP RIGHT x=1280 y=256: Full-length front three-quarter view of an adult woman standing upright in quiet controlled breathing position. One hand rests flat on the chest, the other hand rests flat on her abdomen. Both feet visible. Dark charcoal t-shirt, black leggings, hair tied back. No equipment.\nBOTTOM LEFT center x=256 y=768: One adult male, neutral stance, three quarter view, dressed in charcoal gym clothes and sneakers. Reverse grip WEIGHT PLATE CURL. Upper arms against his ribs and elbows bent to 90 degrees. With BOTH hands overhand he holds a SINGLE round black gym weight plate with a circular central hole, gripping the upper left and upper right edges with knuckles up. Plate hangs upright at waist level, not a barbell or steering wheel. His legs and both shoes visible.\nBOTTOM MIDDLE x=768 y=768: One adult female athlete with tied back hair and navy grey athletic clothing, full body, slight three-quarter front. Standing dumbbell shoulder lateral raise. She holds a small dumbbell in each hand, arms lifted to the sides symmetrically about 65 degrees from body with a slight bend at both elbows and neutral wrists. Feet and both weights shown. No bench.\nBOTTOM RIGHT x=1280 y=768: one adult male, charcoal workout clothing and shoes. Horizontal, fully in frame, entire body lying on his side on the white floor for a latissimus foam roll. Head on left, feet on right. A short cylindrical black foam roller with faint lime ring is positioned UNDER his sideways upper back immediately below the armpit, axis pointing towards viewer. His lower arm is extended overhead along the floor towards left, upper hand braced on the floor in front of chest. His legs are extended together, both feet visible. He is supported on the foam roll, no other props. Scale down this horizontal picture as needed to fit this cell fully.\nMaintain exactly 3 equal columns and 2 equal rows. All the tips of all feet, hands, weights and shadows are within their own inset square on clean white with room to spare.",
+  "cells": [
+    {
+      "id": "wger-dac3c714-f0c6-4d97-8283-17be7dd77b65",
+      "title": "Lateral-to-Front Raises",
+      "column": 0,
+      "row": 0,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 512,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The side position shows both complete dumbbells at shoulder height and both feet.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Lateral-to-Front Raises · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-d7d4fc16-08cd-4568-87e7-d9e4e2f77393",
+      "title": "One-handed kettlebell curl",
+      "column": 1,
+      "row": 0,
+      "bounds": {
+        "x": 512,
+        "y": 0,
+        "width": 512,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "One arched handle and bell below the gripping hand. The other hand is empty and both feet are shown.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "One-handed kettlebell curl · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-fae44c34-2e85-4d22-8fb8-7b14faf14719",
+      "title": "Respiración profunda (de pie o sentado)",
+      "column": 2,
+      "row": 0,
+      "bounds": {
+        "x": 1024,
+        "y": 0,
+        "width": 512,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "Standing breathing position with one hand on chest, one on abdomen and both feet in view.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Respiración profunda (de pie o sentado) · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-reverse-plate-curls",
+      "title": "Reverse plate curl",
+      "column": 0,
+      "row": 1,
+      "bounds": {
+        "x": 0,
+        "y": 512,
+        "width": 512,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "One plate and two overhand grips visible with the elbows bent, both feet on the floor.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Reverse plate curl · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "wger-9a644b0e-8691-4216-b2cc-f058f58ec96d",
+      "title": "Dumbbell shoulder raise",
+      "column": 1,
+      "row": 1,
+      "bounds": {
+        "x": 512,
+        "y": 512,
+        "width": 464,
+        "height": 512
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "One dumbbell in each hand. Both bent elbows and both feet are visible.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Dumbbell shoulder raise · One position from the movement. Follow the full guide for the sequence."
+    },
+    {
+      "id": "db-latissimus-dorsi-smr",
+      "title": "Latissimus Dorsi-SMR",
+      "column": 2,
+      "row": 1,
+      "bounds": {
+        "x": 989,
+        "y": 586,
+        "width": 547,
+        "height": 370
+      },
+      "reviewStatus": "accepted",
+      "reviewNote": "The side-lying athlete, extended arm and short roller are entirely visible. Allow a wider frame on the left.",
+      "cropReviewNote": "Reviewed the full figure, equipment and outer margins at the original sheet size.",
+      "caption": "Latissimus Dorsi-SMR · One position from the movement. Follow the full guide for the sequence."
+    }
+  ]
+}

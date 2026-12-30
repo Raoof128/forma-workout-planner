@@ -14,7 +14,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 329
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-band-skull-crusher",
@@ -24,7 +31,14 @@
       "column": 1,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-3096b34e-1781-4f99-8187-d9acac8e712b",
@@ -54,7 +68,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 329,
+        "width": 384,
+        "height": 354
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-f47c4ad6-fe45-4409-93dd-e889d6a1aa89",
@@ -64,7 +85,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 325,
+        "width": 384,
+        "height": 358
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-add364ed-4444-4752-9a22-d85d58199fe5",
@@ -74,7 +102,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 325,
+        "width": 377,
+        "height": 336
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-4c317795-c301-4081-9f96-6036682f80c1",
@@ -114,7 +149,14 @@
       "column": 2,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: correct equipment, support, load placement and representative movement phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 661,
+        "width": 384,
+        "height": 363
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-curls-lying-against-an-incline",

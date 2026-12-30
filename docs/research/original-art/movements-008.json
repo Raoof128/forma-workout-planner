@@ -14,7 +14,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 348
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-shrug",
@@ -34,7 +41,14 @@
       "column": 2,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 342
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-side-bend",
@@ -54,7 +68,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 348,
+        "width": 384,
+        "height": 300
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-64b50772-c73d-4833-8518-947a648fa623",
@@ -64,7 +85,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 322
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-squat-to-a-bench",
@@ -94,7 +122,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 0,
+        "y": 648,
+        "width": 384,
+        "height": 376
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-barbell-walking-lunge",
@@ -104,7 +139,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy."
+      "reviewNote": "Visually checked against complete guide: specified support, free weights/band, loaded bar placement and representative phase; intact anatomy.",
+      "bounds": {
+        "x": 384,
+        "y": 663,
+        "width": 384,
+        "height": 361
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-b4dc15da-4d4d-4a93-a30a-74aaf99192ff",

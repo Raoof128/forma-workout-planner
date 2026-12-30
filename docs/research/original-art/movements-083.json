@@ -193,11 +193,11 @@
       "reviewNote": "Reviewed wide-grip snatch first pull, overhead block-snatch catch, extended snatch pull/shrug, ground-anchored overhead band extension, banded box squat, deep back squat, straight-arm paired-dumbbell rotation, floor-supported sphinx and low spider crawl.",
       "bounds": {
         "x": 1152,
-        "y": 335,
+        "y": 330,
         "width": 384,
-        "height": 327
+        "height": 332
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-spell-caster",

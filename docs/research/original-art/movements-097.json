@@ -121,11 +121,11 @@
       "reviewNote": "Reviewed supported chest-plate sissy squat, belt-loaded two-bench squat, wide pull-up and back squat, wide stiff-leg hinge, wide flat bench press, securely declined straight-arm pullover, rear-neck pull-up, wide supinated curl and alternating hanging knee sprint.",
       "bounds": {
         "x": 0,
-        "y": 339,
+        "y": 333,
         "width": 384,
-        "height": 317
+        "height": 323
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-wide-stance-stiff-legs",

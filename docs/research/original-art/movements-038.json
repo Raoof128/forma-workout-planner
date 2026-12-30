@@ -171,11 +171,11 @@
       "reviewNote": "Reviewed straight-leg hanging raises, toes-to-bar pike, head tilt/turn, overhead snatch balance squat, staggered heavy-bag palm thrust, bilateral cable-pillar hold, airborne tuck jump, high-knee skip and running-in-place phase.",
       "bounds": {
         "x": 768,
-        "y": 339,
+        "y": 334,
         "width": 384,
-        "height": 327
+        "height": 332
       },
-      "cropReviewNote": "Inspected generated sheet and near-full-width separator lines; actual panel bounds retain the intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-e781dae5-90b8-4105-8aa6-82d278ac5ff5",
@@ -221,11 +221,11 @@
       "reviewNote": "Reviewed straight-leg hanging raises, toes-to-bar pike, head tilt/turn, overhead snatch balance squat, staggered heavy-bag palm thrust, bilateral cable-pillar hold, airborne tuck jump, high-knee skip and running-in-place phase.",
       "bounds": {
         "x": 0,
-        "y": 666,
-        "width": 384,
-        "height": 358
+        "y": 664,
+        "width": 389,
+        "height": 360
       },
-      "cropReviewNote": "Inspected generated sheet and near-full-width separator lines; actual panel bounds retain the intended pose."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-3edbb63e-f326-4bd0-8af3-2d5deabb864f",

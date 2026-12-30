@@ -193,11 +193,11 @@
       "reviewNote": "Reviewed single dumbbell flat-bench press, supported one-arm preacher curl, pronated one-arm extension with free-hand upper-arm support, feet-grounded one-hand bar hang and supported free-hand single-dumbbell fly starting position.",
       "bounds": {
         "x": 1152,
-        "y": 334,
+        "y": 326,
         "width": 384,
-        "height": 326
+        "height": 334
       },
-      "cropReviewNote": "Inspected source panel boundaries and separator pixels."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-one-knee-to-chest",

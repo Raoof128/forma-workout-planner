@@ -14,7 +14,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 391,
+        "height": 341
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "One-arm dumbbell row",
@@ -50,7 +57,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 326
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Barbell Romanian deadlift",
@@ -68,7 +82,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 319
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Standing dumbbell calf raise",
@@ -86,7 +107,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 0,
+        "y": 667,
+        "width": 384,
+        "height": 357
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Push-up",
@@ -104,7 +132,14 @@
       "column": 2,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 768,
+        "y": 660,
+        "width": 370,
+        "height": 364
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Dead bug",
@@ -113,7 +148,14 @@
       "column": 3,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored."
+      "reviewNote": "Visually inspected against the guide: correct free-weight/bodyweight modality, support points and representative posture; intact two-arm/two-leg anatomy. Side orientation may be mirrored.",
+      "bounds": {
+        "x": 1138,
+        "y": 683,
+        "width": 398,
+        "height": 341
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceAssetPath": "assets/exercise-artwork/foundations-01.png"

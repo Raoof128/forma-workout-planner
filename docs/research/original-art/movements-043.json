@@ -101,9 +101,9 @@
         "x": 1154,
         "y": 0,
         "width": 382,
-        "height": 341
+        "height": 334
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-88afb956-8d4a-45b3-8c7c-c23719316bfe",
@@ -126,9 +126,9 @@
         "x": 0,
         "y": 341,
         "width": 385,
-        "height": 318
+        "height": 317
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-intermediate-groin-stretch",
@@ -196,11 +196,11 @@
       "reviewNote": "Reviewed wide-grip elevated push-up, neutral ring row, straight-elbow scapular incline push-up, reclined dumbbell skullcrusher, mid-press incline dumbbell hold, working-side anchored band internal rotation, narrow supinated lat pulldown, heel-supported bar and suspension inverted rows and prone bent-leg crossover stretch.",
       "bounds": {
         "x": 1154,
-        "y": 341,
+        "y": 334,
         "width": 382,
-        "height": 318
+        "height": 331
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-1639425c-7dc6-4776-b039-47ef14a328ee",
@@ -244,12 +244,12 @@
       },
       "reviewNote": "Reviewed wide-grip elevated push-up, neutral ring row, straight-elbow scapular incline push-up, reclined dumbbell skullcrusher, mid-press incline dumbbell hold, working-side anchored band internal rotation, narrow supinated lat pulldown, heel-supported bar and suspension inverted rows and prone bent-leg crossover stretch.",
       "bounds": {
-        "x": 385,
-        "y": 659,
-        "width": 383,
-        "height": 365
+        "x": 378,
+        "y": 652,
+        "width": 390,
+        "height": 372
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-inverted-row-with-straps",
@@ -269,11 +269,11 @@
       "reviewNote": "Reviewed wide-grip elevated push-up, neutral ring row, straight-elbow scapular incline push-up, reclined dumbbell skullcrusher, mid-press incline dumbbell hold, working-side anchored band internal rotation, narrow supinated lat pulldown, heel-supported bar and suspension inverted rows and prone bent-leg crossover stretch.",
       "bounds": {
         "x": 768,
-        "y": 659,
+        "y": 652,
         "width": 386,
-        "height": 365
+        "height": 372
       },
-      "cropReviewNote": "Inspected sheet and detected panel separator pixels; actual bounds retain intended illustration."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-iron-crosses-stretch",

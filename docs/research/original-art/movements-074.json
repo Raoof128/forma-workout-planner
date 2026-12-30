@@ -75,9 +75,9 @@
         "x": 768,
         "y": 0,
         "width": 384,
-        "height": 337
+        "height": 329
       },
-      "cropReviewNote": "Inspected panel separators or white gutters; preserve complete main exercise pose. Some partner support illustrations intentionally show hands/torso without full partner body."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-6995c30a-037f-4de3-ac4a-45384a1f38f9",
@@ -122,11 +122,11 @@
       "reviewNote": "Reviewed single-leg bent-opposite-knee towel calf stretch, thigh-supported close supinated bar curl, hand-supported seated corkscrew knee rotation, thigh-loaded dumbbell heel raise, twisting seated curls and outward inner-biceps curl, thigh-supported pronated/supinated dumbbell wrist curls, bench hand-supported knee pull-in, single-leg seated hamstring reach, partner wrist-supported horizontal deltoid stretch and partner shoulder-supported seated figure-four glute stretch.",
       "bounds": {
         "x": 0,
-        "y": 337,
+        "y": 334,
         "width": 384,
-        "height": 351
+        "height": 354
       },
-      "cropReviewNote": "Inspected panel separators or white gutters; preserve complete main exercise pose. Some partner support illustrations intentionally show hands/torso without full partner body."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-dumbbell-inner-biceps-curl",
@@ -146,11 +146,11 @@
       "reviewNote": "Reviewed single-leg bent-opposite-knee towel calf stretch, thigh-supported close supinated bar curl, hand-supported seated corkscrew knee rotation, thigh-loaded dumbbell heel raise, twisting seated curls and outward inner-biceps curl, thigh-supported pronated/supinated dumbbell wrist curls, bench hand-supported knee pull-in, single-leg seated hamstring reach, partner wrist-supported horizontal deltoid stretch and partner shoulder-supported seated figure-four glute stretch.",
       "bounds": {
         "x": 384,
-        "y": 337,
+        "y": 335,
         "width": 384,
-        "height": 351
+        "height": 359
       },
-      "cropReviewNote": "Inspected panel separators or white gutters; preserve complete main exercise pose. Some partner support illustrations intentionally show hands/torso without full partner body."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-dumbbell-palms-down-wrist-curl",
@@ -170,11 +170,11 @@
       "reviewNote": "Reviewed single-leg bent-opposite-knee towel calf stretch, thigh-supported close supinated bar curl, hand-supported seated corkscrew knee rotation, thigh-loaded dumbbell heel raise, twisting seated curls and outward inner-biceps curl, thigh-supported pronated/supinated dumbbell wrist curls, bench hand-supported knee pull-in, single-leg seated hamstring reach, partner wrist-supported horizontal deltoid stretch and partner shoulder-supported seated figure-four glute stretch.",
       "bounds": {
         "x": 768,
-        "y": 337,
+        "y": 329,
         "width": 384,
-        "height": 351
+        "height": 356
       },
-      "cropReviewNote": "Inspected panel separators or white gutters; preserve complete main exercise pose. Some partner support illustrations intentionally show hands/torso without full partner body."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-dumbbell-palms-up-wrist-curl",
@@ -196,9 +196,9 @@
         "x": 1152,
         "y": 337,
         "width": 384,
-        "height": 351
+        "height": 348
       },
-      "cropReviewNote": "Inspected panel separators or white gutters; preserve complete main exercise pose. Some partner support illustrations intentionally show hands/torso without full partner body."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-seated-flat-bench-leg-pull-in",

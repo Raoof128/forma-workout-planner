@@ -150,9 +150,9 @@
         "x": 384,
         "y": 342,
         "width": 384,
-        "height": 361
+        "height": 334
       },
-      "cropReviewNote": "Inspected borderless panel gutters and complete subject positions; row boundaries 342 and 703."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-12418067-6cb5-44db-8973-b5be25c0146b",
@@ -175,9 +175,9 @@
         "x": 768,
         "y": 342,
         "width": 384,
-        "height": 361
+        "height": 345
       },
-      "cropReviewNote": "Inspected borderless panel gutters and complete subject positions; row boundaries 342 and 703."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-75d730d0-3b26-4a25-8f1a-7119a98e02ef",
@@ -272,11 +272,11 @@
       "reviewNote": "Reviewed rear-rack squat inside safety-pin cage, crossed-ankle piriformis roller, free-leg-extended pistol squat, forearm side-plank hip-lift phase, forearm plank, single-arm forearm-supported reach, opposite shoulder tap, one-forearm/one-palm transition, seated elevated-feet plate twist and unilateral floor heel slide.",
       "bounds": {
         "x": 768,
-        "y": 703,
+        "y": 687,
         "width": 384,
-        "height": 321
+        "height": 337
       },
-      "cropReviewNote": "Inspected borderless panel gutters and complete subject positions; row boundaries 342 and 703."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-platform-hamstring-slides",

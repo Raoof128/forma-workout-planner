@@ -99,9 +99,9 @@
         "x": 1152,
         "y": 0,
         "width": 384,
-        "height": 342
+        "height": 335
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-55bb8725-a7c9-48a0-b192-ec6c9db6f9bc",
@@ -147,11 +147,11 @@
       "reviewNote": "Reviewed facing-sled extended-arm reverse fly and bent-elbow row, staggered tire sledgehammer swing, floor-supported 90-degree sleeper stretch setup, goblet-bell lateral slider lunge (guide equipment overrides broad tag), open-hand sloper hang, controlled bodyweight squat, incline Smith shoulder raise, crossed-ankle lacrosse-ball glute release, soft snap-down landing, full-squat snatch and snatch-balance receiving positions.",
       "bounds": {
         "x": 384,
-        "y": 342,
+        "y": 335,
         "width": 384,
-        "height": 341
+        "height": 348
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-2398e14f-02a6-4fdc-9f69-029e52dfe033",
@@ -196,11 +196,11 @@
       "reviewNote": "Reviewed facing-sled extended-arm reverse fly and bent-elbow row, staggered tire sledgehammer swing, floor-supported 90-degree sleeper stretch setup, goblet-bell lateral slider lunge (guide equipment overrides broad tag), open-hand sloper hang, controlled bodyweight squat, incline Smith shoulder raise, crossed-ankle lacrosse-ball glute release, soft snap-down landing, full-squat snatch and snatch-balance receiving positions.",
       "bounds": {
         "x": 1152,
-        "y": 342,
+        "y": 335,
         "width": 384,
-        "height": 341
+        "height": 348
       },
-      "cropReviewNote": "Inspected source panels and measured separator/empty foreground gaps for each column to avoid clipping main figures."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-99a7651b-afc1-4007-ab80-aac590bbfbfe",

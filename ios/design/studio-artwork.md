@@ -1,4 +1,4 @@
-# FORMA studio covers and Session Print
+# FORMA studio covers, Session Print and practice illustrations
 
 Created 30 December 2026 in Sydney for the native iPhone app. The three stills are AI-assisted editorial images made for this project using OpenAI Image Gen with opaque backgrounds. They are decorative equipment studies. The exercise catalogue, technique illustrations and credited demonstrations remain separate.
 
@@ -33,3 +33,43 @@ Landscape 3:2 luxury design still life for the FORMA strength app. One large scu
 The [renderer](../FORMA/DesignSystem/SessionPrintArt.swift) projects weight plates along a three-dimensional curve using Core Graphics. The input consists of the saved set counts and completion counts in exercise order. Adjacent rows form up to 16 bands. More completed sets give a band more space and more color. The image is an interpretation of the counts. Session Replay supplies the exact values and comparisons.
 
 The [preview](../FORMA/Features/SessionPrintView.swift) offers Lime, Ice and Ember. The 1080 × 1350 output includes the FORMA mark, total and completed sets, and exercise count. Names, dates, notes, exercise identities, weights, repetitions and Watch readings are outside the renderer's input. Different sessions can produce the same print. Sharing requires a separate tap in the system share sheet. No account or network request is needed to make an image.
+
+## Practice illustrations
+
+Five additional AI-assisted 1536 × 1024 sheets contain twenty selected
+drawings. They use the same exercise IDs, guide wording, credits and
+logging fields as before. Only the individually selected frames appear
+in the guide. Two unused positions from the third sheet were superseded
+by clearer hand positions on the fifth.
+
+| Sheet | Selected views |
+| --- | --- |
+| 01 | Two shoulder raise variations, kettlebell curl, standing breathing, reverse plate curl, lat foam roll |
+| 02 | Incline shoulder raise, inverted lat pull down, front deltoid partner stretch, seated glute partner stretch |
+| 03 | Board press and neutral-grip chest pulldown |
+| 04 | Hip airplane, band dorsiflexion, incline static hold, bear crawl sled drag |
+| 05 | One-arm long bar row, one half locust, upper back foam roll, lying triceps extension |
+
+The repository keeps the source PNGs in `assets/exercise-artwork/` and
+the prompts, accepted rectangles and visual notes in
+`docs/research/original-art/practice-studio-01.json` through
+`practice-studio-05.json`. The public PNGs are identical to those sources.
+On the web, small views use half-size WebP derivatives. The app reads
+full-size HEIC sheets using the same frame coordinates. The registry
+records hashes, assignments and guide text checksums.
+
+A scan of dark pixels close to the borders identified frames to inspect.
+It also caught intentional edges such as a pool, rack uprights and straps.
+The review adjusted 365 frame records on 91 sheets. Three of those
+records were later replaced by new drawings. The remaining 362 frames
+serve 500 guides, with 20 additional guides using the new artwork.
+The scan went from 557 flags to 198 across 1,263 distinct frames.
+No selected new drawing triggered the edge scan. This is a framing
+check. A qualified movement reviewer should still check the depicted
+technique before publication.
+
+Run `node --test unit/illustration-frames.test.js`,
+`node scripts/check-exercise-media.mjs` and
+`python3 scripts/build-ios-media.py --check` from the full repository
+on macOS. The standalone iOS source archive includes the generated
+media but omits the authoring pipeline.

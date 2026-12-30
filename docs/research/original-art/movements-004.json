@@ -38,7 +38,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 0,
+        "width": 384,
+        "height": 330
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-8bc4c616-e76b-4291-9074-186ecbbb3cfd",
@@ -52,7 +59,14 @@
       "guideSource": {
         "title": "FORMA",
         "credit": "Original FORMA exercise guide"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 0,
+        "width": 384,
+        "height": 332
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-atlas-stone-trainer",
@@ -104,7 +118,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 330,
+        "width": 384,
+        "height": 323
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-f2733700-aa5d-4df7-bc52-1876ab4fb479",
@@ -122,7 +143,14 @@
         "license": "CC-BY-SA 3",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 332,
+        "width": 384,
+        "height": 323
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-axle-deadlift",
@@ -139,7 +167,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 1152,
+        "y": 335,
+        "width": 384,
+        "height": 331
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-17593b54-1e4e-49d7-8f9f-3a706823a4c5",
@@ -174,7 +209,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 384,
+        "y": 653,
+        "width": 384,
+        "height": 371
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-8e1cda15-542b-4714-8cc5-c1fe5089ee27",
@@ -192,7 +234,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 655,
+        "width": 384,
+        "height": 369
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-b646e62d-c616-4460-b4d1-23cc6a6ddb51",
@@ -210,7 +259,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 1152,
+        "y": 666,
+        "width": 384,
+        "height": 358
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-fbe37a8a-db8f-4485-8adb-2778cc9ecbaf.png",

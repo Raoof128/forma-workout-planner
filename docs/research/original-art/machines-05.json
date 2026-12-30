@@ -16,7 +16,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 384,
+        "height": 331
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Plate-loaded seated decline chest press",
@@ -50,7 +57,14 @@
       "column": 3,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 1152,
+        "y": 0,
+        "width": 384,
+        "height": 329
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Standing glute kickback machine",
@@ -61,7 +75,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 0,
+        "y": 331,
+        "width": 384,
+        "height": 352
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Horizontal seated calf/leg press",
@@ -72,7 +93,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 384,
+        "y": 341,
+        "width": 384,
+        "height": 288
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Chest-supported T-bar row machine",
@@ -83,7 +111,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 395,
+        "height": 291
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Seated upper-arm-supported triceps extension machine",
@@ -94,7 +129,14 @@
       "column": 3,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims."
+      "reviewNote": "Visually inspected: distinct intended machine family, supports, grips and lever/load mechanism; labelled equipment reference. No branded model claims.",
+      "bounds": {
+        "x": 1163,
+        "y": 329,
+        "width": 373,
+        "height": 334
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Reverse hyperextension with padded ankle attachment",

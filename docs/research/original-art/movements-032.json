@@ -75,10 +75,10 @@
       "bounds": {
         "x": 768,
         "y": 0,
-        "width": 384,
-        "height": 342
+        "width": 391,
+        "height": 348
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-farmers-walk",
@@ -97,12 +97,12 @@
       },
       "reviewNote": "Reviewed all cells: flat-bench overhead EZ extensions (forehead vs behind-head variants), face-height band pull, farmer implements, skip stance, bar finger-curl grip, fingertip push-up, bent-leg quadruped hydrant, vertical bench leg raise and correctly oriented flexible-bar wrist poses.",
       "bounds": {
-        "x": 1152,
+        "x": 1159,
         "y": 0,
-        "width": 384,
+        "width": 377,
         "height": 342
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-fast-skipping",
@@ -146,11 +146,11 @@
       "reviewNote": "Reviewed all cells: flat-bench overhead EZ extensions (forehead vs behind-head variants), face-height band pull, farmer implements, skip stance, bar finger-curl grip, fingertip push-up, bent-leg quadruped hydrant, vertical bench leg raise and correctly oriented flexible-bar wrist poses.",
       "bounds": {
         "x": 384,
-        "y": 342,
+        "y": 336,
         "width": 384,
-        "height": 322
+        "height": 328
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-676e8149-863e-4174-a09a-a327b247c00d",
@@ -270,11 +270,11 @@
       "reviewNote": "Reviewed all cells: flat-bench overhead EZ extensions (forehead vs behind-head variants), face-height band pull, farmer implements, skip stance, bar finger-curl grip, fingertip push-up, bent-leg quadruped hydrant, vertical bench leg raise and correctly oriented flexible-bar wrist poses.",
       "bounds": {
         "x": 768,
-        "y": 664,
+        "y": 658,
         "width": 384,
-        "height": 360
+        "height": 366
       },
-      "cropReviewNote": "Inspected full generated sheet and visible separator lines; these pixel bounds preserve each actual panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-2b4dd42b-1b52-46ba-8953-82c34b309ac5",

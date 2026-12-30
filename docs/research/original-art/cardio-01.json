@@ -40,7 +40,14 @@
       "column": 2,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 761,
+        "y": 0,
+        "width": 397,
+        "height": 316
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Upright stationary cycle",
@@ -51,7 +58,14 @@
       "column": 3,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 1152,
+        "y": 0,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Recumbent stationary cycle",
@@ -62,7 +76,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 302
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Fan air bike",
@@ -84,7 +105,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 768,
+        "y": 316,
+        "width": 384,
+        "height": 337
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Revolving step mill",
@@ -95,7 +123,14 @@
       "column": 3,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 1152,
+        "y": 325,
+        "width": 384,
+        "height": 325
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Standing double-pole ski ergometer",
@@ -106,7 +141,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 0,
+        "y": 643,
+        "width": 384,
+        "height": 381
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Dual adjustable cable crossover station",
@@ -189,7 +231,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 384,
+        "y": 655,
+        "width": 384,
+        "height": 369
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Smith machine with adjustable bench",
@@ -208,7 +257,14 @@
       "column": 2,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 768,
+        "y": 653,
+        "width": 384,
+        "height": 371
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Smith machine without bench",
@@ -231,7 +287,14 @@
       "column": 3,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup."
+      "reviewNote": "Visually inspected: correct distinct cardio motion mechanism / adjustable cable or guided Smith apparatus. Each selected guide uses this compatible apparatus; equipment reference explicitly labelled, not a demonstration or exact attachment setup.",
+      "bounds": {
+        "x": 1152,
+        "y": 650,
+        "width": 384,
+        "height": 374
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceAssetPath": "assets/exercise-artwork/cardio-01.png"

@@ -220,11 +220,11 @@
       "reviewNote": "Reviewed wall-contact angel posture, medicine-ball wall throw, face-side pool-wall rotation, plate-loaded prone ball hyperextension, two-bench dumbbell-loaded dip, weighted floor crunch, airborne back-bar squat jump, belt-loaded pull-up and stable upper-back plate push-up.",
       "bounds": {
         "x": 0,
-        "y": 645,
+        "y": 640,
         "width": 384,
-        "height": 379
+        "height": 384
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-0d245efd-7d9a-4518-be17-cce14adae88a",
@@ -269,11 +269,11 @@
       "reviewNote": "Reviewed wall-contact angel posture, medicine-ball wall throw, face-side pool-wall rotation, plate-loaded prone ball hyperextension, two-bench dumbbell-loaded dip, weighted floor crunch, airborne back-bar squat jump, belt-loaded pull-up and stable upper-back plate push-up.",
       "bounds": {
         "x": 768,
-        "y": 642,
+        "y": 636,
         "width": 384,
-        "height": 382
+        "height": 388
       },
-      "cropReviewNote": "Inspected full source sheet and measured separator or foreground-free gaps to keep each complete figure in its panel."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-37abbe32-2fab-4818-8355-fffcff2dc3e3",

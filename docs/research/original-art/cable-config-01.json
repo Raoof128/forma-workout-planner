@@ -22,7 +22,14 @@
       "column": 0,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 418,
+        "height": 406
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Cable station with flat bench",
@@ -39,7 +46,14 @@
       "column": 1,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 418,
+        "y": 0,
+        "width": 418,
+        "height": 406
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Cable station with incline bench",
@@ -54,7 +68,14 @@
       "column": 2,
       "row": 0,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 836,
+        "y": 0,
+        "width": 418,
+        "height": 404
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Cable station with upright seated support",
@@ -68,7 +89,14 @@
       "column": 0,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 0,
+        "y": 406,
+        "width": 418,
+        "height": 401
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Preacher bench facing low cable",
@@ -79,7 +107,14 @@
       "column": 1,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 418,
+        "y": 406,
+        "width": 418,
+        "height": 401
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Bosu half-ball with dual low cables",
@@ -90,7 +125,14 @@
       "column": 2,
       "row": 1,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 836,
+        "y": 404,
+        "width": 418,
+        "height": 411
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Stability ball with adjustable cable",
@@ -101,7 +143,14 @@
       "column": 0,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 0,
+        "y": 807,
+        "width": 418,
+        "height": 447
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "High-low cable tower and floor mat",
@@ -114,7 +163,14 @@
       "column": 1,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 418,
+        "y": 807,
+        "width": 418,
+        "height": 447
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "title": "Flat forearm support bench at low cable",
@@ -125,7 +181,14 @@
       "column": 2,
       "row": 2,
       "reviewStatus": "accepted",
-      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference."
+      "reviewNote": "Visually inspected: depicted cable tower, pulley mechanism, bench/foot support/ball configuration matches required equipment family. Selected movement guides determine precise attachment, pulley setting and bench placement; this is labelled an equipment reference.",
+      "bounds": {
+        "x": 836,
+        "y": 815,
+        "width": 418,
+        "height": 439
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceAssetPath": "assets/exercise-artwork/cable-config-01.png"

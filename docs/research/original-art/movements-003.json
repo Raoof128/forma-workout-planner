@@ -74,7 +74,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 1152,
+        "y": 0,
+        "width": 384,
+        "height": 330
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-anterior-tibialis-smr",
@@ -91,7 +98,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 0,
+        "y": 341,
+        "width": 384,
+        "height": 310
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-anti-gravity-press",
@@ -126,7 +140,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 341,
+        "width": 384,
+        "height": 318
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-f4291da4-09c2-4605-a90c-c926c6a92515",
@@ -145,7 +166,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 1152,
+        "y": 330,
+        "width": 384,
+        "height": 329
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-56808c52-050e-4c24-9f27-2657f0462499",
@@ -163,7 +191,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 0,
+        "y": 651,
+        "width": 384,
+        "height": 373
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-caccd791-ff30-452a-816e-790edadb78cd",
@@ -198,7 +233,14 @@
         "author": "Free Exercise DB contributors; original dataset by Ollie Jennings",
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
-      }
+      },
+      "bounds": {
+        "x": 768,
+        "y": 659,
+        "width": 384,
+        "height": 365
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-e62d52fa-32f9-4747-9005-f88f05dc8334",
@@ -216,7 +258,14 @@
         "license": "CC-BY-SA 4",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
         "modified": "HTML removed; taxonomy and measurement labels normalized"
-      }
+      },
+      "bounds": {
+        "x": 1145,
+        "y": 659,
+        "width": 391,
+        "height": 365
+      },
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     }
   ],
   "sourceGeneratedPath": "/workspace/generated_images/exec-e16fdb46-1b0a-4dee-a951-b99cf28b4ce7.png",

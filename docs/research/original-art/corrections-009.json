@@ -27,9 +27,9 @@
         "x": 0,
         "y": 0,
         "width": 512,
-        "height": 512
+        "height": 482
       },
-      "cropReviewNote": "Inspected complete figures within equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "db-dumbbell-lying-pronation",
@@ -100,11 +100,11 @@
       "reviewNote": "Reviewed approximately 15-degree prone single/bilateral rear raises, elbow-led dumbbell raise, upright overhead thruster finish and grounded-palm elbow lever.",
       "bounds": {
         "x": 0,
-        "y": 512,
+        "y": 482,
         "width": 512,
-        "height": 512
+        "height": 542
       },
-      "cropReviewNote": "Inspected complete figures within equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-ae6a522e-db10-45ba-9642-987468d8a4de",
@@ -126,11 +126,11 @@
       "reviewNote": "Reviewed approximately 15-degree prone single/bilateral rear raises, elbow-led dumbbell raise, upright overhead thruster finish and grounded-palm elbow lever.",
       "bounds": {
         "x": 512,
-        "y": 512,
+        "y": 482,
         "width": 512,
-        "height": 512
+        "height": 542
       },
-      "cropReviewNote": "Inspected complete figures within equal 512-pixel panel boundaries."
+      "cropReviewNote": "Checked the separating space around this illustration. Keep the complete visible pose or equipment within this frame."
     },
     {
       "id": "wger-1d1a53dd-e00f-477e-83f7-09c8ef9a71cd",
