@@ -137,7 +137,40 @@ for (const row of createCatalogView(records, policy)) {
       ],
     });
 }
+// Apply reviewed display labels last. Name heuristics alone can mistake a
+// shoulder shrug on a calf machine for a shoulder press. These changes must
+// never change the identity, credit or logging units of a saved exercise.
+const displayReview = await read("docs/research/catalog-display-review.json");
+for (const [id, patch] of Object.entries(displayReview)) {
+  if (
+    !recordById.has(id) ||
+    canonicalId(id, policy) !== id ||
+    !Object.keys(patch).length ||
+    Object.entries(patch).some(([key, value]) => {
+      if (key === "equipmentTags") {
+        return (
+          !Array.isArray(value) ||
+          !value.length ||
+          value.some((tag) => typeof tag !== "string" || !tag.trim())
+        );
+      }
+      return (
+        !["name", "equipment"].includes(key) ||
+        typeof value !== "string" ||
+        !value.trim()
+      );
+    })
+  )
+    throw new Error(`Invalid catalogue display review for ${id}`);
+  edit(id, patch);
+}
 for (const row of createCatalogView(records, policy)) {
+  // A specific station must also be discoverable from the broad filter.
+  if (
+    row.equipmentTags.some((tag) => /\bmachine\b/i.test(tag)) &&
+    !row.equipmentTags.includes("Machine")
+  )
+    edit(row.id, { equipmentTags: ["Machine", ...row.equipmentTags] });
   const guide = row.source
     ? instructions[row.instructionId ?? row.id]
     : row.description;
@@ -148,6 +181,8 @@ for (const id of Object.keys(policy.overrides))
   if (!recordById.has(id)) throw new Error("Unknown override");
 const summary = {
   reviewedAt: "2026-10-14",
+  displayReviewedAt: "2026-12-30",
+  displayCorrections: Object.keys(displayReview).length,
   compatibilityRecords: records.length,
   originalIdsPreserved: publishedExercises.length,
   selectableMovements: visible.length,

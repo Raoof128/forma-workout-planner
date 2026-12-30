@@ -27,6 +27,28 @@ function originalMatch(exercise, query) {
     .split(/\s+/)
     .every((word) => text.includes(fold(word)));
 }
+test("edited exercise titles remain findable by their original spelling", () => {
+  for (const [previous, current] of [
+    ["Schoulder Raise (Dumbbell)", "Dumbbell shoulder raise"],
+    [
+      "High-Cable Cross Tricep Extention - NB",
+      "High-cable cross triceps extension",
+    ],
+    ["Ice Scream maker", "Ice cream maker"],
+    ["Bench Dips On Floor HD", "Floor triceps dips"],
+    ["elbow lever", "Elbow lever"],
+    ["Splinter Sit-ups", "Sprinter sit-ups"],
+    ["Side-laying interior rotation", "Side-lying internal rotation"],
+    ["Extensión de gluteo en  máquina", "Extensión de glúteo en máquina"],
+  ]) {
+    const matches = selectableExercises.filter((row) => row.name === current);
+    assert.equal(matches.length, 1, current);
+    assert.ok(matches[0].aliases.includes(previous), previous);
+    assert.ok(matchesExercise(matches[0], previous), previous);
+    assert.ok(matchesExercise(matches[0], current), current);
+  }
+});
+
 test("catalog search preserves the complete result set for all names and aliases", () => {
   const queries = [
     "",

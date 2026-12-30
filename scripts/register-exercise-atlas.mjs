@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { selectableExercises } from "../src/data.js";
+import curation from "../src/catalog/curation.json" with { type: "json" };
 import instructions from "../src/catalog/instructions.json" with { type: "json" };
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -91,6 +92,18 @@ for (const cell of batch.cells) {
       reviewNote: cell.reviewNote,
       guideSha256: crypto.createHash("sha256").update(guide).digest("hex"),
     };
+    // Timed holds may share a guide with an older rep-based record. Keep
+    // the drawing in sync only when the alias and reviewed text both match.
+    const legacy = exercise.instructionId;
+    if (
+      legacy &&
+      legacy !== id &&
+      curation.aliases[legacy] === id &&
+      registry.exercises[legacy]?.guideSha256 ===
+        registry.exercises[id].guideSha256
+    ) {
+      registry.exercises[legacy] = { ...registry.exercises[id] };
+    }
   }
 }
 fs.mkdirSync(path.join(root, "public/exercise-media/original"), {

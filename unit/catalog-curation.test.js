@@ -222,6 +222,23 @@ test("every newly reviewed machine and timed identity validates through the shar
     assert.ok(machineIds.includes(id), id);
 });
 
+test("specific stations keep the broad machine filter and unrelated equipment stays distinct", () => {
+  for (const row of selectableExercises) {
+    assert.notEqual(row.equipment, "Specialty equipment", row.id);
+    if (row.equipmentTags.some((tag) => /\bmachine\b/i.test(tag)))
+      assert.ok(matchesEquipment(row, "Machine"), row.id);
+  }
+  const shrug = guideExercise("db-calf-machine-shoulder-shrug");
+  assert.equal(shrug.equipment, "Calf raise machine");
+  assert.equal(matchesEquipment(shrug, "Shoulder press machine"), false);
+  const rope = guideExercise("wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11");
+  assert.equal(rope.equipment, "Jump rope");
+  assert.equal(exerciseById.get(rope.id).equipment, rope.equipment);
+  assert.ok(matchesEquipment(rope, "Rope"));
+  assert.equal(matchesEquipment(rope, "Sled"), false);
+  assert.ok(matchesEquipment(guideExercise("db-sled-push"), "Sled"));
+});
+
 test("machine taxonomy never relabels barbell, elastic-band or butterfly floor variants", () => {
   const view = new Map(selectableExercises.map((row) => [row.id, row]));
   assert.equal(view.get("db-barbell-hack-squat").equipment, "Barbell");

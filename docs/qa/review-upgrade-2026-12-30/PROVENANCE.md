@@ -92,6 +92,16 @@ Selectable guide sources credit Free Exercise DB on 830 rows and wger on
 521. The other 60 have no primary source listed. Of the wger rows, 461
 cite CC BY-SA 4.0, 47 cite CC BY-SA 3.0 and 13 cite CC0.
 
+The [display review](../../research/catalog-display-review.json) covers 276
+selectable movements. It corrects 30 names and 251 equipment labels, with
+five movements in both groups. Previous names remain searchable. The 251
+include 115 generic equipment entries, 135 bodyweight labels that concealed
+an accessory or station and one calf-machine shrug misidentified as a shoulder
+press station. Session Cut can now omit sled work without removing jump rope.
+The [catalogue generator](../../../scripts/build-catalog-curation.mjs) reapplies
+the reviewed changes after its station rules and limits these patches to names,
+equipment and filter tags. The underlying import and instructions stay intact.
+
 On a guide screen the entry and the instructions can have different
 sources. A second credit appears when the original entry has a distinct
 attribution. This rule covers 36 current exercises and 260 older IDs.

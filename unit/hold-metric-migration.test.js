@@ -41,7 +41,7 @@ const holds = [
   ["wger-9f9edad8-7da0-448c-bfcb-ec61f2d28162", "Sloper hanging", "none"],
   ["wger-6c9c9d14-e6bf-43ed-9859-a689e2131fe0", "Ring Support Hold", "none"],
   ["wger-35008ce6-74ca-40db-b965-44a1eccfa061", "Handstand", "none"],
-  ["wger-1d1a53dd-e00f-477e-83f7-09c8ef9a71cd", "elbow lever", "none"],
+  ["wger-1d1a53dd-e00f-477e-83f7-09c8ef9a71cd", "Elbow lever", "none"],
   ["wger-23d2b2ce-4ae7-441a-a122-9f6784f15aa6", "Sphinx", "none"],
   ["db-crucifix", "Crucifix", "load"],
   ["wger-f2733700-aa5d-4df7-bc52-1876ab4fb479", "Axe Hold", "load"],

@@ -100,6 +100,37 @@ final class ExerciseLibraryTests: XCTestCase {
     XCTAssertEqual(all.map(\.id), index.exercises.map(\.id))
   }
 
+  func testReviewedStationsAndSupportsAppearInTheirFilters() {
+    for label in ["Parallel bars", "Decline bench", "Gymnastic rings", "Horizontal bar"] {
+      XCTAssertEqual(EquipmentFamily.families(of: label), [.bodyweight], label)
+    }
+    for label in ["Treadmill", "Glute-ham developer", "Calf raise machine"] {
+      XCTAssertEqual(EquipmentFamily.families(of: label), [.machine], label)
+    }
+    for label in ["Trap bar", "Axle bar", "T-bar"] {
+      XCTAssertEqual(EquipmentFamily.families(of: label), [.barbell], label)
+    }
+    XCTAssertEqual(EquipmentFamily.families(of: "Dumbbell or barbell"), [.barbell, .dumbbell])
+  }
+
+  func testSessionCutOnlyExcludesTheRequestedEquipmentFromTheBundledCatalog() throws {
+    let catalog = try catalog()
+    let ropeID = "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11"
+    let routine = Routine(
+      name: "Conditioning",
+      exercises: [
+        Prescription(exerciseId: "db-sled-push", sets: 1, reps: 1, distanceMeters: 30),
+        Prescription(exerciseId: ropeID, sets: 1, reps: 1, durationSeconds: 60),
+      ])
+    for (missing, retained) in [("Sled", ropeID), ("Jump rope", "db-sled-push")] {
+      let cut = SessionCut.make(
+        routine: routine, catalog: catalog, restSeconds: 60, minutes: 5, pinned: [],
+        excludedEquipment: [missing])
+      XCTAssertNil(cut.issue)
+      XCTAssertEqual(cut.result?.exercises.map(\.exerciseId), [retained])
+    }
+  }
+
   // MARK: Index
 
   func testIndexHoldsOnlySelectableExercisesInCatalogueOrder() throws {

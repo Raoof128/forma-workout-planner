@@ -1,9 +1,7 @@
 import Foundation
 
-/// The equipment groups the exercise library filters by. The catalogue names
-/// 67 kinds of equipment, many of them combinations ("Bench + Dumbbell") or
-/// single machines, so a chip per raw value would be unusable; these eight
-/// cover every selectable exercise.
+/// Eight broad filters keep specific stations and equipment combinations
+/// discoverable without requiring a separate chip for every label.
 public enum EquipmentFamily: String, CaseIterable, Hashable, Identifiable, Sendable {
   case bodyweight, dumbbell, barbell, kettlebell, cable, machine, band, other
 
@@ -36,22 +34,28 @@ public enum EquipmentFamily: String, CaseIterable, Hashable, Identifiable, Senda
       let item = part.trimmingCharacters(in: .whitespaces)
       if item.contains("bodyweight") {
         found.insert(.bodyweight)
-      } else if ["bench", "incline bench", "pull-up bar", "gym mat", "roman chair"].contains(item) {
+      } else if [
+        "bench", "incline bench", "decline bench", "back extension bench", "pull-up bar",
+        "gym mat", "roman chair", "parallel bars", "parallettes", "horizontal bar",
+        "gymnastic rings",
+      ].contains(item) {
         accessoryOnly = true
       } else if item.contains("cable") {
         found.insert(.cable)
       } else if item.contains("dumbbell") {
         found.insert(.dumbbell)
+        if item.contains("barbell") { found.insert(.barbell) }
       } else if item.contains("kettlebell") {
         found.insert(.kettlebell)
       } else if item.contains("barbell") || item.contains("ez bar") || item.contains("sz-bar")
-        || item.contains("landmine")
+        || item.contains("landmine") || ["trap bar", "axle bar", "t-bar"].contains(item)
       {
         found.insert(.barbell)
       } else if item.contains("band") {
         found.insert(.band)
       } else if item.contains("machine") || item.contains("station") || item.contains("ergometer")
         || item.contains("stepper") || item.contains("bike")
+        || ["treadmill", "glute-ham developer"].contains(item)
       {
         found.insert(.machine)
       } else {

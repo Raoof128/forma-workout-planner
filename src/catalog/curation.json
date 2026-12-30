@@ -381,7 +381,11 @@
       "name": "Arnold Dumbbell Press",
       "equipment": "Dumbbell"
     },
-    "db-inverted-row": { "name": "Inverted Row", "equipment": "Bodyweight" },
+    "db-inverted-row": {
+      "name": "Inverted Row",
+      "equipment": "Smith machine or racked bar",
+      "equipmentTags": ["Machine", "Smith machine", "Rack", "Barbell"]
+    },
     "db-overhead-slam": {
       "name": "Overhead Slam",
       "equipment": "Medicine ball"
@@ -436,7 +440,7 @@
       "equipment": "Cable",
       "equipmentTags": ["Machine", "Cable"]
     },
-    "db-bench-dips": { "name": "Bench Dips", "equipment": "Bodyweight" },
+    "db-bench-dips": { "name": "Bench Dips", "equipment": "Bench" },
     "db-close-grip-barbell-bench-press": {
       "name": "Close-Grip Barbell Bench Press",
       "equipment": "Barbell"
@@ -478,7 +482,7 @@
     "db-machine-bicep-curl": {
       "name": "Machine Bicep Curl",
       "equipment": "Biceps curl machine",
-      "equipmentTags": ["Biceps curl machine"]
+      "equipmentTags": ["Machine", "Biceps curl machine"]
     },
     "db-standing-biceps-cable-curl": {
       "name": "Standing Biceps Cable Curl",
@@ -501,7 +505,7 @@
     },
     "wger-7ce489d2-1948-46de-aa80-277b2ca737aa": {
       "name": "Bodyweight Bulgarian split squat",
-      "equipment": "Bodyweight"
+      "equipment": "Chair"
     },
     "db-butt-lift-bridge": {
       "name": "Glute bridge",
@@ -510,7 +514,7 @@
     "db-butterfly": {
       "name": "Pec deck",
       "equipment": "Pec deck machine",
-      "equipmentTags": ["Pec deck machine"]
+      "equipmentTags": ["Machine", "Pec deck machine"]
     },
     "db-cable-crunch": {
       "name": "Cable Crunch",
@@ -570,12 +574,12 @@
     "db-calf-press-on-the-leg-press-machine": {
       "name": "Calf Press On The Leg Press Machine",
       "equipment": "Leg press machine",
-      "equipmentTags": ["Leg press machine"]
+      "equipmentTags": ["Machine", "Leg press machine"]
     },
     "wger-95a9cc46-270e-45f2-8a17-5665a23ff70b": {
       "name": "Calf Raises on Hackenschmitt Machine",
       "equipment": "Hack squat machine",
-      "equipmentTags": ["Hack squat machine"]
+      "equipmentTags": ["Machine", "Hack squat machine"]
     },
     "db-seated-calf-raise": {
       "name": "Seated Calf Raise",
@@ -592,13 +596,13 @@
     "db-machine-bench-press": {
       "name": "Machine Bench Press",
       "equipment": "Chest press machine",
-      "equipmentTags": ["Chest press machine"]
+      "equipmentTags": ["Machine", "Chest press machine"]
     },
     "db-leverage-chest-press": {
       "name": "Leverage Chest Press",
       "equipment": "Machine"
     },
-    "db-chin-up": { "name": "Chin-Up", "equipment": "Bodyweight" },
+    "db-chin-up": { "name": "Chin-Up", "equipment": "Pull-up bar" },
     "db-plyo-push-up": { "name": "Plyo Push-up", "equipment": "Bodyweight" },
     "db-clean-and-jerk": { "name": "Clean and Jerk", "equipment": "Barbell" },
     "db-concentration-curls": {
@@ -619,11 +623,13 @@
     },
     "db-decline-push-up": {
       "name": "Decline Push-Up",
-      "equipment": "Bodyweight"
+      "equipment": "Box or bench",
+      "equipmentTags": ["Box", "Bench"]
     },
     "db-linear-depth-jump": {
       "name": "Linear Depth Jump",
-      "equipment": "Specialty equipment"
+      "equipment": "Box or bench",
+      "equipmentTags": ["Box", "Bench"]
     },
     "db-front-squats-with-two-kettlebells": {
       "name": "Front Squats With Two Kettlebells",
@@ -705,7 +711,7 @@
     },
     "db-front-plate-raise": {
       "name": "Front Plate Raise",
-      "equipment": "Specialty equipment"
+      "equipment": "Weight plate"
     },
     "wger-6ddea666-5a57-4ac0-926f-01f8cfdaa4fd": {
       "name": "Kneeling straight-leg kickback",
@@ -714,7 +720,7 @@
     "db-hack-squat": {
       "name": "Hack Squat",
       "equipment": "Hack squat machine",
-      "equipmentTags": ["Hack squat machine"]
+      "equipmentTags": ["Machine", "Hack squat machine"]
     },
     "db-hammer-curls": { "name": "Hammer Curls", "equipment": "Dumbbell" },
     "db-incline-dumbbell-bench-with-palms-facing-in": {
@@ -727,7 +733,7 @@
     },
     "db-hanging-leg-raise": {
       "name": "Hanging Leg Raise",
-      "equipment": "Bodyweight"
+      "equipment": "Pull-up bar"
     },
     "db-high-cable-curls": {
       "name": "High Cable Curls",
@@ -736,7 +742,8 @@
     },
     "db-hyperextensions-back-extensions": {
       "name": "Hyperextensions (Back Extensions)",
-      "equipment": "Specialty equipment"
+      "equipment": "Back extension bench",
+      "equipmentTags": ["Machine", "Back extension machine", "Bench"]
     },
     "db-incline-dumbbell-press": {
       "name": "Incline Dumbbell Press",
@@ -744,12 +751,13 @@
     },
     "db-inverted-row-with-straps": {
       "name": "Inverted Row with Straps",
-      "equipment": "Specialty equipment"
+      "equipment": "Rope or suspension straps",
+      "equipmentTags": ["Rope", "Suspension trainer"]
     },
     "db-smith-machine-incline-bench-press": {
       "name": "Smith Machine Incline Bench Press",
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "wger-3f8ad988-1aee-48ca-ad37-44e39ae1715d": {
       "name": "Wall-sit",
@@ -758,7 +766,7 @@
     "db-split-jerk": { "name": "Split Jerk", "equipment": "Barbell" },
     "wger-cd51aa2a-52b3-43df-8011-0c8ef4b7ed11": {
       "name": "Rope jumping",
-      "equipment": "Specialty equipment",
+      "equipment": "Jump rope",
       "instructionId": "db-rope-jumping",
       "source": {
         "title": "Free Exercise DB",
@@ -767,7 +775,8 @@
         "license": "Unlicense",
         "licenseUrl": "https://unlicense.org/"
       },
-      "description": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challe"
+      "description": "Hold an end of the rope in each hand. Position the rope behind you on the ground. Raise your arms up and turn the rope over your head bringing it down in front of you. When it reaches the ground, jump over it. Find a good turning pace that can be maintained. Different speeds and techniques can be used to introduce variation.\n\nRope jumping is exciting, challe",
+      "equipmentTags": ["Rope"]
     },
     "wger-4d255f25-f199-401a-bc81-7ffab1d0ed24": {
       "name": "Jumping Jacks",
@@ -791,20 +800,21 @@
       "name": "One Knee To Chest",
       "equipment": "Bodyweight"
     },
-    "db-landmine-180s": { "name": "Landmine 180's", "equipment": "Barbell" },
+    "db-landmine-180s": { "name": "Landmine 180s", "equipment": "Barbell" },
     "db-hurdle-hops": {
       "name": "Hurdle Hops",
-      "equipment": "Specialty equipment"
+      "equipment": "Hurdles",
+      "equipmentTags": ["Field equipment"]
     },
     "db-lying-leg-curls": {
       "name": "Lying Leg Curls",
       "equipment": "Leg curl machine",
-      "equipmentTags": ["Leg curl machine"]
+      "equipmentTags": ["Machine", "Leg curl machine"]
     },
     "db-leg-extensions": {
       "name": "Leg Extensions",
       "equipment": "Leg extension machine",
-      "equipmentTags": ["Leg extension machine"]
+      "equipmentTags": ["Machine", "Leg extension machine"]
     },
     "db-leg-pull-in": { "name": "Leg Pull-In", "equipment": "Bodyweight" },
     "db-leverage-iso-row": {
@@ -823,22 +833,22 @@
     "db-machine-preacher-curls": {
       "name": "Machine Preacher Curls",
       "equipment": "Preacher curl machine",
-      "equipmentTags": ["Preacher curl machine"]
+      "equipmentTags": ["Machine", "Preacher curl machine"]
     },
     "db-thigh-abductor": {
       "name": "Thigh Abductor",
       "equipment": "Hip abduction machine",
-      "equipmentTags": ["Hip abduction machine"]
+      "equipmentTags": ["Machine", "Hip abduction machine"]
     },
     "wger-dc87b735-016c-410b-915c-e3521fea4be7": {
       "name": "Machine lateral raise",
       "equipment": "Lateral raise machine",
-      "equipmentTags": ["Lateral raise machine"]
+      "equipmentTags": ["Machine", "Lateral raise machine"]
     },
     "db-seated-leg-curl": {
       "name": "Seated Leg Curl",
       "equipment": "Leg curl machine",
-      "equipmentTags": ["Leg curl machine"]
+      "equipmentTags": ["Machine", "Leg curl machine"]
     },
     "db-barbell-guillotine-bench-press": {
       "name": "Barbell Guillotine Bench Press",
@@ -871,7 +881,7 @@
     "db-reverse-machine-flyes": {
       "name": "Reverse Machine Flyes",
       "equipment": "Rear delt machine",
-      "equipmentTags": ["Rear delt machine"]
+      "equipmentTags": ["Machine", "Rear delt machine"]
     },
     "db-plate-pinch": {
       "name": "Plate Pinch",
@@ -885,7 +895,7 @@
     },
     "wger-0e707ae0-1985-4b74-b0bc-24fc5021eab8": {
       "name": "Wide Grip Pull Up",
-      "equipment": "Bodyweight"
+      "equipment": "Pull-up bar"
     },
     "db-push-up-to-side-plank": {
       "name": "Push Up to Side Plank",
@@ -907,7 +917,7 @@
     },
     "db-scapular-pull-up": {
       "name": "Scapular Pull-Up",
-      "equipment": "Bodyweight"
+      "equipment": "Pull-up bar"
     },
     "db-seated-dumbbell-curl": {
       "name": "Seated Dumbbell Curl",
@@ -915,7 +925,7 @@
     },
     "wger-ad5653e4-098e-4a84-af5b-a9349b108555": {
       "name": "Seated Piriformis Stretch",
-      "equipment": "Bodyweight",
+      "equipment": "Bench",
       "instructionId": "wger-73144238-414e-438f-8b0c-832a6591aa2f",
       "source": {
         "title": "wger",
@@ -929,12 +939,12 @@
     },
     "db-seated-flat-bench-leg-pull-in": {
       "name": "Seated Flat Bench Leg Pull-In",
-      "equipment": "Bodyweight"
+      "equipment": "Bench"
     },
     "db-thigh-adductor": {
       "name": "Thigh Adductor",
       "equipment": "Hip adduction machine",
-      "equipmentTags": ["Hip adduction machine"]
+      "equipmentTags": ["Machine", "Hip adduction machine"]
     },
     "wger-af11a7c1-876c-455b-b59a-d8456a99d6e5": {
       "name": "Seated machine row",
@@ -952,12 +962,12 @@
     "db-smith-machine-decline-press": {
       "name": "Smith Machine Decline Press",
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-upright-row": {
       "name": "Smith Machine Upright Row",
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-snatch": { "name": "Snatch", "equipment": "Barbell" },
     "db-standing-soleus-and-achilles-stretch": {
@@ -975,7 +985,7 @@
     },
     "db-suspended-fallout": {
       "name": "Suspended Fallout",
-      "equipment": "Specialty equipment"
+      "equipment": "Suspension trainer"
     },
     "db-triceps-pushdown-rope-attachment": {
       "name": "Triceps Pushdown - Rope Attachment",
@@ -1006,7 +1016,7 @@
       "name": "Bodyweight split squat",
       "equipment": "Bodyweight"
     },
-    "db-ab-roller": { "name": "Ab Roller", "equipment": "Specialty equipment" },
+    "db-ab-roller": { "name": "Ab Roller", "equipment": "Ab wheel" },
     "db-alternating-hang-clean": {
       "name": "Alternating Hang Clean",
       "equipment": "Kettlebell"
@@ -1223,7 +1233,8 @@
     "wger-66ed6788-a1d8-49a2-af4d-397107fbf5fb": { "equipment": "Machine" },
     "wger-4ef75e13-c058-4410-91c0-2f2d2df98130": {
       "equipment": "Cable",
-      "equipmentTags": ["Machine", "Cable"]
+      "equipmentTags": ["Machine", "Cable"],
+      "name": "High-cable cross triceps extension"
     },
     "wger-47b244f0-ebc6-4498-9d9f-7e7bff47322e": {
       "equipment": "Cable",
@@ -1231,7 +1242,7 @@
     },
     "wger-ecba2395-f364-4e5f-a34c-04f178c8b822": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "wger-57263316-6f34-4539-952b-b07e09bac3ba": {
       "equipment": "Cable",
@@ -1291,12 +1302,13 @@
     "wger-e29d9914-6b02-490b-8f3a-f9fe8f21993c": { "equipment": "Machine" },
     "wger-ef2df6a2-41df-4a25-b2e0-4808dc2c3305": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "wger-6c671e43-497f-4863-8d78-b592f3b5e7c6": { "equipment": "Machine" },
     "wger-d788811b-be46-485a-b8a0-0d9ba7f4cf85": {
       "equipment": "Cable",
-      "equipmentTags": ["Machine", "Cable"]
+      "equipmentTags": ["Machine", "Cable"],
+      "name": "Unilateral cross-body cable pulldown"
     },
     "wger-f6471f4a-0290-4a71-9580-bf3d046fdb9d": {
       "equipment": "Cable",
@@ -1546,8 +1558,8 @@
     },
     "wger-abdd2b41-0c30-4ec1-8d14-f6dc5deb3561": {
       "name": "Seated bent-knee hamstring stretch",
-      "equipment": "Bodyweight",
-      "equipmentTags": ["Bodyweight"],
+      "equipment": "Chair",
+      "equipmentTags": ["Chair"],
       "muscle": "Legs",
       "primaryMuscles": ["Hamstrings"],
       "secondaryMuscles": [],
@@ -1735,7 +1747,7 @@
     },
     "legpress": {
       "equipment": "Leg press machine",
-      "equipmentTags": ["Leg press machine"]
+      "equipmentTags": ["Machine", "Leg press machine"]
     },
     "db-alternating-cable-shoulder-press": {
       "equipment": "Cable",
@@ -1818,8 +1830,8 @@
       "equipmentTags": ["Machine", "Cable"]
     },
     "db-calf-machine-shoulder-shrug": {
-      "equipment": "Shoulder press machine",
-      "equipmentTags": ["Shoulder press machine"]
+      "equipment": "Calf raise machine",
+      "equipmentTags": ["Machine", "Calf raise machine"]
     },
     "db-elevated-cable-rows": {
       "equipment": "Cable",
@@ -1887,15 +1899,15 @@
     },
     "db-machine-shoulder-military-press": {
       "equipment": "Shoulder press machine",
-      "equipmentTags": ["Shoulder press machine"]
+      "equipmentTags": ["Machine", "Shoulder press machine"]
     },
     "db-narrow-stance-hack-squats": {
       "equipment": "Hack squat machine",
-      "equipmentTags": ["Hack squat machine"]
+      "equipmentTags": ["Machine", "Hack squat machine"]
     },
     "db-narrow-stance-leg-press": {
       "equipment": "Leg press machine",
-      "equipmentTags": ["Leg press machine"]
+      "equipmentTags": ["Machine", "Leg press machine"]
     },
     "wger-ac00021c-12f9-4827-8003-ea07de980b76": {
       "equipment": "Cable",
@@ -1947,7 +1959,8 @@
     },
     "wger-0cb0c5aa-f3dc-4883-b181-0b5efda1bc4f": {
       "equipment": "Cable",
-      "equipmentTags": ["Machine", "Cable"]
+      "equipmentTags": ["Machine", "Cable"],
+      "name": "Single-arm cable row with rotation (floor)"
     },
     "wger-b86fd8df-e726-4998-a7ee-000de0f70bf0": {
       "equipment": "Cable",
@@ -1955,55 +1968,55 @@
     },
     "db-single-leg-leg-extension": {
       "equipment": "Leg extension machine",
-      "equipmentTags": ["Leg extension machine"]
+      "equipmentTags": ["Machine", "Leg extension machine"]
     },
     "db-smith-machine-behind-the-back-shrug": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-bench-press": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-bent-over-row": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-calf-raise": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-close-grip-bench-press": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-hang-power-clean": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-hip-raise": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-leg-press": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-one-arm-upright-row": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-overhead-shoulder-press": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-pistol-squat": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-reverse-calf-raises": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "wger-b382dcb2-60a8-412d-b0ee-6afe9c9f36d7": {
       "equipment": "Smith machine",
@@ -2011,15 +2024,15 @@
     },
     "db-smith-machine-squat": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-machine-stiff-legged-deadlift": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-smith-single-leg-split-squat": {
       "equipment": "Smith machine",
-      "equipmentTags": ["Smith machine"]
+      "equipmentTags": ["Machine", "Smith machine"]
     },
     "db-standing-cable-chest-press": {
       "equipment": "Cable",
@@ -2035,7 +2048,7 @@
     },
     "db-standing-leg-curl": {
       "equipment": "Leg curl machine",
-      "equipmentTags": ["Leg curl machine"]
+      "equipmentTags": ["Machine", "Leg curl machine"]
     },
     "db-standing-low-pulley-one-arm-triceps-extension": {
       "equipment": "Cable",
@@ -2088,6 +2101,715 @@
     "forma-machine-v-squat": {
       "equipment": "V-squat machine",
       "equipmentTags": ["Machine", "V-squat machine"]
+    },
+    "db-anterior-tibialis-smr": {
+      "equipment": "Roller or rolling pin",
+      "equipmentTags": ["Foam roller"]
+    },
+    "db-atlas-stone-trainer": {
+      "equipment": "Atlas stone trainer",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-atlas-stones": {
+      "equipment": "Atlas stone + Platform",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-axle-deadlift": {
+      "equipment": "Axle bar",
+      "equipmentTags": ["Barbell"]
+    },
+    "db-backward-drag": {
+      "equipment": "Sled + Rope or straps",
+      "equipmentTags": ["Sled", "Strap or towel"]
+    },
+    "db-bear-crawl-sled-drags": {
+      "equipment": "Sled + Chain + Harness or belt",
+      "equipmentTags": ["Sled", "Chains"]
+    },
+    "db-behind-head-chest-stretch": { "equipment": "Partner" },
+    "db-bench-jump": {
+      "equipment": "Box or bench",
+      "equipmentTags": ["Box", "Bench"]
+    },
+    "db-bench-sprint": {
+      "equipment": "Box or bench",
+      "equipmentTags": ["Box", "Bench"]
+    },
+    "db-bicycling": { "equipment": "Bicycle", "equipmentTags": ["Cardio"] },
+    "db-body-tricep-press": { "equipment": "Rack + Barbell" },
+    "db-bodyweight-mid-row": { "equipment": "Pull-up bar" },
+    "db-box-jump-multiple-response": { "equipment": "Box" },
+    "db-box-skip": { "equipment": "Box" },
+    "db-car-deadlift": {
+      "equipment": "Car deadlift frame",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-chain-handle-extension": {
+      "equipment": "Chains + Handles + Bench",
+      "equipmentTags": ["Chains", "Bench"]
+    },
+    "db-chain-press": {
+      "equipment": "Chains + Handles + Bench",
+      "equipmentTags": ["Chains", "Bench"]
+    },
+    "db-chair-leg-extended-stretch": { "equipment": "Chair" },
+    "db-chair-lower-back-stretch": { "equipment": "Chair" },
+    "db-chair-upper-body-stretch": { "equipment": "Chair" },
+    "db-chest-and-front-of-shoulder-stretch": {
+      "equipment": "Body bar or broomstick",
+      "equipmentTags": ["Gym accessories"]
+    },
+    "db-circus-bell": {
+      "equipment": "Circus dumbbell",
+      "equipmentTags": ["Dumbbell", "Strongman equipment"]
+    },
+    "db-conans-wheel": {
+      "equipment": "Conan’s wheel",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-crunch-legs-on-exercise-ball": { "equipment": "Exercise ball" },
+    "db-decline-crunch": {
+      "equipment": "Decline bench",
+      "equipmentTags": ["Bench"]
+    },
+    "db-decline-oblique-crunch": {
+      "equipment": "Decline bench",
+      "equipmentTags": ["Bench"]
+    },
+    "db-decline-reverse-crunch": {
+      "equipment": "Decline bench",
+      "equipmentTags": ["Bench"]
+    },
+    "db-dips-chest-version": { "equipment": "Parallel bars" },
+    "db-dips-triceps-version": { "equipment": "Parallel bars" },
+    "db-donkey-calf-raises": {
+      "equipment": "Donkey calf raise machine",
+      "equipmentTags": ["Machine"]
+    },
+    "db-drop-push": {
+      "equipment": "Low boxes or platforms",
+      "equipmentTags": ["Box"]
+    },
+    "db-dumbbell-tricep-extension-pronated-grip": {
+      "name": "Dumbbell triceps extension with pronated grip"
+    },
+    "db-farmers-walk": {
+      "equipment": "Farmer’s handles or dumbbells",
+      "equipmentTags": ["Dumbbell", "Strongman equipment"]
+    },
+    "db-flat-bench-lying-leg-raise": { "equipment": "Bench" },
+    "db-flutter-kicks": { "equipment": "Bench" },
+    "db-foot-smr": {
+      "equipment": "Foot roller or pipe",
+      "equipmentTags": ["Foam roller"]
+    },
+    "db-forward-drag-with-press": {
+      "equipment": "Sled + Handles",
+      "equipmentTags": ["Sled"]
+    },
+    "db-front-box-jump": { "equipment": "Box" },
+    "db-front-leg-raises": {
+      "equipment": "Chair or handhold",
+      "equipmentTags": ["Chair"]
+    },
+    "db-gironda-sternum-chins": { "equipment": "Pull-up bar" },
+    "db-gorilla-chin-crunch": { "equipment": "Pull-up bar" },
+    "db-hamstring-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-hanging-pike": { "equipment": "Pull-up bar" },
+    "db-heavy-bag-thrust": { "equipment": "Punching bag" },
+    "db-hyperextensions-with-no-hyperextension-bench": { "equipment": "Bench" },
+    "db-incline-push-up": {
+      "equipment": "Bench or platform",
+      "equipmentTags": ["Bench"]
+    },
+    "db-incline-push-up-close-grip": {
+      "equipment": "Smith machine or platform",
+      "equipmentTags": ["Machine", "Smith machine", "Gym accessories"]
+    },
+    "db-incline-push-up-depth-jump": {
+      "equipment": "Box + Mats or steps",
+      "equipmentTags": ["Box"]
+    },
+    "db-incline-push-up-medium": {
+      "equipment": "Smith machine or platform",
+      "equipmentTags": ["Machine", "Smith machine", "Gym accessories"]
+    },
+    "db-incline-push-up-reverse-grip": {
+      "equipment": "Smith machine or platform",
+      "equipmentTags": ["Machine", "Smith machine", "Gym accessories"]
+    },
+    "db-incline-push-up-wide": {
+      "equipment": "Smith machine or platform",
+      "equipmentTags": ["Machine", "Smith machine", "Gym accessories"]
+    },
+    "db-intermediate-groin-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-intermediate-hip-flexor-and-quad-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-keg-load": {
+      "equipment": "Keg + Platform",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-kipping-muscle-up": { "equipment": "Gymnastic rings" },
+    "db-knee-hip-raise-on-parallel-bars": {
+      "equipment": "Leg raise station",
+      "equipmentTags": ["Machine"]
+    },
+    "db-lateral-box-jump": { "equipment": "Box" },
+    "db-lateral-cone-hops": {
+      "equipment": "Cones",
+      "equipmentTags": ["Field equipment"]
+    },
+    "db-log-lift": {
+      "equipment": "Strongman log",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-london-bridges": {
+      "equipment": "Climbing rope + Smith machine or box",
+      "equipmentTags": ["Machine", "Rope", "Smith machine", "Box"]
+    },
+    "db-lying-bent-leg-groin": { "equipment": "Partner" },
+    "db-lying-face-down-plate-neck-resistance": {
+      "equipment": "Bench + Weight plate"
+    },
+    "db-lying-face-up-plate-neck-resistance": {
+      "equipment": "Bench + Weight plate"
+    },
+    "db-lying-hamstring": { "equipment": "Partner" },
+    "db-mixed-grip-chin": { "equipment": "Pull-up bar" },
+    "db-muscle-up": { "equipment": "Gymnastic rings" },
+    "db-neck-smr": {
+      "equipment": "Roller or rolling pin",
+      "equipmentTags": ["Foam roller"]
+    },
+    "db-on-your-back-quad-stretch": {
+      "equipment": "Bench or step",
+      "equipmentTags": ["Bench"]
+    },
+    "db-one-arm-chin-up": {
+      "equipment": "Pull-up bar + Towel",
+      "equipmentTags": ["Pull-up bar", "Strap or towel"]
+    },
+    "db-one-handed-hang": { "equipment": "Pull-up bar" },
+    "db-otis-up": {
+      "equipment": "Hand weight + Foot support",
+      "equipmentTags": ["Hand weight"]
+    },
+    "db-overhead-lat": { "equipment": "Partner" },
+    "db-parallel-bar-dip": { "equipment": "Parallel bars" },
+    "db-peroneals-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-plate-twist": { "equipment": "Weight plate" },
+    "db-platform-hamstring-slides": {
+      "equipment": "Towel or weight",
+      "equipmentTags": ["Strap or towel"]
+    },
+    "db-posterior-tibialis-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-power-stairs": {
+      "equipment": "Stairs + Heavy load",
+      "equipmentTags": ["Cardio"]
+    },
+    "db-prowler-sprint": { "equipment": "Sled" },
+    "db-pullups": { "equipment": "Pull-up bar" },
+    "db-quad-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-quick-leap": { "equipment": "Box" },
+    "db-reverse-plate-curls": { "equipment": "Weight plate" },
+    "db-rickshaw-carry": {
+      "equipment": "Rickshaw frame",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-rickshaw-deadlift": {
+      "equipment": "Rickshaw frame",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-ring-dips": { "equipment": "Gymnastic rings" },
+    "db-rocky-pull-ups-pulldowns": { "equipment": "Pull-up bar" },
+    "db-rope-climb": {
+      "equipment": "Climbing rope",
+      "equipmentTags": ["Rope"]
+    },
+    "db-round-the-world-shoulder-stretch": {
+      "equipment": "Body bar or broomstick",
+      "equipmentTags": ["Gym accessories"]
+    },
+    "db-sandbag-load": {
+      "equipment": "Sandbag + Platform",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-seated-hamstring-and-calf-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-seated-head-harness-neck-resistance": {
+      "equipment": "Head harness + Weight plate + Bench",
+      "equipmentTags": ["Weight plate", "Bench"]
+    },
+    "db-side-hop-sprint": {
+      "equipment": "Cones or hurdles",
+      "equipmentTags": ["Field equipment"]
+    },
+    "db-side-to-side-box-shuffle": { "equipment": "Box" },
+    "db-side-to-side-chins": { "equipment": "Pull-up bar" },
+    "db-single-cone-sprint-drill": {
+      "equipment": "Cones",
+      "equipmentTags": ["Field equipment"]
+    },
+    "db-single-leg-high-box-squat": {
+      "equipment": "Box + Rack + Band or rope",
+      "equipmentTags": ["Box", "Rack", "Resistance band", "Strap or towel"]
+    },
+    "db-single-leg-hop-progression": {
+      "equipment": "Cones",
+      "equipmentTags": ["Field equipment"]
+    },
+    "db-single-leg-lateral-hop": {
+      "equipment": "Cones or hurdles",
+      "equipmentTags": ["Field equipment"]
+    },
+    "db-single-leg-push-off": { "equipment": "Box" },
+    "db-single-leg-stride-jump": { "equipment": "Box" },
+    "db-skating": { "equipment": "Roller skates", "equipmentTags": ["Cardio"] },
+    "db-sled-drag-harness": {
+      "equipment": "Sled + Strap",
+      "equipmentTags": ["Sled"]
+    },
+    "db-sled-overhead-backward-walk": {
+      "equipment": "Sled + Handles",
+      "equipmentTags": ["Sled"]
+    },
+    "db-sled-overhead-triceps-extension": {
+      "equipment": "Sled + Handles",
+      "equipmentTags": ["Sled"]
+    },
+    "db-sled-push": { "equipment": "Sled" },
+    "db-sled-reverse-flye": {
+      "equipment": "Sled + Handles",
+      "equipmentTags": ["Sled"]
+    },
+    "db-sled-row": { "equipment": "Sled + Handles", "equipmentTags": ["Sled"] },
+    "db-sledgehammer-swings": {
+      "equipment": "Sledgehammer + Tire",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-spinal-stretch": { "equipment": "Chair" },
+    "db-standing-biceps-stretch": { "equipment": "Bodyweight" },
+    "db-standing-elevated-quad-stretch": {
+      "equipment": "Bench or step",
+      "equipmentTags": ["Bench"]
+    },
+    "db-standing-gastrocnemius-calf-stretch": { "equipment": "Step" },
+    "db-standing-hamstring-and-calf-stretch": {
+      "equipment": "Strap, band or rope",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "db-standing-olympic-plate-hand-squeeze": { "equipment": "Weight plate" },
+    "db-standing-towel-triceps-extension": {
+      "equipment": "Towel",
+      "equipmentTags": ["Strap or towel"]
+    },
+    "db-step-up-with-knee-raise": {
+      "equipment": "Box or bench",
+      "equipmentTags": ["Box", "Bench"]
+    },
+    "db-stride-jump-crossover": { "equipment": "Box" },
+    "db-suspended-push-up": { "equipment": "Suspension trainer" },
+    "db-suspended-reverse-crunch": { "equipment": "Suspension trainer" },
+    "db-suspended-split-squat": { "equipment": "Suspension trainer" },
+    "db-svend-press": { "equipment": "Weight plate" },
+    "db-tire-flip": {
+      "equipment": "Tire",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "db-trap-bar-deadlift": {
+      "equipment": "Trap bar",
+      "equipmentTags": ["Barbell"]
+    },
+    "db-v-bar-pullup": { "equipment": "Pull-up bar" },
+    "db-weighted-bench-dip": { "equipment": "Bench + Dumbbell" },
+    "db-weighted-pull-ups": {
+      "equipment": "Pull-up bar + Dip belt + Weight plate",
+      "equipmentTags": ["Pull-up bar", "Weight plate"]
+    },
+    "db-weighted-squat": {
+      "equipment": "Bench + Weighted belt",
+      "equipmentTags": ["Bench"]
+    },
+    "db-wide-grip-rear-pull-up": { "equipment": "Pull-up bar" },
+    "db-wind-sprints": { "equipment": "Pull-up bar" },
+    "db-wrist-roller": {
+      "equipment": "Wrist roller",
+      "equipmentTags": ["Grip training"]
+    },
+    "db-yoke-walk": {
+      "equipment": "Yoke or heavy object",
+      "equipmentTags": ["Strongman equipment"]
+    },
+    "forma-db-balance-board": {
+      "equipment": "Balance board",
+      "equipmentTags": ["Balance trainer"]
+    },
+    "forma-db-crucifix": {
+      "equipment": "Dumbbells or heavy tools",
+      "equipmentTags": ["Dumbbell", "Strongman equipment"]
+    },
+    "forma-db-plate-pinch": { "equipment": "Weight plate" },
+    "forma-wger-1d1a53dd-e00f-477e-83f7-09c8ef9a71cd": {
+      "name": "Elbow lever"
+    },
+    "forma-wger-53b8727f-ad5c-402a-83e6-7b8e9c0bd99a": {
+      "equipment": "BOSU ball",
+      "equipmentTags": ["Balance trainer"]
+    },
+    "forma-wger-6c9c9d14-e6bf-43ed-9859-a689e2131fe0": {
+      "equipment": "Gymnastic rings"
+    },
+    "forma-wger-74d4697d-8a97-4ea2-9d05-fa4d2bd7221e": {
+      "equipment": "Hanging edge",
+      "equipmentTags": ["Grip training"]
+    },
+    "forma-wger-8381f40c-3168-4d98-af60-6a89800dd308": { "equipment": "Cable" },
+    "forma-wger-934856f3-6eb3-4b37-9536-0ff67a6aa036": {
+      "equipment": "Parallel bars"
+    },
+    "forma-wger-9f9edad8-7da0-448c-bfcb-ec61f2d28162": {
+      "equipment": "Hangboard",
+      "equipmentTags": ["Grip training"]
+    },
+    "forma-wger-a5d1f45b-ff07-45d7-a699-a654f9328934": {
+      "equipment": "Battle rope",
+      "equipmentTags": ["Rope"]
+    },
+    "forma-wger-cf434716-f846-46d8-b267-8b33d311d8b5": {
+      "equipment": "Hangboard",
+      "equipmentTags": ["Grip training"]
+    },
+    "wger-002c6a4f-28ac-4b07-8e94-053e5b05d52b": {
+      "name": "Box jumps",
+      "equipment": "Box"
+    },
+    "wger-00fcf603-b0d0-48d2-9b5e-c7f0d510d46c": {
+      "equipment": "Cable + Row handle",
+      "equipmentTags": ["Cable"]
+    },
+    "wger-04063ba5-05d1-48b9-9571-eae2b8edab29": {
+      "equipment": "V-squat machine",
+      "equipmentTags": ["Machine", "V-squat machine"]
+    },
+    "wger-075bff87-f676-4d9d-92b4-39d557453fc7": { "equipment": "Pull-up bar" },
+    "wger-0829749c-de42-49a5-a24b-451b0eac8627": {
+      "equipment": "Punching bag"
+    },
+    "wger-09235a96-9834-4fad-ba9a-88ace035e80a": { "equipment": "Step" },
+    "wger-09c9a566-c1b3-4bf6-8a48-f9dd2bbec1f2": {
+      "equipment": "Leg press machine",
+      "equipmentTags": ["Machine", "Leg press machine"]
+    },
+    "wger-09dd3e3c-e53a-4e2c-a2e3-645d334f53e2": {
+      "equipment": "Parallel bars"
+    },
+    "wger-0a5a7661-1e24-4c15-bb2b-503672141307": { "equipment": "Barbell" },
+    "wger-11914fdd-02d9-4aa6-88be-0c10cd54c609": { "name": "Kelso shrugs" },
+    "wger-141bc870-56be-4749-a3b9-e56d5d5618b4": {
+      "name": "Shoulder press on a multi-press machine",
+      "equipment": "Shoulder press machine + Bench",
+      "equipmentTags": ["Machine", "Shoulder press machine", "Bench"]
+    },
+    "wger-1544c78d-fe6d-423d-876e-0ba1998063c6": { "equipment": "Pool" },
+    "wger-164a31e9-ce70-4339-aee5-4ea7a3bdd246": { "equipment": "Foam roller" },
+    "wger-1b329beb-fcda-4471-ba70-eea62da410dd": {
+      "equipment": "Hack squat machine",
+      "equipmentTags": ["Machine", "Hack squat machine"]
+    },
+    "wger-1c17c370-dd74-46c4-b4f2-039c510af058": { "equipment": "Pool" },
+    "wger-1f490456-b426-4b89-b70c-e155c3571422": { "equipment": "Pull-up bar" },
+    "wger-2491eceb-d19e-4da4-a8c5-4d80fea56562": {
+      "name": "Supino",
+      "equipment": "Barbell + Bench"
+    },
+    "wger-289bd40b-e3dd-4217-8670-e475771a0ea7": { "equipment": "Cable" },
+    "wger-2b4dd42b-1b52-46ba-8953-82c34b309ac5": {
+      "equipment": "Flexible resistance bar",
+      "equipmentTags": ["Mobility tools"]
+    },
+    "wger-2b61df61-f71e-4b8f-9f95-6a565238a8ae": { "name": "Knee push-ups" },
+    "wger-2cd0135b-8ef1-4bca-8a75-5fe2f507bee6": {
+      "equipment": "Foam roller + Massage ball"
+    },
+    "wger-2f8ee51b-f493-47f7-8b2a-1da16c128f73": { "equipment": "Hand weight" },
+    "wger-31df980c-a493-418f-ab49-a986c3c23bc4": {
+      "name": "EZ-bar skullcrusher"
+    },
+    "wger-32942c8c-0572-4d8b-9aec-48cb026fda1f": { "name": "High knee skips" },
+    "wger-32aae5db-c992-4c18-96a1-35ed03aab9a3": {
+      "equipment": "Flexible resistance bar",
+      "equipmentTags": ["Mobility tools"]
+    },
+    "wger-32c129f7-cc28-4ebc-8465-e4fa62e220b1": { "equipment": "T-bar" },
+    "wger-365e9101-f972-4040-9f37-26f72109fac5": {
+      "equipment": "Flexible resistance bar",
+      "equipmentTags": ["Mobility tools"]
+    },
+    "wger-37abbe32-2fab-4818-8355-fffcff2dc3e3": {
+      "equipment": "Weight plate"
+    },
+    "wger-3d85bdce-e1a9-48a2-b14d-8032820ebf25": {
+      "equipment": "Weight plate"
+    },
+    "wger-3f8e5871-4895-48c9-928d-dc1bc134f57b": {
+      "equipment": "Treadmill",
+      "equipmentTags": ["Cardio", "Machine", "Treadmill"]
+    },
+    "wger-4037fc14-d7a9-4901-8341-6538e415adc4": {
+      "equipment": "Horizontal bar"
+    },
+    "wger-4221c8af-b3ca-4a53-9176-bd66e46d10f2": {
+      "name": "Rubber band glute kickback"
+    },
+    "wger-4284336c-6cfa-4c4d-a440-26b30db035d1": { "equipment": "Dumbbell" },
+    "wger-4e941b0d-4b2f-4393-89cf-6a5e9b69252e": {
+      "equipment": "Incline bench + Cable",
+      "equipmentTags": ["Incline bench", "Bench", "Cable"]
+    },
+    "wger-51fe0871-1390-4755-bd04-01a93e32f533": { "name": "Dumbbell snatch" },
+    "wger-56808c52-050e-4c24-9f27-2657f0462499": { "equipment": "Pull-up bar" },
+    "wger-57d1a6fc-fc28-43a7-9beb-0e851a47a976": {
+      "equipment": "Pool + Kickboard",
+      "equipmentTags": ["Pool"]
+    },
+    "wger-596b9d2d-0f01-41a0-97e1-1839ffdb824d": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-5a096571-4eae-472e-8849-fe5647035e2c": {
+      "equipment": "Cable + Pulldown station",
+      "equipmentTags": ["Cable", "Machine"]
+    },
+    "wger-5cbaa028-114d-4a15-9a95-70d9b3146f30": {
+      "name": "Kettlebell sumo deadlift"
+    },
+    "wger-5f0b757c-0d6a-430b-9d5e-3bfba202878e": {
+      "equipment": "Leg press machine",
+      "equipmentTags": ["Machine", "Leg press machine"]
+    },
+    "wger-5f514f9e-6bd9-408e-85b2-c25eb04af33b": {
+      "equipment": "Leg raise station",
+      "equipmentTags": ["Machine"]
+    },
+    "wger-661287d4-d1dc-485c-896b-73f90b000536": {
+      "equipment": "Leg press machine",
+      "equipmentTags": ["Machine", "Leg press machine"]
+    },
+    "wger-662b9911-fa55-4564-b830-fdb6a046b162": {
+      "name": "Ice cream maker",
+      "equipment": "Pull-up bar"
+    },
+    "wger-664ddd40-a595-420d-801f-148e4bf0594c": {
+      "equipment": "Band, towel or dowel",
+      "equipmentTags": ["Resistance band", "Strap or towel"]
+    },
+    "wger-6679b2ad-91b7-4a75-9230-3ae1101bdd50": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-6705ec92-c6c6-4b2c-b919-bddb8177bf98": { "equipment": "Pool" },
+    "wger-6ec2d684-8091-4da9-8814-8a3052d0a302": { "equipment": "Pool" },
+    "wger-6f5d4373-66d1-4acd-a16f-ba0e636fe979": {
+      "equipment": "Resistance band + Rack"
+    },
+    "wger-6f919d6d-e8b2-4aac-bc43-fd6184978b70": { "equipment": "Box" },
+    "wger-76a2f8a6-374b-42c8-b8ac-e8d64612f046": {
+      "equipment": "Incline bench + Dumbbell",
+      "equipmentTags": ["Incline bench", "Bench", "Dumbbell"]
+    },
+    "wger-7dc59fa0-5552-4ffa-954f-9bc8c22740bf": {
+      "equipment": "Wrist roller",
+      "equipmentTags": ["Grip training"]
+    },
+    "wger-7e74b1f1-636b-4821-b4be-3711328b89b4": {
+      "equipment": "Treadmill",
+      "equipmentTags": ["Cardio", "Machine", "Treadmill"]
+    },
+    "wger-7f2628bf-6381-4228-9840-b75cbcc843a1": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-8019be2c-47a3-475f-8e16-a2fca761a8fe": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-80ff0a3a-ae45-497d-8c27-2b12e3b6e1b8": {
+      "equipment": "Pec deck machine",
+      "equipmentTags": ["Machine", "Pec deck machine"]
+    },
+    "wger-8a9fff1e-0908-4706-8baa-7f400e2dac19": { "equipment": "Foam roller" },
+    "wger-8c6428f3-d41d-4ffc-8444-bb9b823bc42b": {
+      "equipment": "Weight plate"
+    },
+    "wger-8dedde58-a5dc-4a23-ad20-fd7cf524f8b5": {
+      "equipment": "Bicycle",
+      "equipmentTags": ["Cardio"]
+    },
+    "wger-9828f705-350b-4afd-86c4-fcc0e8a0fb4b": {
+      "name": "Curl with shoulder elevated"
+    },
+    "wger-99a7651b-afc1-4007-ab80-aac590bbfbfe": {
+      "equipment": "Massage ball"
+    },
+    "wger-9a5d36b8-7fa5-4705-8e9b-fafa211a13d6": { "equipment": "Pool" },
+    "wger-9a644b0e-8691-4216-b2cc-f058f58ec96d": {
+      "name": "Dumbbell shoulder raise"
+    },
+    "wger-9b68c3c4-fbe5-4c69-af0d-319e8fb5390d": {
+      "name": "Lying biceps curl"
+    },
+    "wger-9cb69afc-7a44-4a22-b9a9-7bde8aca5b11": {
+      "equipment": "Towel",
+      "equipmentTags": ["Strap or towel"]
+    },
+    "wger-9e34bc01-9cec-4ee2-a9bb-9c937a471c24": { "equipment": "Bench" },
+    "wger-a6c2a970-a621-4e03-be1d-4a29118b1687": {
+      "equipment": "Smith machine or racked bar",
+      "equipmentTags": ["Machine", "Smith machine", "Rack", "Barbell"]
+    },
+    "wger-a7e6c20a-6ddc-4401-9935-ace2d02e3995": {
+      "equipment": "Cable + Row handle",
+      "equipmentTags": ["Cable"]
+    },
+    "wger-a8a4ea81-9531-48e1-b6dc-f7621c7b9283": {
+      "equipment": "Cable + Handle",
+      "equipmentTags": ["Cable"]
+    },
+    "wger-a94623fc-518f-4a74-947b-febd086264bf": {
+      "equipment": "Horizontal bar"
+    },
+    "wger-aae91ecf-ffa4-4730-812c-cb00e423f91c": {
+      "equipment": "Exercise ball"
+    },
+    "wger-ab872d04-ca20-4341-b3c9-76763b25ef42": {
+      "name": "Extensión de glúteo en máquina",
+      "equipment": "Glute-ham developer",
+      "equipmentTags": ["Machine"]
+    },
+    "wger-af2f774c-296c-4d14-8e4a-fad77175ae37": { "equipment": "Roman chair" },
+    "wger-b526b17b-408d-4da2-8940-ceaf9dae9d93": { "equipment": "Barbell" },
+    "wger-b646e62d-c616-4460-b4d1-23cc6a6ddb51": {
+      "equipment": "Chair or cushion",
+      "equipmentTags": ["Chair"]
+    },
+    "wger-b7dd3766-f660-45dc-bbe1-10e15e2f7cee": {
+      "equipment": "Blocks or push-up grips",
+      "equipmentTags": ["Gym accessories"]
+    },
+    "wger-bd141adb-b9ad-4038-b11f-1db8665f72bc": {
+      "equipment": "Parallettes",
+      "equipmentTags": ["Gym accessories"]
+    },
+    "wger-c463f618-2777-4836-9c57-92a46d87cf1b": {
+      "equipment": "Box or chair",
+      "equipmentTags": ["Box", "Chair"]
+    },
+    "wger-c4b2ed05-38d5-47fc-9ad1-c23f09fddd61": { "equipment": "Pool" },
+    "wger-cbc5fbc9-9bca-4766-941d-4b6903d4a521": {
+      "equipment": "Decline bench",
+      "equipmentTags": ["Bench"]
+    },
+    "wger-d18407c2-75d0-43d8-8bbc-dfbb256b6b2f": {
+      "equipment": "Trap bar",
+      "equipmentTags": ["Barbell"]
+    },
+    "wger-d301d901-a2c6-4916-b09e-07ab7a3c8519": {
+      "equipment": "Punching bag"
+    },
+    "wger-d33f3b19-436f-48a2-aff6-946582c94bdb": {
+      "equipment": "Cable + Pulldown bar",
+      "equipmentTags": ["Cable"]
+    },
+    "wger-d6b2ac1d-4363-45e9-8fdb-9fba0a47b27d": {
+      "equipment": "Sliders or towels",
+      "equipmentTags": ["Strap or towel"]
+    },
+    "wger-d7d4fc16-08cd-4568-87e7-d9e4e2f77393": {
+      "name": "One-handed kettlebell curls"
+    },
+    "wger-d9c1f78c-7bf6-4e6a-92e4-7bf4ed4a0a67": {
+      "name": "Side-lying internal rotation"
+    },
+    "wger-da6ab4d8-edd2-428d-b194-fb15948d3fd5": {
+      "name": "Biceps curl trifecta"
+    },
+    "wger-ddf4111d-907d-4d6c-b583-58323b96ca03": { "equipment": "Pool" },
+    "wger-de8a3db6-2b05-4c4e-977b-b61342718356": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-e1a4c2a6-d4ed-4550-b37e-dc0078d96c64": {
+      "equipment": "Gymnastic rings"
+    },
+    "wger-e205aa88-c7b8-43a7-a527-c881b2d5f259": {
+      "equipment": "Elevated support",
+      "equipmentTags": ["Gym accessories"]
+    },
+    "wger-e872658a-3bac-4d9e-bcf2-15919ebea43a": {
+      "name": "Commando pull-ups"
+    },
+    "wger-eaf6f39e-d46d-4460-b5a9-71e814b18f89": { "name": "Sprinter sit-ups" },
+    "wger-eb8d3fa8-8cfc-4961-8e3d-5bf0a5081797": {
+      "equipment": "Box or step",
+      "equipmentTags": ["Box", "Step"]
+    },
+    "wger-ebe7d74b-78a8-4757-9310-6fb22b23aa58": {
+      "equipment": "GHD or exercise ball + Weight plate",
+      "equipmentTags": [
+        "Machine",
+        "Back extension machine",
+        "Exercise ball",
+        "Weight plate"
+      ]
+    },
+    "wger-f36a9fd0-7bd2-42a4-85fa-902b7cf3be45": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-f38e9c23-031d-44d0-ac27-7f1026212c73": { "equipment": "Bench" },
+    "wger-f3f4e9c5-9bf6-43f6-a2cf-798507a50293": {
+      "equipment": "Chair or table",
+      "equipmentTags": ["Chair"]
+    },
+    "wger-f44cf553-067e-4f3a-b35b-e16549c1d055": {
+      "equipment": "Towel",
+      "equipmentTags": ["Strap or towel"]
+    },
+    "wger-f5ad82a8-adf8-4795-9874-1f6d183c56ed": { "equipment": "Bench" },
+    "wger-f636ae1c-f678-48fe-96b3-1a9ae81f43ce": { "name": "Walking bridge" },
+    "wger-f80468f2-7c5d-45c5-9470-46a88c1a75c2": { "equipment": "Cable" },
+    "wger-f9329ed4-8185-49a6-a0bb-e0f21c6cc3d8": {
+      "equipment": "Suspension trainer"
+    },
+    "wger-f956977e-cc05-4db2-a387-ba6140b1ef34": {
+      "equipment": "Dumbbell or barbell",
+      "equipmentTags": ["Dumbbell", "Barbell"]
+    },
+    "wger-fa5252d3-973c-4b35-9324-a02460545283": {
+      "name": "Ankle dorsiflexion rocks"
+    },
+    "wger-fbeb1fd5-d259-4a85-a993-03569d8146dc": {
+      "name": "Floor triceps dips"
+    },
+    "wger-ff6c2fb1-5105-49ba-babe-c0d403940269": {
+      "name": "Single-leg lunge with kettlebell"
+    },
+    "wger-fff05d7a-f374-4c8a-9885-39f49076918f": {
+      "equipment": "Cable + Pulldown bar",
+      "equipmentTags": ["Cable"]
     }
   }
 }
