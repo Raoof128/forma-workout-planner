@@ -24,9 +24,7 @@ final class ScreenshotTourTests: XCTestCase {
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    app.launch()
-    app.prepareReviewViewport()
-    app.applyReviewAppearance()
+    app.launchForReview()
 
     let start = app.buttons["start-workout"]
     XCTAssertTrue(start.waitForExistence(timeout: 30))
@@ -89,9 +87,7 @@ final class ScreenshotTourTests: XCTestCase {
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    app.launch()
-    app.prepareReviewViewport()
-    app.applyReviewAppearance()
+    app.launchForReview()
     let plan = app.trainingTab("Plan")
     XCTAssertTrue(plan.waitForExistence(timeout: 20))
     plan.tap()
@@ -122,15 +118,23 @@ final class ScreenshotTourTests: XCTestCase {
 
   @MainActor
   func testTimedHoldTour() {
+    exerciseHold(landscape: false)
+  }
+
+  @MainActor
+  func testTimedHoldInLandscape() {
+    exerciseHold(landscape: true)
+  }
+
+  @MainActor
+  private func exerciseHold(landscape: Bool) {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = [
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    app.launch()
-    app.prepareReviewViewport()
-    app.applyReviewAppearance()
+    app.launchForReview()
     let plan = app.trainingTab("Plan")
     XCTAssertTrue(plan.waitForExistence(timeout: 20))
     plan.tap()
@@ -142,38 +146,73 @@ final class ScreenshotTourTests: XCTestCase {
     XCTAssertTrue(start.waitForExistence(timeout: 10))
     start.tap()
     app.continueWorkoutOnIPhone()
-    let choose = app.buttons.matching(
-      NSPredicate(format: "label CONTAINS %@", "Choose exercise")
-    ).firstMatch
-    XCTAssertTrue(choose.waitForExistence(timeout: 10))
+    defer { if landscape { app.prepareReviewViewport() } }
+    if landscape {
+      XCUIDevice.shared.orientation = .landscapeLeft
+      let rotated = XCTNSPredicateExpectation(
+        predicate: NSPredicate { _, _ in app.frame.width > app.frame.height }, object: app)
+      XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 8), .completed)
+    } else if app.frame.width > app.frame.height {
+      app.prepareReviewViewport()
+    }
+    let choose = app.buttons["workout-set-map"]
+    revealInWorkout(choose, in: app)
     choose.tap()
-    // Each entry also names its progress ("6. Forearm plank · 0/3").
-    let plank = app.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH %@", "6. Forearm plank")
-    ).firstMatch
-    XCTAssertTrue(plank.waitForExistence(timeout: 10))
+    let plank = app.buttons["workout-map-5"]
+    revealInWorkout(plank, in: app)
+    XCTAssertEqual(plank.label, "6. Forearm plank")
     plank.tap()
+    XCTAssertTrue(app.buttons["complete-set-5-0"].waitForExistence(timeout: 10))
     let holdStart = app.buttons["hold-start"]
-    app.revealTrainingControl(holdStart)
-    XCTAssertTrue(holdStart.exists && holdStart.isHittable)
-    capture(app, "13-hold-ready")
+    revealInWorkout(holdStart, in: app)
+    XCTAssertEqual(app.frame.width > app.frame.height, landscape)
+    capture(app, landscape ? "32-hold-landscape-ready" : "13-hold-ready")
     holdStart.tap()
     let pause = app.buttons["hold-toggle"]
-    XCTAssertTrue(pause.waitForExistence(timeout: 10))
+    revealInWorkout(pause, in: app)
     XCTAssertEqual(pause.label, "Pause hold timer")
     let remaining = app.descendants(matching: .any).matching(identifier: "hold-remaining")
       .firstMatch
     XCTAssertTrue(remaining.exists)
-    capture(app, "14-hold-running")
+    capture(app, landscape ? "33-hold-landscape-running" : "14-hold-running")
     pause.tap()
     XCTAssertTrue(pause.waitForValueLabel("Resume hold timer", timeout: 10))
-    capture(app, "15-hold-paused")
-    app.buttons["hold-cancel"].tap()
+    capture(app, landscape ? "34-hold-landscape-paused" : "15-hold-paused")
+    let cancel = app.buttons["hold-cancel"]
+    revealInWorkout(cancel, in: app)
+    cancel.tap()
     XCTAssertTrue(holdStart.waitForExistence(timeout: 10))
     let firstSet = app.buttons["complete-set-5-0"]
-    app.revealTrainingControl(firstSet)
+    revealInWorkout(firstSet, in: app)
     XCTAssertTrue(firstSet.exists)
     XCTAssertEqual(firstSet.value as? String, "Not completed")
+  }
+
+  /// A SwiftUI ScrollView can expose a row outside its visible area.
+  /// Use the workout's actual viewport, away from the toolbar and home indicator.
+  @MainActor
+  private func revealInWorkout(
+    _ button: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath,
+    line: UInt = #line
+  ) {
+    XCTAssertTrue(button.waitForExistence(timeout: 10), file: file, line: line)
+    for _ in 0..<12 {
+      let screen = app.frame
+      let top: CGFloat = screen.width > screen.height ? 54 : 115
+      let bottom = screen.height - 42
+      let target = button.frame
+      if target.minY >= top, target.maxY <= bottom, button.isHittable { return }
+      let mid = (top + bottom) * 0.5
+      let delta = min(190, (bottom - top) * 0.62, max(40, abs(target.midY - mid)))
+      let from = app.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: screen.width * 0.5, dy: mid + delta / 2))
+      let to = from.withOffset(CGVector(dx: 0, dy: -delta))
+      let up = target.midY >= mid
+      (up ? from : to).press(
+        forDuration: 0.05, thenDragTo: up ? to : from, withVelocity: .slow, thenHoldForDuration: 0.1
+      )
+    }
+    XCTFail("The workout control remained outside the visible area.", file: file, line: line)
   }
 
   @MainActor

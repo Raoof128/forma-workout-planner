@@ -148,10 +148,20 @@ extension SessionPrintArt {
         let position = project(center)
         let x = project(normal * size)
         let y = project(binormal * size)
+        // Give every plate a rounded edge. A flat face would disappear as
+        // the camera passed its edge. Project all three radii and factor the
+        // 2 × 2 screen covariance into a transform of the unit circle. The
+        // web print uses the same half-thickness and projection.
+        let rim = project(tangent * 2.55)
+        let across = Vector(x.x, y.x, rim.x)
+        let down = Vector(x.y, y.y, rim.y)
+        let xx = simd_length(across)
+        let xy = simd_dot(across, down) / xx
+        let yy = sqrt(max(0, simd_length_squared(down) - xy * xy))
         result.append(
           Disc(
             depth: position.z, center: CGPoint(x: position.x, y: position.y),
-            xAxis: CGPoint(x: x.x, y: x.y), yAxis: CGPoint(x: y.x, y: y.y),
+            xAxis: CGPoint(x: xx, y: xy), yAxis: CGPoint(x: 0, y: yy),
             lit: lit, end: i == 0 || i == samples,
             ridge: groove || (i + index) % 4 == 0))
       }

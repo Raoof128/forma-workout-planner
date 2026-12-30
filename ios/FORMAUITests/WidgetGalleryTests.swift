@@ -9,8 +9,7 @@ final class WidgetGalleryTests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-testing", "--reset-workspace"]
-    app.launch()
-    app.prepareReviewViewport()
+    app.launchForReview()
     XCTAssertTrue(app.buttons["start-workout"].waitForExistence(timeout: 20))
     app.trainingTab("You").tap()
     let sharing = app.switches["widget-sharing"]

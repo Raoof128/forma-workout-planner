@@ -35,9 +35,7 @@ final class TrainingNavigationTests: XCTestCase {
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    app.launch()
-    app.prepareReviewViewport()
-    app.applyReviewAppearance()
+    app.launchForReview()
     let start = app.buttons["start-workout"]
     XCTAssertTrue(start.waitForExistence(timeout: 20))
     start.tap()
@@ -73,9 +71,7 @@ final class TrainingNavigationTests: XCTestCase {
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    app.launch()
-    app.prepareReviewViewport()
-    app.applyReviewAppearance()
+    app.launchForReview()
     let today = app.trainingTab("Today")
     XCTAssertTrue(today.waitForExistence(timeout: 20))
     XCTAssertFalse(app.tabBars.firstMatch.exists, "Only the app's glass bar should be visible")

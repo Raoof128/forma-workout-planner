@@ -1,38 +1,22 @@
 import XCTest
 
 extension XCUIApplication {
-  /// Exercise the isolated app's own preference, leaving the phone's global
-  /// appearance setting unchanged. Captures still require a visual check.
+  /// Choose the app's own appearance for a fresh test workspace. Do this
+  /// before the first frame instead of racing system UI to a settings menu.
   @MainActor
-  func applyReviewAppearance() {
+  func launchForReview() {
     let environment = ProcessInfo.processInfo.environment
-    guard
-      let appearance = environment["FORMA_REVIEW_APPEARANCE"]
-        ?? environment["TEST_RUNNER_FORMA_REVIEW_APPEARANCE"]
-    else {
-      return
+    if let appearance = environment["FORMA_REVIEW_APPEARANCE"]
+      ?? environment["TEST_RUNNER_FORMA_REVIEW_APPEARANCE"]
+    {
+      XCTAssertTrue(["Light", "Dark"].contains(appearance))
+      XCTAssertTrue(launchArguments.contains("--ui-testing"))
+      XCTAssertTrue(launchArguments.contains("--reset-workspace"))
+      launchEnvironment["FORMA_REVIEW_APPEARANCE"] = appearance
+      print("FORMA_REVIEW_APPEARANCE_REQUESTED=\(appearance)")
     }
-    XCTAssertTrue(["Light", "Dark"].contains(appearance))
-    guard ["Light", "Dark"].contains(appearance) else { return }
-    print("FORMA_REVIEW_APPEARANCE_REQUESTED=\(appearance)")
-    let you = trainingTab("You")
-    XCTAssertTrue(you.waitForExistence(timeout: 20))
-    you.tap()
-    let picker = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Appearance"))
-      .firstMatch
-    revealTrainingControl(picker)
-    XCTAssertTrue(picker.exists && picker.isHittable)
-    picker.tap()
-    let option = buttons[appearance].firstMatch
-    XCTAssertTrue(option.waitForExistence(timeout: 10))
-    option.tap()
-    // Leave You at its root, so its later capture shows the profile and
-    // account controls rather than the appearance preference just used.
-    trainingTab("You").tap()
-    let today = trainingTab("Today")
-    XCTAssertTrue(today.waitForExistence(timeout: 10))
-    today.tap()
-    XCTAssertTrue(buttons["start-workout"].waitForExistence(timeout: 20))
+    launch()
+    prepareReviewViewport()
   }
 
   /// A paired Watch presents a choice before the workout opens. Exercise the

@@ -12,12 +12,10 @@ final class SessionRotationTests: XCTestCase {
         "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
         "UICTContentSizeCategoryL",
       ]
-      app.launch()
-      app.prepareReviewViewport()
+      app.launchForReview()
       let start = app.buttons["start-workout"]
       XCTAssertTrue(start.waitForExistence(timeout: 30))
       XCTAssertEqual(start.label, "Start workout")
-      app.applyReviewAppearance()
 
       let cut = app.buttons["today-session-cut"]
       requirePreview(app, name: "Upper body strength", detail: "10 of 18 sets in about 20 min")

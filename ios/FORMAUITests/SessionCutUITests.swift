@@ -67,9 +67,7 @@ extension XCUIApplication {
       "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
       "UICTContentSizeCategoryL",
     ]
-    launch()
-    prepareReviewViewport()
-    applyReviewAppearance()
+    launchForReview()
     XCTAssertTrue(buttons["start-workout"].waitForExistence(timeout: 30))
     let cut = buttons["today-session-cut"]
     revealSessionControl(cut)

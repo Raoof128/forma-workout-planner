@@ -1189,6 +1189,20 @@ final class AppModel {
   }
 
   private func loadPreferences() {
+    #if DEBUG
+      // A review tour can start in either appearance without changing the
+      // device or a previous workspace. This branch is absent from Release.
+      if LaunchIsolation.current == .uiTests,
+        ProcessInfo.processInfo.arguments.contains("--reset-workspace"),
+        let value = ProcessInfo.processInfo.environment["FORMA_REVIEW_APPEARANCE"],
+        let requested = AppearancePreference(rawValue: value), requested != .system
+      {
+        loadingPreferences = true
+        appearance = requested
+        loadingPreferences = false
+        return
+      }
+    #endif
     guard let preferencesURL, let data = try? Data(contentsOf: preferencesURL),
       let preferences = try? JSONDecoder().decode(PresentationPreferences.self, from: data)
     else { return }
