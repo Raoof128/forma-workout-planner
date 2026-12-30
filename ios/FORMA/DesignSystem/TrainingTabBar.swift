@@ -127,6 +127,12 @@ final class TrainingNavigation {
   /// Entrance reveals already played on the tab screens, kept across rebuilt stacks.
   @ObservationIgnored let revealLedger = FormaRevealLedger()
 
+  func measureBar(height: CGFloat) {
+    guard height.isFinite, height > 0 else { return }
+    let rounded = height.rounded(.up)
+    if barInset != rounded { barInset = rounded }
+  }
+
   func observe(offset: CGFloat, limit: CGFloat) {
     scroll.observe(offset: offset, limit: limit)
     if collapsed != scroll.collapsed { collapsed = scroll.collapsed }
@@ -320,183 +326,113 @@ extension View {
   }
 }
 
-/// A tab's symbol. Choosing the tab fills it and plays that tab's own effect:
-/// the sun turns, the stack lifts layer by layer, the chart draws itself
-/// across and the person waves (iOS 18). Where an effect is newer than the
-/// system, the symbol bounces instead; below full motion nothing moves.
-private struct TabSymbol: View {
-  let tab: TrainingTab
-  let selected: Bool
-  /// Changes once each time the tab is chosen.
-  let trigger: Int
-  let size: CGFloat
-  let animated: Bool
-
-  var body: some View {
-    let symbol = Image(systemName: selected ? tab.selectedSymbol : tab.symbol)
-    let font = Font.system(size: size, weight: selected ? .semibold : .medium)
-    Group {
-      if tab == .progress, animated {
-        ChartSweep(trigger: trigger, symbol: symbol, font: font)
-      } else {
-        effect(
-          symbol.font(font).contentTransition(animated ? .symbolEffect(.replace) : .identity))
-      }
-    }
-    .symbolEffectsRemoved(!animated)
-    // Each effect stays inside the symbol's own frame, so the row never shifts.
-    .frame(height: size * 1.2)
-  }
-
-  @ViewBuilder private func effect(_ image: some View) -> some View {
-    switch tab {
-    case .today:
-      if #available(iOS 18.0, *) {
-        image.symbolEffect(.rotate.clockwise.wholeSymbol, options: .nonRepeating, value: trigger)
-      } else {
-        image.symbolEffect(.bounce, options: .nonRepeating, value: trigger)
-      }
-    case .plan:
-      image.symbolEffect(.bounce.up.byLayer, options: .nonRepeating, value: trigger)
-    case .progress:
-      image
-    case .you:
-      if #available(iOS 18.0, *) {
-        image.symbolEffect(.wiggle.forward.byLayer, options: .nonRepeating, value: trigger)
-      } else {
-        image.symbolEffect(.bounce, options: .nonRepeating, value: trigger)
-      }
-    }
+/// The scroll gesture can put the bar away only when the user can follow
+/// it. A scanning cursor must always find its next tab in the same place.
+struct TrainingBarLayout {
+  static func isCompact(
+    collapsed: Bool, motion: FormaMotionLevel, textSize: DynamicTypeSize,
+    voiceOver: Bool, switchControl: Bool
+  ) -> Bool {
+    collapsed && motion.allowsSpatialMotion && !textSize.isAccessibilitySize
+      && !voiceOver && !switchControl
   }
 }
 
-/// The Progress chart drawing itself from left to right: a faint copy holds
-/// the shape while a full-strength copy is revealed across it, with a small
-/// lift as it lands. SF Symbols' Draw On needs drawing data this symbol does
-/// not have (it played nothing on device), so the reveal is FORMA's own; it
-/// runs on every supported system and only changes opacity and a mask.
-private struct ChartSweep: View {
-  let trigger: Int
-  let symbol: Image
-  let font: Font
+/// Keep the background of the controls quiet even over a bright Start
+/// button. The short feather sits above the bar, outside its hit targets.
+struct TrainingBarBackdrop: View {
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorSchemeContrast) private var contrast
 
-  private struct Sweep {
-    var reveal = 1.0
-    var lift = 0.0
-  }
-
-  // One animator drives both copies. An animator placed inside the mask
-  // never ran on device, which left the symbol at its faint copy.
   var body: some View {
-    symbol.font(font).contentTransition(.symbolEffect(.replace))
-      .keyframeAnimator(initialValue: Sweep(), trigger: trigger) { content, sweep in
-        ZStack {
-          content.opacity(0.28)
-          content.mask(alignment: .leading) {
-            Rectangle().scaleEffect(x: sweep.reveal, y: 1, anchor: .leading)
-          }
-        }
-        .offset(y: -sweep.lift)
-      } keyframes: { _ in
-        KeyframeTrack(\.reveal) {
-          LinearKeyframe(0.0, duration: 0.01)
-          // Ease out: the line leaves quickly and settles, like a pen stroke.
-          LinearKeyframe(1.0, duration: 0.5, timingCurve: .easeOut)
-        }
-        KeyframeTrack(\.lift) {
-          LinearKeyframe(0.0, duration: 0.4)
-          SpringKeyframe(2.5, duration: 0.12)
-          SpringKeyframe(0.0, duration: 0.22)
-        }
+    let opaque = ControlSurfaceAppearance.isOpaque(
+      reduceTransparency: reduceTransparency, contrast: contrast)
+    VStack(spacing: 0) {
+      if !opaque {
+        LinearGradient(
+          colors: [FormaTheme.canvas.opacity(0), FormaTheme.canvas.opacity(0.94)],
+          startPoint: .top, endPoint: .bottom
+        ).frame(height: FormaSpacing.md)
       }
+      FormaTheme.canvas.opacity(opaque ? 1 : 0.94)
+    }
+    .padding(.top, opaque ? 0 : -FormaSpacing.sm)
+    .ignoresSafeArea(.container, edges: [.bottom, .horizontal])
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }
 
-/// App-owned symbols run their own SF Symbol effects (`TabSymbol`). The
-/// capsule uses Apple's public Liquid Glass API, with an opaque accessibility
-/// alternative.
 struct TrainingTabBar: View {
   @Environment(AppModel.self) private var model
   @Environment(TrainingNavigation.self) private var navigation
   @Environment(\.formaMotion) private var motion
   @Environment(\.dynamicTypeSize) private var textSize
-  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Namespace private var highlight
   @State private var selectionEvents: [TrainingTab: Int] = [:]
+  let compact: Bool
 
-  private var compact: Bool {
-    navigation.collapsed && motion.allowsSpatialMotion && !textSize.isAccessibilitySize
-      && !voiceOver
-  }
-
-  /// The opaque Reduce Transparency / Increase Contrast surface, where FORMA's
-  /// own colours apply; on glass the foreground follows the material.
-  private var opaque: Bool {
-    ControlSurfaceAppearance.isOpaque(reduceTransparency: reduceTransparency, contrast: contrast)
-  }
-
-  /// Landscape iPhone: icons and labels side by side, as the system tab bar
-  /// lays them out in that size class (HIG Tab bars).
   private var sideBySide: Bool { verticalSizeClass == .compact }
+  private var tabHeight: CGFloat {
+    if sideBySide { return 46 }
+    return textSize.isAccessibilitySize ? 64 : 56
+  }
 
   var body: some View {
-    HStack {
+    HStack(spacing: 0) {
       if compact { Spacer(minLength: 0) }
-      surface {
-        HStack(spacing: FormaSpacing.xxs) {
-          if compact {
-            Button {
-              withFormaAnimation(motion, FormaMotion.navigation) { navigation.expand() }
-            } label: {
-              HStack(spacing: FormaSpacing.xs) {
-                Image(systemName: navigation.selection.symbol)
-                Text(navigation.selection.title).font(.subheadline.weight(.semibold))
-                Image(systemName: "chevron.up").font(.caption.weight(.bold))
-              }
-              .padding(.horizontal, FormaSpacing.md).frame(minHeight: 52).contentShape(Capsule())
-            }
-            .accessibilityLabel("Show all tabs")
-            .accessibilityValue("\(navigation.selection.title) selected")
-            .accessibilityIdentifier("expand-training-tabs")
-          } else {
+      Group {
+        if compact {
+          expandControl.transition(motion.transition(.opacity))
+        } else {
+          HStack(spacing: 0) {
             ForEach(TrainingTab.allCases, id: \.self) { tab in tabButton(tab) }
           }
+          // Scope the travelling plate to the controls. Switching tabs
+          // shouldn't animate an entire list of workout values underneath.
+          .animation(motion.animation(FormaMotion.tabSelection), value: navigation.selection)
+          .transition(motion.transition(.opacity))
         }
-        .padding(FormaSpacing.xxs)
+      }
+      .padding(FormaSpacing.xxs)
+      .formaControlSurface(.capsule)
+      .background {
+        if compact { Capsule().fill(FormaTheme.canvas.opacity(0.95)) }
       }
     }
-    // Keep the viewport height stable during a drag, avoiding scroll feedback.
-    .frame(minHeight: barHeight, alignment: .trailing)
-    .buttonStyle(.plain)
-    .foregroundStyle(ControlForeground.primary.style(opaque: opaque))
+    // Keep the viewport stable during a drag to avoid scroll feedback.
+    .frame(minHeight: tabHeight + 12, alignment: .trailing)
+    .buttonStyle(TrainingTabPress())
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Training tabs")
-    // VoiceOver treats the buttons as an ordered list of tabs ("tab, 1 of 4"),
-    // as on the system bar. The single collapsed control is not a tab list.
     .accessibilityAddTraits(compact ? [] : .isTabBar)
     .accessibilityIdentifier("training-tab-bar")
     .animation(motion.animation(FormaMotion.navigation), value: compact)
     .onChange(of: motion) { _, _ in navigation.expand() }
   }
 
-  private var barHeight: CGFloat {
-    if sideBySide { return 60 }
-    return textSize.isAccessibilitySize ? 76 : 72
-  }
-
-  private var tabHeight: CGFloat {
-    if sideBySide { return 48 }
-    return textSize.isAccessibilitySize ? 62 : 56
-  }
-
-  /// Selected text sits on a fixed lime capsule. The other labels follow
-  /// the glass, keeping their contrast over artwork and colored list rows.
-  private func labelStyle(selected: Bool) -> AnyShapeStyle {
-    if selected { return AnyShapeStyle(FormaTheme.ink) }
-    return ControlForeground.primary.style(opaque: opaque)
+  private var expandControl: some View {
+    Button {
+      withFormaAnimation(motion, FormaMotion.navigation) { navigation.expand() }
+    } label: {
+      HStack(spacing: FormaSpacing.xs) {
+        TrainingTabGlyph(tab: navigation.selection, selected: true, trigger: 0, animated: false)
+          .frame(width: 21, height: 21)
+          .foregroundStyle(FormaTheme.ink)
+          .frame(width: 38, height: 38)
+          .background(FormaTheme.lime, in: Circle())
+        Text(navigation.selection.title).font(.subheadline.weight(.semibold))
+        Image(systemName: "chevron.up").font(.caption.weight(.bold))
+      }
+      .formaControlForeground(.primary)
+      .padding(.leading, FormaSpacing.xxs).padding(.trailing, FormaSpacing.md)
+      .frame(minHeight: 46)
+      .contentShape(Capsule())
+    }
+    .accessibilityLabel("Show all tabs")
+    .accessibilityValue("\(navigation.selection.title) selected")
+    .accessibilityIdentifier("expand-training-tabs")
   }
 
   private func tabButton(_ tab: TrainingTab) -> some View {
@@ -504,59 +440,85 @@ struct TrainingTabBar: View {
     let layout =
       sideBySide
       ? AnyLayout(HStackLayout(spacing: FormaSpacing.xs))
-      : AnyLayout(VStackLayout(spacing: FormaSpacing.xxs))
+      : AnyLayout(VStackLayout(spacing: 2))
+    let glyphSize: CGFloat = sideBySide ? 21 : (textSize.isAccessibilitySize ? 26 : 24)
     return Button {
       guard navigation.selection != tab else {
-        // A haptic only when the tap visibly did something (HIG Playing haptics).
         if navigation.reselect(tab) != .alreadyAtTop { model.haptic(.tabReturned) }
         return
       }
       model.haptic(.tabChanged)
-      withFormaAnimation(motion, FormaMotion.tabSelection) {
-        navigation.select(tab)
-        selectionEvents[tab, default: 0] += 1
-      }
+      navigation.select(tab)
+      if motion.allowsSpatialMotion { selectionEvents[tab, default: 0] &+= 1 }
     } label: {
       layout {
-        TabSymbol(
+        TrainingTabGlyph(
           tab: tab, selected: selected, trigger: selectionEvents[tab, default: 0],
-          size: textSize.isAccessibilitySize ? 25 : 21, animated: motion.allowsSpatialMotion)
-        // The label stays at every size: it scales with the text, up to a cap
-        // that keeps four tabs on one row, and shrinks a little before it clips.
-        // The large content viewer shows the full-size title and symbol.
-        Text(tab.title).font(.caption2.weight(selected ? .bold : .medium)).lineLimit(1)
-          .minimumScaleFactor(textSize.isAccessibilitySize ? 0.6 : 1)
+          animated: motion.allowsSpatialMotion
+        )
+        .frame(width: glyphSize, height: glyphSize)
+        Text(tab.title)
+          .font(.caption.weight(selected ? .bold : .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.65)
           .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
       .accessibilityShowsLargeContentViewer {
-        Label(tab.title, systemImage: tab.symbol)
+        Label(tab.title, systemImage: selected ? tab.selectedSymbol : tab.symbol)
       }
-      .foregroundStyle(labelStyle(selected: selected))
-      .frame(maxWidth: .infinity, minHeight: tabHeight)
+      .foregroundStyle(selected ? FormaTheme.ink : FormaTheme.primary)
+      .padding(.horizontal, FormaSpacing.xxs)
+      .frame(minWidth: 0, maxWidth: .infinity, minHeight: tabHeight)
       .background {
         if selected {
-          // The capsule slides between tabs only at full motion; otherwise it
-          // appears under the new tab with a fade.
-          let capsule = Capsule().fill(FormaTheme.lime)
-            .overlay {
-              Capsule().strokeBorder(FormaTheme.accent, lineWidth: contrast == .increased ? 2 : 1)
-            }
           if motion.allowsSpatialMotion {
-            capsule.matchedGeometryEffect(id: "selected-tab", in: highlight)
+            TrainingSelectionPlate().matchedGeometryEffect(id: "selected-tab", in: highlight)
           } else {
-            capsule.transition(.opacity)
+            TrainingSelectionPlate().transition(motion.transition(.opacity))
           }
         }
       }
-      .contentShape(Capsule())
+      .contentShape(Rectangle())
     }
     .accessibilityLabel(tab.title)
     .accessibilityAddTraits(selected ? [.isSelected] : [])
     .accessibilityIdentifier("tab-\(tab.rawValue)")
   }
+}
 
-  /// Not interactive: the capsule is a container, and each tab is the control.
-  private func surface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-    content().formaControlSurface(.capsule)
+private struct TrainingSelectionPlate: View {
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let increased = contrast == .increased
+    Capsule()
+      .fill(FormaTheme.lime)
+      .overlay {
+        if !increased {
+          Capsule().fill(
+            LinearGradient(
+              colors: [.white.opacity(0.32), .clear, FormaTheme.ink.opacity(0.065)],
+              startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+      }
+      .overlay {
+        Capsule().strokeBorder(
+          scheme == .light ? FormaTheme.accent : Color.white.opacity(increased ? 1 : 0.45),
+          lineWidth: increased ? 2 : 1)
+      }
+      .shadow(color: .black.opacity(increased ? 0 : 0.11), radius: 3, y: 2)
+      .allowsHitTesting(false)
+  }
+}
+
+private struct TrainingTabPress: ButtonStyle {
+  @Environment(\.formaMotion) private var motion
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed && motion.allowsSpatialMotion ? 0.94 : 1)
+      .opacity(configuration.isPressed ? 0.8 : 1)
+      .animation(motion.animation(FormaMotion.press), value: configuration.isPressed)
   }
 }

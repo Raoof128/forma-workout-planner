@@ -1,9 +1,92 @@
 import FORMACore
+import SwiftUI
 import XCTest
 
 @testable import FORMA
 
 final class TrainingNavigationTests: XCTestCase {
+  func testSetProgressCanReverseMidFillWithoutMovingOtherExercises() {
+    let prior = SetMapFill(groups: [3, 3, 1], completed: [2, 1, 0])
+    let next = SetMapFill(groups: [3, 3, 1], completed: [2, 0, 1])
+    var change = next - prior
+    XCTAssertEqual(change.magnitudeSquared, 2)
+    change.scale(by: 0.25)
+    let mid = prior + change
+    XCTAssertEqual(mid.fraction(group: 0, set: 1), 1)
+    XCTAssertEqual(mid.fraction(group: 0, set: 2), 0)
+    XCTAssertEqual(mid.fraction(group: 1, set: 0), 0.75)
+    XCTAssertEqual(mid.fraction(group: 2, set: 0), 0.25)
+    XCTAssertEqual(mid - change, prior)
+    XCTAssertEqual(next - next, .zero)
+    XCTAssertEqual(.zero + prior, prior)
+  }
+
+  func testMissingCountsAndInvalidIndicesCannotCreateSets() {
+    let fill = SetMapFill(groups: [3, 0, 1, 2], completed: [.max, 3, -1])
+    XCTAssertEqual(fill.fraction(group: 0, set: 2), 1)
+    XCTAssertEqual(fill.fraction(group: 0, set: 3), 0)
+    for group in [-1, 1, 2, 3, 4] {
+      XCTAssertEqual(fill.fraction(group: group, set: 0), 0)
+    }
+    XCTAssertEqual(fill.fraction(group: 0, set: -1), 0)
+  }
+
+  @MainActor
+  func testOnlyFullMotionWithoutAssistiveFocusCanHideTheFourTabs() {
+    func compact(
+      collapsed: Bool = true, motion: FormaMotionLevel = .full, size: DynamicTypeSize = .large,
+      voiceOver: Bool = false, scanning: Bool = false
+    ) -> Bool {
+      TrainingBarLayout.isCompact(
+        collapsed: collapsed, motion: motion, textSize: size,
+        voiceOver: voiceOver, switchControl: scanning)
+    }
+    XCTAssertTrue(compact())
+    XCTAssertFalse(compact(collapsed: false))
+    XCTAssertFalse(compact(motion: .off))
+    XCTAssertFalse(compact(motion: .minimal))
+    XCTAssertFalse(compact(size: .accessibility1))
+    XCTAssertFalse(compact(size: .accessibility5))
+    XCTAssertFalse(compact(voiceOver: true))
+    XCTAssertFalse(compact(scanning: true))
+  }
+
+  @MainActor
+  func testAnInvalidMeasurementCannotLoseTheLastSafeClearance() {
+    let navigation = TrainingNavigation()
+    navigation.measureBar(height: 76.25)
+    for badHeight in [CGFloat.nan, .infinity, -.infinity, -3, 0] {
+      navigation.measureBar(height: badHeight)
+      XCTAssertEqual(navigation.bottomClearance, 77)
+    }
+    navigation.keyboardVisible = true
+    navigation.measureBar(height: 136)
+    XCTAssertEqual(navigation.bottomClearance, 0)
+    navigation.keyboardVisible = false
+    XCTAssertEqual(navigation.bottomClearance, 136)
+  }
+
+  @MainActor
+  func testEveryTabGlyphRendersDistinctInkAtRestAndDuringSelection() throws {
+    func artwork(_ tab: TrainingTab, phase: Double, selected: Bool = true) throws -> Data {
+      let renderer = ImageRenderer(
+        content: TrainingTabDrawing(tab: tab, selected: selected, phase: phase)
+          .frame(width: 24, height: 24).foregroundStyle(.black).background(.white))
+      renderer.scale = 3
+      let image = try XCTUnwrap(renderer.uiImage)
+      XCTAssertEqual(image.size, CGSize(width: 24, height: 24))
+      return try XCTUnwrap(image.pngData())
+    }
+    var settled = Set<Data>()
+    for tab in TrainingTab.allCases {
+      let finished = try artwork(tab, phase: 1)
+      XCTAssertTrue(settled.insert(finished).inserted, "\(tab) must have its own silhouette")
+      XCTAssertNotEqual(finished, try artwork(tab, phase: 0.25))
+      XCTAssertNotEqual(finished, try artwork(tab, phase: 1, selected: false))
+      XCTAssertEqual(finished, try artwork(tab, phase: 1.25))
+    }
+  }
+
   func testAccessibilityMotionSignalsAndExplicitOffRetainTheirPriority() {
     XCTAssertEqual(
       FormaMotionLevel(preference: .system, reduceMotion: false, prefersCrossFade: true), .minimal)

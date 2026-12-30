@@ -9,12 +9,12 @@ import XCTest
 /// blank; how the system places, tints and redacts the activity is a device gate.
 @MainActor
 final class WorkoutActivityRenderingTests: XCTestCase {
-  private let now = Date.now
-
   private func state(
     exercise: String = "Incline dumbbell press", rest: Rest = .none, allDone: Bool = false
   ) -> WorkoutActivityState {
-    WorkoutActivityState(
+    // XCTest can create the test case well before it runs. Start this fixture's clock here.
+    let now = Date.now
+    return WorkoutActivityState(
       .init(
         sessionID: "s1", title: "Upper body strength", exercise: exercise, exerciseIndex: 1,
         exerciseCount: 5, nextSetIndex: allDone ? nil : 2, exerciseSetCount: 4,
@@ -42,6 +42,40 @@ final class WorkoutActivityRenderingTests: XCTestCase {
     return try XCTUnwrap(renderer.uiImage)
   }
 
+  /// Sample the 30 pt timer icon in the default 360 pt fixture. Its trailing neighbors are
+  /// the 12 pt gap, 96 pt timer and 14 pt inset. Exclude the header and set marks.
+  private func checkRestIndicator(_ image: UIImage, scheme: ColorScheme) throws {
+    let region = CGRect(x: image.size.width - 14 - 96 - 12 - 30, y: 38, width: 30, height: 38)
+    let pixels = region.applying(CGAffineTransform(scaleX: image.scale, y: image.scale))
+    let indicator = try XCTUnwrap(image.cgImage?.cropping(to: pixels))
+    let width = Int(region.width)
+    let height = Int(region.height)
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    try bytes.withUnsafeMutableBytes { buffer in
+      let context = try XCTUnwrap(
+        CGContext(
+          data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+      context.draw(indicator, in: CGRect(origin: .zero, size: region.size))
+    }
+    var ink = 0
+    var background = 0
+    var warning = 0
+    for offset in stride(from: 0, to: bytes.count, by: 4) {
+      guard bytes[offset + 3] >= 240 else { continue }
+      let red = Int(bytes[offset])
+      let green = Int(bytes[offset + 1])
+      // Both ink and lime have more green than red. The placeholder has a red slash.
+      if red > green + 80 { warning += 1 }
+      if scheme == .dark ? green > 70 : green < 185 { ink += 1 }
+      // A uniformly black failed rendering otherwise looks like ink in light mode.
+      if scheme == .dark ? green < 30 : green > 225 { background += 1 }
+    }
+    XCTAssertLessThan(warning, 5, "\(scheme) rest indicator is a renderer placeholder")
+    XCTAssertGreaterThan(min(ink, background), 8, "\(scheme) rest indicator lacks visible contrast")
+  }
+
   func testLockScreenCardFitsTheHeightBudgetAtTheDefaultSizeInEveryState() throws {
     let states: [(String, WorkoutActivityState, Bool)] = [
       ("working", state(), false),
@@ -67,6 +101,9 @@ final class WorkoutActivityRenderingTests: XCTestCase {
         attachment.name = "workout-activity-\(scheme == .dark ? "dark" : "light")-\(name)"
         attachment.lifetime = .keepAlways
         add(attachment)
+        if value.countdown(isStale: stale) != nil {
+          try checkRestIndicator(image, scheme: scheme)
+        }
       }
     }
   }

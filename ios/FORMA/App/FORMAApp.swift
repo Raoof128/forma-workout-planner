@@ -290,6 +290,9 @@ private struct ActiveTrainingAccessory: ViewModifier {
   @Environment(AppModel.self) private var model
   @Environment(TrainingNavigation.self) private var navigation
   @Environment(\.formaMotion) private var motion
+  @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
 
   func body(content: Content) -> some View {
     content
@@ -317,17 +320,21 @@ private struct ActiveTrainingAccessory: ViewModifier {
   }
 
   private var bar: some View {
+    let compact = TrainingBarLayout.isCompact(
+      collapsed: navigation.collapsed, motion: motion, textSize: textSize, voiceOver: voiceOver,
+      switchControl: switchControl)
     // One container, so the two glass surfaces 4pt apart sample the same
     // backdrop and never merge (the container spacing is below the gap).
-    GlassGroup(spacing: 2) {
+    return GlassGroup(spacing: 2) {
       VStack(spacing: FormaSpacing.xxs) {
-        if let name = model.activeWorkoutName {
-          // A capsule like the bar beneath it; interactive glass, as it is one
-          // whole-surface button.
-          ResumeTrainingControl(name: name)
+        if model.activeWorkoutName != nil {
+          ResumeTrainingControl()
             .formaControlSurface(.capsule, interactive: true)
+            .background {
+              if compact { Capsule().fill(FormaTheme.canvas.opacity(0.95)) }
+            }
         }
-        TrainingTabBar()
+        TrainingTabBar(compact: compact)
       }
       // In landscape the bar keeps a phone-width capsule instead of spanning
       // the screen (no effect in portrait, where every iPhone is narrower).
@@ -336,14 +343,18 @@ private struct ActiveTrainingAccessory: ViewModifier {
     .padding(.horizontal, FormaSpacing.md).padding(.vertical, FormaSpacing.xxs)
     .frame(maxWidth: .infinity)
     .background {
+      TrainingBarBackdrop()
+        .opacity(compact ? 0 : 1)
+        .animation(motion.animation(FormaMotion.reveal), value: compact)
+    }
+    .background {
       GeometryReader { proxy in
         Color.clear.preference(key: TrainingBarHeightKey.self, value: proxy.size.height)
       }
     }
     .onPreferenceChange(TrainingBarHeightKey.self) { height in
       // Whole points only, so sub-point layout jitter never re-lays out every tab.
-      let rounded = height.rounded(.up)
-      if navigation.barInset != rounded { navigation.barInset = rounded }
+      navigation.measureBar(height: height)
     }
   }
 }
@@ -372,38 +383,71 @@ private struct GlassGroup<Content: View>: View {
 private struct ResumeTrainingControl: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var textSize
-  /// The name alone: a whole session changes with every logged set.
-  let name: String
+  @Environment(\.formaMotion) private var motion
 
   var body: some View {
-    Button {
-      model.receipt = nil
-      model.workoutPresented = true
-    } label: {
-      HStack(spacing: FormaSpacing.sm) {
-        Image(systemName: "figure.strengthtraining.traditional").font(.title3)
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Workout in progress").font(.caption).formaControlForeground(.secondary)
-          Text(name).font(.subheadline.weight(.semibold))
-            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+    // Read the mutable session only in the accessory. The surrounding tab
+    // stacks don't need to be rebuilt on each set or rest update.
+    if let session = model.workspace?.active {
+      let progress = WorkoutNavigation(session)
+      let completed = progress.done
+      let total = progress.total
+      let counts = "\(completed) of \(countPhrase(total, "set"))"
+      Button {
+        model.receipt = nil
+        model.workoutPresented = true
+      } label: {
+        HStack(spacing: FormaSpacing.sm) {
+          playButton(completed: completed, total: total)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(session.name)
+              .font(.subheadline.weight(.semibold))
+              .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+            Text("Resume · \(counts)")
+              .font(.caption.weight(.medium)).monospacedDigit()
+              .foregroundStyle(FormaTheme.secondary)
+              .lineLimit(1).minimumScaleFactor(0.75)
+          }
+          Spacer(minLength: 0)
+          if textSize <= .large && total > 0 {
+            SetMap(counts: progress.counts, completed: progress.completed, onDark: false)
+              .frame(width: 76, height: 12)
+          }
         }
-        Spacer(minLength: FormaSpacing.xxs)
-        Image(systemName: "play.fill").font(.body.weight(.semibold))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .foregroundStyle(FormaTheme.primary)
+        .padding(.leading, FormaSpacing.sm).padding(.trailing, FormaSpacing.lg)
+        .padding(.vertical, FormaSpacing.xs)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(Capsule())
       }
-      // On glass the text follows the material, which keeps it legible over
-      // the dark Today panel as well as light rows; FORMA's colours return on
-      // the opaque accessibility surface.
-      .formaControlForeground(.primary)
-      // Clear of the capsule's rounded ends.
-      .padding(.horizontal, FormaSpacing.lg).padding(.vertical, FormaSpacing.xs)
-      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-      .contentShape(Capsule())
+      .buttonStyle(.plain)
+      .accessibilityLabel("Resume \(session.name)")
+      .accessibilityValue("\(counts) completed")
+      .accessibilityHint("Opens your saved active workout.")
+      .accessibilityIdentifier("resume-workout-accessory")
+      .accessibilityShowsLargeContentViewer {
+        Label("Resume \(session.name), \(counts)", systemImage: "play.circle.fill")
+      }
+      .disabled(model.busy)
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel("Resume \(name)")
-    .accessibilityHint("Opens your saved active workout.")
-    .accessibilityIdentifier("resume-workout-accessory")
-    .disabled(model.busy)
+  }
+
+  private func playButton(completed: Int, total: Int) -> some View {
+    let fraction = CGFloat(completed) / CGFloat(max(1, total))
+    return ZStack {
+      Circle().stroke(FormaTheme.boundary.opacity(0.5), lineWidth: 3)
+      Circle().trim(from: 0, to: fraction)
+        .stroke(FormaTheme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+        .animation(motion.allowsSpatialMotion ? FormaMotion.reveal : nil, value: fraction)
+      Image(systemName: "play.fill").font(.footnote.weight(.bold)).offset(x: 1)
+        .foregroundStyle(FormaTheme.ink)
+        .frame(width: 28, height: 28)
+        .background(FormaTheme.lime, in: Circle())
+    }
+    .frame(width: 36, height: 36)
+    .accessibilityHidden(true)
   }
 }
 

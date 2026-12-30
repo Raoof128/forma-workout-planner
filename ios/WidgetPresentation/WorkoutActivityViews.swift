@@ -327,8 +327,12 @@
           }
           Spacer(minLength: 0)
           if state.isResting {
-            if let range = state.countdown(isStale: isStale) {
-              ActivityRestRing(range: range, palette: palette)
+            if state.countdown(isStale: isStale) != nil {
+              // The full card already has a running timer. A steady cue
+              // distinguishes it from elapsed time without a second clock.
+              Image(systemName: "timer")
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(palette.accent)
                 .frame(width: 30, height: 30)
                 .accessibilityHidden(true)
             }

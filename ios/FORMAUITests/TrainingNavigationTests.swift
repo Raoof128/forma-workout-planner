@@ -2,6 +2,70 @@ import XCTest
 
 final class TrainingNavigationTests: XCTestCase {
   @MainActor
+  private func keepFrame(_ app: XCUIApplication, name: String) {
+    _ = XCTWaiter.wait(for: [XCTestExpectation(description: "finish tab animation")], timeout: 0.7)
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
+  @MainActor
+  private func checkTargets(in app: XCUIApplication, selected: String) {
+    var previous: CGRect?
+    for name in ["today", "plan", "progress", "you"] {
+      let tab = app.buttons["tab-\(name)"]
+      XCTAssertTrue(tab.waitForExistence(timeout: 10))
+      XCTAssertTrue(tab.isHittable, "\(name) is unreachable")
+      XCTAssertEqual(tab.isSelected, name == selected)
+      XCTAssertGreaterThanOrEqual(tab.frame.height, 44)
+      XCTAssertGreaterThanOrEqual(tab.frame.width, 44)
+      if let previous {
+        XCTAssertLessThanOrEqual(tab.frame.intersection(previous).width, 1)
+      }
+      previous = tab.frame
+    }
+  }
+
+  @MainActor
+  func testSavedSetProgressTravelsWithTheBarAndResumesOnPlan() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "--ui-testing", "--reset-workspace", "-UIPreferredContentSizeCategoryName",
+      "UICTContentSizeCategoryL",
+    ]
+    app.launch()
+    app.prepareReviewViewport()
+    app.applyReviewAppearance()
+    let start = app.buttons["start-workout"]
+    XCTAssertTrue(start.waitForExistence(timeout: 20))
+    start.tap()
+    app.continueWorkoutOnIPhone()
+    let first = app.buttons["complete-set-0-0"]
+    first.tap()
+    let completed = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", "Completed"), object: first)
+    XCTAssertEqual(XCTWaiter.wait(for: [completed], timeout: 12), .completed)
+    app.buttons["Save & close"].tap()
+    let resume = app.buttons["resume-workout-accessory"]
+    XCTAssertTrue(resume.waitForExistence(timeout: 15))
+    app.trainingTab("Plan").tap()
+    checkTargets(in: app, selected: "plan")
+    XCTAssertEqual(resume.label, "Resume Upper body strength")
+    XCTAssertEqual(resume.value as? String, "1 of 18 sets completed")
+    XCTAssertGreaterThanOrEqual(resume.frame.height, 44)
+    XCTAssertLessThanOrEqual(resume.frame.maxY, app.buttons["tab-plan"].frame.minY)
+    keepFrame(app, name: "28-resume-workout")
+    resume.tap()
+    XCTAssertTrue(first.waitForExistence(timeout: 10))
+    XCTAssertEqual(first.value as? String, "Completed")
+    app.buttons["Save & close"].tap()
+    XCTAssertTrue(resume.waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["tab-plan"].isSelected)
+  }
+
+  @MainActor
   func testAllTabsRemainReachableAfterCollapseAndSelectionStaysCorrect() {
     continueAfterFailure = false
     let app = XCUIApplication()
@@ -11,10 +75,12 @@ final class TrainingNavigationTests: XCTestCase {
     ]
     app.launch()
     app.prepareReviewViewport()
+    app.applyReviewAppearance()
     let today = app.trainingTab("Today")
     XCTAssertTrue(today.waitForExistence(timeout: 20))
     XCTAssertFalse(app.tabBars.firstMatch.exists, "Only the app's glass bar should be visible")
     XCTAssertTrue(today.isSelected)
+    checkTargets(in: app, selected: "today")
 
     app.trainingTab("You").tap()
     let you = app.buttons["tab-you"]
@@ -22,6 +88,9 @@ final class TrainingNavigationTests: XCTestCase {
     app.collectionViews.firstMatch.swipeUp()
     let expand = app.buttons["expand-training-tabs"]
     XCTAssertTrue(expand.waitForExistence(timeout: 5))
+    XCTAssertTrue(expand.isHittable)
+    XCTAssertEqual(expand.value as? String, "You selected")
+    keepFrame(app, name: "29-compact-tabs")
     expand.tap()
     let plan = app.trainingTab("Plan")
     XCTAssertTrue(plan.waitForExistence(timeout: 5))

@@ -35,6 +35,7 @@ struct PlanView: View {
       }
     }
     .scrollContentBackground(.hidden)
+    .contentMargins(.top, FormaSpacing.sm, for: .scrollContent)
     .formaTabRoot(.plan)
     .background(FormaTheme.canvas)
     .navigationTitle("Plan")

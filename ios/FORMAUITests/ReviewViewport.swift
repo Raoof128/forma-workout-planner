@@ -26,6 +26,9 @@ extension XCUIApplication {
     let option = buttons[appearance].firstMatch
     XCTAssertTrue(option.waitForExistence(timeout: 10))
     option.tap()
+    // Leave You at its root, so its later capture shows the profile and
+    // account controls rather than the appearance preference just used.
+    trainingTab("You").tap()
     let today = trainingTab("Today")
     XCTAssertTrue(today.waitForExistence(timeout: 10))
     today.tap()

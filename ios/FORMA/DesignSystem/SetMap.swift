@@ -4,23 +4,85 @@ import SwiftUI
 /// kept, in the cut preview), not the order in which sets were completed.
 /// The enclosing control supplies the exact counts in text and for VoiceOver.
 struct SetMap: View {
+  @Environment(\.formaMotion) private var motion
   let counts: [Int]
   let completed: [Int]
   let onDark: Bool
 
   var body: some View {
-    ZStack {
-      strip.id(completed).transition(.opacity)
+    let groups = counts.prefix(100).map { min(100, max(0, $0)) }
+    let fill = SetMapFill(groups: groups, completed: completed)
+    let strip = SetMapDrawing(groups: groups, onDark: onDark, animatableData: fill)
+    Group {
+      if motion.allowsSpatialMotion && groups.reduce(0, +) <= 100 {
+        // The group outlines stay fixed. Only changed sets fill or empty.
+        // A changed prescription starts a fresh map with the correct spacing.
+        strip.animation(FormaMotion.reveal, value: fill).id(groups)
+      } else {
+        // Large imported maps avoid rebuilding thousands of paths every frame.
+        ZStack { strip.id(completed).transition(motion.transition(.opacity)) }
+          .formaAnimation(FormaMotion.fade, value: completed)
+      }
     }
-    .formaAnimation(FormaMotion.state, value: completed)
     .accessibilityHidden(true)
   }
+}
 
-  private var strip: some View {
+/// Each movement is a separate axis. SwiftUI can interrupt or reverse a
+/// change from the current presentation instead of restarting every set.
+struct SetMapFill: VectorArithmetic {
+  private var values: [Double]
+
+  init(groups: [Int], completed: [Int]) {
+    values = groups.enumerated().map { index, limit in
+      let done = completed.indices.contains(index) ? completed[index] : 0
+      return Double(max(0, min(done, limit)))
+    }
+  }
+
+  static let zero = SetMapFill(groups: [], completed: [])
+
+  private subscript(index: Int) -> Double {
+    values.indices.contains(index) ? values[index] : 0
+  }
+
+  func fraction(group: Int, set: Int) -> Double {
+    guard group >= 0, set >= 0 else { return 0 }
+    return min(1, max(0, self[group] - Double(set)))
+  }
+
+  static func + (lhs: Self, rhs: Self) -> Self {
+    var sum = lhs
+    sum.values = (0..<max(lhs.values.count, rhs.values.count)).map { lhs[$0] + rhs[$0] }
+    return sum
+  }
+
+  static func - (lhs: Self, rhs: Self) -> Self {
+    var inverse = rhs
+    inverse.scale(by: -1)
+    return lhs + inverse
+  }
+
+  mutating func scale(by rhs: Double) {
+    for i in values.indices { values[i] *= rhs }
+  }
+
+  var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    (0..<max(lhs.values.count, rhs.values.count)).allSatisfy { lhs[$0] == rhs[$0] }
+  }
+}
+
+private struct SetMapDrawing: View, Animatable {
+  let groups: [Int]
+  let onDark: Bool
+  var animatableData: SetMapFill
+
+  var body: some View {
     let ink = onDark ? FormaTheme.lime : FormaTheme.accent
     let edge = onDark ? FormaTheme.heroDetail : FormaTheme.boundary
     return Canvas { context, size in
-      let groups = counts.prefix(100).map { min(100, max(0, $0)) }
       let total = groups.reduce(0, +)
       guard total > 0, size.width > 0, size.height > 0 else { return }
       let n = CGFloat(total)
@@ -33,16 +95,25 @@ struct SetMap: View {
       let width = max(0, step - gap)
       var x = gap / 2
       for (index, group) in groups.enumerated() where group > 0 {
-        let filled = completed.indices.contains(index) ? completed[index] : 0
         for set in 0..<group {
           let rect = CGRect(x: x, y: y, width: width, height: h - 2 * y)
           let shape = Path(roundedRect: rect, cornerRadius: min(3, width / 3, h / 4))
-          if set < filled {
-            context.fill(shape, with: .color(ink))
-          } else if width >= 4 && h >= 5 {
-            context.stroke(shape, with: .color(edge), lineWidth: 1)
-          } else {
-            context.fill(shape, with: .color(edge.opacity(0.52)))
+          let fraction = animatableData.fraction(group: index, set: set)
+          if fraction < 1 {
+            if width >= 4 && h >= 5 {
+              context.stroke(shape, with: .color(edge), lineWidth: 1)
+            } else {
+              context.fill(shape, with: .color(edge.opacity(0.52)))
+            }
+          }
+          if fraction > 0 {
+            var paint = context
+            if fraction < 1 {
+              let height = rect.height * fraction
+              paint.clip(
+                to: Path(CGRect(x: x, y: rect.maxY - height, width: width, height: height)))
+            }
+            paint.fill(shape, with: .color(ink))
           }
           x += step
         }

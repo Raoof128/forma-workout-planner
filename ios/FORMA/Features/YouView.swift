@@ -106,6 +106,7 @@ struct YouView: View {
       }
     }
     .scrollContentBackground(.hidden).background(FormaTheme.canvas)
+    .contentMargins(.top, FormaSpacing.sm, for: .scrollContent)
     .formaTabRoot(.you)
     .modifier(YouFocusReveal(focus: $widgetSharingFocused))
     .navigationTitle("You").navigationBarTitleDisplayMode(.inline)

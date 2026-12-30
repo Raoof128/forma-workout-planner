@@ -34,6 +34,13 @@ final class MotionExperienceTests: XCTestCase {
     XCTAssertTrue(off.waitForExistence(timeout: 10))
     off.tap()
 
+    // Switching off FORMA motion leaves every destination in place as the
+    // list scrolls, including when the preference was set on a collapsed bar.
+    app.collectionViews.firstMatch.swipeDown()
+    XCTAssertFalse(app.buttons["expand-training-tabs"].exists)
+    for tab in ["today", "plan", "progress", "you"] {
+      XCTAssertTrue(app.buttons["tab-\(tab)"].isHittable)
+    }
     app.trainingTab("Today").tap()
     let start = app.buttons["start-workout"]
     XCTAssertTrue(start.waitForExistence(timeout: 10))
