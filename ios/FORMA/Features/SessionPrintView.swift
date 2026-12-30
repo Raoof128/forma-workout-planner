@@ -119,69 +119,10 @@ struct SessionPrintView: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: FormaSpacing.md) {
-          if let output, output.input == request, output.image == nil {
-            ContentUnavailableView {
-              Label("Couldn’t draw this print", systemImage: "photo")
-            } description: {
-              Text("Your saved workout is unchanged.")
-            } actions: {
-              Button("Try again") { retry += 1 }
-            }
-          } else {
-            Color.clear.aspectRatio(4 / 5, contentMode: .fit)
-              .overlay {
-                if let frame, frame.input == request, render.animate {
-                  // The poster furniture stays still. Only the projection of
-                  // the individual plates changes while the sculpture turns.
-                  GeometryReader { bounds in
-                    SessionPrintPoster(art: art, finish: finish, plate: frame.plate)
-                      .frame(width: 360, height: 450)
-                      .environment(\.dynamicTypeSize, .large)
-                      .environment(\.colorScheme, .dark)
-                      .environment(\.layoutDirection, .leftToRight)
-                      .scaleEffect(bounds.size.width / 360, anchor: .topLeading)
-                      .accessibilityIgnoresInvertColors()
-                  }
-                } else if let output, output.input.art == art, let image = output.image {
-                  Image(uiImage: image)
-                    .resizable().scaledToFit()
-                    .accessibilityIgnoresInvertColors()
-                    .id(output.input.finish)
-                    .transition(motion.transition(.opacity.combined(with: .scale(scale: 0.98))))
-                } else {
-                  ProgressView("Drawing your print…").tint(FormaTheme.lime)
-                    .foregroundStyle(FormaTheme.heroDetail)
-                }
-              }
-              .background(FormaTheme.heroInk)
-              .clipShape(RoundedRectangle(cornerRadius: FormaRadius.hero))
-              .overlay {
-                RoundedRectangle(cornerRadius: FormaRadius.hero).strokeBorder(FormaTheme.line)
-              }
-              .accessibilityElement(children: .ignore)
-              .accessibilityLabel("Session Print")
-              .accessibilityValue("\(art.spokenSummary) \(finish.rawValue). \(angle.description).")
-              .accessibilityIdentifier("session-print-preview")
-          }
+          preview(for: render)
           finishPicker
           actions(for: request)
-          Text(
-            "Only the artwork and set and exercise counts appear in the image. Names, dates, weights, notes and Watch readings stay out."
-          )
-          .font(.footnote).foregroundStyle(FormaTheme.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-          VStack(alignment: .leading, spacing: FormaSpacing.xs) {
-            Text("How to read your print").font(.headline).accessibilityAddTraits(.isHeader)
-            Text(art.spokenSummary)
-              .font(.subheadline.weight(.medium))
-            Text(
-              art.grouped
-                ? "Each band groups neighboring exercises in workout order. More completed sets give a band more color."
-                : "Each band follows an exercise in workout order. Completed sets add color. The rest of the band stays graphite."
-            )
-            .font(.subheadline).foregroundStyle(FormaTheme.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-          }
+          printGuide
         }
         .frame(maxWidth: 430)
         .padding(FormaSpacing.lg)
@@ -196,6 +137,82 @@ struct SessionPrintView: View {
         }
       }
       .task(id: render) { await prepare(render) }
+    }
+  }
+
+  @ViewBuilder
+  private func preview(for render: RenderRequest) -> some View {
+    let request = render.input
+    if let output, output.input == request, output.image == nil {
+      ContentUnavailableView {
+        Label("Couldn’t draw this print", systemImage: "photo")
+      } description: {
+        Text("Your saved workout is unchanged.")
+      } actions: {
+        Button("Try again") { retry += 1 }
+      }
+    } else {
+      Color.clear.aspectRatio(CGFloat(0.8), contentMode: .fit)
+        .overlay {
+          previewContent(for: render)
+        }
+        .background(FormaTheme.heroInk)
+        .clipShape(RoundedRectangle(cornerRadius: FormaRadius.hero))
+        .overlay {
+          RoundedRectangle(cornerRadius: FormaRadius.hero).strokeBorder(FormaTheme.line)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Session Print")
+        .accessibilityValue("\(art.spokenSummary) \(finish.rawValue). \(angle.description).")
+        .accessibilityIdentifier("session-print-preview")
+    }
+  }
+
+  @ViewBuilder
+  private func previewContent(for render: RenderRequest) -> some View {
+    let request = render.input
+    if let frame, frame.input == request, render.animate {
+      // The poster furniture stays still. Only the projection of
+      // the individual plates changes while the sculpture turns.
+      GeometryReader { bounds in
+        SessionPrintPoster(art: art, finish: finish, plate: frame.plate)
+          .frame(width: 360, height: 450)
+          .environment(\.dynamicTypeSize, .large)
+          .environment(\.colorScheme, .dark)
+          .environment(\.layoutDirection, .leftToRight)
+          .scaleEffect(bounds.size.width / 360, anchor: .topLeading)
+          .accessibilityIgnoresInvertColors()
+      }
+    } else if let output, output.input.art == art, let image = output.image {
+      Image(uiImage: image)
+        .resizable().scaledToFit()
+        .accessibilityIgnoresInvertColors()
+        .id(output.input.finish)
+        .transition(motion.transition(.opacity.combined(with: .scale(scale: 0.98))))
+    } else {
+      ProgressView("Drawing your print…").tint(FormaTheme.lime)
+        .foregroundStyle(FormaTheme.heroDetail)
+    }
+  }
+
+  @ViewBuilder
+  private var printGuide: some View {
+    Text(
+      "Only the artwork and set and exercise counts appear in the image. Names, dates, weights, notes and Watch readings stay out."
+    )
+    .font(.footnote).foregroundStyle(FormaTheme.secondary)
+    .fixedSize(horizontal: false, vertical: true)
+    VStack(alignment: .leading, spacing: FormaSpacing.xs) {
+      Text("How to read your print").font(.headline).accessibilityAddTraits(.isHeader)
+      Text(art.spokenSummary)
+        .font(.subheadline.weight(.medium))
+      Text(
+        art.grouped
+          ? "Each band groups neighboring exercises in workout order. More completed sets give a band more color."
+          : "Each band follows an exercise in workout order. Completed sets add color. The rest of the band stays graphite."
+      )
+      .font(.subheadline).foregroundStyle(FormaTheme.secondary)
+      .fixedSize(horizontal: false, vertical: true)
     }
   }
 
