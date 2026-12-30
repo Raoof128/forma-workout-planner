@@ -45,12 +45,13 @@ struct ExerciseMediaLibrary: Decodable, Sendable {
     let notice: String
   }
 
-  /// A website demonstration recorded as video, with its still start pose.
+  /// A recorded demonstration. Each cue has a matching zero-based drawing in Media/steps.
   struct Animation: Decodable, Sendable {
     let seconds: Double
     let description: String
     let width: Double
     let height: Double
+    let steps: [String]
   }
 
   struct Photo: Decodable, Sendable {
@@ -405,68 +406,43 @@ private struct ExerciseDemoClip: View {
   }
 }
 
-/// A website demonstration, recorded frame for frame from its SVG. It loops
-/// silently like the web and starts on its still pose when motion is reduced
-/// or Auto-Play Video Previews is off; a Pause/Play control is always there,
-/// because it repeats.
+/// The loop and individual poses share one card. Pause keeps the current video frame.
+/// Entering Steps releases the player until the person explicitly asks to play again.
 private struct ExerciseAnimationPlayer: View {
+  private enum Mode: Equatable {
+    case initial, poster, playing, paused
+    case study(Int)
+  }
+
+  private enum Focus: Hashable { case cue, playback }
+
   @Environment(\.formaMotion) private var motion
   @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.colorSchemeContrast) private var contrast
   let id: String
   let name: String
   let animation: ExerciseMediaLibrary.Animation
-  @State private var playing: Bool?
-  @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 18
-  /// Settings › Accessibility › Motion › Auto-Play Video Previews. It is a
-  /// video setting, not Reduce Motion, so FormaMotion doesn't carry it.
-  @State private var autoplayAllowed = UIAccessibility.isVideoAutoplayEnabled
+  @State private var mode: Mode = .initial
+  @AccessibilityFocusState private var focus: Focus?
 
-  private var isPlaying: Bool { playing ?? (motion.allowsSpatialMotion && autoplayAllowed) }
+  private var hasSteps: Bool {
+    (2...12).contains(animation.steps.count)
+      && animation.steps.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+  }
+
+  private var controlLayout: AnyLayout {
+    textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xs))
+      : AnyLayout(HStackLayout(spacing: FormaSpacing.xs))
+  }
 
   var body: some View {
     let video = ExerciseMediaLibrary.url(id, "mp4", in: "animations")
-    let controls =
-      textSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: FormaSpacing.xxs))
-      : AnyLayout(HStackLayout(spacing: FormaSpacing.xs))
     VStack(alignment: .leading, spacing: 0) {
-      ZStack {
-        Color.white
-        // Keep a paused video mounted so the person can study the current
-        // position. With autoplay off, load only the still until Play.
-        if let video, isPlaying || playing != nil {
-          LoopingVideo(url: video, isPlaying: isPlaying)
-        } else {
-          BundledImage(path: ("animations", id))
-        }
-      }
-      .aspectRatio(animation.width / max(1, animation.height), contentMode: .fit)
-      .background(Color.white)
-      .accessibilityIgnoresInvertColors()
-      .accessibilityElement(children: .ignore)
-      .accessibilityAddTraits(.isImage)
-      .accessibilityLabel("How to perform \(name): \(animation.description)")
-      if video != nil {
-        controls {
-          VStack(alignment: .leading, spacing: FormaSpacing.xxs) {
-            Text("FORMA animation")
-              .font(FormaDisplayFont.font(size: 20, relativeTo: .headline))
-              .foregroundStyle(.white)
-            Text("\(Self.loopLength(animation.seconds, .abbreviated)) loop")
-              .font(FormaFont.numeral(.footnote, weight: .medium))
-              .foregroundStyle(FormaTheme.heroDetail)
-          }
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(
-            "Animated FORMA demonstration, \(Self.loopLength(animation.seconds, .wide)) loop")
-          if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
-          playbackControl
-        }
-        .padding(.horizontal, FormaSpacing.md)
-        .padding(.vertical, FormaSpacing.sm)
+      if case .study(let index) = mode, animation.steps.indices.contains(index) {
+        study(index, canPlay: video != nil)
       } else {
-        Text("Animation unavailable").font(.footnote).foregroundStyle(FormaTheme.heroDetail)
-          .padding(FormaSpacing.md)
+        loop(video)
       }
     }
     .background(FormaTheme.heroInk)
@@ -477,39 +453,161 @@ private struct ExerciseAnimationPlayer: View {
     }
     .listRowInsets(EdgeInsets())
     .listRowBackground(Color.clear)
+    .onAppear {
+      // Sample autoplay once. Lifting a restriction later must never start a paused
+      // demonstration or advance a pose. Manual Play remains available at every level.
+      guard mode == .initial else { return }
+      mode =
+        video != nil && motion.allowsSpatialMotion && UIAccessibility.isVideoAutoplayEnabled
+        ? .playing : .poster
+    }
+    .onChange(of: motion.allowsSpatialMotion) { _, allowed in
+      if !allowed, mode == .playing { mode = .paused }
+    }
     .onReceive(
       NotificationCenter.default.publisher(
         for: UIAccessibility.videoAutoplayStatusDidChangeNotification
       ).receive(on: RunLoop.main)
     ) { _ in
-      autoplayAllowed = UIAccessibility.isVideoAutoplayEnabled
+      if !UIAccessibility.isVideoAutoplayEnabled, mode == .playing { mode = .paused }
     }
   }
 
-  private var playbackControl: some View {
-    Button {
-      playing = !isPlaying
-    } label: {
-      HStack(spacing: FormaSpacing.xs) {
-        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-          .frame(width: symbolWidth)
-          .foregroundStyle(FormaTheme.lime)
-          .contentTransition(motion.allowsSpatialMotion ? .symbolEffect(.replace) : .identity)
-          .formaAnimation(FormaMotion.state, value: isPlaying)
-        ZStack {
-          // Reserve the longer title even when paused.
-          Text("Pause").hidden()
-          Text(isPlaying ? "Pause" : "Play").foregroundStyle(.white)
+  @ViewBuilder private func loop(_ video: URL?) -> some View {
+    let playing = mode == .playing
+    Color.white
+      .aspectRatio(animation.width / max(1, animation.height), contentMode: .fit)
+      .overlay {
+        if let video, playing || mode == .paused {
+          LoopingVideo(url: video, isPlaying: playing)
+        } else {
+          BundledImage(path: ("animations", id))
         }
       }
-      .font(.subheadline.weight(.semibold))
-      .padding(.horizontal, FormaSpacing.md)
-      .frame(minHeight: 44)
-      .overlay { Capsule().strokeBorder(FormaTheme.heroDetail) }
-      .contentShape(Capsule())
+      .accessibilityIgnoresInvertColors()
+      .accessibilityElement(children: .ignore)
+      .accessibilityAddTraits(.isImage)
+      .accessibilityLabel("How to perform \(name): \(animation.description)")
+    VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+      if video != nil {
+        controlLayout {
+          Text("FORMA animation")
+            .font(FormaDisplayFont.font(size: 20, relativeTo: .headline))
+            .foregroundStyle(.white)
+          if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
+          Text("\(Self.loopLength(animation.seconds, .abbreviated)) loop")
+            .font(FormaFont.numeral(.footnote, weight: .medium))
+            .foregroundStyle(FormaTheme.heroDetail)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+          "Animated FORMA demonstration, \(Self.loopLength(animation.seconds, .wide)) loop")
+      } else {
+        Text("Animation unavailable").font(.footnote).foregroundStyle(FormaTheme.heroDetail)
+      }
+      controlLayout {
+        if video != nil {
+          control(playing ? "Pause" : "Play", icon: playing ? "pause.fill" : "play.fill") {
+            mode = playing ? .paused : .playing
+          }
+          .accessibilityLabel("\(playing ? "Pause" : "Play") demonstration of \(name)")
+          .accessibilityFocused($focus, equals: .playback)
+        }
+        if hasSteps {
+          control("Steps", icon: "square.stack", prominent: true) {
+            mode = .study(0)
+            focus = .cue
+          }
+          .accessibilityHint("Study \(animation.steps.count) poses at your own pace.")
+          .accessibilityIdentifier("guide-study-steps")
+        }
+      }
+    }
+    .padding(FormaSpacing.md)
+  }
+
+  @ViewBuilder private func study(_ index: Int, canPlay: Bool) -> some View {
+    let total = animation.steps.count
+    Color.white.aspectRatio(5.0 / 3.0, contentMode: .fit)
+      .overlay {
+        BundledImage(path: ("steps", "\(id)-\(index)"))
+          .id("guide-pose-\(id)-\(index)")
+          .transition(.identity)
+      }
+      .accessibilityIgnoresInvertColors()
+    VStack(alignment: .leading, spacing: FormaSpacing.sm) {
+      controlLayout {
+        Text("Step \(index + 1) of \(total)")
+          .font(FormaFont.numeral(.headline)).foregroundStyle(.white)
+          .accessibilityHidden(true)
+        if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
+        control(
+          canPlay ? "Play" : "Close steps", icon: canPlay ? "play.fill" : "xmark",
+          prominent: index == total - 1, compact: true
+        ) {
+          mode = canPlay ? .playing : .poster
+          if canPlay { focus = .playback }
+        }
+        .accessibilityLabel(canPlay ? "Play demonstration of \(name)" : "Close steps")
+        .accessibilityIdentifier("guide-step-play")
+      }
+      SetMap(counts: [total], completed: [index + 1], onDark: true).frame(height: 10)
+      Text(animation.steps[index])
+        .font(.body.weight(.medium)).foregroundStyle(.white)
+        .lineLimit(2...).fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel(spokenCue(index))
+        .accessibilityIdentifier("guide-step-cue")
+        .accessibilityFocused($focus, equals: .cue)
+      controlLayout {
+        control("Previous", icon: "chevron.backward", enabled: index > 0) {
+          move(to: index - 1)
+        }
+        .accessibilityIdentifier("guide-step-previous")
+        control(
+          "Next", icon: "chevron.forward", prominent: index + 1 < total, enabled: index + 1 < total
+        ) {
+          move(to: index + 1)
+        }
+        .accessibilityIdentifier("guide-step-next")
+      }
+    }
+    .padding(FormaSpacing.md)
+  }
+
+  private func spokenCue(_ index: Int) -> String {
+    "Step \(index + 1) of \(animation.steps.count). \(animation.steps[index])"
+  }
+
+  private func move(to index: Int) {
+    guard animation.steps.indices.contains(index) else { return }
+    mode = .study(index)
+    // Keep focus on the pressed control so another activation can advance again.
+    AccessibilityNotification.Announcement(spokenCue(index)).post()
+  }
+
+  private func control(
+    _ title: String, icon: String, prominent: Bool = false, compact: Bool = false,
+    enabled: Bool = true, action: @escaping () -> Void
+  ) -> some View {
+    let shape = RoundedRectangle(cornerRadius: FormaRadius.field, style: .continuous)
+    return Button(action: action) {
+      Label(title, systemImage: icon)
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(prominent ? FormaTheme.ink : .white)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, FormaSpacing.sm)
+        .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 44 : 48)
+        .background(prominent ? FormaTheme.lime : .clear, in: shape)
+        .overlay {
+          if !prominent {
+            shape.strokeBorder(FormaTheme.heroDetail, lineWidth: contrast == .increased ? 2 : 1)
+          }
+        }
+        .contentShape(shape)
     }
     .buttonStyle(PressableCardStyle())
-    .accessibilityLabel("\(isPlaying ? "Pause" : "Play") demonstration of \(name)")
+    .disabled(!enabled)
+    .opacity(enabled ? 1 : contrast == .increased ? 0.7 : 0.5)
   }
 
   /// "4.3 sec" for the caption, "4.3 seconds" for VoiceOver.
@@ -586,19 +684,29 @@ private struct LoopingVideo: UIViewRepresentable {
 struct BundledImage: View {
   let path: (folder: String, name: String)
   var contentMode: ContentMode = .fit
-  @State private var image: UIImage?
+  @State private var result: (key: String, image: UIImage?)?
 
   var body: some View {
+    let key = "\(path.folder)/\(path.name)"
+    // SwiftUI can reuse this view across rapid pose changes. A previous drawing must
+    // never be paired with the new cue, even before the replacement task starts.
+    let resolved = result?.key == key
+    let image = resolved ? result?.image : BundledImageCache.cached(path.folder, path.name)
     ZStack {
       if let image {
         Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+          .accessibilityHidden(true)
+      } else if resolved {
+        Label("Drawing unavailable", systemImage: "photo")
+          .font(.footnote).foregroundStyle(FormaTheme.ink)
+          .padding(FormaSpacing.sm)
       }
     }
     .accessibilityIgnoresInvertColors()
-    .task(id: "\(path.folder)/\(path.name)") {
+    .task(id: key) {
       let loaded = await BundledImageCache.load(path.folder, path.name)
       guard !Task.isCancelled else { return }
-      image = loaded
+      result = (key, loaded)
     }
   }
 }
@@ -608,6 +716,8 @@ enum BundledImageCache {
   private static let cache: NSCache<NSString, UIImage> = {
     let cache = NSCache<NSString, UIImage>()
     cache.countLimit = 24
+    // A single decoded 960 × 576 pose costs over 2 MiB. Budget bytes as well as items.
+    cache.totalCostLimit = 24 * 1_024 * 1_024
     return cache
   }()
 
@@ -619,7 +729,11 @@ enum BundledImageCache {
     if let image = cached(folder, name) { return image }
     guard let url = ExerciseMediaLibrary.url(name, "heic", in: folder) else { return nil }
     let image = await MediaDecoder.shared.decode(url)
-    if let image { cache.setObject(image, forKey: "\(folder)/\(name)" as NSString) }
+    guard !Task.isCancelled else { return nil }
+    if let image, let bitmap = image.cgImage {
+      cache.setObject(
+        image, forKey: "\(folder)/\(name)" as NSString, cost: bitmap.bytesPerRow * bitmap.height)
+    }
     return image
   }
 }

@@ -6,6 +6,7 @@ src/catalog/animations.json mapping each FORMA exercise ID to its files.
 Each exercise is built once even when several routines use it.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,10 @@ import core
 import exercises
 import legs
 import legs_b
+import strength_hinge
+import strength_lower
+import strength_press
+import strength_pull
 import upper_b
 from rig import render
 
@@ -27,6 +32,9 @@ SETS = {
     "upper-b": upper_b.ALL,
     # Saturday's seated leg curl (legs-a) and standing calf raise (core) are shared.
     "legs-b": legs_b.ALL,
+    "strength": (
+        strength_hinge.ALL + strength_lower.ALL + strength_press.ALL + strength_pull.ALL
+    ),
 }
 
 
@@ -53,6 +61,25 @@ def resolve_ids(names):
     return json.loads(result.stdout)
 
 
+def study_steps(exercise, exercise_id):
+    """Capture the midpoint of each labelled phase, away from caption changes."""
+    if not re.fullmatch("[a-z0-9-]+", exercise_id):
+        raise ValueError("Invalid study guide ID")
+    elapsed = 0.0
+    steps = []
+    for duration, _, label in exercise["steps"]:
+        if label.strip():
+            steps.append({
+                "cue": label.strip(),
+                "time": round(elapsed + duration / 2, 3),
+                "src": f"/exercise-steps/{exercise_id}-{len(steps)}.png",
+            })
+        elapsed += duration
+    if not 2 <= len(steps) <= 12:
+        raise ValueError(f"Unexpected step count for {exercise_id}")
+    return steps
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "public/exercise-animations"
     out.mkdir(parents=True, exist_ok=True)
@@ -60,13 +87,17 @@ if __name__ == "__main__":
     ids = resolve_ids([ex["name"] for ex in items])
     manifest = {}
     for ex in items:
+        exercise_id = ids[ex["name"]]
+        if exercise_id in manifest:
+            raise ValueError(f"Duplicate guide ID {exercise_id}")
         total, size = render(ex, out / f"{ex['slug']}.svg")
         render(ex, out / f"{ex['slug']}-still.svg", still=True)
-        manifest[ids[ex["name"]]] = {
+        manifest[exercise_id] = {
             "src": f"/exercise-animations/{ex['slug']}.svg",
             "still": f"/exercise-animations/{ex['slug']}-still.svg",
             "seconds": round(total, 2),
             "description": ex["desc"],
+            "steps": study_steps(ex, exercise_id),
         }
         print(f"{ex['slug']:40} {total:4.1f}s {size // 1024:4} KB")
     if len(sys.argv) == 1:

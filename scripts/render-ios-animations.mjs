@@ -12,15 +12,14 @@
  * the still start pose the web shows for reduced motion.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import console from "node:console";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { drawing, makeStage } from "./exercise-stage.mjs";
 import { chromium } from "playwright";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fps = 30;
 const [output, ...ids] = process.argv.slice(2);
 if (!output || ids.length === 0) {
@@ -29,30 +28,17 @@ if (!output || ids.length === 0) {
   );
   process.exit(2);
 }
-const animations = JSON.parse(
-  await readFile(path.join(root, "src/catalog/animations.json"), "utf8"),
-);
-const publicFile = (src) => path.join(root, "public", src.replace(/^\//, ""));
-
 const browser = await chromium.launch();
-const page = await browser.newPage({
-  viewport: { width: 960, height: 720 },
-  deviceScaleFactor: 1,
-});
 try {
+  const { page, load, seek } = await makeStage(browser);
   for (const id of ids) {
-    const entry = animations[id];
-    if (!entry) throw new Error(`no animation for ${id}`);
+    const entry = drawing(id);
     const frames = await mkdtemp(path.join(os.tmpdir(), `forma-${id}-`));
     try {
-      await page.goto(`file://${publicFile(entry.src)}`);
+      await load(id);
       const count = Math.round(entry.seconds * fps);
       for (let index = 0; index < count; index += 1) {
-        await page.evaluate((time) => {
-          const svg = globalThis.document.documentElement;
-          svg.pauseAnimations();
-          svg.setCurrentTime(time);
-        }, index / fps);
+        await seek(index / fps);
         await page.screenshot({
           path: path.join(frames, `${String(index).padStart(4, "0")}.png`),
         });
@@ -69,6 +55,8 @@ try {
           path.join(frames, "%04d.png"),
           "-c:v",
           "libx264",
+          "-threads",
+          "2",
           "-preset",
           "slow",
           "-crf",
@@ -85,7 +73,7 @@ try {
         { stdio: "inherit" },
       );
       if (encoded.status !== 0) throw new Error(`ffmpeg failed for ${id}`);
-      await page.goto(`file://${publicFile(entry.still)}`);
+      await load(id, true);
       await page.screenshot({ path: path.join(output, `${id}.png`) });
       console.log(`recorded ${id}: ${count} frames`);
     } finally {

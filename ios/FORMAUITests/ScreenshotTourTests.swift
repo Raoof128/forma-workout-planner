@@ -114,6 +114,35 @@ final class ScreenshotTourTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Barbell bench press"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["Barbell bench press"].waitForExistence(timeout: 10))
     capture(app, "12-technique-guide")
+
+    let study = app.buttons["guide-study-steps"]
+    app.revealTrainingControl(study)
+    XCTAssertTrue(study.isHittable)
+    study.tap()
+    let cue = app.staticTexts["guide-step-cue"]
+    XCTAssertTrue(cue.waitForExistence(timeout: 10))
+    XCTAssertTrue(cue.label.contains("Step 1 of 5"))
+    let next = app.buttons["guide-step-next"]
+    let previous = app.buttons["guide-step-previous"]
+    app.revealTrainingControl(next)
+    XCTAssertFalse(previous.isEnabled)
+    capture(app, "35-guide-study")
+    for number in 2...5 {
+      next.tap()
+      XCTAssertTrue(cue.label.contains("Step \(number) of 5"))
+      if number == 3 {
+        XCTAssertTrue(cue.label.contains("Touch, stay tight"))
+        capture(app, "36-guide-pose")
+      }
+    }
+    XCTAssertFalse(next.isEnabled)
+    previous.tap()
+    XCTAssertTrue(cue.label.contains("Step 4 of 5"))
+    let play = app.buttons["guide-step-play"]
+    app.revealTrainingControl(play)
+    play.tap()
+    XCTAssertTrue(study.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Pause demonstration of Barbell bench press"].exists)
   }
 
   @MainActor

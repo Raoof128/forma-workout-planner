@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -46,14 +47,13 @@ FONTS = ROOT / "ios" / "FORMA" / "Resources" / "Fonts"
 # Which source each generated file was made from. Kept outside the bundled
 # folder: it is build bookkeeping, not app data.
 STAMPS = ROOT / "ios" / "media-sources.json"
-# Keep website-only footage and its poster out of the native distribution.
+# Keep unapproved source footage and posters out of the native distribution.
 # New sources need an explicit decision before inclusion in the app.
 NATIVE_DEMO_SOURCES = frozenset({"cdc", "us-army"})
 # HEIC quality. 0.5 keeps a 1536x1024 sheet near 90 KB, against 1.9 MB as PNG,
 # with no visible loss at the sizes the guide shows a cell.
 HEIC_QUALITY = "50"
-# The web shows routine photo N as the Nth third of one strip, positioned
-# vertically at these percentages (src/styles.css .photo-0 to .photo-2).
+# The legacy routine strip remains available for existing saved image indexes.
 ROUTINE_PHOTO_FOCUS = [0.30, 0.57, 0.35]
 FONT_SOURCES = {
     # web file -> (bundled file, licence copied beside it)
@@ -137,10 +137,43 @@ def manifest() -> tuple[dict, dict[str, Path], dict[str, Path]]:
     sources = {clip["source"] for clip in clips.values()}
 
     animations_catalog = json.loads((ROOT / "src/catalog/animations.json").read_text())
+    for exercise_id, animation in animations_catalog.items():
+        # These keys become output filenames. Only use original local drawings
+        # with a matching reduced-motion pose and a bounded render duration.
+        src = animation["src"]
+        if (
+            not re.fullmatch(r"[a-z0-9-]+", exercise_id)
+            or not re.fullmatch(r"/exercise-animations/[a-z0-9-]+\.svg", src)
+            or animation["still"] != src.removesuffix(".svg") + "-still.svg"
+            or not 0 < animation["seconds"] <= 30
+        ):
+            raise ValueError(f"Unexpected animation record for {exercise_id!r}")
+        for path in (public_file(src), public_file(animation["still"])):
+            if path.is_symlink() or path.resolve().parent != PUBLIC / "exercise-animations":
+                raise ValueError(f"Unexpected animation source for {exercise_id!r}")
+        steps = animation["steps"]
+        if not isinstance(steps, list) or not 2 <= len(steps) <= 12:
+            raise ValueError(f"Invalid study sequence for {exercise_id}")
+        previous = -1
+        for index, step in enumerate(steps):
+            name = f"{exercise_id}-{index}.png"
+            source = PUBLIC / "exercise-steps" / name
+            if (
+                step["src"] != f"/exercise-steps/{name}"
+                or not isinstance(step["cue"], str)
+                or not 0 < len(step["cue"].strip()) <= 140
+                or not 0 <= step["time"] < animation["seconds"]
+                or step["time"] <= previous
+                or source.resolve() != source
+                or not source.is_file()
+            ):
+                raise ValueError(f"Missing or invalid study pose: {name}")
+            previous = step["time"]
     animations = {
         exercise_id: {
             "seconds": entry["seconds"],
             "description": entry["description"],
+            "steps": [step["cue"] for step in entry["steps"]],
             "width": 960,
             "height": 720,
             "sha256": hashlib.sha256(
@@ -201,14 +234,27 @@ def build(check: bool) -> int:
 
     # Xcode copies the entire folder, including files omitted from the index.
     # Never overwrite a symlink or remove unrecognised files during regeneration.
-    demo_dir = MEDIA / "demos"
-    if demo_dir.is_symlink() or (demo_dir.exists() and not demo_dir.is_dir()):
-        print(f"Expected a directory at {demo_dir.relative_to(ROOT)}", file=sys.stderr)
-        return 1
-    if demo_dir.is_dir():
-        for item in sorted(demo_dir.iterdir()):
-            if item.name not in clip_files or item.is_symlink() or not item.is_file():
-                problems.append(f"Unexpected native demo file: {item.relative_to(ROOT)}")
+    animation_files = {
+        f"{exercise_id}.{ext}"
+        for exercise_id in document["animations"]
+        for ext in ("mp4", "heic")
+    }
+    study_files = {
+        f"{exercise_id}-{index}.heic": PUBLIC / "exercise-steps" / f"{exercise_id}-{index}.png"
+        for exercise_id, entry in document["animations"].items()
+        for index in range(len(entry["steps"]))
+    }
+    for folder, allowed in (
+        ("demos", set(clip_files)), ("animations", animation_files), ("steps", set(study_files)),
+    ):
+        directory = MEDIA / folder
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            problems.append(f"Expected a directory at {directory.relative_to(ROOT)}")
+            continue
+        if directory.is_dir():
+            for item in sorted(directory.iterdir()):
+                if item.name not in allowed or item.is_symlink() or not item.is_file():
+                    problems.append(f"Unexpected native {folder} file: {item.relative_to(ROOT)}")
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
@@ -242,6 +288,10 @@ def build(check: bool) -> int:
                     problems.append(f"missing Media/animations/{exercise_id}.{ext}")
             if stamps.get(f"animation:{exercise_id}") != meta["sha256"]:
                 problems.append(f"Media/animations/{exercise_id} was recorded from an older SVG")
+        for name, source in study_files.items():
+            pose = MEDIA / "steps" / name
+            if not pose.is_file() or stamps.get(f"step:{name}") != sha256(source):
+                problems.append(f"Missing or outdated study pose: {name}")
         photo_names = [document["photos"]["hero"]["file"]] + [
             photo["file"] for photo in document["photos"]["routines"]
         ]
@@ -291,6 +341,7 @@ def build(check: bool) -> int:
         for exercise_id, meta in document["animations"].items()
         if stamps.get(f"animation:{exercise_id}") != meta["sha256"]
         or not (MEDIA / "animations" / f"{exercise_id}.mp4").exists()
+        or not (MEDIA / "animations" / f"{exercise_id}.heic").exists()
     ]
     if pending:
         with tempfile.TemporaryDirectory() as scratch:
@@ -308,10 +359,26 @@ def build(check: bool) -> int:
                     check=True, capture_output=True,
                 )
                 stamps[f"animation:{exercise_id}"] = document["animations"][exercise_id]["sha256"]
-    for stale in (MEDIA / "animations").iterdir():
-        if stale.stem not in document["animations"]:
-            stale.unlink()
-            stamps.pop(f"animation:{stale.stem}", None)
+
+    # Poses decode independently. A paused guide needs only a single bitmap,
+    # including when the full motion player has never been mounted.
+    steps_dir = MEDIA / "steps"
+    steps_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        for name, source in study_files.items():
+            digest = sha256(source)
+            if stamps.get(f"step:{name}") == digest and (steps_dir / name).exists():
+                continue
+            draft = Path(scratch) / name
+            subprocess.run(
+                ["sips", "-s", "format", "heic", "-s", "formatOptions", "74",
+                 str(source), "--out", str(draft)],
+                check=True, capture_output=True,
+            )
+            if pixel_size(draft) != (960, 576):
+                raise ValueError(f"Unexpected study pose size for {name}")
+            shutil.move(draft, steps_dir / name)
+            stamps[f"step:{name}"] = digest
 
     # Photos: the hero as it is; the routine strip cut into its three panels.
     photos_dir = MEDIA / "photos"
@@ -362,5 +429,5 @@ if __name__ == "__main__":
         sys.exit("Usage: python3 scripts/build-ios-media.py [--check]")
     try:
         sys.exit(build("--check" in sys.argv[1:]))
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, TypeError, KeyError, subprocess.CalledProcessError) as error:
         sys.exit(f"Native media processing failed: {error}")

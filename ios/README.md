@@ -140,12 +140,20 @@ index. The website displays its own pictures for those positions.
 
 All 1,411 selectable movements have an illustration of a movement or its
 equipment. The guide loads its cell from an HEIC sheet off the main thread.
-The app includes 32 animated demonstrations recorded from FORMA's SVG
-drawings with still frames for reduced motion. It also includes 13 credited
+The app includes 39 animated demonstrations recorded from FORMA's SVG
+drawings with still frames for reduced motion. **Steps** lets a person study
+each movement at their own pace. The 178 poses use the captions from the
+same timeline and have Previous, Next and Play controls. The app also includes 13 credited
 demo clips with posters, nine from the CDC and four from the U.S. Army.
 They play muted on request. Build 4 excludes the nine FitnessScape clips
-and their posters from the native bundle. The website keeps its copies.
-All nine exercises retain written guides and artwork.
+and their posters from the native bundle. All nine affected exercises have
+written guides, artwork, original animations and a pose sequence.
+
+After changing a movement, run `python3 scripts/exercise-svg/build.py`
+and `node scripts/render-exercise-steps.mjs` with the project's Chromium
+installed. Each step is checked against the visible caption before export.
+Regenerate the native media next. The app loads a single 960 × 576 pose
+at a time, so following the steps does not require playing a video.
 
 From the repository root, run `python3 scripts/build-ios-media.py --check`
 to verify the native selection and detect stale files before packaging.

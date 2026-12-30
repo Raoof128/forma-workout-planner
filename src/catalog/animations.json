@@ -3,192 +3,1202 @@
     "src": "/exercise-animations/barbell-bench-press.svg",
     "still": "/exercise-animations/barbell-bench-press-still.svg",
     "seconds": 4.3,
-    "description": "Lying on a flat bench, feet planted, the bar lowers under control from over the shoulders to the lower chest, touches, then presses up and slightly back to lockout."
+    "description": "Lying on a flat bench, feet planted, the bar lowers under control from over the shoulders to the lower chest, touches, then presses up and slightly back to lockout.",
+    "steps": [
+      {
+        "cue": "Lock out over the shoulders",
+        "time": 0.25,
+        "src": "/exercise-steps/bench-0.png"
+      },
+      {
+        "cue": "Lower to the lower chest \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/bench-1.png"
+      },
+      {
+        "cue": "Touch, stay tight",
+        "time": 2.675,
+        "src": "/exercise-steps/bench-2.png"
+      },
+      {
+        "cue": "Press up and slightly back \u00b7 1 s",
+        "time": 3.35,
+        "src": "/exercise-steps/bench-3.png"
+      },
+      {
+        "cue": "Lockout, never to failure",
+        "time": 4.075,
+        "src": "/exercise-steps/bench-4.png"
+      }
+    ]
   },
   "calf": {
     "src": "/exercise-animations/standing-calf-raise.svg",
     "still": "/exercise-animations/standing-calf-raise-still.svg",
     "seconds": 4.5,
-    "description": "Standing tall on the edge of a step with a dumbbell at one side and a light hand on a rail for balance, the heels lower into a full stretch below the step, then rise as high as possible and pause."
+    "description": "Standing tall on the edge of a step with a dumbbell at one side and a light hand on a rail for balance, the heels lower into a full stretch below the step, then rise as high as possible and pause.",
+    "steps": [
+      {
+        "cue": "Balls of the feet on the edge, knees straight",
+        "time": 0.2,
+        "src": "/exercise-steps/calf-0.png"
+      },
+      {
+        "cue": "Lower into a full stretch \u00b7 2 s",
+        "time": 1.3,
+        "src": "/exercise-steps/calf-1.png"
+      },
+      {
+        "cue": "Full stretch at the bottom",
+        "time": 2.55,
+        "src": "/exercise-steps/calf-2.png"
+      },
+      {
+        "cue": "Rise as high as you can \u00b7 1 s",
+        "time": 3.4,
+        "src": "/exercise-steps/calf-3.png"
+      },
+      {
+        "cue": "Pause and squeeze at the top",
+        "time": 4.2,
+        "src": "/exercise-steps/calf-4.png"
+      }
+    ]
   },
   "db-ab-roller": {
     "src": "/exercise-animations/ab-roller.svg",
     "still": "/exercise-animations/ab-roller-still.svg",
     "seconds": 5.7,
-    "description": "Kneeling with the hands on an ab wheel under the shoulders and the hips tucked, the wheel rolls slowly forward until the body is long, stopping before the lower back sags, then the abs pull it back."
+    "description": "Kneeling with the hands on an ab wheel under the shoulders and the hips tucked, the wheel rolls slowly forward until the body is long, stopping before the lower back sags, then the abs pull it back.",
+    "steps": [
+      {
+        "cue": "Kneel, hips tucked, hands under shoulders",
+        "time": 0.3,
+        "src": "/exercise-steps/db-ab-roller-0.png"
+      },
+      {
+        "cue": "Roll out slowly, hips stay tucked \u00b7 2 s",
+        "time": 1.7,
+        "src": "/exercise-steps/db-ab-roller-1.png"
+      },
+      {
+        "cue": "Stop before the lower back sags",
+        "time": 3.3,
+        "src": "/exercise-steps/db-ab-roller-2.png"
+      },
+      {
+        "cue": "Pull back with the abs \u00b7 1\u20132 s",
+        "time": 4.55,
+        "src": "/exercise-steps/db-ab-roller-3.png"
+      }
+    ]
   },
   "db-air-bike": {
     "src": "/exercise-animations/bicycle-crunch.svg",
     "still": "/exercise-animations/bicycle-crunch-still.svg",
     "seconds": 5.0,
-    "description": "Lying on the back with the lower back pressed down, shoulders lifted and hands lightly beside the head, one elbow twists toward the opposite knee as that knee pulls in and the other leg extends, then the sides switch in a slow pedalling motion."
+    "description": "Lying on the back with the lower back pressed down, shoulders lifted and hands lightly beside the head, one elbow twists toward the opposite knee as that knee pulls in and the other leg extends, then the sides switch in a slow pedalling motion.",
+    "steps": [
+      {
+        "cue": "Lower back pressed down, shoulders up",
+        "time": 0.3,
+        "src": "/exercise-steps/db-air-bike-0.png"
+      },
+      {
+        "cue": "Right elbow toward left knee \u00b7 1 s",
+        "time": 1.15,
+        "src": "/exercise-steps/db-air-bike-1.png"
+      },
+      {
+        "cue": "Twist from the ribs, don't pull the neck",
+        "time": 1.9,
+        "src": "/exercise-steps/db-air-bike-2.png"
+      },
+      {
+        "cue": "Switch: left elbow toward right knee",
+        "time": 2.9,
+        "src": "/exercise-steps/db-air-bike-3.png"
+      },
+      {
+        "cue": "Slow and controlled",
+        "time": 3.9,
+        "src": "/exercise-steps/db-air-bike-4.png"
+      }
+    ]
+  },
+  "db-barbell-deadlift": {
+    "src": "/exercise-animations/barbell-deadlift.svg",
+    "still": "/exercise-animations/barbell-deadlift-still.svg",
+    "seconds": 4.6,
+    "description": "Front and side views of a conventional deadlift. Start with the bar on the floor over midfoot, hands just outside the legs. Brace and push through both feet. Hips and shoulders rise together with the arms straight and the bar close. Stand tall, then hinge back and bend the knees to lower the bar to the floor.",
+    "steps": [
+      {
+        "cue": "Bar over midfoot \u00b7 hands outside your legs",
+        "time": 0.5,
+        "src": "/exercise-steps/db-barbell-deadlift-0.png"
+      },
+      {
+        "cue": "Push the floor away \u00b7 bar close, arms straight",
+        "time": 1.65,
+        "src": "/exercise-steps/db-barbell-deadlift-1.png"
+      },
+      {
+        "cue": "Stand tall",
+        "time": 2.6,
+        "src": "/exercise-steps/db-barbell-deadlift-2.png"
+      },
+      {
+        "cue": "Send your hips back, then bend your knees",
+        "time": 3.75,
+        "src": "/exercise-steps/db-barbell-deadlift-3.png"
+      }
+    ]
   },
   "db-barbell-hip-thrust": {
     "src": "/exercise-animations/barbell-hip-thrust.svg",
     "still": "/exercise-animations/barbell-hip-thrust-still.svg",
     "seconds": 4.45,
-    "description": "With the shoulder blades on the edge of a bench, the feet flat and a barbell over the hips, the heels drive the hips up until the body is flat from shoulders to knees with the shins vertical and chin tucked, the glutes squeeze for a second, then the hips lower under control."
+    "description": "With the shoulder blades on the edge of a bench, the feet flat and a barbell over the hips, the heels drive the hips up until the body is flat from shoulders to knees with the shins vertical and chin tucked, the glutes squeeze for a second, then the hips lower under control.",
+    "steps": [
+      {
+        "cue": "Shoulder blades on the bench, bar over the hips",
+        "time": 0.25,
+        "src": "/exercise-steps/db-barbell-hip-thrust-0.png"
+      },
+      {
+        "cue": "Drive through the heels, hips up \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-barbell-hip-thrust-1.png"
+      },
+      {
+        "cue": "Chin tucked, squeeze 1 s at the top",
+        "time": 2.0,
+        "src": "/exercise-steps/db-barbell-hip-thrust-2.png"
+      },
+      {
+        "cue": "Lower the hips under control",
+        "time": 3.3,
+        "src": "/exercise-steps/db-barbell-hip-thrust-3.png"
+      }
+    ]
+  },
+  "db-barbell-incline-bench-press-medium-grip": {
+    "src": "/exercise-animations/barbell-incline-bench-press-medium-grip.svg",
+    "still": "/exercise-animations/barbell-incline-bench-press-medium-grip-still.svg",
+    "seconds": 4.5,
+    "description": "Front and side views of a medium-grip incline press. Feet stay planted and the head, back and hips stay supported. The bar lowers from above the shoulders to the upper chest, pauses with wrists above elbows, then presses up and slightly back.",
+    "steps": [
+      {
+        "cue": "Feet planted \u00b7 bar over the shoulders",
+        "time": 0.325,
+        "src": "/exercise-steps/db-barbell-incline-bench-press-medium-grip-0.png"
+      },
+      {
+        "cue": "Lower slowly to the upper chest",
+        "time": 1.65,
+        "src": "/exercise-steps/db-barbell-incline-bench-press-medium-grip-1.png"
+      },
+      {
+        "cue": "Pause with wrists above elbows",
+        "time": 2.9,
+        "src": "/exercise-steps/db-barbell-incline-bench-press-medium-grip-2.png"
+      },
+      {
+        "cue": "Press up and slightly back",
+        "time": 3.65,
+        "src": "/exercise-steps/db-barbell-incline-bench-press-medium-grip-3.png"
+      },
+      {
+        "cue": "Steady the bar",
+        "time": 4.325,
+        "src": "/exercise-steps/db-barbell-incline-bench-press-medium-grip-4.png"
+      }
+    ]
   },
   "db-barbell-step-ups": {
     "src": "/exercise-animations/barbell-step-ups.svg",
     "still": "/exercise-animations/barbell-step-ups-still.svg",
     "seconds": 4.7,
-    "description": "A barbell rests on the upper back. With one foot flat on a box, drive through that heel to stand tall on the box, bring the other foot up, then step down trailing leg first."
+    "description": "A barbell rests on the upper back. With one foot flat on a box, drive through that heel to stand tall on the box, bring the other foot up, then step down trailing leg first.",
+    "steps": [
+      {
+        "cue": "Lead foot flat on the box",
+        "time": 0.25,
+        "src": "/exercise-steps/db-barbell-step-ups-0.png"
+      },
+      {
+        "cue": "Drive through the front heel \u00b7 1 s",
+        "time": 1.15,
+        "src": "/exercise-steps/db-barbell-step-ups-1.png"
+      },
+      {
+        "cue": "Stand tall on the box",
+        "time": 2.0,
+        "src": "/exercise-steps/db-barbell-step-ups-2.png"
+      },
+      {
+        "cue": "Step down under control \u00b7 2 s",
+        "time": 3.2,
+        "src": "/exercise-steps/db-barbell-step-ups-3.png"
+      },
+      {
+        "cue": "Then switch legs",
+        "time": 4.45,
+        "src": "/exercise-steps/db-barbell-step-ups-4.png"
+      }
+    ]
+  },
+  "db-bent-over-barbell-row": {
+    "src": "/exercise-animations/bent-over-barbell-row.svg",
+    "still": "/exercise-animations/bent-over-barbell-row-still.svg",
+    "seconds": 4.8,
+    "description": "Front and side views of a barbell row. With a slight bend in the knees, hinge forward and hold the back straight. Let the bar hang below the shoulders with an overhand grip. Draw the elbows back to bring the bar toward the abdomen, then lower it slowly without swinging the torso.",
+    "steps": [
+      {
+        "cue": "Hinge forward \u00b7 overhand grip, arms long",
+        "time": 0.55,
+        "src": "/exercise-steps/db-bent-over-barbell-row-0.png"
+      },
+      {
+        "cue": "Draw your elbows back \u00b7 keep your torso still",
+        "time": 1.7,
+        "src": "/exercise-steps/db-bent-over-barbell-row-1.png"
+      },
+      {
+        "cue": "Pause at your abdomen",
+        "time": 2.65,
+        "src": "/exercise-steps/db-bent-over-barbell-row-2.png"
+      },
+      {
+        "cue": "Lower slowly until your arms are straight",
+        "time": 3.9,
+        "src": "/exercise-steps/db-bent-over-barbell-row-3.png"
+      }
+    ]
   },
   "db-cable-rope-overhead-triceps-extension": {
     "src": "/exercise-animations/cable-rope-overhead-triceps-extension.svg",
     "still": "/exercise-animations/cable-rope-overhead-triceps-extension-still.svg",
     "seconds": 4.35,
-    "description": "Facing away from a low pulley with a rope held overhead, the upper arms stay still beside the head while the rope lowers behind the head to a full triceps stretch, then the elbows extend to straighten the arms overhead."
+    "description": "Facing away from a low pulley with a rope held overhead, the upper arms stay still beside the head while the rope lowers behind the head to a full triceps stretch, then the elbows extend to straighten the arms overhead.",
+    "steps": [
+      {
+        "cue": "Arms overhead, elbows close to the head",
+        "time": 0.25,
+        "src": "/exercise-steps/db-cable-rope-overhead-triceps-extension-0.png"
+      },
+      {
+        "cue": "Lower behind the head to a full stretch \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/db-cable-rope-overhead-triceps-extension-1.png"
+      },
+      {
+        "cue": "Upper arms stay still",
+        "time": 2.725,
+        "src": "/exercise-steps/db-cable-rope-overhead-triceps-extension-2.png"
+      },
+      {
+        "cue": "Extend overhead \u00b7 1 s",
+        "time": 3.45,
+        "src": "/exercise-steps/db-cable-rope-overhead-triceps-extension-3.png"
+      },
+      {
+        "cue": "Squeeze the triceps",
+        "time": 4.15,
+        "src": "/exercise-steps/db-cable-rope-overhead-triceps-extension-4.png"
+      }
+    ]
+  },
+  "db-calf-press-on-the-leg-press-machine": {
+    "src": "/exercise-animations/calf-press-on-the-leg-press-machine.svg",
+    "still": "/exercise-animations/calf-press-on-the-leg-press-machine-still.svg",
+    "seconds": 5.1,
+    "description": "Sit with your back supported, the balls of your feet on the lower part of the plate and heels free. With knees slightly bent and still, extend your ankles to press the plate away. Pause and slowly return. A close-up shows the ankle motion.",
+    "steps": [
+      {
+        "cue": "Balls of the feet on the plate, heels free",
+        "time": 0.45,
+        "src": "/exercise-steps/db-calf-press-on-the-leg-press-machine-0.png"
+      },
+      {
+        "cue": "Press through your forefeet, knees still",
+        "time": 1.5,
+        "src": "/exercise-steps/db-calf-press-on-the-leg-press-machine-1.png"
+      },
+      {
+        "cue": "Hold the calf contraction",
+        "time": 2.6,
+        "src": "/exercise-steps/db-calf-press-on-the-leg-press-machine-2.png"
+      },
+      {
+        "cue": "Lower your heels under control",
+        "time": 4.1,
+        "src": "/exercise-steps/db-calf-press-on-the-leg-press-machine-3.png"
+      }
+    ]
   },
   "db-cross-body-hammer-curl": {
     "src": "/exercise-animations/cross-body-hammer-curl.svg",
     "still": "/exercise-animations/cross-body-hammer-curl-still.svg",
     "seconds": 7.35,
-    "description": "Standing with dumbbells at the sides in a neutral grip, one arm at a time curls the dumbbell up and across the body toward the opposite chest with the elbow at the side, then lowers under control."
+    "description": "Standing with dumbbells at the sides in a neutral grip, one arm at a time curls the dumbbell up and across the body toward the opposite chest with the elbow at the side, then lowers under control.",
+    "steps": [
+      {
+        "cue": "Neutral grip, elbows at your sides",
+        "time": 0.25,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-0.png"
+      },
+      {
+        "cue": "Curl across to the opposite chest \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-1.png"
+      },
+      {
+        "cue": "Elbow stays put",
+        "time": 1.65,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-2.png"
+      },
+      {
+        "cue": "Lower under control \u00b7 2 s",
+        "time": 2.7,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-3.png"
+      },
+      {
+        "cue": "Switch arms",
+        "time": 3.75,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-4.png"
+      },
+      {
+        "cue": "Curl across to the opposite chest \u00b7 1 s",
+        "time": 4.4,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-5.png"
+      },
+      {
+        "cue": "Elbow stays put",
+        "time": 5.05,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-6.png"
+      },
+      {
+        "cue": "Lower under control \u00b7 2 s",
+        "time": 6.1,
+        "src": "/exercise-steps/db-cross-body-hammer-curl-7.png"
+      }
+    ]
   },
   "db-dumbbell-side-bend": {
     "src": "/exercise-animations/dumbbell-side-bend.svg",
     "still": "/exercise-animations/dumbbell-side-bend-still.svg",
     "seconds": 4.7,
-    "description": "Standing tall with a dumbbell in one hand and the other hand on the hip, the torso bends straight sideways toward the dumbbell, which slides down the outside of the leg, then the opposite obliques pull the body back upright."
+    "description": "Standing tall with a dumbbell in one hand and the other hand on the hip, the torso bends straight sideways toward the dumbbell, which slides down the outside of the leg, then the opposite obliques pull the body back upright.",
+    "steps": [
+      {
+        "cue": "Dumbbell in one hand, other hand on the hip",
+        "time": 0.3,
+        "src": "/exercise-steps/db-dumbbell-side-bend-0.png"
+      },
+      {
+        "cue": "Bend sideways toward the dumbbell \u00b7 2 s",
+        "time": 1.4,
+        "src": "/exercise-steps/db-dumbbell-side-bend-1.png"
+      },
+      {
+        "cue": "Straight sideways, no twisting",
+        "time": 2.4,
+        "src": "/exercise-steps/db-dumbbell-side-bend-2.png"
+      },
+      {
+        "cue": "Pull up with the other side \u00b7 1 s",
+        "time": 3.15,
+        "src": "/exercise-steps/db-dumbbell-side-bend-3.png"
+      },
+      {
+        "cue": "Squeeze",
+        "time": 3.9,
+        "src": "/exercise-steps/db-dumbbell-side-bend-4.png"
+      },
+      {
+        "cue": "All reps, then switch hands",
+        "time": 4.4,
+        "src": "/exercise-steps/db-dumbbell-side-bend-5.png"
+      }
+    ]
   },
   "db-face-pull": {
     "src": "/exercise-animations/face-pull.svg",
     "still": "/exercise-animations/face-pull-still.svg",
     "seconds": 4.45,
-    "description": "Shown from the front and side: facing a high pulley with a rope, a light weight pulls toward the face as the hands separate and the elbows stay high, finishing with the knuckles turned up beside the ears for a one-second squeeze."
+    "description": "Shown from the front and side: facing a high pulley with a rope, a light weight pulls toward the face as the hands separate and the elbows stay high, finishing with the knuckles turned up beside the ears for a one-second squeeze.",
+    "steps": [
+      {
+        "cue": "Light weight, rope at face height",
+        "time": 0.25,
+        "src": "/exercise-steps/db-face-pull-0.png"
+      },
+      {
+        "cue": "Pull to your face, hands apart \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-face-pull-1.png"
+      },
+      {
+        "cue": "Knuckles to the ceiling, squeeze 1 s",
+        "time": 2.0,
+        "src": "/exercise-steps/db-face-pull-2.png"
+      },
+      {
+        "cue": "Arms long under control",
+        "time": 3.3,
+        "src": "/exercise-steps/db-face-pull-3.png"
+      }
+    ]
   },
   "db-incline-dumbbell-curl": {
     "src": "/exercise-animations/incline-dumbbell-curl.svg",
     "still": "/exercise-animations/incline-dumbbell-curl-still.svg",
     "seconds": 4.85,
-    "description": "Sitting back on an incline bench with the arms hanging straight down and palms forward, the dumbbells curl up toward the shoulders while the upper arms stay still, hold for a second, then lower slowly to a full stretch."
+    "description": "Sitting back on an incline bench with the arms hanging straight down and palms forward, the dumbbells curl up toward the shoulders while the upper arms stay still, hold for a second, then lower slowly to a full stretch.",
+    "steps": [
+      {
+        "cue": "Arms hang straight down, palms forward",
+        "time": 0.25,
+        "src": "/exercise-steps/db-incline-dumbbell-curl-0.png"
+      },
+      {
+        "cue": "Curl up, upper arms stay still \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-incline-dumbbell-curl-1.png"
+      },
+      {
+        "cue": "Squeeze 1 s",
+        "time": 2.0,
+        "src": "/exercise-steps/db-incline-dumbbell-curl-2.png"
+      },
+      {
+        "cue": "Lower to a full stretch \u00b7 2 s",
+        "time": 3.5,
+        "src": "/exercise-steps/db-incline-dumbbell-curl-3.png"
+      }
+    ]
   },
   "db-incline-dumbbell-press": {
     "src": "/exercise-animations/incline-dumbbell-press.svg",
     "still": "/exercise-animations/incline-dumbbell-press-still.svg",
     "seconds": 4.25,
-    "description": "Lying back on an incline bench with a dumbbell in each hand at the upper chest, the dumbbells press up until the arms are long over the shoulders, then lower under control back to the chest."
+    "description": "Lying back on an incline bench with a dumbbell in each hand at the upper chest, the dumbbells press up until the arms are long over the shoulders, then lower under control back to the chest.",
+    "steps": [
+      {
+        "cue": "Dumbbells at the upper chest, elbows under the wrists",
+        "time": 0.25,
+        "src": "/exercise-steps/db-incline-dumbbell-press-0.png"
+      },
+      {
+        "cue": "Press up over the shoulders \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-incline-dumbbell-press-1.png"
+      },
+      {
+        "cue": "Arms long, dumbbells don't touch",
+        "time": 1.7,
+        "src": "/exercise-steps/db-incline-dumbbell-press-2.png"
+      },
+      {
+        "cue": "Lower to the chest under control \u00b7 2 s",
+        "time": 2.9,
+        "src": "/exercise-steps/db-incline-dumbbell-press-3.png"
+      }
+    ]
   },
   "db-leg-extensions": {
     "src": "/exercise-animations/leg-extensions.svg",
     "still": "/exercise-animations/leg-extensions-still.svg",
     "seconds": 4.35,
-    "description": "Seated with the pad on the lower shins and knees in line with the machine pivot, the legs extend until straight, pause, then lower slowly back to about 90 degrees."
+    "description": "Seated with the pad on the lower shins and knees in line with the machine pivot, the legs extend until straight, pause, then lower slowly back to about 90 degrees.",
+    "steps": [
+      {
+        "cue": "Pad on the lower shins, knees at the pivot",
+        "time": 0.25,
+        "src": "/exercise-steps/db-leg-extensions-0.png"
+      },
+      {
+        "cue": "Extend to straight legs \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-leg-extensions-1.png"
+      },
+      {
+        "cue": "Squeeze the quads",
+        "time": 1.75,
+        "src": "/exercise-steps/db-leg-extensions-2.png"
+      },
+      {
+        "cue": "Lower slowly to 90\u00b0 \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/db-leg-extensions-3.png"
+      }
+    ]
   },
   "db-leverage-decline-chest-press": {
     "src": "/exercise-animations/leverage-decline-chest-press.svg",
     "still": "/exercise-animations/leverage-decline-chest-press-still.svg",
     "seconds": 4.35,
-    "description": "Seated on a plate-loaded lever machine, the handles press forward and slightly down from the chest until the arms are long with soft elbows, then return slowly."
+    "description": "Seated on a plate-loaded lever machine, the handles press forward and slightly down from the chest until the arms are long with soft elbows, then return slowly.",
+    "steps": [
+      {
+        "cue": "Set up: shoulder blades back",
+        "time": 0.25,
+        "src": "/exercise-steps/db-leverage-decline-chest-press-0.png"
+      },
+      {
+        "cue": "Press forward and down \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/db-leverage-decline-chest-press-1.png"
+      },
+      {
+        "cue": "Arms long, elbows soft",
+        "time": 1.8,
+        "src": "/exercise-steps/db-leverage-decline-chest-press-2.png"
+      },
+      {
+        "cue": "Return slowly to the chest \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/db-leverage-decline-chest-press-3.png"
+      }
+    ]
   },
   "db-leverage-shoulder-press": {
     "src": "/exercise-animations/leverage-shoulder-press.svg",
     "still": "/exercise-animations/leverage-shoulder-press-still.svg",
     "seconds": 4.35,
-    "description": "Seated with the back supported, the lever handles press from shoulder height to overhead with soft elbows, then lower back to shoulder height."
+    "description": "Seated with the back supported, the lever handles press from shoulder height to overhead with soft elbows, then lower back to shoulder height.",
+    "steps": [
+      {
+        "cue": "Set up: shoulder blades back",
+        "time": 0.25,
+        "src": "/exercise-steps/db-leverage-shoulder-press-0.png"
+      },
+      {
+        "cue": "Press overhead \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/db-leverage-shoulder-press-1.png"
+      },
+      {
+        "cue": "Soft elbows at the top",
+        "time": 1.8,
+        "src": "/exercise-steps/db-leverage-shoulder-press-2.png"
+      },
+      {
+        "cue": "Lower to shoulder height \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/db-leverage-shoulder-press-3.png"
+      }
+    ]
   },
   "db-lying-leg-curls": {
     "src": "/exercise-animations/lying-leg-curls.svg",
     "still": "/exercise-animations/lying-leg-curls-still.svg",
     "seconds": 4.25,
-    "description": "Lying face down with the lever pad just above the heels, the heels curl up toward the glutes as far as possible while the hips stay on the pad, then lower back to straight legs."
+    "description": "Lying face down with the lever pad just above the heels, the heels curl up toward the glutes as far as possible while the hips stay on the pad, then lower back to straight legs.",
+    "steps": [
+      {
+        "cue": "Hips pressed into the pad",
+        "time": 0.25,
+        "src": "/exercise-steps/db-lying-leg-curls-0.png"
+      },
+      {
+        "cue": "Curl the heels toward the glutes \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-lying-leg-curls-1.png"
+      },
+      {
+        "cue": "Squeeze, hips stay down",
+        "time": 1.7,
+        "src": "/exercise-steps/db-lying-leg-curls-2.png"
+      },
+      {
+        "cue": "Lower to straight legs \u00b7 2 s",
+        "time": 2.9,
+        "src": "/exercise-steps/db-lying-leg-curls-3.png"
+      }
+    ]
   },
   "db-machine-bench-press": {
     "src": "/exercise-animations/machine-bench-press.svg",
     "still": "/exercise-animations/machine-bench-press-still.svg",
     "seconds": 4.35,
-    "description": "Seated upright on a selectorized chest press, the handles press straight out from chest height while the weight stack rises, then return under control."
+    "description": "Seated upright on a selectorized chest press, the handles press straight out from chest height while the weight stack rises, then return under control.",
+    "steps": [
+      {
+        "cue": "Set up: shoulder blades back",
+        "time": 0.25,
+        "src": "/exercise-steps/db-machine-bench-press-0.png"
+      },
+      {
+        "cue": "Press straight out \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/db-machine-bench-press-1.png"
+      },
+      {
+        "cue": "Arms long, elbows soft",
+        "time": 1.8,
+        "src": "/exercise-steps/db-machine-bench-press-2.png"
+      },
+      {
+        "cue": "Return under control \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/db-machine-bench-press-3.png"
+      }
+    ]
   },
   "db-plank": {
     "src": "/exercise-animations/plank.svg",
     "still": "/exercise-animations/plank-still.svg",
     "seconds": 6.4,
-    "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady for 60 seconds. The set ends if the hips sag."
+    "description": "Forearms on the floor with the elbows under the shoulders and the body in one straight line from head to heels, the glutes and abs stay tight and the breathing steady for 60 seconds. The set ends if the hips sag.",
+    "steps": [
+      {
+        "cue": "Elbows under shoulders, one straight line",
+        "time": 0.75,
+        "src": "/exercise-steps/db-plank-0.png"
+      },
+      {
+        "cue": "Squeeze the glutes, brace, breathe",
+        "time": 2.25,
+        "src": "/exercise-steps/db-plank-1.png"
+      },
+      {
+        "cue": "Eyes to the floor, neck long",
+        "time": 3.75,
+        "src": "/exercise-steps/db-plank-2.png"
+      },
+      {
+        "cue": "End the set if the hips sag",
+        "time": 5.45,
+        "src": "/exercise-steps/db-plank-3.png"
+      }
+    ]
+  },
+  "db-pullups": {
+    "src": "/exercise-animations/pullups.svg",
+    "still": "/exercise-animations/pullups-still.svg",
+    "seconds": 6.0,
+    "description": "Front and side views of an overhand pull-up. With hands just outside shoulder width, the elbows draw down and the chest rises towards the fixed bar. The chin clears the bar, then the body lowers slowly to straight arms. The knees stay bent and the feet remain off the floor.",
+    "steps": [
+      {
+        "cue": "Hang still \u00b7 arms straight, palms away",
+        "time": 0.8,
+        "src": "/exercise-steps/db-pullups-0.png"
+      },
+      {
+        "cue": "Elbows down, chest towards the bar",
+        "time": 2.3,
+        "src": "/exercise-steps/db-pullups-1.png"
+      },
+      {
+        "cue": "Chin above the bar \u00b7 legs still",
+        "time": 3.5,
+        "src": "/exercise-steps/db-pullups-2.png"
+      },
+      {
+        "cue": "Lower slowly until your arms are straight",
+        "time": 5.0,
+        "src": "/exercise-steps/db-pullups-3.png"
+      }
+    ]
   },
   "db-seated-barbell-twist": {
     "src": "/exercise-animations/seated-barbell-twist.svg",
     "still": "/exercise-animations/seated-barbell-twist-still.svg",
     "seconds": 5.2,
-    "description": "Seated at the end of a bench with feet planted, a light bar or stick rests across the upper back. The torso turns slowly side to side through a comfortable range while the hips and head stay still."
+    "description": "Seated at the end of a bench with feet planted, a light bar or stick rests across the upper back. The torso turns slowly side to side through a comfortable range while the hips and head stay still.",
+    "steps": [
+      {
+        "cue": "Bar across the upper back, not the neck",
+        "time": 0.3,
+        "src": "/exercise-steps/db-seated-barbell-twist-0.png"
+      },
+      {
+        "cue": "Turn to one side \u00b7 1 s",
+        "time": 1.15,
+        "src": "/exercise-steps/db-seated-barbell-twist-1.png"
+      },
+      {
+        "cue": "Hips and head stay still",
+        "time": 1.9,
+        "src": "/exercise-steps/db-seated-barbell-twist-2.png"
+      },
+      {
+        "cue": "Turn to the other side",
+        "time": 3.0,
+        "src": "/exercise-steps/db-seated-barbell-twist-3.png"
+      },
+      {
+        "cue": "Only as far as is comfortable",
+        "time": 4.1,
+        "src": "/exercise-steps/db-seated-barbell-twist-4.png"
+      }
+    ]
   },
   "db-seated-calf-raise": {
     "src": "/exercise-animations/seated-calf-raise.svg",
     "still": "/exercise-animations/seated-calf-raise-still.svg",
     "seconds": 4.5,
-    "description": "Seated with the knee pad on the lower thighs and the balls of the feet on the edge of the step, the heels lower into a deep stretch, pause for one second, then rise as high as possible."
+    "description": "Seated with the knee pad on the lower thighs and the balls of the feet on the edge of the step, the heels lower into a deep stretch, pause for one second, then rise as high as possible.",
+    "steps": [
+      {
+        "cue": "Balls of the feet on the edge",
+        "time": 0.2,
+        "src": "/exercise-steps/db-seated-calf-raise-0.png"
+      },
+      {
+        "cue": "Lower the heels into a deep stretch",
+        "time": 1.2,
+        "src": "/exercise-steps/db-seated-calf-raise-1.png"
+      },
+      {
+        "cue": "Pause 1 s at the bottom",
+        "time": 2.5,
+        "src": "/exercise-steps/db-seated-calf-raise-2.png"
+      },
+      {
+        "cue": "Rise as high as you can \u00b7 1 s",
+        "time": 3.5,
+        "src": "/exercise-steps/db-seated-calf-raise-3.png"
+      },
+      {
+        "cue": "Squeeze at the top",
+        "time": 4.25,
+        "src": "/exercise-steps/db-seated-calf-raise-4.png"
+      }
+    ]
   },
   "db-seated-leg-curl": {
     "src": "/exercise-animations/seated-leg-curl.svg",
     "still": "/exercise-animations/seated-leg-curl-still.svg",
     "seconds": 4.85,
-    "description": "Seated with the lap pad above the knees and the lever behind the lower calves, the heels curl down and back as far as possible, hold for a second, then return to straight legs."
+    "description": "Seated with the lap pad above the knees and the lever behind the lower calves, the heels curl down and back as far as possible, hold for a second, then return to straight legs.",
+    "steps": [
+      {
+        "cue": "Lap pad snug above the knees",
+        "time": 0.25,
+        "src": "/exercise-steps/db-seated-leg-curl-0.png"
+      },
+      {
+        "cue": "Curl the heels down and back \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/db-seated-leg-curl-1.png"
+      },
+      {
+        "cue": "Hold the squeeze 1 s",
+        "time": 2.0,
+        "src": "/exercise-steps/db-seated-leg-curl-2.png"
+      },
+      {
+        "cue": "Return to straight legs \u00b7 2 s",
+        "time": 3.5,
+        "src": "/exercise-steps/db-seated-leg-curl-3.png"
+      }
+    ]
   },
   "db-split-squat-with-dumbbells": {
     "src": "/exercise-animations/split-squat-with-dumbbells.svg",
     "still": "/exercise-animations/split-squat-with-dumbbells-still.svg",
     "seconds": 4.35,
-    "description": "Holding a dumbbell in each hand with the rear foot raised on a bench, the body lowers straight down by bending the front knee and hip, then drives up through the front heel."
+    "description": "Holding a dumbbell in each hand with the rear foot raised on a bench, the body lowers straight down by bending the front knee and hip, then drives up through the front heel.",
+    "steps": [
+      {
+        "cue": "Rear foot on the bench, torso tall",
+        "time": 0.25,
+        "src": "/exercise-steps/db-split-squat-with-dumbbells-0.png"
+      },
+      {
+        "cue": "Lower straight down \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/db-split-squat-with-dumbbells-1.png"
+      },
+      {
+        "cue": "Front knee in line with the foot",
+        "time": 2.675,
+        "src": "/exercise-steps/db-split-squat-with-dumbbells-2.png"
+      },
+      {
+        "cue": "Drive up through the front heel \u00b7 1 s",
+        "time": 3.35,
+        "src": "/exercise-steps/db-split-squat-with-dumbbells-3.png"
+      },
+      {
+        "cue": "Then switch legs",
+        "time": 4.1,
+        "src": "/exercise-steps/db-split-squat-with-dumbbells-4.png"
+      }
+    ]
+  },
+  "db-standing-military-press": {
+    "src": "/exercise-animations/standing-military-press.svg",
+    "still": "/exercise-animations/standing-military-press-still.svg",
+    "seconds": 4.8,
+    "description": "Front and side views of a standing barbell press. From shoulder height, the chin draws back to clear a vertical bar path. The arms extend overhead while the hips and knees stay straight. The bar lowers slowly to the shoulders along the same path.",
+    "steps": [
+      {
+        "cue": "Brace \u00b7 elbows just in front of the bar",
+        "time": 0.35,
+        "src": "/exercise-steps/db-standing-military-press-0.png"
+      },
+      {
+        "cue": "Draw your chin back and press straight up",
+        "time": 1.3,
+        "src": "/exercise-steps/db-standing-military-press-1.png"
+      },
+      {
+        "cue": "Arms overhead \u00b7 legs stay straight",
+        "time": 2.2,
+        "src": "/exercise-steps/db-standing-military-press-2.png"
+      },
+      {
+        "cue": "Clear your chin and lower to the shoulders",
+        "time": 3.5,
+        "src": "/exercise-steps/db-standing-military-press-3.png"
+      },
+      {
+        "cue": "Hold steady at shoulder height",
+        "time": 4.65,
+        "src": "/exercise-steps/db-standing-military-press-4.png"
+      }
+    ]
   },
   "db-wide-grip-lat-pulldown": {
     "src": "/exercise-animations/wide-grip-lat-pulldown.svg",
     "still": "/exercise-animations/wide-grip-lat-pulldown-still.svg",
     "seconds": 4.4,
-    "description": "Shown from the front and side: seated with the thighs under the pad and a wide overhand grip, the bar pulls down to the upper chest as the elbows drive down to the sides and the chest lifts, then rises slowly until the arms are long."
+    "description": "Shown from the front and side: seated with the thighs under the pad and a wide overhand grip, the bar pulls down to the upper chest as the elbows drive down to the sides and the chest lifts, then rises slowly until the arms are long.",
+    "steps": [
+      {
+        "cue": "Wide overhand grip, thighs under the pad",
+        "time": 0.25,
+        "src": "/exercise-steps/db-wide-grip-lat-pulldown-0.png"
+      },
+      {
+        "cue": "Pull the bar to the upper chest \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/db-wide-grip-lat-pulldown-1.png"
+      },
+      {
+        "cue": "Elbows down to your sides, chest up",
+        "time": 1.825,
+        "src": "/exercise-steps/db-wide-grip-lat-pulldown-2.png"
+      },
+      {
+        "cue": "Let the bar rise, arms long \u00b7 2 s",
+        "time": 3.05,
+        "src": "/exercise-steps/db-wide-grip-lat-pulldown-3.png"
+      }
+    ]
   },
   "lateral": {
     "src": "/exercise-animations/dumbbell-lateral-raise.svg",
     "still": "/exercise-animations/dumbbell-lateral-raise-still.svg",
     "seconds": 4.5,
-    "description": "Shown from the front and the side at once: standing with a slight forward lean and soft elbows, the dumbbells rise out to the sides, a little in front of the body, to shoulder height, leading with the elbows and without shrugging, then lower slowly."
+    "description": "Shown from the front and the side at once: standing with a slight forward lean and soft elbows, the dumbbells rise out to the sides, a little in front of the body, to shoulder height, leading with the elbows and without shrugging, then lower slowly.",
+    "steps": [
+      {
+        "cue": "Slight forward lean, elbows soft",
+        "time": 0.3,
+        "src": "/exercise-steps/lateral-0.png"
+      },
+      {
+        "cue": "Raise to shoulder height \u00b7 1 s",
+        "time": 1.15,
+        "src": "/exercise-steps/lateral-1.png"
+      },
+      {
+        "cue": "Lead with the elbows, no shrug",
+        "time": 1.925,
+        "src": "/exercise-steps/lateral-2.png"
+      },
+      {
+        "cue": "Lower slowly \u00b7 2 s",
+        "time": 3.15,
+        "src": "/exercise-steps/lateral-3.png"
+      }
+    ]
   },
   "legpress": {
     "src": "/exercise-animations/leg-press.svg",
     "still": "/exercise-animations/leg-press-still.svg",
     "seconds": 4.1,
-    "description": "On a 45-degree leg press with the back supported and feet about hip width on the platform, the platform lowers only as far as the hips stay down on the seat, then presses back up evenly through the whole foot without locking the knees."
+    "description": "On a 45-degree leg press with the back supported and feet about hip width on the platform, the platform lowers only as far as the hips stay down on the seat, then presses back up evenly through the whole foot without locking the knees.",
+    "steps": [
+      {
+        "cue": "Back supported, feet hip width",
+        "time": 0.25,
+        "src": "/exercise-steps/legpress-0.png"
+      },
+      {
+        "cue": "Lower while the hips stay down \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/legpress-1.png"
+      },
+      {
+        "cue": "Push evenly through the whole foot \u00b7 1 s",
+        "time": 3.0,
+        "src": "/exercise-steps/legpress-2.png"
+      },
+      {
+        "cue": "Don't lock the knees at the top",
+        "time": 3.8,
+        "src": "/exercise-steps/legpress-3.png"
+      }
+    ]
   },
   "lunge": {
     "src": "/exercise-animations/dumbbell-reverse-lunge.svg",
     "still": "/exercise-animations/dumbbell-reverse-lunge-still.svg",
     "seconds": 5.35,
-    "description": "Standing tall with a dumbbell in each hand, one foot steps back and both knees lower under control with the front knee tracking over the toes, then the front foot drives the body back to standing. The legs alternate."
+    "description": "Standing tall with a dumbbell in each hand, one foot steps back and both knees lower under control with the front knee tracking over the toes, then the front foot drives the body back to standing. The legs alternate.",
+    "steps": [
+      {
+        "cue": "Stand tall, dumbbells at your sides",
+        "time": 0.225,
+        "src": "/exercise-steps/lunge-0.png"
+      },
+      {
+        "cue": "Step one foot back",
+        "time": 0.9,
+        "src": "/exercise-steps/lunge-1.png"
+      },
+      {
+        "cue": "Lower both knees \u00b7 2 s",
+        "time": 2.15,
+        "src": "/exercise-steps/lunge-2.png"
+      },
+      {
+        "cue": "Front knee tracks over the toes",
+        "time": 3.125,
+        "src": "/exercise-steps/lunge-3.png"
+      },
+      {
+        "cue": "Push through the front foot",
+        "time": 3.75,
+        "src": "/exercise-steps/lunge-4.png"
+      },
+      {
+        "cue": "Return to standing",
+        "time": 4.6,
+        "src": "/exercise-steps/lunge-5.png"
+      },
+      {
+        "cue": "Alternate legs",
+        "time": 5.175,
+        "src": "/exercise-steps/lunge-6.png"
+      }
+    ]
   },
   "rdl": {
     "src": "/exercise-animations/romanian-deadlift.svg",
     "still": "/exercise-animations/romanian-deadlift-still.svg",
     "seconds": 5.3,
-    "description": "Standing with straight arms and the bar against the thighs, knees slightly bent, the hips push back and the bar slides down the front of the legs with a flat back until a comfortable hamstring stretch around the knees, then the hips drive forward to stand tall. The back never rounds."
+    "description": "Standing with straight arms and the bar against the thighs, knees slightly bent, the hips push back and the bar slides down the front of the legs with a flat back until a comfortable hamstring stretch around the knees, then the hips drive forward to stand tall. The back never rounds.",
+    "steps": [
+      {
+        "cue": "Arms straight, bar against the thighs, knees soft",
+        "time": 0.25,
+        "src": "/exercise-steps/rdl-0.png"
+      },
+      {
+        "cue": "Push the hips back, bar slides down the legs \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/rdl-1.png"
+      },
+      {
+        "cue": "Stop at a hamstring stretch, back flat",
+        "time": 2.8,
+        "src": "/exercise-steps/rdl-2.png"
+      },
+      {
+        "cue": "Never let the back round",
+        "time": 3.5,
+        "src": "/exercise-steps/rdl-3.png"
+      },
+      {
+        "cue": "Drive the hips forward to stand \u00b7 1 s",
+        "time": 4.4,
+        "src": "/exercise-steps/rdl-4.png"
+      },
+      {
+        "cue": "Squeeze the glutes, never to failure",
+        "time": 5.1,
+        "src": "/exercise-steps/rdl-5.png"
+      }
+    ]
   },
   "row": {
     "src": "/exercise-animations/one-arm-dumbbell-row.svg",
     "still": "/exercise-animations/one-arm-dumbbell-row-still.svg",
     "seconds": 4.35,
-    "description": "One knee and one hand on a bench, back flat, the free arm rows the dumbbell from a long hang up toward the hip, elbow driving past the back, then lowers to a full stretch."
+    "description": "One knee and one hand on a bench, back flat, the free arm rows the dumbbell from a long hang up toward the hip, elbow driving past the back, then lowers to a full stretch.",
+    "steps": [
+      {
+        "cue": "Arm long, back flat",
+        "time": 0.25,
+        "src": "/exercise-steps/row-0.png"
+      },
+      {
+        "cue": "Drive the elbow up to the hip \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/row-1.png"
+      },
+      {
+        "cue": "Squeeze the shoulder blade",
+        "time": 1.8,
+        "src": "/exercise-steps/row-2.png"
+      },
+      {
+        "cue": "Lower to a full stretch \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/row-3.png"
+      }
+    ]
+  },
+  "squat": {
+    "src": "/exercise-animations/barbell-back-squat.svg",
+    "still": "/exercise-animations/barbell-back-squat-still.svg",
+    "seconds": 4.5,
+    "description": "Front and side views show the bar across the upper back. Brace your trunk and bend your hips and knees together, keeping your feet planted and knees in line with your toes. Push through both feet to stand.",
+    "steps": [
+      {
+        "cue": "Brace with the bar across your upper back",
+        "time": 0.4,
+        "src": "/exercise-steps/squat-0.png"
+      },
+      {
+        "cue": "Sit down and back, knees tracking with toes",
+        "time": 1.8,
+        "src": "/exercise-steps/squat-1.png"
+      },
+      {
+        "cue": "Keep both feet planted",
+        "time": 3.05,
+        "src": "/exercise-steps/squat-2.png"
+      },
+      {
+        "cue": "Push through both feet to stand",
+        "time": 3.9,
+        "src": "/exercise-steps/squat-3.png"
+      }
+    ]
   },
   "wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8": {
     "src": "/exercise-animations/seated-cable-row.svg",
     "still": "/exercise-animations/seated-cable-row-still.svg",
     "seconds": 4.25,
-    "description": "Seated with the feet on the platform and knees soft, the torso stays upright while the handle rows back to just above the belly button, the shoulder blades squeeze for a moment, then the arms return long without rounding forward."
+    "description": "Seated with the feet on the platform and knees soft, the torso stays upright while the handle rows back to just above the belly button, the shoulder blades squeeze for a moment, then the arms return long without rounding forward.",
+    "steps": [
+      {
+        "cue": "Sit tall, knees soft, arms long",
+        "time": 0.25,
+        "src": "/exercise-steps/wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8-0.png"
+      },
+      {
+        "cue": "Row to just above the belly button \u00b7 1 s",
+        "time": 1.0,
+        "src": "/exercise-steps/wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8-1.png"
+      },
+      {
+        "cue": "Pause, squeeze the shoulder blades",
+        "time": 1.8,
+        "src": "/exercise-steps/wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8-2.png"
+      },
+      {
+        "cue": "Return, torso stays upright \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/wger-0ecfec6f-5d0f-4e8a-8d37-f6203a8923b8-3.png"
+      }
+    ]
   },
   "wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde": {
     "src": "/exercise-animations/plate-loaded-lat-pulldown.svg",
     "still": "/exercise-animations/plate-loaded-lat-pulldown-still.svg",
     "seconds": 4.35,
-    "description": "Seated with thighs under the pad, the lever handles pull from arms overhead down to the upper chest as the elbows drive down and back, then rise slowly."
+    "description": "Seated with thighs under the pad, the lever handles pull from arms overhead down to the upper chest as the elbows drive down and back, then rise slowly.",
+    "steps": [
+      {
+        "cue": "Arms long, shoulders down",
+        "time": 0.25,
+        "src": "/exercise-steps/wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde-0.png"
+      },
+      {
+        "cue": "Pull elbows down to the ribs \u00b7 1 s",
+        "time": 1.05,
+        "src": "/exercise-steps/wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde-1.png"
+      },
+      {
+        "cue": "Squeeze, chest up",
+        "time": 1.8,
+        "src": "/exercise-steps/wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde-2.png"
+      },
+      {
+        "cue": "Let the arms rise slowly \u00b7 2 s",
+        "time": 3.0,
+        "src": "/exercise-steps/wger-5d5122e0-65f3-4afc-ac36-21955e2c7dde-3.png"
+      }
+    ]
   },
   "wger-661287d4-d1dc-485c-896b-73f90b000536": {
     "src": "/exercise-animations/leg-presses-wide.svg",
     "still": "/exercise-animations/leg-presses-wide-still.svg",
     "seconds": 4.1,
-    "description": "On a 45-degree leg press with the feet a little wider than the shoulders and turned out slightly, the platform lowers until the knees reach a right angle, then presses straight back up without a pause."
+    "description": "On a 45-degree leg press with the feet a little wider than the shoulders and turned out slightly, the platform lowers until the knees reach a right angle, then presses straight back up without a pause.",
+    "steps": [
+      {
+        "cue": "Feet wider than shoulders, toes slightly out",
+        "time": 0.25,
+        "src": "/exercise-steps/wger-661287d4-d1dc-485c-896b-73f90b000536-0.png"
+      },
+      {
+        "cue": "Lower until the knees reach 90\u00b0 \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/wger-661287d4-d1dc-485c-896b-73f90b000536-1.png"
+      },
+      {
+        "cue": "Press straight back up, no pause \u00b7 1 s",
+        "time": 3.0,
+        "src": "/exercise-steps/wger-661287d4-d1dc-485c-896b-73f90b000536-2.png"
+      },
+      {
+        "cue": "Knees soft at the top, tracking over the toes",
+        "time": 3.8,
+        "src": "/exercise-steps/wger-661287d4-d1dc-485c-896b-73f90b000536-3.png"
+      }
+    ]
   },
   "wger-b7c6a444-90ea-4f5b-9fea-748311606eaa": {
     "src": "/exercise-animations/dumbbell-goblet-squat.svg",
     "still": "/exercise-animations/dumbbell-goblet-squat-still.svg",
     "seconds": 4.25,
-    "description": "Shown from the front and side: holding a dumbbell upright against the chest with the feet about shoulder width, the hips sit down and back until the thighs are parallel, knees tracking over the toes and chest up, then drive up through the heels."
+    "description": "Shown from the front and side: holding a dumbbell upright against the chest with the feet about shoulder width, the hips sit down and back until the thighs are parallel, knees tracking over the toes and chest up, then drive up through the heels.",
+    "steps": [
+      {
+        "cue": "Dumbbell at the chest, feet shoulder width",
+        "time": 0.25,
+        "src": "/exercise-steps/wger-b7c6a444-90ea-4f5b-9fea-748311606eaa-0.png"
+      },
+      {
+        "cue": "Sit down and back \u00b7 2 s",
+        "time": 1.5,
+        "src": "/exercise-steps/wger-b7c6a444-90ea-4f5b-9fea-748311606eaa-1.png"
+      },
+      {
+        "cue": "Thighs parallel, knees over the toes",
+        "time": 2.675,
+        "src": "/exercise-steps/wger-b7c6a444-90ea-4f5b-9fea-748311606eaa-2.png"
+      },
+      {
+        "cue": "Drive up through the heels \u00b7 1 s",
+        "time": 3.35,
+        "src": "/exercise-steps/wger-b7c6a444-90ea-4f5b-9fea-748311606eaa-3.png"
+      },
+      {
+        "cue": "Knees stay soft at the top",
+        "time": 4.05,
+        "src": "/exercise-steps/wger-b7c6a444-90ea-4f5b-9fea-748311606eaa-4.png"
+      }
+    ]
   }
 }

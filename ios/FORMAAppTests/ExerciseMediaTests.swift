@@ -45,12 +45,11 @@ final class ExerciseMediaTests: XCTestCase {
       XCTAssertTrue(exercise.selectable, id)
       XCTAssertFalse(exercise.guide.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, id)
       XCTAssertNil(library.demos[id], id)
+      XCTAssertNotNil(library.animations[id], id)
       let illustration = try XCTUnwrap(library.images[id], id)
       let image = await ExerciseIllustrationLoader.load(id, illustration)
       XCTAssertNotNil(image?.cgImage, id)
     }
-    XCTAssertNotNil(library.animations["bench"])
-    XCTAssertNotNil(library.animations["legpress"])
   }
 
   func testAnIllustrationIsCutFromItsSheetAtTheCataloguedSize() async throws {
@@ -63,7 +62,7 @@ final class ExerciseMediaTests: XCTestCase {
 
   func testEveryAnimationHasItsVideoAndStillAndThePhotosAreBundled() throws {
     let library = ExerciseMediaLibrary.shared
-    XCTAssertEqual(library.animations.count, 32)
+    XCTAssertEqual(library.animations.count, 39)
     for id in library.animations.keys {
       XCTAssertNotNil(ExerciseMediaLibrary.url(id, "mp4", in: "animations"), id)
       XCTAssertNotNil(ExerciseMediaLibrary.url(id, "heic", in: "animations"), id)
@@ -76,6 +75,27 @@ final class ExerciseMediaTests: XCTestCase {
     // Routine image indexes wrap like the web's three photo classes.
     XCTAssertEqual(library.routinePhoto(4)?.file, "routine-1")
     XCTAssertEqual(library.routinePhoto(-1)?.file, "routine-2")
+  }
+
+  func testStudyStepsMatchTheBundleAndEveryCueHasADecodablePose() async throws {
+    let library = ExerciseMediaLibrary.shared
+    let root = try XCTUnwrap(Bundle.main.resourceURL)
+    let directory = root.appendingPathComponent("Media/steps", isDirectory: true)
+    let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+    var expected: Set<String> = []
+    for (id, animation) in library.animations {
+      XCTAssertTrue((2...12).contains(animation.steps.count), id)
+      for (index, cue) in animation.steps.enumerated() {
+        let key = "\(id)-\(index)"
+        expected.insert(key + ".heic")
+        XCTAssertFalse(cue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, key)
+        let image = await BundledImageCache.load("steps", key)
+        XCTAssertEqual(image?.cgImage?.width, 960, key)
+        XCTAssertEqual(image?.cgImage?.height, 576, key)
+      }
+    }
+    XCTAssertEqual(expected.count, 178)
+    XCTAssertEqual(Set(files), expected)
   }
 
   /// Plan asks for all three routine photos at once; each must come back as a
