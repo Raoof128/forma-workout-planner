@@ -4,6 +4,24 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### 2026-12-30 — FORMA 1.0.0 (4) local review candidate
+
+- Fit one workout to a time budget with Session Cut. Keep selected exercises
+  and supersets, rule out equipment and see conflicts before starting.
+- Choose a studio cover, switch routines on Today and compare movements
+  using other equipment while building a routine.
+- Follow a Set Map as you train. Compare logged movements in Session Replay
+  and turn set counts into an optional Session Print. Choose a finish and
+  angle before sharing a still image.
+- Updated workout, history, Watch, widget and Live Activity layouts and
+  motion. Added separate choices for Watch linking and importing summaries.
+  Removed nine demonstration videos and their posters from the native app.
+- See the workout name and completed set count above the folding tab bar.
+  Each tab draws its own selection animation when motion is enabled.
+- Study 39 movements one step at a time. New animations cover back squat,
+  deadlift, row, incline press, shoulder press, pull-up and calf press.
+- [Local verification, review draft and remaining checks](docs/qa/review-upgrade-2026-12-30/README.md)
+
 ### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
 
 - App Store Connect accepted the reviewer information and screenshot set.

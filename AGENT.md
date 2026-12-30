@@ -58,6 +58,31 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### 2026-12-30 — Prepare a local response to the build 3 similarity decision
+
+- Start from the December release line. Keep the existing app identity. The
+  [review record](docs/qa/review-upgrade-2026-12-30/README.md) separates
+  local testing and export from any App Store action.
+- Session Cut copies the saved prescription for one workout. Preserve every
+  pinned superset, enforce hard equipment exclusions and recheck the source,
+  owner and rest setting at commit. Keep the saved routine unchanged.
+- Session Replay uses committed entries. Session Print accepts only ordered
+  set counts. Only a matching finished preview may enable the system share
+  action. The artwork controls are local to the sheet.
+- Link a Watch recording only after explicit confirmation. Moving guest
+  summaries to signed-in training requires separate approval. The native
+  media generator excludes nine clips from the old web set. Preserve the
+  exact package check and the remaining guide credits.
+- The movement drawings drive the loop and still steps. Follow the
+  [guide build order](docs/qa/review-upgrade-2026-12-30/MOVEMENT_GUIDES.md)
+  before regenerating iOS resources. Check the exact frame counts, pose
+  list and text together. The frame stays still while the user studies a pose.
+- Keep the active workout accessible while switching tabs. Verify folded
+  control placement and the fallback for larger text and reduced motion.
+- Never run workspace-reset UI tests against a personal installation.
+  The isolated iPhone evidence omits Health, the paired Watch application
+  and production account traffic.
+
 ### Raouf: 2026-12-04 — Submit FORMA build 3 for App Review
 
 - Apple accepted version 1.0 with build 3 at 19:28 AEDT after owner approval.

@@ -9,6 +9,8 @@ not a statement about the service today.
 
 | Date             | Record                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------- |
+| 30 December 2026 | [Build 4 local review candidate](review-upgrade-2026-12-30/README.md) |
+| 4 December 2026 | [Build 3 submission record](release-readiness-2026-12-04/RELEASE_READINESS.md) |
 | 1 December 2026  | [App Store 1.0.0 (2) release readiness (NO-GO)](release-readiness-2026-11-30/README.md) |
 | 13 November 2026 | [App Store 1.0 preparation release](app-store-1.0-2026-11-13/README.md)                 |
 | 5 November 2026  | [Frontend audit release](frontend-audit-2026-11-05/README.md)                           |
