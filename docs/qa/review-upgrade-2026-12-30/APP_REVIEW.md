@@ -1,4 +1,4 @@
-# FORMA Workout Planner · App Review draft
+# FORMA Session Cut · App Review draft
 
 Prepared for the existing iOS 1.0 record and proposed build 4. The text below is unsent. Confirm the chosen build, screenshots and account details before using it. Never put credentials in this document, screenshots, source control or the public description.
 
@@ -29,10 +29,10 @@ Start on iPhone with a fresh guest workspace. The steps below use the included s
 
 | Store field | Proposed English copy |
 | --- | --- |
-| Name | FORMA Workout Planner |
-| Subtitle | Fit strength to your schedule |
+| Name | FORMA Session Cut |
+| Subtitle | Strength workouts on your time |
 | Promotional text | Twenty minutes and a busy gym? Pin the lifts you want, rule out unavailable equipment and see which sets fit. Keep your full routine for next time. |
-| Keywords | strength,gym,lifting,sets,reps,superset,rest,timer,training,exercise,routines,offline,equipment |
+| Keywords | gym,lifting,sets,reps,superset,rest,timer,training,exercise,routines,offline,equipment,planner |
 | Category | Health & Fitness |
 
 ### Description
@@ -59,6 +59,7 @@ Train offline as a guest. A FORMA account can sync your training with the web. W
 
 ## Before entering this copy
 
+- Check the [name review](NAME_REVIEW.md). Confirm availability and rights for the proposed title on the existing record.
 - Keep only plain text in the store description. Remove the heading markup. The first release has no update notes field. [Apple app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) and [version field limits](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) govern the entries.
 - Retain the existing support and privacy destinations only after checking the live signed-out pages and confirming any required changes for the candidate. Verify that App Privacy accurately describes account and health data. Keep the current contact and reviewer credentials private and recheck native access.
 - Record only changes that ship in the selected binary. Recheck the retention counts if a starter routine changes. The displayed 50-minute plan is a planning value. The full set-based estimate is about 36 minutes. The pinned version is 19 minutes 30 seconds before setup, rounded up to 20 minutes.
