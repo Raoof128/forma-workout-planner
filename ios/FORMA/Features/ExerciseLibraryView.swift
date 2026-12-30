@@ -126,10 +126,12 @@ struct ExerciseLibraryView: View {
       if count == 0 { reviewing = false }
       onChoicesChange?(count)
     }
-    .confirmationDialog(
+    // A popover can omit the cancel action on compact iPhones. Keep both
+    // paths visible and named, including with search and its keyboard open.
+    .alert(
       picked.count == 1
         ? "Discard 1 chosen exercise?" : "Discard \(picked.count) chosen exercises?",
-      isPresented: $confirmingCancel, titleVisibility: .visible
+      isPresented: $confirmingCancel
     ) {
       Button("Discard choices", role: .destructive) {
         picked = []
@@ -138,7 +140,7 @@ struct ExerciseLibraryView: View {
       }
       Button("Keep choosing", role: .cancel) {}
     } message: {
-      Text("They have not been added to the routine.")
+      Text("Your routine won’t change.")
     }
     .toolbar { if isPicker && !usesLegacyPickerActions { pickerToolbar } }
     .navigationDestination(

@@ -8,6 +8,12 @@ import XCTest
 /// unlock, so the Watch and the Lock Screen can log sets. Attributes are real
 /// only on a device; run these on the iPhone.
 final class StoreProtectionTests: XCTestCase {
+  private func requireProtectionAttributes() throws {
+    #if targetEnvironment(simulator)
+      throw XCTSkip("File protection classes require a physical iPhone. Run the device suite.")
+    #endif
+  }
+
   private func directory() throws -> URL {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
       UUID().uuidString, isDirectory: true)
@@ -26,6 +32,7 @@ final class StoreProtectionTests: XCTestCase {
   /// An earlier build's Complete-protected store, side files and member
   /// folder move to the new class at launch.
   func testLaunchMovesAnEarlierBuildsCompleteFiles() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     let member = root.appendingPathComponent("account-test", isDirectory: true)
     try FileManager.default.createDirectory(at: member, withIntermediateDirectories: true)
@@ -55,10 +62,19 @@ final class StoreProtectionTests: XCTestCase {
     XCTAssertFalse(StoreProtection.opensWhileLocked(missing))
   }
 
+  func testAnInvalidProbeDoesNotAuthorizeLockedAccess() throws {
+    let root = try directory()
+    let probe = root.appendingPathComponent(StoreProtection.probeName)
+    try Data("invalid".utf8).write(to: probe, options: [.atomic, StoreProtection.writing])
+    XCTAssertFalse(StoreProtection.opensWhileLocked(root))
+    XCTAssertFalse(StoreProtection.apply(to: probe), "A regular file is not a store directory")
+  }
+
   /// Review L2: an existing directory that no pass has marked (empty, or an
   /// earlier build's) is never taken as open while locked; a pass that moved
   /// everything writes the probe in the same class.
   func testOnlyAMarkedDirectoryOpensWhileLocked() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     XCTAssertFalse(StoreProtection.opensWhileLocked(root), "no probe, nothing known")
     XCTAssertTrue(StoreProtection.apply(to: root))
@@ -70,6 +86,7 @@ final class StoreProtectionTests: XCTestCase {
   }
 
   func testFilesWrittenBesideTheStoreKeepTheNewClass() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     AppModel.protectFiles(in: root)
     let ledger = root.appendingPathComponent("account-deletion-requests.json")
@@ -78,6 +95,7 @@ final class StoreProtectionTests: XCTestCase {
   }
 
   func testAnEarlierProbeDoesNotCertifyTheCurrentStore() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     XCTAssertTrue(StoreProtection.apply(to: root))
     let probe = root.appendingPathComponent(StoreProtection.probeName)
@@ -86,6 +104,7 @@ final class StoreProtectionTests: XCTestCase {
   }
 
   func testAPreviousPassDoesNotCertifyANewCompleteProtectedSidecar() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     XCTAssertTrue(StoreProtection.apply(to: root))
     let wal = root.appendingPathComponent("workspace.sqlite-wal")
@@ -98,6 +117,7 @@ final class StoreProtectionTests: XCTestCase {
   }
 
   func testAnUnverifiedItemInvalidatesThePreviousProbe() throws {
+    try requireProtectionAttributes()
     let root = try directory()
     XCTAssertTrue(StoreProtection.apply(to: root))
     let otherDirectory = try directory()

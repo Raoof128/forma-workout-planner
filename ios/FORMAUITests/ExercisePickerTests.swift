@@ -77,20 +77,15 @@ final class ExercisePickerTests: XCTestCase {
     again.tap()
     XCTAssertTrue(again.isSelected)
     app.buttons["exercise-picker-cancel"].tap()
-    // Cancel asks first; declining keeps the choice. iOS 26 shows the question
-    // as a popover without its cancel button (a tap outside declines); earlier
-    // versions show "Keep choosing".
-    XCTAssertTrue(app.buttons["Discard choices"].waitForExistence(timeout: 10))
-    let keep = app.buttons["Keep choosing"]
-    if keep.exists {
-      keep.tap()
-    } else {
-      app.navigationBars["Add exercises"].staticTexts["Add exercises"].tap()
-    }
-    XCTAssertTrue(app.buttons["Discard choices"].waitForNonExistence(timeout: 10))
+    // Both outcomes must be reachable without tapping an obscured title.
+    let discardChoices = app.alerts.buttons["Discard choices"]
+    let keep = app.alerts.buttons["Keep choosing"]
+    XCTAssertTrue(discardChoices.waitForExistence(timeout: 10))
+    XCTAssertTrue(keep.isHittable)
+    keep.tap()
+    XCTAssertTrue(discardChoices.waitForNonExistence(timeout: 10))
     XCTAssertTrue(again.isSelected)
     app.buttons["exercise-picker-cancel"].tap()
-    let discardChoices = app.buttons["Discard choices"]
     XCTAssertTrue(discardChoices.waitForExistence(timeout: 10))
     discardChoices.tap()
     XCTAssertTrue(app.navigationBars["New routine"].waitForExistence(timeout: 10))
@@ -148,7 +143,8 @@ final class ExercisePickerTests: XCTestCase {
   @MainActor
   private func isOn(_ chip: XCUIElement) -> Bool {
     let value = chip.value as? String
-    XCTAssertTrue(["On", "Off", "1", "0"].contains(value ?? ""), "chip value \(String(describing: value))")
+    XCTAssertTrue(
+      ["On", "Off", "1", "0"].contains(value ?? ""), "chip value \(String(describing: value))")
     return value == "On" || value == "1"
   }
 
