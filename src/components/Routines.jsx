@@ -508,6 +508,7 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
   const [saving, setSaving] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [prescriptionsReady, setPrescriptionsReady] = useState(false);
+  const loadingTargets = items.length > 0 && !prescriptionsReady;
   const [libraryOpen, setLibraryOpen] = useState(false);
   const libraryOpener = useRef(null);
   const libraryBack = useRef(null);
@@ -664,13 +665,7 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
   }
   async function save(event) {
     event.preventDefault();
-    if (
-      saving ||
-      ordering ||
-      libraryOpen ||
-      (items.length > 0 && !prescriptionsReady)
-    )
-      return;
+    if (saving || ordering || libraryOpen || loadingTargets) return;
     if (!name.trim() || !items.length) {
       setError("Give your routine a name and choose at least one exercise.");
       return;
@@ -955,17 +950,19 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
                 </p>
               )}
               <div className="modal-actions">
-                <Button variant="secondary" disabled={saving} onClick={close}>
+                {/* The bottom actions move down as targets arrive. The
+                    fixed header close button and Escape remain available. */}
+                <Button
+                  variant="secondary"
+                  disabled={saving || ordering || loadingTargets}
+                  onClick={close}
+                >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   variant="lime"
-                  disabled={
-                    saving ||
-                    ordering ||
-                    (items.length > 0 && !prescriptionsReady)
-                  }
+                  disabled={saving || ordering || loadingTargets}
                   loading={saving}
                 >
                   <Check size={17} />

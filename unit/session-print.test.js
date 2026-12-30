@@ -210,6 +210,7 @@ test("the first angle matches the native print silhouette and front plate", () =
 // a real canvas, a filesystem export, or a graphics dependency.
 function recordingCanvas() {
   const labels = [];
+  const commands = [];
   const colors = new Set();
   const gradient = () => ({
     addColorStop(offset, color) {
@@ -241,13 +242,37 @@ function recordingCanvas() {
     "stroke",
   ]) {
     ctx[method] = (...values) => {
+      commands.push([method, ...values]);
       assert.ok(
         values.every((v) => typeof v === "boolean" || Number.isFinite(v)),
       );
     };
   }
-  return { labels, colors, getContext: () => ctx };
+  return { labels, colors, commands, getContext: () => ctx };
 }
+
+test("different private histories produce identical print commands for the same checked counts", () => {
+  function render(index) {
+    const source = {
+      id: "fixture-" + index,
+      name: "Routine " + index,
+      date: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+      notes: "Secret " + index,
+      exercises: [3, 2, 2, 1, 1, 1].map((n, row) => ({
+        exerciseId: "entry-" + index,
+        sets: Array.from({ length: n }, (_, set) => ({
+          done: set < [3, 1, 1, 0, 0, 1][row],
+          weight: 15 + index * 10,
+          reps: 8 + index,
+        })),
+      })),
+    };
+    const canvas = recordingCanvas();
+    assert.ok(drawSessionPrint(canvas, sessionPrintData(source), "Lime", 0));
+    return [canvas.commands, canvas.labels, canvas.colors];
+  }
+  assert.deepEqual(render(0), render(1));
+});
 
 test("all three finishes preserve fixed typography, set counts and 4:5 dimensions", () => {
   const art = sample();

@@ -46,6 +46,12 @@ test("saving waits for the lazy prescription fields to finish loading", async ({
     await dialog.getByLabel("Routine name").fill("Ready to save");
     await expect(dialog.getByText("Loading exercise order")).toBeVisible();
     await expect(
+      dialog.getByRole("button", { name: "Cancel", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: "Close dialog", exact: true }),
+    ).toBeEnabled();
+    await expect(
       dialog.getByRole("button", { name: "Save routine", exact: true }),
     ).toBeDisabled();
   } finally {
@@ -56,6 +62,9 @@ test("saving waits for the lazy prescription fields to finish loading", async ({
   );
   await expect(
     dialog.getByRole("button", { name: "Save routine", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    dialog.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeEnabled();
   await dialog
     .getByRole("button", { name: "Save routine", exact: true })

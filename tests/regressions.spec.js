@@ -58,7 +58,13 @@ test("concurrent tabs preserve independent edits and merge session fields", asyn
   await seed(page, data, "workout");
   const other = await context.newPage();
   await other.goto(`${origin}/#settings`);
-  await other.getByLabel("Your name").fill("Second tab");
+  // WebKit can finish a synthetic fill while the new page still has its
+  // initial value. Confirm the draft before testing the two overlapping saves.
+  const name = other.getByLabel("Your name");
+  await name.focus();
+  await name.selectText();
+  await name.pressSequentially("Second tab");
+  await expect(name).toHaveValue("Second tab");
   await Promise.all([
     page.getByLabel("Session notes").fill("First tab notes"),
     nav(other, "Save preferences"),
@@ -70,6 +76,7 @@ test("concurrent tabs preserve independent edits and merge session fields", asyn
     .poll(async () => (await stored(page)).profile.name)
     .toBe("Second tab");
   await other.goto(`${origin}/#workout`);
+  const before = (await stored(page)).revision;
   await Promise.all([
     page
       .getByLabel("Barbell bench press set 1 weight", { exact: true })
@@ -78,12 +85,22 @@ test("concurrent tabs preserve independent edits and merge session fields", asyn
       .getByLabel("Barbell bench press set 2 reps", { exact: true })
       .fill("7"),
   ]);
+  const fields = async (tab) => {
+    const { revision, active } = await stored(tab);
+    const [first, second] = active.exercises[0].sets;
+    return { revision, weight: first.weight, reps: second.reps };
+  };
+  const merged = { revision: before + 2, weight: 77, reps: 7 };
   await expect
-    .poll(async () => (await stored(page)).active.exercises[0].sets[0].weight)
-    .toBe(77);
-  await expect
-    .poll(async () => (await stored(page)).active.exercises[0].sets[1].reps)
-    .toBe(7);
+    .poll(() => Promise.all([fields(page), fields(other)]))
+    .toEqual([merged, merged]);
+  await page.reload();
+  await expect(
+    page.getByLabel("Barbell bench press set 1 weight", { exact: true }),
+  ).toHaveValue("77");
+  await expect(
+    page.getByLabel("Barbell bench press set 2 reps", { exact: true }),
+  ).toHaveValue("7");
 });
 
 test("stale routine drafts cannot overwrite newer tab changes", async ({

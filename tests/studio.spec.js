@@ -229,8 +229,57 @@ for (const width of [320, 390]) {
   );
 }
 
+// WebKitGTK rasterizes a handful of antialiased plate edges differently
+// across viewport sizes. Keep exact bytes elsewhere. In WebKit compare all
+// 1,458,000 decoded pixels, with no tolerance for the labels or the alpha.
+async function comparePrints(page, browserName, first, second) {
+  if (browserName !== "webkit" || first.equals(second)) {
+    expect(first.equals(second)).toBe(true);
+    return;
+  }
+  const difference = await page.evaluate(
+    async (urls) => {
+      const pixels = [];
+      for (const url of urls) {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        pixels.push(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+        canvas.width = canvas.height = 0;
+      }
+      let changed = 0;
+      let largest = 0;
+      const [a, b] = pixels;
+      for (let i = 0; i < a.length; i += 4) {
+        const delta = Math.max(
+          Math.abs(a[i] - b[i]),
+          Math.abs(a[i + 1] - b[i + 1]),
+          Math.abs(a[i + 2] - b[i + 2]),
+        );
+        const y = Math.floor(i / (4 * 1080));
+        if (a[i + 3] !== b[i + 3] || (delta && (y < 180 || y >= 1080)))
+          throw new Error("Print framing, text or transparency changed");
+        if (delta) changed++;
+        largest = Math.max(largest, delta);
+      }
+      return { changed, largest };
+    },
+    [first, second].map(
+      (png) => "data:image/png;base64," + png.toString("base64"),
+    ),
+  );
+  expect(difference.changed).toBeLessThanOrEqual(100);
+  expect(difference.largest).toBeLessThanOrEqual(16);
+}
+
 test("Session Print downloads a 1080 × 1350 local still using only checked counts", async ({
   page,
+  browserName,
 }, info) => {
   const data = freshData();
   const plan = data.routines[0];
@@ -274,6 +323,8 @@ test("Session Print downloads a 1080 × 1350 local still using only checked coun
     await fileDownload.saveAs(path);
     const { readFile } = await import("node:fs/promises");
     const bytes = await readFile(path);
+    for (const secret of ["Private name", "Private note", "print-fixture-"])
+      expect(bytes.includes(secret)).toBe(false);
     expect(bytes.toString("ascii", 1, 4)).toBe("PNG");
     expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([
       1080, 1350,
@@ -281,6 +332,7 @@ test("Session Print downloads a 1080 × 1350 local still using only checked coun
     return bytes;
   }
   const images = [];
+  const iceImages = [];
   for (const [i, width] of [1280, 320].entries()) {
     await page.setViewportSize({ width, height: 844 });
     await page.locator(".history-row").nth(i).click();
@@ -306,13 +358,15 @@ test("Session Print downloads a 1080 × 1350 local still using only checked coun
     await dialog.getByRole("button", { name: "Ice", exact: true }).click();
     await expect(canvas).toHaveAccessibleName(/Ice/);
     const ice = await savePNG("ice-" + i + ".png");
+    iceImages.push(ice);
     expect(ice.equals(images[i])).toBe(false);
     await audit(page);
     await print.click();
     await expect(canvas).toHaveCount(0);
     await page.keyboard.press("Escape");
   }
-  expect(images[0].equals(images[1])).toBe(true);
+  await comparePrints(page, browserName, ...images);
+  await comparePrints(page, browserName, ...iceImages);
   expect(await read(page)).toEqual(snapshot);
 });
 

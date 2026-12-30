@@ -257,3 +257,46 @@ test("task-local storage snapshots are refreshed and flushed while the lock is h
   assert.deepEqual(result.schedule, [2, 5]);
   assert.equal(result.revision, 2);
 });
+
+test("a delayed storage replica catches up before editing and a stalled replica cannot overwrite", async () => {
+  const initial = freshData();
+  const newer = { ...rename("Other tab")(initial), revision: 1 };
+  let replica = initial;
+  let waits = 0,
+    calls = 0,
+    writes = 0;
+  const locks = {
+    query: async () => ({ held: [{ name: "forma-store-revision:1" }] }),
+    request(name, options, callback) {
+      if (name === "forma-store-write") return options();
+      assert.equal(name, "forma-store-revision:2");
+      assert.equal(options.ifAvailable, true);
+      return callback(null);
+    },
+  };
+  const repository = createWorkoutRepository({
+    read: () => ({ data: replica, raw: JSON.stringify(replica), issue: null }),
+    write: (_key, raw) => {
+      writes++;
+      replica = parseBackup(raw);
+    },
+    getLocks: () => locks,
+    checkpoint: async (delay) => {
+      if (delay && ++waits === 7) replica = newer;
+    },
+  });
+  const update = (data) => {
+    calls++;
+    return { ...data, schedule: [2, 5] };
+  };
+  await assert.rejects(
+    repository.commit(update),
+    /Another tab is still saving/,
+  );
+  assert.deepEqual([calls, writes], [0, 0]);
+  const result = await repository.commit(update);
+  assert.equal(result.saved, true);
+  assert.equal(result.data.profile.name, "Other tab");
+  assert.deepEqual(result.data.schedule, [2, 5]);
+  assert.deepEqual([result.data.revision, calls, writes], [2, 1, 1]);
+});

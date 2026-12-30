@@ -6,6 +6,53 @@ const RECOVERY_ERROR =
 const CONFLICT_ERROR =
   "Your saved data changed while reviewing this backup. Choose the file again before restoring.";
 
+// A Web Lock serializes writers, but another process can still read an old
+// localStorage snapshot just after acquiring it. Advertise the new revision
+// briefly in the same lock manager. No training data or durable second store.
+const revisionPrefix = "forma-store-revision:";
+
+async function recentRevision(locks) {
+  if (!locks.query) return 0;
+  try {
+    const { held } = await locks.query();
+    let revision = 0;
+    for (const { name } of held) {
+      if (!name?.startsWith(revisionPrefix)) continue;
+      const value = Number(name.slice(revisionPrefix.length));
+      if (Number.isSafeInteger(value)) revision = Math.max(value, revision);
+    }
+    return revision;
+  } catch {
+    // Some contexts grant exclusive writes but deny lock enumeration.
+    return 0;
+  }
+}
+
+async function announceRevision(locks, revision) {
+  if (!locks.query) return;
+  let ready;
+  const registered = new Promise((resolve) => {
+    ready = resolve;
+  });
+  try {
+    // Wait only for acquisition. The marker uses a different name from
+    // the writer and must never queue behind another holder.
+    locks
+      .request(
+        revisionPrefix + revision,
+        { ifAvailable: true },
+        async (lock) => {
+          ready();
+          if (lock) await new Promise((resolve) => setTimeout(resolve, 1000));
+        },
+      )
+      .catch(ready);
+    await registered;
+  } catch {
+    // Failure of the optional handoff cannot undo or replay a saved edit.
+  }
+}
+
 // Browser adapters are injectable so failure and concurrency paths can be tested
 // without React, a browser profile, or real training data.
 export function createWorkoutRepository({
@@ -14,7 +61,7 @@ export function createWorkoutRepository({
   getLocks = () => navigator.locks,
   now = () => Date.now(),
   makeId = createId,
-  checkpoint = () => new Promise((resolve) => setTimeout(resolve, 0)),
+  checkpoint = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   let snapshot = read();
   const listeners = new Set();
@@ -44,7 +91,25 @@ export function createWorkoutRepository({
         // releasing the lock to another tab. Keep both boundaries inside it.
         await checkpoint();
         try {
-          return action();
+          const revision = await recentRevision(locks);
+          let latest = read();
+          // Re-read before running the updater. Replaying a mutation could
+          // duplicate a set or discard a concurrent change.
+          for (const ms of [16, 32, 64, 128, 256]) {
+            if (latest.issue || latest.data.revision >= revision) break;
+            await checkpoint(ms);
+            latest = read();
+          }
+          if (!latest.issue && latest.data.revision < revision) {
+            if (action === initializeStore) return;
+            throw new Error(
+              "Another tab is still saving. Wait a moment and try this edit again.",
+            );
+          }
+          const result = action(latest);
+          if (result?.saved)
+            await announceRevision(locks, result.data.revision);
+          return result;
         } finally {
           await checkpoint();
         }
@@ -76,6 +141,27 @@ export function createWorkoutRepository({
     publish({ ...snapshot, data, issue: "unavailable" });
     return { data, saved: false };
   }
+  function initializeStore(latest) {
+    // A queued initialization must not replace temporary edits.
+    if (snapshot.issue === "unavailable") return;
+    if (latest.issue === "unavailable") {
+      unavailable();
+      return;
+    }
+    if (
+      !latest.issue &&
+      (latest.raw === null || JSON.parse(latest.raw).version === 1)
+    ) {
+      try {
+        const raw = JSON.stringify(latest.data);
+        write(STORAGE_KEY, raw);
+        latest.raw = raw;
+      } catch {
+        latest.issue = "unavailable";
+      }
+    }
+    publish(latest);
+  }
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) {
@@ -89,36 +175,14 @@ export function createWorkoutRepository({
       else publish(latest);
     },
     async initialize() {
-      return locked(() => {
-        // A queued initialization must not replace temporary edits.
-        if (snapshot.issue === "unavailable") return;
-        const latest = read();
-        if (latest.issue === "unavailable") {
-          unavailable();
-          return;
-        }
-        if (
-          !latest.issue &&
-          (latest.raw === null || JSON.parse(latest.raw).version === 1)
-        ) {
-          try {
-            const raw = JSON.stringify(latest.data);
-            write(STORAGE_KEY, raw);
-            latest.raw = raw;
-          } catch {
-            latest.issue = "unavailable";
-          }
-        }
-        publish(latest);
-      }, unavailable);
+      return locked(initializeStore, unavailable);
     },
     async commit(update, options = {}) {
       const { recover = false, expectedRevision } = options;
       if (!recover && snapshot.issue === "unavailable")
         return temporary(update);
       return locked(
-        () => {
-          const latest = read();
+        (latest) => {
           if (recover) {
             if (latest.issue === "unavailable") throw new Error(RECOVERY_ERROR);
             if (
