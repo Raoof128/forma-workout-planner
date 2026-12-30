@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import os
 
@@ -69,15 +70,27 @@ public actor SnapshotFileWriter {
     #endif
     try manager.createDirectory(
       at: directory, withIntermediateDirectories: true, attributes: attributes)
-    var directoryURL = directory
-    var values = URLResourceValues()
-    values.isExcludedFromBackup = true
-    try directoryURL.setResourceValues(values)
+    // iOS owns the App Group root. Changing its backup attributes fails on
+    // device and would also affect unrelated files. Stage a new file on the
+    // same volume so the widget can only open the old or the finished version.
+    let scratch = try manager.url(
+      for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: directory, create: true)
+    defer { try? manager.removeItem(at: scratch) }
+    var pending = scratch.appendingPathComponent(url.lastPathComponent)
     let data = try JSONEncoder().encode(snapshot)
     #if os(iOS)
-      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      try data.write(to: pending, options: [.withoutOverwriting, .completeFileProtection])
     #else
-      try data.write(to: url, options: [.atomic])
+      try data.write(to: pending, options: .withoutOverwriting)
     #endif
+    // Apply after writing, since replacing file contents can reset the flag.
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try pending.setResourceValues(values)
+    // rename installs the staged inode with its own protection and backup
+    // metadata. The same atomic operation handles first write and revocation.
+    guard Darwin.rename(pending.path, url.path) == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
   }
 }

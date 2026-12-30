@@ -8,7 +8,7 @@ final class SessionCutUITests: XCTestCase {
     app.openPinnedSessionCut()
 
     let barbell = app.buttons["cut-equipment-0"]
-    app.revealSessionControl(barbell, direction: .down)
+    app.revealCutOption(barbell, direction: .down)
     XCTAssertTrue(barbell.label.contains("Barbell"))
     barbell.tap()
     XCTAssertTrue(barbell.isSelected)
@@ -28,12 +28,7 @@ final class SessionCutUITests: XCTestCase {
     // Keep the equipment unavailable. Recovery must omit the bench, even when
     // the start flow refreshes the saved routine before opening the workout.
     let bench = app.buttons["cut-pin-0"]
-    // XCTest may report a partially exposed row as hittable even when its
-    // centre is behind the floating tab bar. Pan into the clear region first.
-    if !bench.exists || bench.frame.maxY > start.frame.minY - 90 {
-      app.scrollViews.firstMatch.swipeUp(velocity: .slow)
-    }
-    app.revealSessionControl(bench)
+    app.revealCutOption(bench)
     XCTAssertLessThan(bench.frame.midY, start.frame.minY)
     bench.tap()
     XCTAssertFalse(bench.isSelected)
@@ -89,13 +84,47 @@ extension XCUIApplication {
     let twenty = buttons["cut-minutes-20"]
     twenty.tap()
     XCTAssertTrue(twenty.isSelected)
-    // Bring the first movement clear of the fixed Start bar. A fast swipe
-    // can skip the first lazy row on a compact screen.
-    scrollViews.firstMatch.swipeUp(velocity: .slow)
     let bench = buttons["cut-pin-0"]
-    revealSessionControl(bench)
+    revealCutOption(bench)
     bench.tap()
     XCTAssertTrue(bench.isSelected)
+  }
+
+  /// SwiftUI can report a cell behind the navigation bar as hittable. A tap
+  /// there scrolls to the top instead. Use short, bounded drags until the
+  /// whole option is between the header and the fixed action or its warning.
+  @MainActor
+  func revealCutOption(
+    _ option: XCUIElement, direction: TrainingScrollDirection = .up,
+    file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let header = navigationBars.firstMatch
+    let action = buttons["cut-start"]
+    let warning = descendants(matching: .any).matching(identifier: "cut-issue").firstMatch
+    let viewport = frame
+    let origin = coordinate(withNormalizedOffset: .zero)
+    for _ in 0..<10 {
+      let top = max(header.exists ? header.frame.maxY : 0, viewport.minY + 108) + 8
+      let lowerEdge =
+        warning.exists
+        ? warning.frame.minY : (action.exists ? action.frame.minY : viewport.maxY - 100)
+      let bottom = min(viewport.maxY - 100, lowerEdge) - 12
+      guard bottom - top >= 80 else { break }
+      var upward = direction == .up
+      if option.exists {
+        let target = option.frame
+        if target.minY >= top, target.maxY <= bottom, option.isHittable { return }
+        upward = target.midY > (top + bottom) / 2
+      }
+      let distance = min(164, (bottom - top) * 0.46)
+      let mid = (top + bottom) / 2
+      let upper = origin.withOffset(CGVector(dx: viewport.midX, dy: mid - distance / 2))
+      let lower = upper.withOffset(CGVector(dx: 0, dy: distance))
+      (upward ? lower : upper).press(
+        forDuration: 0.05, thenDragTo: upward ? upper : lower,
+        withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+    XCTFail("Could not bring the entire Session Cut option into view", file: file, line: line)
   }
 
   @MainActor

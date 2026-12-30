@@ -2,6 +2,30 @@ import XCTest
 
 /// System-hosted gallery evidence, distinct from the shared-view render matrix.
 final class WidgetGalleryTests: XCTestCase {
+  /// A hosted unit test uses a temporary directory. Exercise the containing
+  /// app's write to its own App Group without editing the Home Screen.
+  @MainActor
+  func testFreshGuestHasNoWidgetWriteWarning() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-testing", "--reset-workspace"]
+    app.launch()
+    app.prepareReviewViewport()
+    XCTAssertTrue(app.buttons["start-workout"].waitForExistence(timeout: 20))
+    app.trainingTab("You").tap()
+    let sharing = app.switches["widget-sharing"]
+    app.revealTrainingControl(sharing)
+    XCTAssertTrue(sharing.waitForExistence(timeout: 10))
+    XCTAssertTrue(sharing.isHittable)
+    XCTAssertEqual(sharing.value as? String, "0")
+    let warning = app.staticTexts["widget-status"]
+    XCTAssertFalse(warning.waitForExistence(timeout: 2))
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = "31-widget-privacy"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
   @MainActor
   func testSystemWidgetGallery() throws {
     #if !targetEnvironment(simulator)

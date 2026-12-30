@@ -60,6 +60,7 @@ struct YouView: View {
         .accessibilityIdentifier("widget-sharing")
         if let status = model.widgets.status {
           Text(status).font(.footnote).foregroundStyle(FormaTheme.secondary)
+            .accessibilityIdentifier("widget-status")
         }
       } header: {
         Text("Widgets")
