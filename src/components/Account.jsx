@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Bot,
-  CalendarDays,
   Check,
   ChevronRight,
   CircleHelp,
@@ -178,9 +177,7 @@ function AuthView({ account, notify, onNavigate }) {
   return (
     <div className="account-auth-layout">
       <aside className="account-auth-aside">
-        <span className="account-kicker">
-          <span className="account-dot" /> YOUR TRAINING, IN ONE PLACE
-        </span>
+        <span className="account-kicker">YOUR TRAINING, IN ONE PLACE</span>
         <h2>
           Show up.
           <br />
@@ -195,7 +192,6 @@ function AuthView({ account, notify, onNavigate }) {
         </div>
       </aside>
       <section className="account-auth-card" aria-labelledby="auth-title">
-        <div className="account-kicker">FORMA MEMBER ACCESS</div>
         <h1 id="auth-title" ref={authTitle} tabIndex={-1}>
           {titles[mode]}
         </h1>
@@ -467,15 +463,11 @@ function AuthView({ account, notify, onNavigate }) {
   );
 }
 
-function SummaryCard({ icon: Icon, label, value, detail }) {
+function SummaryCard({ label, value }) {
   return (
     <article className="account-summary-card">
-      <span className="account-summary-icon">
-        <Icon size={19} />
-      </span>
       <span className="account-summary-label">{label}</span>
       <strong>{value}</strong>
-      <small>{detail}</small>
     </article>
   );
 }
@@ -1198,7 +1190,6 @@ export default function Account({
     return (
       <div className="account-workspace-state">
         <ShieldCheck size={36} />
-        <span className="account-eyebrow">YOUR DATA, ON THIS DEVICE</span>
         <h1>Your local workspace</h1>
         <p>
           Plan routines, log workouts and review progress without signing in.
@@ -1254,7 +1245,6 @@ export default function Account({
             : "status"
         }
       >
-        <span className="account-kicker">ACCOUNT TRAINING DATA</span>
         <h1>
           {workspace?.status === "error" || workspace?.status === "offline"
             ? "Cloud data is unavailable"
@@ -1351,9 +1341,18 @@ export default function Account({
     <div className="account-page">
       <header className="account-page-head">
         <div>
-          <span className="account-kicker">YOUR FORMA</span>
           <h1>Account</h1>
-          <p>Keep your training and account details in good shape.</p>
+          {section !== "overview" && (
+            <div className="account-nav-member">
+              <span className="account-avatar" aria-hidden="true">
+                {initials(memberName)}
+              </span>
+              <span>
+                <strong>{memberName}</strong>
+                <small>{account.user.email}</small>
+              </span>
+            </div>
+          )}
         </div>
         <div className="account-sync" data-state={workspace?.status}>
           {workspace?.status === "saving" || workspace?.status === "loading" ? (
@@ -1369,13 +1368,6 @@ export default function Account({
       </header>
       <div className="account-layout">
         <nav className="account-nav" aria-label="Account sections">
-          <div className="account-nav-member">
-            <span className="account-avatar">{initials(memberName)}</span>
-            <span>
-              <strong>{memberName}</strong>
-              <small>{account.user.email}</small>
-            </span>
-          </div>
           <div className="account-nav-items">
             {sections.map(([id, label, Icon]) => (
               <button
@@ -1387,7 +1379,6 @@ export default function Account({
               >
                 <Icon size={17} />
                 <span>{label}</span>
-                <ChevronRight size={15} />
               </button>
             ))}
           </div>
@@ -1396,7 +1387,7 @@ export default function Account({
             className="account-back-workspace"
             onClick={() => onNavigate?.("overview")}
           >
-            <ArrowLeft size={16} /> Back to training
+            Back to training <ArrowRight size={16} />
           </button>
         </nav>
         <div className="account-content">
@@ -1478,45 +1469,26 @@ export default function Account({
             <>
               <section className="account-welcome">
                 <div className="account-welcome-copy">
-                  <span className="account-kicker">
-                    MEMBER SINCE{" "}
-                    {account.user.createdAt
-                      ? dateLabel(account.user.createdAt).toUpperCase()
-                      : ""}
-                  </span>
-                  <h2>
-                    Good work,
-                    <br />
-                    <em>{memberName.split(/\s+/)[0]}.</em>
-                  </h2>
-                  <p>
-                    Your next session starts with what you’ve already built.
-                  </p>
-                </div>
-                <div className="account-welcome-profile">
-                  <span className="account-avatar account-avatar-large">
-                    {initials(memberName)}
-                  </span>
-                  <div>
+                  <h2>Good work, {memberName.split(/\s+/)[0]}.</h2>
+                  <div className="account-nav-member">
                     <strong>{memberName}</strong>
                     <span>{account.user.email}</span>
-                    <span
-                      className={
-                        account.user.emailVerified
-                          ? "account-verified"
-                          : "account-unverified"
-                      }
-                    >
-                      {account.user.emailVerified ? (
-                        <>
-                          <BadgeCheck size={15} /> Email verified
-                        </>
-                      ) : (
-                        <>
-                          <Mail size={15} /> Email not verified
-                        </>
-                      )}
-                    </span>
+                  </div>
+                  <div className="account-membership">
+                    {account.user.emailVerified ? (
+                      <span className="account-verified">
+                        <BadgeCheck size={18} /> Email verified
+                      </span>
+                    ) : (
+                      <span className="account-unverified">
+                        <Mail size={18} /> Email not verified
+                      </span>
+                    )}
+                    {account.user.createdAt ? (
+                      <span>
+                        Member since {dateLabel(account.user.createdAt)}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </section>
@@ -1548,31 +1520,47 @@ export default function Account({
               )}
               <div className="account-summary-grid">
                 <SummaryCard
-                  icon={Activity}
                   label="Workouts completed"
                   value={history.length}
-                  detail="Saved to your account"
                 />
                 <SummaryCard
-                  icon={CalendarDays}
                   label="This week"
                   value={`${weeklySessions} / ${workspaceGoal}`}
-                  detail="Sessions toward your goal"
                 />
-                <SummaryCard
-                  icon={Dumbbell}
-                  label="Saved routines"
-                  value={routines.length}
-                  detail="Ready when you are"
-                />
+                <SummaryCard label="Saved routines" value={routines.length} />
               </div>
+              <section className="account-goal-strip">
+                <div>
+                  <strong>
+                    {weeklySessions} of {workspaceGoal} sessions
+                  </strong>
+                </div>
+                <div
+                  className="account-goal-track"
+                  role="progressbar"
+                  aria-label="Weekly workout goal progress"
+                  aria-valuemin="0"
+                  aria-valuemax={workspaceGoal}
+                  aria-valuenow={Math.min(weeklySessions, workspaceGoal)}
+                >
+                  <span
+                    style={{
+                      width: `${Math.min(100, (weeklySessions / Math.max(workspaceGoal, 1)) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="account-text-button"
+                  onClick={() => setSection("profile")}
+                >
+                  Edit goal <ArrowRight size={15} />
+                </button>
+              </section>
               <div className="account-overview-columns">
                 <section className="account-panel">
                   <div className="account-panel-heading">
-                    <div>
-                      <span className="account-kicker">RECENT WORK</span>
-                      <h3>Latest sessions</h3>
-                    </div>
+                    <h3>Latest sessions</h3>
                     <button
                       type="button"
                       className="account-text-button"
@@ -1620,11 +1608,7 @@ export default function Account({
                 </section>
                 <section className="account-panel account-record-panel">
                   <div className="account-panel-heading">
-                    <div>
-                      <span className="account-kicker">PERSONAL RECORDS</span>
-                      <h3>Strongest sets</h3>
-                    </div>
-                    <KeyRound size={19} />
+                    <h3>Strongest sets</h3>
                   </div>
                   {records.length ? (
                     <ul className="account-record-list">
@@ -1645,47 +1629,14 @@ export default function Account({
                   )}
                 </section>
               </div>
-              <section className="account-goal-strip">
-                <div>
-                  <span className="account-kicker">WEEKLY RHYTHM</span>
-                  <strong>
-                    {weeklySessions} of {workspaceGoal} sessions
-                  </strong>
-                </div>
-                <div
-                  className="account-goal-track"
-                  role="progressbar"
-                  aria-label="Weekly workout goal progress"
-                  aria-valuemin="0"
-                  aria-valuemax={workspaceGoal}
-                  aria-valuenow={Math.min(weeklySessions, workspaceGoal)}
-                >
-                  <span
-                    style={{
-                      width: `${Math.min(100, (weeklySessions / Math.max(workspaceGoal, 1)) * 100)}%`,
-                    }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="account-text-button"
-                  onClick={() => setSection("profile")}
-                >
-                  Edit goal <ArrowRight size={15} />
-                </button>
-              </section>
             </>
           )}
 
           {section === "profile" && (
             <section className="account-section">
               <div className="account-section-heading">
-                <span className="account-kicker">PERSONAL DETAILS</span>
                 <h2>Your profile</h2>
-                <p>
-                  Use the name and goal that make your training space feel like
-                  yours.
-                </p>
+                <p>Your name and weekly goal apply across your devices.</p>
               </div>
               <form className="account-settings-form" onSubmit={saveProfile}>
                 <div className="account-settings-title">
@@ -1789,7 +1740,6 @@ export default function Account({
           {section === "security" && (
             <section className="account-section">
               <div className="account-section-heading">
-                <span className="account-kicker">KEEP YOUR ACCOUNT SAFE</span>
                 <h2>Security</h2>
                 <p>
                   Review sign-in protection and manage the devices using your
@@ -2493,7 +2443,6 @@ export default function Account({
           {section === "training" && (
             <section className="account-section">
               <div className="account-section-heading">
-                <span className="account-kicker">YOUR WORK, KEPT</span>
                 <h2>Training data</h2>
                 <p>
                   Routines and completed sessions saved to your member account.
@@ -2675,7 +2624,6 @@ export default function Account({
               <section className="account-settings-form">
                 <div className="account-panel-heading">
                   <div>
-                    <span className="account-kicker">SAVED ROUTINES</span>
                     <h3>Your plan</h3>
                   </div>
                   <button
@@ -2717,7 +2665,6 @@ export default function Account({
               <section className="account-settings-form">
                 <div className="account-panel-heading">
                   <div>
-                    <span className="account-kicker">TRAINING HISTORY</span>
                     <h3>Recent sessions</h3>
                   </div>
                   <button
@@ -2764,7 +2711,6 @@ export default function Account({
           {section === "privacy" && (
             <section className="account-section">
               <div className="account-section-heading">
-                <span className="account-kicker">YOUR DATA, YOUR CALL</span>
                 <h2>Privacy &amp; account</h2>
                 <p>
                   Export a copy, sign out of this device or request account
@@ -2791,7 +2737,10 @@ export default function Account({
                       and workout history.
                     </small>
                   </div>
-                  <span className="account-status-pill is-on">
+                  <span
+                    className="account-status-pill is-on"
+                    data-state={workspace?.status}
+                  >
                     {syncLabel.toUpperCase()}
                   </span>
                 </div>

@@ -1,15 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Button, Modal } from "./UI";
 import { exerciseById, sessionSets } from "../data";
 import { entryKey } from "../routineProgramming.js";
 import { applySetValue, readSetValue } from "../exerciseMetrics.js";
 import { visibleFields } from "../exerciseLoad.js";
 import { spokenField } from "../fieldNames.js";
+
+// The same native dialog remains mounted while its contents change. Keep
+// focus on the safe choice, then return it to the action after cancellation.
+export function useConfirmationFocus(confirming) {
+  const opener = useRef(null);
+  const keep = useRef(null);
+  const wasConfirming = useRef(false);
+  useLayoutEffect(() => {
+    if (confirming) keep.current?.focus();
+    else if (wasConfirming.current) opener.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  return [opener, keep];
+}
+
 export default function HistoryEditor({ session, onSave, onClose }) {
   const [draft, setDraft] = useState(() => structuredClone(session));
   const [discard, setDiscard] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [opener, keep] = useConfirmationFocus(discard);
   const dirty = JSON.stringify(draft) !== JSON.stringify(session);
   useEffect(() => {
     if (!dirty) return;
@@ -74,7 +90,11 @@ export default function HistoryEditor({ session, onSave, onClose }) {
         <div className="modal-content">
           <p>Your changes haven’t been saved.</p>
           <div className="modal-actions">
-            <Button variant="secondary" onClick={() => setDiscard(false)}>
+            <Button
+              ref={keep}
+              variant="secondary"
+              onClick={() => setDiscard(false)}
+            >
               Keep editing
             </Button>
             <Button variant="danger-solid" onClick={onClose}>
@@ -83,7 +103,7 @@ export default function HistoryEditor({ session, onSave, onClose }) {
           </div>
         </div>
       ) : (
-        <form className="modal-content" onSubmit={save}>
+        <form className="modal-content workout-corrections" onSubmit={save}>
           {/* A delayed save must not close over newer, unsaved corrections. */}
           <fieldset className="editor-fields" disabled={saving}>
             <label className="field">
@@ -100,6 +120,9 @@ export default function HistoryEditor({ session, onSave, onClose }) {
                 }
               />
             </label>
+            <p className="correction-note">
+              Uncheck “Keep” to exclude a set from your progress.
+            </p>
             {draft.exercises.map((entry, ei) => {
               const exercise = exerciseById.get(entry.exerciseId);
               if (!session.exercises[ei].sets.some((set) => set.done))
@@ -118,7 +141,7 @@ export default function HistoryEditor({ session, onSave, onClose }) {
                   key={entryKey(entry)}
                 >
                   <h3>{exercise.name}</h3>
-                  <div className={`${rowClass} set-labels`}>
+                  <div className={`${rowClass} set-labels`} aria-hidden="true">
                     <span>SET</span>
                     {fields.map((field) => (
                       <span key={field.key}>{field.label}</span>
@@ -130,56 +153,67 @@ export default function HistoryEditor({ session, onSave, onClose }) {
                     (set, si) =>
                       session.exercises[ei].sets[si].done && (
                         <div className={rowClass} key={si}>
-                          <span>{si + 1}</span>
+                          <strong>
+                            <span>Set </span>
+                            {si + 1}
+                          </strong>
                           {fields.map((field) => (
+                            <label key={field.key}>
+                              <span>{field.label}</span>
+                              <input
+                                aria-label={`Correct ${exercise.name} set ${si + 1} ${spokenField(field)}`}
+                                type="number"
+                                min={field.min}
+                                max={field.max}
+                                step={field.step}
+                                required={set.done}
+                                placeholder={set.legacyDraft?.[field.key]}
+                                value={readSetValue(set, field.key)}
+                                onChange={(event) =>
+                                  update(
+                                    ei,
+                                    si,
+                                    field.key,
+                                    event.target.value === ""
+                                      ? ""
+                                      : Number(event.target.value),
+                                  )
+                                }
+                              />
+                            </label>
+                          ))}
+                          <label>
+                            <span>RPE</span>
                             <input
-                              key={field.key}
-                              aria-label={`Correct ${exercise.name} set ${si + 1} ${spokenField(field)}`}
+                              aria-label={`Correct ${exercise.name} set ${si + 1} rpe`}
                               type="number"
-                              min={field.min}
-                              max={field.max}
-                              step={field.step}
-                              required={set.done}
-                              placeholder={set.legacyDraft?.[field.key]}
-                              value={readSetValue(set, field.key)}
+                              min="1"
+                              max="10"
+                              step="0.5"
+                              value={set.rpe ?? ""}
                               onChange={(event) =>
                                 update(
                                   ei,
                                   si,
-                                  field.key,
+                                  "rpe",
                                   event.target.value === ""
-                                    ? ""
+                                    ? null
                                     : Number(event.target.value),
                                 )
                               }
                             />
-                          ))}
-                          <input
-                            aria-label={`Correct ${exercise.name} set ${si + 1} rpe`}
-                            type="number"
-                            min="1"
-                            max="10"
-                            step="0.5"
-                            value={set.rpe ?? ""}
-                            onChange={(event) =>
-                              update(
-                                ei,
-                                si,
-                                "rpe",
-                                event.target.value === ""
-                                  ? null
-                                  : Number(event.target.value),
-                              )
-                            }
-                          />
-                          <input
-                            aria-label={`Keep ${exercise.name} set ${si + 1}`}
-                            type="checkbox"
-                            checked={set.done}
-                            onChange={(event) =>
-                              update(ei, si, "done", event.target.checked)
-                            }
-                          />
+                          </label>
+                          <label className="correction-keep">
+                            <span>Keep</span>
+                            <input
+                              aria-label={`Keep ${exercise.name} set ${si + 1}`}
+                              type="checkbox"
+                              checked={set.done}
+                              onChange={(event) =>
+                                update(ei, si, "done", event.target.checked)
+                              }
+                            />
+                          </label>
                         </div>
                       ),
                   )}
@@ -205,7 +239,12 @@ export default function HistoryEditor({ session, onSave, onClose }) {
               </p>
             )}
             <div className="modal-actions">
-              <Button variant="secondary" disabled={saving} onClick={close}>
+              <Button
+                ref={opener}
+                variant="secondary"
+                disabled={saving}
+                onClick={close}
+              >
                 Cancel
               </Button>
               <Button

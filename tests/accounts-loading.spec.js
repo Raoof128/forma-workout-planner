@@ -36,7 +36,7 @@ test("real session loading uses the lime background and completes without a forc
   }
   await expect(
     page.getByRole("heading", {
-      name: "A little stronger, every day.",
+      name: "Today",
       exact: true,
     }),
   ).toBeVisible();

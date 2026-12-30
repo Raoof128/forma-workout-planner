@@ -1,5 +1,30 @@
 import { test, expect } from "@playwright/test";
 import { freshData } from "../src/storage.js";
+import { selectableExercises } from "../src/data.js";
+
+test("equipment groups expose each choice once and keep the specific station after filtering", async ({
+  page,
+}) => {
+  await page.goto("/#library");
+  const gear = page.getByLabel("Filter by equipment");
+  const options = gear.locator("optgroup option");
+  const tags = new Set(
+    selectableExercises.flatMap((exercise) => exercise.equipmentTags),
+  );
+  await expect(options).toHaveCount(tags.size);
+  expect((await options.allTextContents()).sort()).toEqual([...tags].sort());
+  await gear.selectOption("Calf raise machine");
+  await expect(
+    page.getByRole("heading", { name: "Calf-Machine Shoulder Shrug" }),
+  ).toBeVisible();
+  await gear.selectOption("Sled");
+  await expect(
+    page.getByRole("heading", { name: "Sled Push", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Calf-Machine Shoulder Shrug" }),
+  ).toHaveCount(0);
+});
 
 test("library synonyms share one representative and machine filters expose corrected stations", async ({
   page,

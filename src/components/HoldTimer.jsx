@@ -19,6 +19,9 @@ export default function HoldTimer({
   length,
   remaining,
   running,
+  saving = false,
+  retry = false,
+  onRetry,
   unitSeconds = 1,
   max = HOLD_MAX,
   onAdjust,
@@ -30,7 +33,7 @@ export default function HoldTimer({
 }) {
   const active = remaining != null;
   const shown = active ? remaining : length;
-  const held = length - (remaining ?? length);
+  const held = Math.max(0, length - (remaining ?? length));
   const progress = active ? Math.min(1, held / length) : 0;
   const step = Math.max(HOLD_STEP, unitSeconds);
   const min = Math.max(HOLD_MIN, unitSeconds);
@@ -44,6 +47,8 @@ export default function HoldTimer({
       className={`hold-timer${active ? " is-active" : ""}`}
       role="group"
       aria-label={`Hold timer for ${name}`}
+      tabIndex={-1}
+      aria-busy={saving || undefined}
     >
       <div className="hold-timer-main">
         <Timer size={18} aria-hidden="true" />
@@ -93,7 +98,17 @@ export default function HoldTimer({
               Start
             </button>
           )}
-          {active && (
+          {active && (saving || retry) && (
+            <button
+              type="button"
+              className="button lime"
+              disabled={saving}
+              onClick={onRetry}
+            >
+              {saving ? "Saving…" : "Retry save"}
+            </button>
+          )}
+          {active && !saving && !retry && (
             <>
               <button
                 type="button"
@@ -118,15 +133,17 @@ export default function HoldTimer({
                 <Square size={14} aria-hidden="true" />
                 End set
               </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Cancel hold timer without logging"
-                onClick={onCancel}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
             </>
+          )}
+          {active && !saving && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Cancel hold timer without logging"
+              onClick={onCancel}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
           )}
         </div>
       </div>
@@ -136,11 +153,15 @@ export default function HoldTimer({
       <p className="hold-timer-note small muted">
         {setNumber == null
           ? "Every set is logged."
-          : active
-            ? `Set ${setNumber} logs itself when time is up.`
-            : unitSeconds === 1
-              ? `Set ${setNumber}: logs the time and starts your rest when it ends.`
-              : `Set ${setNumber}: logs a rep for every ${unitSeconds} seconds and starts your rest when it ends.`}
+          : saving
+            ? `Saving set ${setNumber} · ${logs}.`
+            : retry
+              ? `Set ${setNumber} · ${logs} unsaved. Retry or cancel.`
+              : active
+                ? `Set ${setNumber} logs itself when time is up.`
+                : unitSeconds === 1
+                  ? `Set ${setNumber}: logs the time and starts your rest when it ends.`
+                  : `Set ${setNumber}: logs a rep for every ${unitSeconds} seconds and starts your rest when it ends.`}
       </p>
     </div>
   );

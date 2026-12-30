@@ -4,6 +4,35 @@ Notable changes are recorded here. Dates use Australia/Sydney. No versioned rele
 
 ## Unreleased
 
+### 2026-12-30 — FORMA website and interactive tour
+
+- Try the three-part sample at `/tour/`. Change the time, mark individual
+  sets and turn the result into a print. The sample uses no saved training.
+- See the selected routine and resume an active session from Today. On a
+  small screen, use five labeled tabs with motion tied to the selected icon.
+- Keep the routine editor steady while exercise fields load. A quick drop
+  keeps its place in the list, and moving toward an edge scrolls the editor.
+- Time a set or finish a session immediately after waking a browser tab.
+  Timers update when the displayed second changes. Rest after an expired
+  hold keeps the original deadline.
+- Step through a movement with adjacent poses ready in advance. Data
+  saving mode requests only the selected pose. Retry a missing guide.
+- Preview a home page or tour link with separate artwork based on the
+  fixed training sample. Added the FORMA Home Screen icon.
+- Load a smaller exercise artwork index. Validate browser workspaces
+  without probing dynamic code generation under the site's script policy.
+- Adjust a single workout with Session Cut. Jump to a set with Set Map,
+  revisit a saved workout and export a Session Print at 1080 × 1350.
+- Updated the routine editor, library, active workout, history, progress,
+  account, legal pages and mobile navigation. Added captioned poses to all
+  39 animated guides and filtered the built demonstration library.
+- The iPhone app and website show a separate original entry credit when a
+  movement and its current guide have different attribution. Older workouts
+  retain the credit on the recorded movement.
+- Added a narrow Worker entry point for the local and deployment runtimes.
+  The gateway and account schema retain their existing contracts.
+- [Website walkthrough, research and verification](docs/qa/web-redesign-2026-12-30/README.md)
+
 ### 2026-12-30 — FORMA 1.0.0 (4) local review candidate
 
 - Fit one workout to a time budget with Session Cut. Keep selected exercises

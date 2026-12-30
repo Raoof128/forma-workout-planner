@@ -21,7 +21,7 @@ test("existing archived routines stay hidden, editable and restorable without lo
   await expect(
     page.getByRole("button", { name: /^Upper body strength 6 exercises/ }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  await page.getByRole("button", { name: "Archived 3", exact: true }).click();
   await page
     .getByRole("button", { name: /^Upper body strength 6 exercises/ })
     .click();
@@ -35,7 +35,7 @@ test("existing archived routines stay hidden, editable and restorable without lo
   await page.getByRole("button", { name: "Save routine", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
-  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  await page.getByRole("button", { name: "Archived 3", exact: true }).click();
   await page
     .getByRole("button", { name: /^Upper body strength 6 exercises/ })
     .click();
@@ -45,7 +45,7 @@ test("existing archived routines stay hidden, editable and restorable without lo
   await page
     .getByRole("button", { name: "Restore routine", exact: true })
     .click();
-  await page.getByRole("button", { name: "Active", exact: true }).click();
+  await page.getByRole("button", { name: "Active 1", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /^Upper body strength 6 exercises/ }),
   ).toBeVisible();
@@ -61,7 +61,7 @@ test("existing archived routines stay hidden, editable and restorable without lo
   await expect(
     page.getByRole("button", { name: /^Upper body strength 6 exercises/ }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  await page.getByRole("button", { name: "Archived 3", exact: true }).click();
   await page.getByLabel("Actions for Upper body strength").click();
   await page
     .getByRole("button", { name: "Duplicate routine", exact: true })

@@ -9,6 +9,7 @@ not a statement about the service today.
 
 | Date             | Record                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------- |
+| 30 December 2026 | [Website redesign and interactive tour](web-redesign-2026-12-30/README.md) |
 | 30 December 2026 | [Build 4 local review candidate](review-upgrade-2026-12-30/README.md) |
 | 4 December 2026 | [Build 3 submission record](release-readiness-2026-12-04/RELEASE_READINESS.md) |
 | 1 December 2026  | [App Store 1.0.0 (2) release readiness (NO-GO)](release-readiness-2026-11-30/README.md) |

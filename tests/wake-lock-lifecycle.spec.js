@@ -86,7 +86,7 @@ test("pending visibility requests are deduplicated and late grants after leaving
     window.location.hash = "progress";
   });
   await expect(
-    page.getByRole("heading", { name: "See your strength take shape." }),
+    page.getByRole("heading", { name: "Your first benchmark" }),
   ).toBeVisible();
   await page.evaluate(() => window.wakeRequests[0]());
   await expect.poll(() => page.evaluate(() => window.wakeReleases)).toBe(1);

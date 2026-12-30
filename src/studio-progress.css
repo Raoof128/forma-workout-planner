@@ -1,0 +1,684 @@
+/* Progress and the journal share an all-time total, followed by individual sessions. */
+.training-progress,
+.training-journal {
+  container: training / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.training-progress, .training-journal) .progress-stats {
+  gap: 0;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  margin: 0 0 clamp(24px, 3cqi, 40px);
+}
+.progress-stats .progress-stat {
+  display: flex;
+  min-width: 0;
+  padding: 0;
+  gap: 8px;
+}
+.progress-stats .progress-stat + .progress-stat {
+  padding-left: 4cqi;
+  border-left: 1px solid var(--field-border);
+}
+.progress-stats .progress-stat strong {
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(26px, min(7cqi, 55cqi / var(--digits)), 88px);
+  line-height: 1;
+}
+.progress-stats .progress-stat > span {
+  margin: 0;
+  font-size: clamp(14px, 1.6cqi, 19px);
+  font-weight: 550;
+  color: var(--ink);
+}
+.training-progress :is(.records, .progress-chart) h2,
+.journal-month h2 {
+  font: 700 clamp(32px, 4.4cqi, 54px) / 1.05 var(--display);
+  letter-spacing: -0.015em;
+}
+
+/* Keep all data marks on the same zero line. The selected date is also
+   underlined so the highlight remains understandable without colour. */
+.training-progress .progress-chart {
+  padding: clamp(18px, 2.4cqi, 32px);
+  margin-bottom: clamp(28px, 3cqi, 40px);
+  border-radius: 20px;
+  color: var(--surface);
+  background: var(--ink);
+}
+.progress-chart > header,
+.journal-month > header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.progress-chart header p,
+.progress-chart .chart-note {
+  margin-top: 6px;
+  color: var(--line);
+}
+.metric-choice {
+  display: flex;
+  padding: 4px;
+  background: #2b362e;
+  border-radius: 14px;
+}
+.metric-choice button {
+  min-width: clamp(92px, 10cqi, 125px);
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  font-weight: 700;
+}
+.metric-choice [aria-pressed="false"]:hover {
+  background: #445248;
+}
+.metric-choice [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--lime);
+}
+.progress-chart button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.training-plot {
+  --depth: clamp(180px, 18cqi, 250px);
+  --scale-width: 94px;
+  position: relative;
+  margin: 48px 0 16px;
+}
+.training-grid {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--depth);
+  pointer-events: none;
+}
+.training-grid > span {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--scale-width) 1fr;
+  width: 100%;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: var(--line);
+  transform: translateY(50%);
+}
+.training-grid > span::after {
+  content: "";
+  border-top: 1px solid #475247;
+}
+.training-grid > span:first-child::after {
+  border-color: #b0beb3;
+}
+.training-plot .volume-chart {
+  align-items: stretch;
+  height: auto;
+  gap: 8px;
+  padding: 0 0 0 var(--scale-width);
+}
+.training-plot .volume-chart > div {
+  display: block;
+  max-width: none;
+}
+.volume-chart button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--depth) 44px;
+  align-items: center;
+  justify-items: center;
+  margin-top: -28px;
+  padding: 28px 0 0;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+}
+.volume-chart button strong,
+.volume-chart .volume-bar {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+.volume-chart .volume-bar {
+  width: 76%;
+  max-width: 110px;
+  height: var(--amount);
+  border-radius: 4px 4px 0 0;
+  background: var(--lime-soft);
+}
+.volume-chart button strong {
+  position: relative;
+  bottom: var(--amount);
+  padding: 2px 4px 4px;
+  background: var(--ink);
+  color: white;
+  font-size: clamp(13px, 1.4cqi, 17px);
+  font-weight: 700;
+}
+.volume-chart .plot-date {
+  color: var(--line);
+  font-size: clamp(14px, 1.35cqi, 16px);
+}
+.volume-chart button:is(:hover, [aria-pressed="true"]) .volume-bar {
+  background: var(--lime);
+}
+.volume-chart [aria-pressed="true"] .plot-date {
+  font-weight: 700;
+  text-decoration: underline 2px var(--lime);
+  text-underline-offset: 5px;
+  color: white;
+}
+.chart-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 20px;
+  padding-top: 18px;
+  border-top: 1px solid #657568;
+}
+.chart-readout strong {
+  flex: 1 1 14ch;
+  font-size: 18px;
+  padding-left: 20px;
+  border-left: 1px solid #657568;
+}
+.chart-readout span,
+.chart-readout time,
+.progress-chart .chart-note {
+  color: var(--line);
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.training-progress .records {
+  padding: 0;
+}
+.training-progress .records table {
+  margin-top: 12px;
+}
+.training-progress .record-row :is(th, td) {
+  padding: 16px 0 16px 12px;
+  font-size: clamp(15px, 1.6cqi, 19px);
+  font-weight: 550;
+  text-align: right;
+}
+.training-progress .record-row th:first-child {
+  padding-left: 0;
+  text-align: left;
+  width: 46%;
+}
+.training-progress .record-labels th {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.training-progress .records p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.training-progress .watch-totals dt,
+.session-recap .watch-summary :is(dt, p, h3) {
+  font-size: 14px;
+}
+
+/* Month ledger. Expand the newest row in place so the workout appears once. */
+.journal-month {
+  margin-bottom: 36px;
+}
+.journal-month > header {
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+.journal-month > header span,
+.journal-name time {
+  color: var(--muted);
+  font-size: 14px;
+}
+.journal-month .history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 1.25fr) 24px;
+  gap: 22px;
+  padding: 22px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.journal-month .history-row:hover {
+  background: var(--lime-soft);
+}
+.journal-name h3 {
+  margin-top: 4px;
+  font-size: clamp(18px, 2.2cqi, 28px);
+  line-height: 1.2;
+}
+.journal-name .watch-badge {
+  font-size: 14px;
+}
+.journal-month .latest-workout,
+.session-recap .session-facts {
+  background: var(--ink);
+  color: white;
+  border-radius: 18px;
+  padding: clamp(18px, 2.5cqi, 32px);
+}
+.journal-month .latest-workout:hover {
+  background: #233126;
+}
+.latest-workout .journal-name h3 {
+  font: 700 clamp(30px, 4cqi, 52px) / 1.04 var(--display);
+}
+.latest-workout .journal-name time,
+.journal-month .latest-workout svg:last-child {
+  color: var(--lime);
+}
+.session-facts {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 16px 12px;
+}
+.session-facts > span:not(.session-map) {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.session-facts strong {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+}
+.session-facts strong small {
+  display: inline-block;
+  color: inherit;
+  white-space: nowrap;
+  font-size: 0.75em;
+  font-weight: 600;
+}
+:is(.latest-workout, .session-recap) .session-facts strong {
+  color: white;
+  font-size: 20px;
+}
+:is(.latest-workout, .session-recap) .session-facts > span:not(.session-map) {
+  color: var(--line);
+}
+.session-map {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 5px;
+  height: 18px;
+}
+.session-map > span {
+  display: flex;
+  flex-basis: 0;
+  min-width: 0;
+  gap: 2px;
+}
+.session-map i {
+  border-radius: 2px;
+  background: #56655a;
+}
+.session-map > span i {
+  flex: 1;
+}
+.session-map .filled {
+  background: var(--lime);
+}
+.session-map:has(> i) {
+  background: #56655a;
+}
+
+.session-recap,
+.workout-corrections {
+  container: recap / inline-size;
+}
+.modal-content.session-recap > h2 {
+  font-size: clamp(32px, 4vw, 46px);
+  text-transform: none;
+}
+.session-recap > time,
+.session-recap .history-exercise p,
+.workout-corrections .correction-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.session-recap .session-facts {
+  margin: 20px 0;
+}
+.session-recap .history-exercise h4,
+.session-recap .history-exercise li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.session-recap .history-exercise h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.session-recap .history-exercise small {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.session-recap .history-exercise ul {
+  padding: 0;
+  list-style: none;
+  margin: 10px 0 0;
+}
+.session-recap .history-exercise li {
+  padding: 5px 0;
+  font-size: 16px;
+}
+.session-recap .history-exercise li span {
+  min-width: 6ch;
+  color: var(--muted);
+}
+.session-recap .history-exercise li strong {
+  flex: 1 1 auto;
+}
+.session-recap .journal-notes {
+  display: block;
+  background: var(--lime-soft);
+  color: var(--ink);
+}
+.session-recap .journal-notes p {
+  white-space: pre-wrap;
+  font-size: 16px;
+}
+
+.workout-corrections .correction-note {
+  margin-top: 12px;
+}
+.workout-corrections .set-row {
+  font-size: 16px;
+}
+.workout-corrections .set-labels,
+.workout-corrections .set-row label > span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.workout-corrections .set-row label {
+  min-width: 0;
+}
+.workout-corrections .set-row :is(label, strong) span {
+  display: none;
+}
+.workout-corrections .correction-keep {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.workout-corrections .correction-keep input {
+  width: 24px;
+  margin: 0;
+}
+
+/* A single workout has no trend. Give the session details equal space. */
+@container training (min-width: 781px) {
+  .progress-chart[data-single] {
+    display: grid;
+    align-items: center;
+    gap: 0 6cqi;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .progress-chart[data-single] > :is(header, .chart-note) {
+    grid-column: 1 / -1;
+  }
+  .progress-chart[data-single] .chart-readout {
+    display: grid;
+    padding: 0 0 0 4cqi;
+    border: 0;
+    border-left: 1px solid #657568;
+  }
+  .progress-chart[data-single] .chart-readout strong {
+    font: 700 3.4cqi / 1.05 var(--display);
+    border: 0;
+    padding: 0;
+  }
+}
+/* The first visit links to a real plan. We have no measurements to plot yet. */
+.first-session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ink);
+  color: white;
+}
+.first-session > div {
+  padding: clamp(24px, 4cqi, 64px);
+}
+.first-session h2 {
+  font: 700 clamp(36px, 5cqi, 72px)/1.05 var(--display);
+  letter-spacing: -0.015em;
+}
+.first-session p {
+  margin-top: 12px;
+  max-width: 41ch;
+  line-height: 1.5;
+  color: #e6ecdf;
+  font-size: clamp(16px, 1.5cqi, 21px);
+}
+.first-session .first-plan {
+  margin-top: clamp(22px, 3cqi, 44px);
+  padding-top: clamp(22px, 3cqi, 44px);
+  border-top: 1px solid #70816b;
+}
+.first-session h3 {
+  font-weight: 730;
+  font-size: clamp(20px, 2cqi, 32px);
+}
+.first-plan p {
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.first-session .button {
+  margin-top: 22px;
+  font-size: 17px;
+}
+.first-session img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-width: 0;
+  min-height: 0;
+}
+@container training (max-width:695px) {
+  .first-session {
+    grid-template-columns: 100%;
+  }
+  .first-session img {
+    grid-row: 1;
+    height: clamp(128px, 43cqi, 232px);
+  }
+  .first-session > div {
+    padding: clamp(18px, 5cqi, 28px);
+  }
+  .first-session .button {
+    width: 100%;
+  }
+}
+
+@container training (max-width: 780px) {
+  .progress-chart .training-plot {
+    margin: 20px 0;
+  }
+  .training-grid {
+    display: none;
+  }
+  .training-plot .volume-chart {
+    display: grid;
+    padding: 0;
+    gap: 4px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .volume-chart button {
+    grid-template: auto / 56px minmax(0, 1fr) min(32%, 92px);
+    margin: 0;
+    padding: 0;
+    min-height: 48px;
+    gap: 8px;
+  }
+  .volume-chart .volume-bar {
+    grid-area: 1 / 2;
+    width: var(--amount);
+    max-width: none;
+    height: 16px;
+    border-radius: 0 3px 3px 0;
+    align-self: center;
+    justify-self: start;
+  }
+  .volume-chart button strong {
+    grid-area: 1 / 3;
+    align-self: center;
+    justify-self: end;
+    text-align: right;
+    padding: 0;
+    bottom: auto;
+    font-size: 14px;
+  }
+  .volume-chart .plot-date {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .chart-readout strong {
+    order: -1;
+    flex-basis: 100%;
+    padding: 0;
+    border: none;
+  }
+  .journal-month .history-row {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 16px;
+    padding-inline: 0;
+  }
+  .journal-month .latest-workout {
+    padding-inline: 18px;
+  }
+  .journal-month .session-facts {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@container training (max-width: 560px) {
+  :is(.training-progress, .training-journal) .progress-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .progress-stats .progress-stat {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .progress-stats .progress-stat + .progress-stat {
+    padding-left: 0;
+    border-left: none;
+  }
+  .progress-stats .progress-stat strong {
+    font-size: 32px;
+    text-align: right;
+  }
+  .progress-stats .progress-stat > span {
+    flex-shrink: 0;
+    max-width: 60%;
+  }
+  .metric-choice {
+    width: 100%;
+  }
+  .metric-choice button {
+    flex: 1;
+    min-width: 0;
+  }
+  .training-progress .record-row :is(th, td) {
+    padding-left: 8px;
+  }
+  .training-progress .record-row th:first-child {
+    width: 40%;
+  }
+}
+
+@container recap (max-width: 490px) {
+  .workout-corrections .set-row.set-labels {
+    display: none;
+  }
+  .workout-corrections .history-edit-exercise .set-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px 0;
+    align-items: end;
+  }
+  .workout-corrections .set-row:not(.set-labels) + .set-row {
+    border-top: 1px solid var(--line);
+  }
+  .workout-corrections .set-row strong {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .workout-corrections .set-row :is(label, strong) span {
+    display: inline;
+  }
+  .workout-corrections .set-row input {
+    margin-top: 4px;
+  }
+  .workout-corrections .correction-keep {
+    display: flex;
+    min-height: 44px;
+    gap: 8px;
+    justify-content: center;
+  }
+}
+@container recap (max-width: 390px) {
+  .session-recap .session-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .session-recap .session-facts > span:not(.session-map) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .session-recap .history-exercise small {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .volume-chart .volume-bar {
+    transition: background-color 180ms;
+  }
+  .journal-month .history-row > svg {
+    transition: transform 180ms;
+  }
+  .journal-month .history-row:hover > svg {
+    transform: translateX(2px);
+  }
+}
+
+@media (forced-colors: active) {
+  .volume-chart .volume-bar,
+  .session-map i {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  .volume-chart [aria-pressed="true"] .volume-bar,
+  .session-map i.filled {
+    background: Highlight;
+  }
+  .metric-choice [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

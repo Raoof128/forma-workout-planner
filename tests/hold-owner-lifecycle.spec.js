@@ -5,7 +5,10 @@ const fixedTime = new Date("2026-11-04T00:00:00Z");
 const stored = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("forma-v1")));
 
-async function startHold(page, { grant = true } = {}) {
+async function startHold(
+  page,
+  { grant = true, exactStart = false, completedBench = false } = {},
+) {
   // Mirrors the existing wake-lock-lifecycle fixture: requests resolve only
   // when the test grants them, so late grants are observable without hardware.
   await page.clock.install({ time: fixedTime });
@@ -60,7 +63,7 @@ async function startHold(page, { grant = true } = {}) {
           {
             exerciseId: "bench",
             entryId: "unrelated-bench",
-            sets: [{ weight: 30, reps: 8, done: false }],
+            sets: [{ weight: 30, reps: 8, done: completedBench }],
           },
         ],
       },
@@ -68,6 +71,7 @@ async function startHold(page, { grant = true } = {}) {
   );
   await page.goto("/#workout");
   await page.reload();
+  if (exactStart) await page.clock.pauseAt(new Date(firstHoldStart));
   await page
     .getByRole("button", { name: "Start 60-second hold for Plank set 1" })
     .click();
@@ -225,3 +229,99 @@ test("a remote replacement reusing an entry key cancels the original exercise ti
   await assertNoHiddenCompletion(page);
   await other.close();
 });
+
+const firstHoldStart = fixedTime.getTime() + 30_000;
+
+async function tapBeforeNextTick(page, control, ms) {
+  // Waking a suspended page can advance wall time without running the queued
+  // timer. Tap within the focus task, before another paint or scheduled tick.
+  await page.clock.setSystemTime(new Date(firstHoldStart + ms));
+  await control.evaluate((node) => {
+    window.dispatchEvent(new Event("focus"));
+    node.click();
+  });
+}
+
+test("a wake-up pause past the deadline logs once and keeps the original rest deadline", async ({
+  page,
+}) => {
+  await startHold(page, { exactStart: true });
+  await page.clock.runFor(2_250);
+  await tapBeforeNextTick(
+    page,
+    page.getByRole("button", { name: "Pause hold timer" }),
+    75_000,
+  );
+  await page.clock.resume();
+  await expect
+    .poll(async () => (await stored(page)).active.exercises[0].sets[0].done)
+    .toBe(true);
+  await page.clock.fastForward(1_000);
+  const { active } = await stored(page);
+  expect(active.exercises[0].sets[0].durationSeconds).toBe(60);
+  expect(active.restEnd).toBe(firstHoldStart + 120_000);
+  expect(await page.evaluate(() => window.holdCues)).toBe(1);
+});
+
+for (const action of ["Pause", "End set"]) {
+  test(
+    "a wake-up " + action + " reads elapsed hold time at the tap",
+    async ({ page }) => {
+      await startHold(page, { exactStart: true });
+      await page.clock.runFor(2_250);
+      const group = page.getByRole("group", { name: "Hold timer for Plank" });
+      const end = group.getByRole("button", { name: /^End set 1 now/ });
+      await expect(end).toBeEnabled();
+      const pause = action === "Pause";
+      await tapBeforeNextTick(
+        page,
+        pause ? group.getByRole("button", { name: "Pause hold timer" }) : end,
+        18_200,
+      );
+      if (pause) {
+        await expect(group.getByRole("timer")).toHaveText("00:42");
+        await end.click();
+      }
+      await page.clock.resume();
+      await expect
+        .poll(
+          async () =>
+            (await stored(page)).active.exercises[0].sets[0].durationSeconds,
+        )
+        .toBe(18);
+      expect((await stored(page)).active.restEnd).toBe(firstHoldStart + 78_200);
+    },
+  );
+}
+
+for (const [ms, expired] of [
+  [20_800, false],
+  [102_800, true],
+]) {
+  test(
+    "a wake-up save records elapsed time with a " +
+      (expired ? "completed" : "running") +
+      " hold",
+    async ({ page }) => {
+      await startHold(page, { exactStart: true, completedBench: true });
+      await page.clock.runFor(2_250);
+      await page
+        .getByRole("button", { name: "Finish workout", exact: true })
+        .first()
+        .click();
+      await tapBeforeNextTick(
+        page,
+        page.getByRole("button", { name: "Save workout", exact: true }),
+        ms,
+      );
+      await page.clock.resume();
+      await expect
+        .poll(async () => (await stored(page)).history[0]?.duration)
+        .toBe(30 + Math.floor(ms / 1000));
+      const { history } = await stored(page);
+      expect(history).toHaveLength(1);
+      expect(history[0].exercises[0].sets[0].done).toBe(expired);
+      expect(history[0].exercises[1].sets[0].done).toBe(true);
+    },
+  );
+}

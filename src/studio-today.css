@@ -1,0 +1,762 @@
+/* The working column, not the window, determines when the photograph
+   moves above the prescription. A tablet may still have a sidebar. */
+.studio-today {
+  container: today / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.today-header,
+.today-header time,
+.session-actions,
+.routine-switch,
+.calendar-heading,
+.calendar-arrows,
+.weekly-target,
+.calendar-detail {
+  display: flex;
+  align-items: center;
+}
+.today-header {
+  min-height: clamp(80px, 7.9cqi, 107px);
+  gap: clamp(16px, 2.1cqi, 33px);
+  padding-inline: 0.6cqi;
+}
+.today-header h1 {
+  margin-right: auto;
+}
+.today-header time {
+  gap: 12px;
+  font-size: clamp(16px, 1.44cqi, 21px);
+  font-weight: 620;
+}
+.today-header .compact-date {
+  display: none;
+}
+.schedule-link,
+.studio-today .section-title .text-button {
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: clamp(16px, 1.4cqi, 20px);
+  font-weight: 740;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.18em;
+}
+.schedule-link {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+.schedule-link::before {
+  content: "";
+  background: var(--field-border);
+  width: 1px;
+  height: 1.4em;
+}
+.schedule-link:hover,
+.studio-today .section-title .text-button:hover {
+  color: var(--accent);
+}
+.hero {
+  --night: #0e1207;
+  position: relative;
+  isolation: isolate;
+  background: var(--night);
+  color: white;
+  border-radius: 19px;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  min-height: clamp(332px, 33.65cqi, 508px);
+}
+.studio-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.studio-photo picture,
+.studio-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.studio-photo picture {
+  margin-left: auto;
+  width: 91%;
+}
+.studio-photo img {
+  object-fit: cover;
+  object-position: center 54%;
+}
+.studio-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--night) 9%,
+    rgba(14, 18, 7, 0.67) 28%,
+    rgba(14, 18, 7, 0.08) 43%,
+    transparent 56%
+  );
+}
+.studio-photo:is([data-cover="1"], [data-cover="2"]) picture {
+  width: 65%;
+}
+.studio-photo:is([data-cover="1"], [data-cover="2"])::after {
+  background: linear-gradient(
+    90deg,
+    var(--night) 35%,
+    rgba(14, 18, 7, 0.52) 45%,
+    transparent 62%
+  );
+}
+.session-copy {
+  padding: clamp(26px, 3.2cqi, 50px) 0 clamp(30px, 4cqi, 58px)
+    clamp(26px, 3.35cqi, 50px);
+  width: max(46%, 432px);
+  max-width: 100%;
+}
+.session-copy h2 {
+  max-width: 10.6ch;
+  font: 700 clamp(64px, 7.6cqi, 112px)/0.96 var(--display);
+  letter-spacing: -0.024em;
+  text-shadow: 0 2px 10px #0c120844;
+  text-wrap: balance;
+}
+.session-copy h2.long-session {
+  max-width: 100%;
+  font-size: clamp(42px, 5.1cqi, 70px);
+}
+.session-description {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: clamp(10px, 1.25cqi, 20px);
+  font-size: clamp(17px, 1.88cqi, 26px);
+  font-weight: 640;
+  line-height: 1.4;
+  text-shadow: 0 1px 5px #101408;
+}
+.session-description span + span::before {
+  content: "·";
+  margin-inline: 0.38em;
+}
+.hero button,
+.session-index {
+  touch-action: manipulation;
+}
+.hero button:focus-visible,
+.session-index:has(:focus-visible) {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+.session-actions {
+  margin-top: clamp(24px, 2.5cqi, 42px);
+  gap: clamp(12px, 2cqi, 32px);
+  flex-wrap: wrap;
+}
+.session-actions .button,
+.open-session-cut {
+  min-height: clamp(52px, 5cqi, 68px);
+  gap: clamp(8px, 1cqi, 13px);
+}
+.session-actions .start-session {
+  font: 700 clamp(23px, 2.36cqi, 34px)/1.15 var(--display);
+  color: var(--ink);
+  padding: 10px clamp(18px, 2.1cqi, 34px);
+}
+.open-session-cut {
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 4px;
+  text-shadow: 0 1px 5px #101408;
+  font-size: clamp(16px, 1.56cqi, 22px);
+  font-weight: 710;
+}
+.open-session-cut:hover {
+  color: var(--lime);
+}
+.routine-switch {
+  position: absolute;
+  right: clamp(14px, 2.1cqi, 32px);
+  bottom: clamp(14px, 2.6cqi, 38px);
+  gap: 2px;
+  border-radius: 30px;
+  background: #0b100791;
+  color: #fff;
+}
+.routine-switch button,
+.calendar-arrows button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+}
+.routine-switch button {
+  border: 1px solid #fff;
+}
+.routine-switch button:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.session-index {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 44px;
+  min-width: 80px;
+  padding: 0 10px;
+  font-size: clamp(16px, 1.4cqi, 21px);
+  font-weight: 710;
+  line-height: 1;
+  border-radius: 8px;
+}
+.session-index select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  background: var(--surface);
+  opacity: 0;
+  cursor: pointer;
+}
+.session-index:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.studio-week {
+  border-bottom: 1px solid var(--line);
+  padding-block: clamp(20px, 2.35cqi, 36px);
+}
+.week-rail {
+  display: grid;
+  grid-template-columns: minmax(245px, 24.5%) 1fr minmax(170px, 17%);
+  align-items: center;
+}
+.calendar-heading {
+  justify-content: space-between;
+  padding-right: 1.95cqi;
+  gap: 8px;
+}
+.calendar-heading > span {
+  font: 700 clamp(32px, 3.55cqi, 52px)/1.04 var(--display);
+  letter-spacing: -0.016em;
+}
+.calendar-heading > span.date-range {
+  font-size: clamp(21px, 2cqi, 29px);
+}
+.calendar-arrows {
+  gap: 4px;
+}
+.calendar-arrows button {
+  position: relative;
+}
+.calendar-arrows button::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #a1aa9b;
+  border-radius: 50%;
+}
+.calendar-arrows button:hover::before {
+  border-color: var(--ink);
+}
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.week-chart .day {
+  position: relative;
+  border: none;
+  border-radius: 11px;
+  padding: 8px 1px;
+  background: none;
+  min-height: clamp(74px, 6.5cqi, 98px);
+  color: var(--ink);
+  font-size: clamp(14px, 1.26cqi, 19px);
+  line-height: 1.25;
+  font-weight: 700;
+}
+.day strong {
+  font-weight: inherit;
+}
+.day::before,
+.day:last-child::after {
+  content: "";
+  position: absolute;
+  background: #c6cdc3;
+  width: 1px;
+  inset: 6px auto 6px 0;
+}
+.day:last-child::after {
+  left: auto;
+  right: 0;
+}
+.day[aria-pressed="true"]::before,
+.day[aria-pressed="true"]::after,
+.day[aria-pressed="true"] + .day::before {
+  display: none;
+}
+.week-chart .day:hover {
+  background: #e8edde;
+}
+.week-chart .day[aria-pressed="true"] {
+  background: var(--lime);
+  font-weight: 800;
+}
+.week-chart .day[aria-current]:not([aria-pressed="true"]) strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.day i {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  position: relative;
+  font-style: normal;
+  margin: 9px auto 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+.day .recovery {
+  border: 1.5px dashed var(--muted);
+}
+.day .logged {
+  border: 0;
+  gap: 4px;
+  width: auto;
+  align-items: center;
+}
+.day .bar {
+  background: var(--ink);
+  width: 6px;
+  border-radius: 4px;
+}
+.weekly-target {
+  justify-content: center;
+  gap: clamp(10px, 1.35cqi, 20px);
+  padding-left: 1.8cqi;
+}
+.weekly-target svg {
+  flex-shrink: 1;
+  width: clamp(46px, 6.5cqi, 94px);
+}
+.weekly-target > div {
+  flex-shrink: 0;
+}
+.weekly-target strong {
+  font: 700 clamp(28px, 3.1cqi, 46px)/1 var(--display);
+}
+.weekly-target span {
+  display: block;
+  font-size: clamp(14px, 1.2cqi, 19px);
+  font-weight: 620;
+}
+.calendar-detail {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  line-height: 1.5;
+  font-size: 15px;
+  color: var(--muted);
+}
+.calendar-detail .text-button {
+  text-decoration: underline;
+  font-size: 15px;
+}
+.studio-today .routines-section {
+  margin-top: clamp(15px, 1.5cqi, 25px);
+}
+.studio-today .section-title h2 {
+  font: 700 clamp(34px, 4.4cqi, 66px)/1.08 var(--display);
+  letter-spacing: -0.02em;
+}
+.studio-today .routine-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.45cqi, 22px);
+  margin-top: clamp(12px, 1.4cqi, 22px);
+}
+.routine-card .routine-photo {
+  overflow: hidden;
+  background: var(--ink);
+}
+.routine-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.studio-today .routine-card {
+  align-self: start;
+  overflow: visible;
+  display: block;
+  background: transparent;
+  border: 0;
+}
+.studio-today .routine-photo {
+  height: auto;
+  aspect-ratio: 1.62;
+  min-height: 0;
+  border-radius: 13px;
+}
+.studio-today .routine-card-body {
+  padding: 14px 1px 6px;
+}
+.studio-today .routine-card h3 {
+  font-size: clamp(17px, 1.6cqi, 23px);
+  font-weight: 720;
+}
+.studio-today .meta {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.studio-today .dashboard-footnote {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.dashboard-footnote [data-pending="true"] {
+  background: #96540b;
+}
+
+@container today (max-width: 970px) {
+  .week-rail {
+    grid-template-columns: 1fr auto;
+    row-gap: 18px;
+  }
+  .calendar-heading {
+    justify-content: start;
+    gap: clamp(10px, 4cqi, 32px);
+  }
+  .week-chart {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .day:first-child::before,
+  .day:last-child::after {
+    display: none;
+  }
+  .weekly-target {
+    border-left: 1px solid var(--line);
+    padding-inline: 4cqi 2cqi;
+  }
+  .weekly-target svg {
+    width: 46px;
+  }
+}
+@container today (max-width: 760px) {
+  .today-header {
+    min-height: 66px;
+    gap: 14px;
+    padding: 0 1cqi;
+  }
+  .today-header time {
+    font-size: 15px;
+    gap: 12px;
+  }
+  .today-header h1 {
+    margin-right: 0;
+  }
+  .today-header .schedule-link {
+    margin-left: auto;
+    font-size: 15px;
+  }
+  .schedule-link::before,
+  .today-header .wide-date,
+  .today-header time svg {
+    display: none;
+  }
+  .today-header .compact-date {
+    display: inline;
+  }
+  .today-header time::before {
+    content: "";
+    height: 1.55em;
+    width: 1px;
+    background: #bbc2b6;
+  }
+  .hero {
+    --photo-height: clamp(152px, 49cqi, 292px);
+    min-height: 0;
+    padding-top: var(--photo-height);
+    border-radius: 14px;
+  }
+  .studio-photo {
+    height: var(--photo-height);
+    inset: 0 0 auto;
+  }
+  .hero .studio-photo picture {
+    width: 100%;
+  }
+  .hero .studio-photo::after {
+    background: linear-gradient(
+      0deg,
+      var(--night),
+      rgba(14, 18, 7, 0.24) 11%,
+      transparent 28%
+    );
+  }
+  .session-copy {
+    padding: 5px 5.2cqi 5cqi;
+    width: 100%;
+  }
+  .session-copy h2 {
+    max-width: 100%;
+    font-size: clamp(31px, 10.6cqi, 61px);
+    line-height: 1.02;
+  }
+  .session-copy h2.long-session {
+    font-size: clamp(29px, 8.5cqi, 50px);
+  }
+  .session-description {
+    margin-top: 6px;
+    font-size: clamp(15px, 4.1cqi, 21px);
+  }
+  .session-actions {
+    margin-top: 4cqi;
+    gap: 4cqi;
+  }
+  .session-actions .start-session {
+    font-size: clamp(20px, 5.7cqi, 27px);
+    min-height: 46px;
+    padding: 8px 4.1cqi;
+  }
+  .session-actions svg {
+    width: clamp(17px, 5cqi, 21px);
+  }
+  .session-actions .open-session-cut {
+    font-size: clamp(14px, 4cqi, 19px);
+    min-height: 46px;
+    padding: 0;
+  }
+  .routine-switch {
+    bottom: auto;
+    top: calc(var(--photo-height) - 55px);
+    right: 3.4cqi;
+  }
+  .session-index {
+    font-size: 15px;
+    min-width: 68px;
+    padding-inline: 6px;
+  }
+  .studio-week {
+    padding-block: 15px;
+  }
+  .calendar-heading > span {
+    font-size: clamp(28px, 7.7cqi, 38px);
+  }
+  .calendar-heading > span.date-range {
+    font-size: clamp(17px, 4.65cqi, 23px);
+  }
+  .week-chart .day {
+    font-size: clamp(12px, 3.4cqi, 16px);
+    padding-block: 6px;
+    min-height: 64px;
+    border-radius: 8px;
+  }
+  .week-chart .day strong {
+    display: block;
+  }
+  .day i {
+    width: 15px;
+    height: 15px;
+    margin-top: 7px;
+  }
+  .weekly-target strong {
+    font-size: 25px;
+  }
+  .weekly-target span {
+    font-size: 13px;
+  }
+  .calendar-detail {
+    font-size: 14px;
+  }
+  .studio-today .section-title .text-button {
+    font-size: 15px;
+  }
+  .studio-today .routine-photo {
+    aspect-ratio: 1.25;
+    border-radius: 8px;
+  }
+  .studio-today .routine-card-body {
+    padding-block: 8px 0;
+  }
+  .studio-today .routine-card h3 {
+    font-size: clamp(14px, 3.7cqi, 17px);
+    line-height: 1.3;
+  }
+  .studio-today .routine-card .circle-arrow,
+  .studio-today .routine-card .meta {
+    display: none;
+  }
+  .studio-today .routine-grid {
+    margin-top: 8px;
+  }
+}
+@container today (max-width: 370px) {
+  .today-header {
+    min-height: 60px;
+    gap: 9px;
+  }
+  .today-header h1 {
+    font-size: 38px;
+  }
+  .today-header time {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .today-header .schedule-link {
+    font-size: 14px;
+  }
+  .session-actions {
+    gap: 3.25cqi;
+  }
+  .session-actions .start-session {
+    padding-inline: 3cqi;
+    gap: 5px;
+  }
+  .open-session-cut {
+    gap: 6px;
+  }
+  .calendar-heading {
+    gap: 4px;
+    padding: 0;
+  }
+  .calendar-arrows {
+    gap: 0;
+  }
+  .calendar-arrows button::before {
+    inset: 6px;
+  }
+  .weekly-target {
+    gap: 7px;
+    padding-inline: 2.7cqi 0;
+  }
+  .weekly-target svg {
+    width: 36px;
+  }
+  .weekly-target span {
+    font-size: 12px;
+  }
+  .week-rail {
+    row-gap: 12px;
+  }
+}
+@container today (max-width: 325px) {
+  .today-header h1 {
+    font-size: 33px;
+  }
+  .today-header time {
+    font-size: 13px;
+  }
+  .weekly-target {
+    border: 0;
+  }
+  .weekly-target svg {
+    display: none;
+  }
+  .session-copy {
+    padding-inline: 12px;
+  }
+  .session-actions .start-session {
+    font-size: 19px;
+  }
+  .session-actions .open-session-cut {
+    font-size: 14px;
+  }
+}
+@container today (max-width: 279px) {
+  .today-header,
+  .calendar-heading,
+  .week-rail {
+    flex-wrap: wrap;
+  }
+  .today-header time {
+    display: none;
+  }
+  .week-chart {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .studio-today .routine-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-photo picture {
+    animation: plate-arrive 0.34s var(--snap);
+  }
+  @keyframes plate-arrive {
+    from {
+      opacity: 0.36;
+      transform: scale(1.026);
+    }
+  }
+  .routine-card .routine-photo img {
+    transition: transform 0.31s var(--snap);
+  }
+  .routine-card:is(:hover, :focus-visible) img {
+    transform: scale(1.032);
+  }
+  .open-session-cut:hover svg {
+    transform: rotate(-9deg);
+  }
+  .open-session-cut svg,
+  .week-chart .day i {
+    transition: transform 0.2s var(--snap);
+  }
+  .week-chart .day[aria-pressed="true"] i {
+    transform: scale(1.09);
+  }
+  .weekly-target-fill {
+    transition: stroke-dashoffset 0.32s var(--snap);
+  }
+  .routine-switch button:active,
+  .calendar-arrows button:active {
+    transform: scale(0.94);
+  }
+}
+@media (forced-colors: active) {
+  .hero,
+  .day i,
+  .calendar-arrows button,
+  .routine-switch button {
+    border: 1px solid ButtonText;
+  }
+  .studio-photo {
+    display: none;
+  }
+  .hero {
+    --photo-height: 70px;
+  }
+  .hero :is(button, .session-index):focus-visible {
+    outline-color: Highlight;
+  }
+  .session-index:focus-within {
+    outline: 2px solid Highlight;
+  }
+  .week-chart .day[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+  .weekly-target circle {
+    stroke: GrayText;
+  }
+  .weekly-target .weekly-target-fill {
+    stroke: Highlight;
+  }
+}

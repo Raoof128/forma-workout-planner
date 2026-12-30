@@ -87,7 +87,8 @@ test(
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect((await stored(page)).schedule).toEqual([0, 1, 3, 5, 6]);
     await page.getByRole("button", { name: "Dismiss notification" }).click();
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.locator('.toast[role="status"]')).toHaveCount(0);
+    await expect(page.locator(".calendar-detail [role=status]")).toBeVisible();
   },
 );
 

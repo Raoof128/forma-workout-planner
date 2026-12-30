@@ -68,121 +68,132 @@ export function Settings({
   return (
     <>
       <PageHeading
-        title="Your space. Your preferences."
-        subtitle="A few details to make FORMA feel like you."
+        title="Settings"
+        subtitle="Set your weekly goal, adjust rest timers and manage backups."
       />
-      <form className="panel settings-panel" onSubmit={submit}>
-        <h2>Your profile</h2>
-        <label className="field">
-          Your name
-          <input
-            value={name}
-            maxLength={50}
-            required
-            pattern=".*\S.*"
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          Weekly workout goal
-          <select
-            value={goal}
-            onChange={(event) => setGoal(event.target.value)}
-          >
-            {Array.from({ length: 7 }, (_, index) => (
-              <option key={index} value={index + 1}>
-                {index + 1} {index === 0 ? "workout" : "workouts"} per week
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Default rest (seconds)
-          <input
-            type="number"
-            min="10"
-            max="600"
-            step="1"
-            required
-            value={restSeconds}
-            onChange={(event) => setRestSeconds(event.target.value)}
-          />
-        </label>
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={muted}
-            onChange={(event) => setMuted(event.target.checked)}
-          />
-          Mute rest timer sound
-        </label>
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={fillSets}
-            onChange={(event) => setFillSets(event.target.checked)}
-          />
-          Fill the remaining sets with the weight and reps I type
-        </label>
-        <p className="muted small">
-          Weights are logged in kilograms (kg). Dates use Sydney time.
-        </p>
-        <Button variant="lime" type="submit" disabled={busy} loading={busy}>
-          <Check size={17} />
-          Save preferences
-        </Button>
-      </form>
-      <section className="panel settings-panel">
-        <div className="section-title">
-          <h2>Your data stays yours</h2>
-          <ShieldCheck size={22} />
-        </div>
-        <p>
-          {memberMode
-            ? "Your routines and logs are saved to your account and available across devices. Export a backup to keep a separate copy."
-            : saved
-              ? "Routines and logs are saved in this browser on this device. Export a backup to keep a copy of your training data."
-              : "Browser saving is unavailable. Export your current routines and logs now to keep a copy after this visit."}
-        </p>
-        <p className="muted small">
-          {memberMode
-            ? "Clearing browser data does not remove account data. Signing out clears this account from the current view."
-            : "Clearing browser data will remove your saved workouts. Private browsing may not keep data after the window closes."}
-        </p>
-        <div className="backup-actions">
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              try {
-                if (memberMode && onExport) await onExport();
-                else downloadData(data);
-                setError("");
-                notify("Your workout backup download has started.");
-              } catch {
-                setError("The backup download could not start. Try again.");
-              }
-            }}
-          >
-            <Download size={17} />
-            Export my data
-          </Button>
-          <label className="button secondary import-label">
-            <Upload size={17} />
-            Import backup
-            <input
-              type="file"
-              aria-label="Import backup"
-              accept="application/json,.json"
-              onChange={importBackup}
-            />
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="error">
-            {error}
+      <div className="preferences-grid">
+        <form className="panel settings-panel" onSubmit={submit}>
+          <h2>Your profile</h2>
+          <div className="preferences-identity">
+            <label className="field">
+              Your name
+              <input
+                value={name}
+                maxLength={50}
+                required
+                pattern=".*\S.*"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              Weekly workout goal
+              <select
+                value={goal}
+                onChange={(event) => setGoal(event.target.value)}
+              >
+                {Array.from({ length: 7 }, (_, index) => (
+                  <option key={index} value={index + 1}>
+                    {index + 1} {index === 0 ? "workout" : "workouts"} per week
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset className="preferences-training">
+            <legend>During a workout</legend>
+            <label className="field">
+              Default rest (seconds)
+              <input
+                type="number"
+                min="10"
+                max="600"
+                step="1"
+                required
+                value={restSeconds}
+                onChange={(event) => setRestSeconds(event.target.value)}
+              />
+            </label>
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={muted}
+                onChange={(event) => setMuted(event.target.checked)}
+              />
+              Mute rest timer sound
+            </label>
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={fillSets}
+                onChange={(event) => setFillSets(event.target.checked)}
+              />
+              Fill the remaining sets with the weight and reps I type
+            </label>
+          </fieldset>
+          <p className="muted small">
+            Weights are logged in kilograms (kg). Dates use Sydney time.
           </p>
-        )}
-      </section>
+          <Button variant="lime" type="submit" disabled={busy} loading={busy}>
+            <Check size={17} />
+            Save preferences
+          </Button>
+        </form>
+        <section className="panel settings-panel preferences-backups">
+          <div className="section-title">
+            <h2>Training backups</h2>
+            <ShieldCheck size={22} />
+          </div>
+          <p
+            className={
+              !memberMode && !saved ? "preferences-storage-warning" : undefined
+            }
+          >
+            {memberMode
+              ? "Your routines and logs are saved to your account and available across devices. Export a backup to keep a separate copy."
+              : saved
+                ? "Routines and logs are saved in this browser on this device. Export a backup to keep a copy of your training data."
+                : "Browser saving is unavailable. Export your current routines and logs now to keep a copy after this visit."}
+          </p>
+          <p className="muted small">
+            {memberMode
+              ? "Clearing browser data does not remove account data. Signing out clears this account from the current view."
+              : "Clearing browser data will remove your saved workouts. Private browsing may not keep data after the window closes."}
+          </p>
+          <div className="backup-actions">
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  if (memberMode && onExport) await onExport();
+                  else downloadData(data);
+                  setError("");
+                  notify("Your workout backup download has started.");
+                } catch {
+                  setError("The backup download could not start. Try again.");
+                }
+              }}
+            >
+              <Download size={17} />
+              Export my data
+            </Button>
+            <label className="button secondary import-label">
+              <Upload size={17} />
+              Import backup
+              <input
+                type="file"
+                aria-label="Import backup"
+                accept="application/json,.json"
+                onChange={importBackup}
+              />
+            </label>
+          </div>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+        </section>
+      </div>
       {backup && (
         <Modal
           title="Restore this backup?"
@@ -248,7 +259,7 @@ export function Schedule({ schedule, onSave, onClose }) {
   }
   return (
     <Modal
-      title={discard ? "Discard schedule changes?" : "Make room for yourself."}
+      title={discard ? "Discard schedule changes?" : "Edit schedule"}
       onClose={discard ? () => setDiscard(false) : close}
     >
       <div className="modal-content">

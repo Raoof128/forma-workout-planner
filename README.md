@@ -1,13 +1,13 @@
 # FORMA
 
-**Plan your training. Log every set. See your progress.**
+**Fit a workout to the time you have. Keep your full routine for next time.**
 
 [![CI](https://github.com/Raoof128/forma-workout-planner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Raoof128/forma-workout-planner/actions/workflows/ci.yml)
 [![Native iOS](https://github.com/Raoof128/forma-workout-planner/actions/workflows/ios.yml/badge.svg)](https://github.com/Raoof128/forma-workout-planner/actions/workflows/ios.yml)
 
-![FORMA overview screen showing the next session, the week and saved routines](docs/qa/frontend-audit-2026-11-05/evidence/browser/public-after/1440-overview.png)
+![Today with the next workout, weekly plan and routines](docs/qa/web-redesign-2026-12-30/screens/today.png)
 
-_The web app's overview screen in guest mode, captured during the 5 November 2026 release review._
+_Today in the local guest build, 30 December 2026._
 
 FORMA is a workout planner. Members build routines, log sets by weight and
 reps, time or distance, and review their history and progress. It runs as a web
@@ -18,7 +18,16 @@ iPhone and Apple Watch app that is being prepared for the App Store.
 [Architecture](docs/architecture.md) · [Security](docs/security/README.md) ·
 [Contributing](CONTRIBUTING.md)
 
-## Status
+## Local candidates on 30 December 2026
+
+The [website redesign](docs/qa/web-redesign-2026-12-30/README.md) adds a
+three-part sample at `/tour/`. Start with 20 minutes, check off sets and
+save a print. The sample uses no account or saved workout. The regular app
+stays at `/`. See the [native review record](docs/qa/review-upgrade-2026-12-30/README.md)
+for the signed iPhone and Watch package and the remaining release checks.
+Both candidates are local.
+
+## Earlier release records
 
 | Part                     | State on 14 November 2026                                                                                                                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +49,7 @@ Browser or iPhone app
 
 | Directory | Contents                                                                                          |
 | --------- | ------------------------------------------------------------------------------------------------- |
-| `src/`    | React 19 and Vite single-page app, with a browser-only guest mode and an account mode             |
+| `src/`    | React 19 and Vite app, guest and account modes, and a separate interactive tour             |
 | `server/` | TypeScript account API: Fastify 5, Better Auth and PostgreSQL, one validated workspace per member |
 | `worker/` | Cloudflare Worker that serves the built app and forwards allowlisted `/api` requests              |
 | `ops/`    | Docker Compose stack, encrypted backup and restore tooling, and monitoring for the API host       |
@@ -77,6 +86,7 @@ red-team review before launch; its findings and residual risks are in
 
 | Plan                                                            | Train                                               | Review and manage                            |
 | --------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------- |
+| Session Cut with time and equipment choices                     | Set Map and 39 illustrated step guides              | Session Replay and optional PNG prints       |
 | Three starters and 12 additional templates                      | Weight/reps, time, and distance logging             | Editable workout history                     |
 | Custom routines and exercise order                              | Persistent rest timer, hold timer and session notes | Volume, completed sets, and personal bests   |
 | Weekly training schedule                                        | Exercise instructions while logging                 | Validated JSON backup and restore            |
@@ -94,14 +104,14 @@ imported content, reproducible updates, and limits.
 
 ## Development
 
-Use Node.js 24 and npm. Install the lockfile and start the Vite interface:
+Use Node.js 24 and npm. Install the lockfile and start Vite locally.
 
 ```sh
 npm ci
-npm run dev
+VITE_ACCOUNT_MODE=guest npm run dev -- --host 127.0.0.1
 ```
 
-For offline local storage mode, run `VITE_ACCOUNT_MODE=guest npm run dev`.
+Open the printed URL for the guest app or add `/tour/` for the sample.
 Account mode requires the API or the isolated account test harness; the Vite
 development proxy is configured with `FORMA_API_TARGET` and
 `FORMA_DEV_WORKER_SECRET`. Never put production credentials in Vite variables.

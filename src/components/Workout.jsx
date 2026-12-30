@@ -1,4 +1,11 @@
-import { useEffect, useState, useEffectEvent, useRef } from "react";
+import {
+  memo,
+  useEffect,
+  useId,
+  useState,
+  useEffectEvent,
+  useRef,
+} from "react";
 import {
   Check,
   Plus,
@@ -9,7 +16,7 @@ import {
   Flag,
   ChevronLeft,
   Trash2,
-  Dumbbell,
+  ChevronDown,
   BookOpen,
   Minus,
   ArrowUp,
@@ -23,6 +30,7 @@ import SavedField from "./SavedField";
 import ActionsMenu from "./ActionsMenu";
 import ExercisePicker from "./ExercisePicker";
 import { exerciseById, formatTime, sessionSets, sessionVolume } from "../data";
+import { watchWorkoutClock } from "../workoutClock";
 import {
   logsSides,
   readSetValue,
@@ -53,11 +61,15 @@ import {
 // Whole units only (the legacy plank's timer moves in 10-second reps), and
 // never longer than the set's field can record.
 const holdMax = (unit) => Math.min(HOLD_MAX, unit.max);
-// The running hold outlives this screen: leaving the workout page unmounts
-// Workout, and a plank started before "Back to overview" must still be timed
-// and logged on return. Kept in memory only, per session, never saved.
-let runningHold = null;
 const NOTES_IDLE_MS = 700;
+function holdRemaining(timer, at) {
+  if (!timer?.endsAt) return timer?.left ?? null;
+  return Math.min(
+    timer.left ?? timer.length,
+    Math.max(0, Math.ceil((timer.endsAt - at) / 1000)),
+  );
+}
+
 const clampHold = (seconds, unit) =>
   Math.min(
     holdMax(unit),
@@ -68,19 +80,176 @@ const clampHold = (seconds, unit) =>
     ),
   );
 
+const setsDone = (entry) => entry.sets.filter((set) => set.done).length;
+const nameOf = (entry) => exerciseById.get(entry.exerciseId).name;
+const ordinal = (index) => String(index + 1).padStart(2, "0");
+
+// Wait for disclosures and menus to close before locating the destination.
+// Never interpolate imported identifiers into selectors or open a mobile
+// keyboard just because someone jumped to a particular set.
+function focusExercise(cards, key, target = ".actions-menu-trigger") {
+  requestAnimationFrame(() => {
+    const card = [
+      ...(cards.current?.querySelectorAll(".log-exercise") ?? []),
+    ].find((item) => item.dataset.entryKey === key);
+    const control = card?.querySelector(target);
+    if (!control) return;
+    if (target === "h3") card.scrollIntoView({ block: "start" });
+    else control.scrollIntoView({ block: "nearest" });
+    control.focus({ preventScroll: true });
+  });
+}
+
+// A ticking rest clock shouldn't rebuild the entire set navigator.
+const WorkoutMap = memo(function WorkoutMap({
+  entries,
+  holdKey,
+  cards,
+  complete,
+  total,
+}) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef(null);
+  const id = useId();
+  const groups = groupLabels(entries);
+  function jump(key, setIndex) {
+    setOpen(false);
+    focusExercise(
+      cards,
+      key,
+      setIndex == null ? "h3" : `[data-set-index="${setIndex}"]`,
+    );
+  }
+  function escape(event) {
+    if (event.key !== "Escape" || !open) return;
+    event.preventDefault();
+    setOpen(false);
+    toggle.current?.focus();
+  }
+  return (
+    <div className="workout-map">
+      <button
+        type="button"
+        className="workout-map-toggle"
+        ref={toggle}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        onKeyDown={escape}
+      >
+        Set Map <ChevronDown size={18} aria-hidden="true" />
+        <span className="workout-map-track" aria-hidden="true">
+          {total > 48 || entries.length > 12 ? (
+            <span className="workout-map-meter">
+              <span
+                style={{
+                  transform: `scaleX(${complete / Math.max(1, total)})`,
+                }}
+              />
+            </span>
+          ) : (
+            entries.map((entry) => (
+              <span
+                className="workout-map-group"
+                key={entryKey(entry)}
+                style={{ flexGrow: entry.sets.length }}
+              >
+                {entry.sets.map((set, index) => (
+                  <span className={set.done ? "is-logged" : ""} key={index} />
+                ))}
+              </span>
+            ))
+          )}
+        </span>
+      </button>
+      <div id={id} hidden={!open}>
+        {open &&
+          entries.map((entry, index) => {
+            const key = entryKey(entry);
+            const name = nameOf(entry);
+            const done = setsDone(entry);
+            return (
+              <div key={key} className="workout-map-entry">
+                <button
+                  type="button"
+                  className="workout-map-name"
+                  onClick={() => jump(key)}
+                  onKeyDown={escape}
+                >
+                  <span>{ordinal(index)}</span>
+                  <span>
+                    {entry.groupId && `${groups[index]} · `}
+                    {name}
+                    {holdKey === key && <small>Hold timer</small>}
+                  </span>
+                  <span>
+                    {done}/{entry.sets.length}
+                    <span className="sr-only"> sets completed</span>
+                  </span>
+                </button>
+                <div className="workout-map-sets">
+                  {entry.sets.map((set, setIndex) => (
+                    <button
+                      type="button"
+                      key={setIndex}
+                      className={set.done ? "is-logged" : ""}
+                      aria-label={`Jump to ${name} set ${setIndex + 1}, ${set.done ? "completed" : "unfinished"}, exercise ${index + 1}`}
+                      onClick={() => jump(key, setIndex)}
+                      onKeyDown={escape}
+                    >
+                      {setIndex + 1}
+                      {set.done && <Check size={14} aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+      </div>
+    </div>
+  );
+});
+
 export default function Workout({
   session,
   muted = false,
   fillSets = true,
   onFillSets,
   onUpdate,
+  workoutHold,
+  setWorkoutHold,
   onFinish,
   onCancel,
   onBack,
   notify,
 }) {
   const announcedEnd = useRef(null);
+  const cards = useRef(null);
+  const fieldPrefix = useId();
   const invalidDrafts = useRef(new Set());
+  // Removing a last set unmounts its input. A later set at the same index
+  // must not inherit that input's unsaved error.
+  useEffect(() => {
+    if (!invalidDrafts.current.size) return;
+    const live = new Map(
+      session.exercises.map((entry) => [entryKey(entry), entry]),
+    );
+    for (const key of invalidDrafts.current) {
+      const [row, index, field, exerciseId] = JSON.parse(key);
+      const entry = live.get(row);
+      if (
+        !entry ||
+        entry.exerciseId !== exerciseId ||
+        !entry.sets[index] ||
+        entry.sets[index].done ||
+        (field !== "rpe" &&
+          !visibleFields(exerciseById.get(exerciseId), entry).some(
+            (item) => item.key === field,
+          ))
+      )
+        invalidDrafts.current.delete(key);
+    }
+  }, [session.exercises]);
   const audio = useRef(null);
   function prepareCue() {
     if (muted) return;
@@ -120,15 +289,14 @@ export default function Workout({
   useEffect(() => {
     setFill(fillSets);
   }, [fillSets]);
-  // One hold timer at a time owns an exercise identity and set index.
-  // It has endsAt while running and left while paused. Local only: a stopwatch,
-  // not workout data, so the saved workspace format is unchanged.
-  const [hold, setHold] = useState(() =>
-    runningHold?.sessionId === session.id ? runningHold.hold : null,
-  );
-  useEffect(() => {
-    runningHold = hold ? { sessionId: session.id, hold } : null;
-  }, [hold, session.id]);
+  // AccountWorkspace keeps one stopwatch alive across Back and Resume.
+  // A new account, a new workout, or a replaced movement cannot inherit it.
+  const hold =
+    workoutHold &&
+    workoutHold.sessionId === session.id &&
+    workoutHold.startedAt === session.startedAt
+      ? workoutHold
+      : null;
   const [holdLengths, setHoldLengths] = useState({});
   const finishedHold = useRef(null);
   const heldEntry = hold
@@ -144,8 +312,16 @@ export default function Workout({
   useEffect(() => {
     // Local removal and incoming workspace changes cancel the same stopwatch.
     // The entry key alone is insufficient when a remote replacement reuses it.
-    if (hold && !holdTargetPresent) setHold(null);
-  }, [hold, holdTargetPresent]);
+    if (!workoutHold) return;
+    // A pending cloud operation can succeed via the account Retry action.
+    // Never apply that same effort to the following unfinished set.
+    const recovered =
+      hold?.retry &&
+      heldEntry?.sets[hold.index]?.done &&
+      heldEntry.sets[hold.index][hold.retry.field] === hold.retry.count;
+    if (!holdTargetPresent || recovered)
+      setWorkoutHold((current) => (current === workoutHold ? null : current));
+  }, [hold, heldEntry, holdTargetPresent, workoutHold, setWorkoutHold]);
   useEffect(() => {
     if (!hold?.endsAt || !holdTargetPresent) return;
     let active = true;
@@ -183,17 +359,18 @@ export default function Workout({
       void lock?.release().catch(() => {});
     };
   }, [hold?.endsAt, holdTargetPresent]);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    const refresh = () => setNow(Date.now());
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
+  useEffect(
+    () =>
+      watchWorkoutClock(
+        {
+          startedAt: session.startedAt,
+          restEnd: session.restEnd,
+          holdEnd: hold?.endsAt,
+        },
+        setNow,
+      ),
+    [session.startedAt, session.restEnd, hold?.endsAt],
+  );
   const remaining = restRemaining(session, now);
   function playCue() {
     try {
@@ -231,21 +408,34 @@ export default function Workout({
   useEffect(() => {
     if (session.restEnd && remaining === 0) endRest();
   }, [session.restEnd, remaining]);
-  const elapsed = Math.max(0, Math.floor((now - session.startedAt) / 1000));
+  const elapsedAt = (at) =>
+    Math.max(0, Math.floor((at - session.startedAt) / 1000));
+  const elapsed = elapsedAt(now);
   const complete = sessionSets(session);
   const total = session.exercises.reduce(
     (sum, item) => sum + item.sets.length,
     0,
   );
-  function updateSet(rowKey, index, key, value) {
+  function hasInvalidDraft(rowKey, index, exerciseId) {
+    return [...invalidDrafts.current].some((key) => {
+      const [row, si, , movement] = JSON.parse(key);
+      return row === rowKey && si === index && movement === exerciseId;
+    });
+  }
+  function updateSet(rowKey, index, key, input) {
     const entry = session.exercises.find((item) => entryKey(item) === rowKey);
+    if (!entry?.sets[index] || entry.sets[index].done) return;
+    // Browsers also report an empty value while entering a partial number.
+    // A bad input must never clear this set or propagate to later sets.
+    const value =
+      input.value === "" ? (key === "rpe" ? null : "") : input.valueAsNumber;
     const field =
       key === "rpe"
         ? { min: 1, max: 10, step: 0.5 }
         : setFields(exerciseById.get(entry.exerciseId), entry).find(
             (field) => field.key === key,
           );
-    const draftKey = JSON.stringify([rowKey, index, key]);
+    const draftKey = JSON.stringify([rowKey, index, key, entry.exerciseId]);
     const valid =
       value === "" ||
       value === null ||
@@ -254,29 +444,44 @@ export default function Workout({
         value >= field.min &&
         value <= field.max &&
         (field.step === "any" || Number.isInteger(value / Number(field.step))));
-    if (!valid) {
+    if (!valid || !input.validity.valid) {
       invalidDrafts.current.add(draftKey);
       return;
     }
     invalidDrafts.current.delete(draftKey);
     // Measurements can flow on to the remaining sets; RPE is always per set.
     const follow = fill && key !== "rpe";
-    void onUpdate((current) => ({
+    return onUpdate((current) => ({
       ...current,
       exercises: current.exercises.map((item) =>
-        entryKey(item) !== rowKey
+        entryKey(item) !== rowKey ||
+        item.exerciseId !== entry.exerciseId ||
+        !item.sets[index] ||
+        item.sets[index].done
           ? item
           : updateSetValue(item, index, key, value, { fill: follow }),
       ),
     }));
   }
-  function changeSets(rowKey, change) {
-    void onUpdate((current) => ({
+  async function changeSets(entry, change, removedButton) {
+    const rowKey = entryKey(entry);
+    const result = await onUpdate((current) => ({
       ...current,
       exercises: current.exercises.map((item) =>
-        entryKey(item) !== rowKey ? item : { ...item, sets: change(item.sets) },
+        entryKey(item) !== rowKey || item.exerciseId !== entry.exerciseId
+          ? item
+          : { ...item, sets: change(item.sets) },
       ),
     }));
+    if (result && removedButton) {
+      requestAnimationFrame(() => {
+        if (
+          !removedButton.isConnected &&
+          document.activeElement === document.body
+        )
+          focusExercise(cards, rowKey, ".add-set");
+      });
+    }
   }
   // The rest that a completed set starts, timed from the action itself.
   function restAfter(current, rowKey, clickedAt) {
@@ -294,21 +499,21 @@ export default function Workout({
   }
   function check(rowKey, index) {
     const entry = session.exercises.find((item) => entryKey(item) === rowKey);
+    if (!entry?.sets[index]) return;
     const exerciseId = entry.exerciseId;
     const set = entry.sets[index];
     prepareCue();
     const clickedAt = Date.now();
     if (
       !set.done &&
-      invalidDrafts.current.has(JSON.stringify([rowKey, index, "rpe"]))
+      invalidDrafts.current.has(
+        JSON.stringify([rowKey, index, "rpe", exerciseId]),
+      )
     ) {
       notify("Enter RPE from 1–10 in half steps, or clear it.");
       return;
     }
-    const invalid = [...invalidDrafts.current].some((key) => {
-      const [row, si] = JSON.parse(key);
-      return row === rowKey && si === index;
-    });
+    const invalid = hasInvalidDraft(rowKey, index, exerciseId);
     const exercise = exerciseById.get(exerciseId);
     const weightHint = visibleFields(exercise, entry).some(
       (field) => field.key === "weight",
@@ -326,9 +531,10 @@ export default function Workout({
     }
     const expected = set.done;
     void onUpdate((current) => {
-      const latest = current.exercises.find((item) => entryKey(item) === rowKey)
-        .sets[index];
-      if (latest.done !== expected)
+      const latest = current.exercises.find(
+        (item) => entryKey(item) === rowKey && item.exerciseId === exerciseId,
+      )?.sets[index];
+      if (!latest || latest.done !== expected)
         throw new Error(
           "This set changed in another tab. Check its latest state before changing it.",
         );
@@ -351,11 +557,7 @@ export default function Workout({
       };
     });
   }
-  const holdLeft = hold
-    ? hold.endsAt
-      ? Math.max(0, Math.ceil((hold.endsAt - now) / 1000))
-      : hold.left
-    : null;
+  const holdLeft = holdRemaining(hold, now);
   function holdLength(entry) {
     const unit = holdUnit(exerciseById.get(entry.exerciseId));
     const planned =
@@ -384,7 +586,9 @@ export default function Workout({
     prepareCue();
     const length = holdLength(entry);
     finishedHold.current = null;
-    setHold({
+    setWorkoutHold({
+      sessionId: session.id,
+      startedAt: session.startedAt,
       key: entryKey(entry),
       exerciseId: entry.exerciseId,
       index,
@@ -395,33 +599,63 @@ export default function Workout({
   // Log the timed set (the first unfinished one if it was ticked meanwhile)
   // and start the programmed rest, exactly as ticking it would.
   async function logHold(timer, seconds, endedAt = Date.now()) {
-    // Cleared now, not in the sync effect: a remount in between must not
-    // restore and log the same hold twice.
-    if (runningHold?.hold === timer) runningHold = null;
-    if (!holdTargetPresent) return;
-    setHold(null);
-    playCue();
+    if (
+      !holdTargetPresent ||
+      timer !== hold ||
+      timer.saving ||
+      finishedHold.current === timer
+    )
+      return;
+    const exercise = exerciseById.get(timer.exerciseId);
+    const unit = holdUnit(exercise);
+    const count = Math.floor(seconds / unit.seconds);
+    if (count < 1) return;
+    finishedHold.current = timer;
+    // Freeze while the workspace save is outstanding, even across Back and
+    // Resume. Keep an unacknowledged attempt tied to its exact set on retry.
+    const attempt = {
+      ...timer,
+      endsAt: null,
+      left: Math.max(0, timer.length - seconds),
+      saving: true,
+    };
+    setWorkoutHold(attempt);
+    if (!timer.retry) playCue();
     // A hold that ran out in a background tab is processed late; its rest
     // starts when the hold actually ended, not when the tab woke up.
     const clickedAt = endedAt;
     let logged = null;
+    let target =
+      !timer.retry && heldEntry.sets[timer.index].done
+        ? heldEntry.sets.findIndex((set) => !set.done)
+        : timer.index;
     const result = await onUpdate((current) => {
       const entry = current.exercises.find(
         (item) =>
           entryKey(item) === timer.key && item.exerciseId === timer.exerciseId,
       );
       if (
+        current.startedAt !== timer.startedAt ||
         !entry?.sets[timer.index] ||
         !usesHoldTimer(exerciseById.get(entry.exerciseId), entry)
       )
         return current;
-      const index = entry.sets[timer.index]?.done
-        ? entry.sets.findIndex((set) => !set.done)
-        : timer.index;
+      const index =
+        !timer.retry && entry.sets[timer.index].done
+          ? entry.sets.findIndex((set) => !set.done)
+          : timer.index;
       if (index < 0) return current;
-      const exercise = exerciseById.get(entry.exerciseId);
-      const unit = holdUnit(exercise);
-      const count = Math.floor(seconds / unit.seconds);
+      target = index;
+      if (entry.sets[index].done) {
+        if (entry.sets[index][unit.key] === count) return current;
+        throw new Error(
+          "That set has already been logged. Check it before retrying the hold.",
+        );
+      }
+      if (hasInvalidDraft(timer.key, index, timer.exerciseId))
+        throw new Error(
+          "Correct the highlighted fields before retrying the hold.",
+        );
       const set = { ...entry.sets[index], [unit.key]: count, done: true };
       if (!validMeasurement(exercise, set))
         throw new Error(
@@ -450,37 +684,50 @@ export default function Workout({
         ),
       };
     });
+    setWorkoutHold((current) => {
+      if (current !== attempt) return current;
+      return result
+        ? null
+        : {
+            ...attempt,
+            index: target < 0 ? timer.index : target,
+            saving: false,
+            retry: { seconds, endedAt, field: unit.key, count },
+          };
+    });
     if (result && logged)
       notify(`${logged.name} set ${logged.index + 1} logged: ${logged.text}.`);
+    return Boolean(result && logged);
+  }
+  function stopHold(timer, pause) {
+    if (!timer || timer !== hold || timer.saving || timer.retry) return;
+    // After waking, the last displayed tick can be minutes behind the tap.
+    // A completed hold owns its original deadline, including for rest.
+    const at = Date.now();
+    const left = holdRemaining(timer, at);
+    if (pause && left > 0) {
+      setWorkoutHold((current) =>
+        current === timer ? { ...timer, endsAt: null, left } : current,
+      );
+      return;
+    }
+    void logHold(
+      timer,
+      timer.length - left,
+      timer.endsAt && left === 0 ? timer.endsAt : at,
+    );
   }
   const finishHold = useEffectEvent(() => {
-    if (
-      !hold?.endsAt ||
-      !holdTargetPresent ||
-      finishedHold.current === hold.endsAt
-    )
-      return;
-    finishedHold.current = hold.endsAt;
+    if (!hold?.endsAt || !holdTargetPresent) return;
     void logHold(hold, hold.length, Math.min(hold.endsAt, Date.now()));
   });
   useEffect(() => {
     if (hold?.endsAt && holdLeft === 0) finishHold();
   }, [hold?.endsAt, holdLeft, holdTargetPresent]);
-  const setsDone = (entry) => entry.sets.filter((set) => set.done).length;
-  const nameOf = (entry) => exerciseById.get(entry.exerciseId).name;
   // Menus and dialogs close on use; put focus back on a card's ⋯ button once
   // the change has rendered, so keyboard users keep their place.
   function focusCard(key) {
-    requestAnimationFrame(() => {
-      const card = [...document.querySelectorAll(".log-exercise")].find(
-        (item) => item.dataset.entryKey === key,
-      );
-      if (!card) return;
-      card.scrollIntoView({ block: "nearest" });
-      card
-        .querySelector(".actions-menu-trigger")
-        ?.focus({ preventScroll: true });
-    });
+    focusExercise(cards, key);
   }
   async function move(entry, direction) {
     const key = entryKey(entry);
@@ -552,7 +799,15 @@ export default function Workout({
     else void replace(entry, exercise);
   }
   function finish(event) {
-    if (!complete) notify("Complete at least one set to save your workout.");
+    if (hold?.saving || hold?.retry) {
+      notify(
+        hold.saving
+          ? "Wait for the timed set to save."
+          : "Retry or cancel the unsaved hold before finishing.",
+      );
+      focusExercise(cards, hold.key, ".hold-timer");
+    } else if (!complete)
+      notify("Complete at least one set to save your workout.");
     else {
       // Safari does not mouse-focus buttons; keep the dialog's opener explicit.
       event.currentTarget.focus({ preventScroll: true });
@@ -561,38 +816,44 @@ export default function Workout({
   }
   return (
     <>
-      <button className="text-button back-link" onClick={onBack}>
+      <button className="text-button back-link workout-back" onClick={onBack}>
         <ChevronLeft size={16} />
         Back to overview · workout stays active
       </button>
-      <PageHeading
-        title={session.name}
-        subtitle="One set at a time. You’ve got this."
-      >
+      <PageHeading title={session.name}>
         <Button variant="lime" onClick={finish}>
           <Flag size={17} />
           Finish workout
         </Button>
       </PageHeading>
-      <div className="session-stats panel">
-        <div>
-          <span>ELAPSED TIME</span>
-          <strong>{formatTime(elapsed)}</strong>
+      <div className="workout-summary panel">
+        <div className="session-stats">
+          <div>
+            <span>ELAPSED TIME</span>
+            <strong>{formatTime(elapsed)}</strong>
+          </div>
+          <div>
+            <span>SETS COMPLETED</span>
+            <strong>
+              {complete}
+              <small> / {total}</small>
+            </strong>
+          </div>
+          <div>
+            <span>VOLUME LIFTED</span>
+            <strong>
+              {sessionVolume(session).toLocaleString()}
+              <small className="load-unit"> kg × reps</small>
+            </strong>
+          </div>
         </div>
-        <div>
-          <span>SETS COMPLETED</span>
-          <strong>
-            {complete}
-            <small> / {total}</small>
-          </strong>
-        </div>
-        <div>
-          <span>VOLUME LIFTED</span>
-          <strong>
-            {sessionVolume(session).toLocaleString()}
-            <small> kg</small>
-          </strong>
-        </div>
+        <WorkoutMap
+          entries={session.exercises}
+          complete={complete}
+          total={total}
+          holdKey={hold?.key}
+          cards={cards}
+        />
       </div>
       <div className="mobile-rest-bar">
         <button className="text-button" onClick={() => setRestOpen(true)}>
@@ -618,9 +879,10 @@ export default function Workout({
         </Button>
       </div>
       <div className="workout-layout">
-        <div className="workout-exercises">
+        <div className="workout-exercises" ref={cards}>
           {session.exercises.map((entry, entryIndex) => {
             const exercise = exerciseById.get(entry.exerciseId);
+            const labels = `${fieldPrefix}-${entryIndex}`;
             const fields = visibleFields(exercise, entry);
             const rowClass = `set-row${
               fields.length > 2
@@ -629,22 +891,23 @@ export default function Workout({
                   ? " set-row-single"
                   : ""
             }`;
-            const activeHold = hold?.key === entryKey(entry) ? hold : null;
+            const activeHold =
+              holdTargetPresent && entry === heldEntry ? hold : null;
             const unit = holdUnit(exercise);
             const openSet = entry.sets.findIndex((set) => !set.done);
             const lastSet = entry.sets.at(-1);
             return (
               <section
                 className="panel log-exercise"
-                key={entryKey(entry)}
+                key={JSON.stringify([entryKey(entry), entry.exerciseId])}
                 data-entry-key={entryKey(entry)}
               >
                 <header>
-                  <div className="exercise-icon">
-                    <Dumbbell size={21} />
+                  <div className="workout-ordinal" aria-hidden="true">
+                    {ordinal(entryIndex)}
                   </div>
                   <div>
-                    <h3>
+                    <h3 id={labels} tabIndex={-1}>
                       {entry.groupId && (
                         <span className="superset-label">
                           {groupLabels(session.exercises)[entryIndex]}{" "}
@@ -679,8 +942,7 @@ export default function Workout({
                     <BookOpen size={19} />
                   </button>
                   <span className="count-label">
-                    {entry.sets.filter((set) => set.done).length}/
-                    {entry.sets.length}
+                    {setsDone(entry)}/{entry.sets.length}
                   </span>
                   <ActionsMenu
                     label={`Options for ${exercise.name}`}
@@ -741,36 +1003,42 @@ export default function Workout({
                     length={activeHold ? activeHold.length : holdLength(entry)}
                     remaining={activeHold ? holdLeft : null}
                     running={Boolean(activeHold?.endsAt)}
+                    saving={Boolean(activeHold?.saving)}
+                    retry={Boolean(activeHold?.retry)}
+                    onRetry={() =>
+                      activeHold?.retry &&
+                      void logHold(
+                        activeHold,
+                        activeHold.retry.seconds,
+                        activeHold.retry.endedAt,
+                      )
+                    }
                     unitSeconds={unit.seconds}
                     max={holdMax(unit)}
                     onAdjust={(delta) => adjustHold(entry, delta)}
                     onStart={() => startHold(entry)}
-                    onPause={() =>
-                      setHold((timer) =>
-                        timer?.endsAt
-                          ? { ...timer, endsAt: null, left: holdLeft }
-                          : timer,
-                      )
-                    }
-                    onResume={() =>
-                      setHold((timer) =>
-                        timer && !timer.endsAt
+                    onPause={() => stopHold(activeHold, true)}
+                    onResume={() => {
+                      const at = Date.now();
+                      setWorkoutHold((timer) =>
+                        timer &&
+                        timer === activeHold &&
+                        !timer.endsAt &&
+                        !timer.saving &&
+                        !timer.retry
                           ? {
-                              key: timer.key,
-                              exerciseId: timer.exerciseId,
-                              index: timer.index,
-                              length: timer.length,
-                              endsAt: Date.now() + timer.left * 1000,
+                              ...timer,
+                              endsAt: at + timer.left * 1000,
                             }
                           : timer,
+                      );
+                    }}
+                    onEnd={() => stopHold(activeHold, false)}
+                    onCancel={() =>
+                      setWorkoutHold((timer) =>
+                        timer === activeHold && !timer?.saving ? null : timer,
                       )
                     }
-                    onEnd={() =>
-                      hold &&
-                      hold.length - holdLeft >= unit.seconds &&
-                      void logHold(hold, hold.length - holdLeft)
-                    }
-                    onCancel={() => setHold(null)}
                   />
                 )}
                 {exercise.id === "plank" && (
@@ -782,15 +1050,29 @@ export default function Workout({
                 <div className={`${rowClass} set-labels`}>
                   <span>SET</span>
                   {fields.map((field) => (
-                    <span key={field.key}>{field.label}</span>
+                    <span key={field.key} id={`${labels}-${field.key}`}>
+                      {field.label}
+                      <span className="sr-only">
+                        , {field.min} to {field.max}
+                      </span>
+                    </span>
                   ))}
-                  <span>RPE</span>
+                  <span className="set-effort" id={`${labels}-rpe`}>
+                    RPE
+                    <span className="sr-only">
+                      , optional, 1 to 10 in half steps
+                    </span>
+                  </span>
                   <span>DONE</span>
                 </div>
                 {entry.sets.map((set, index) => (
                   <div
                     className={`${rowClass} ${set.done ? "set-done" : ""}`}
                     key={index}
+                    data-set-index={index}
+                    role="group"
+                    tabIndex={-1}
+                    aria-label={`${exercise.name} set ${index + 1}, ${set.done ? "completed" : "unfinished"}`}
                   >
                     <span>{index + 1}</span>
                     {fields.map((field) => (
@@ -799,6 +1081,8 @@ export default function Workout({
                         type="number"
                         disabled={set.done}
                         aria-label={`${exercise.name} set ${index + 1} ${spokenField(field)}`}
+                        aria-describedby={`${labels}-${field.key}`}
+                        inputMode={field.step === 1 ? "numeric" : "decimal"}
                         min={field.min}
                         max={field.max}
                         step={field.step}
@@ -815,9 +1099,7 @@ export default function Workout({
                             entryKey(entry),
                             index,
                             field.key,
-                            event.target.value === ""
-                              ? ""
-                              : Number(event.target.value),
+                            event.target,
                           )
                         }
                       />
@@ -826,20 +1108,15 @@ export default function Workout({
                       type="number"
                       disabled={set.done}
                       aria-label={`${exercise.name} set ${index + 1} rpe`}
+                      aria-describedby={`${labels}-rpe`}
+                      inputMode="decimal"
                       min="1"
                       max="10"
                       step="0.5"
                       placeholder="—"
                       value={set.rpe ?? ""}
                       onChange={(event) =>
-                        updateSet(
-                          entryKey(entry),
-                          index,
-                          "rpe",
-                          event.target.value === ""
-                            ? null
-                            : Number(event.target.value),
-                        )
+                        updateSet(entryKey(entry), index, "rpe", event.target)
                       }
                     />
                     <button
@@ -848,20 +1125,18 @@ export default function Workout({
                       className="check-set"
                       onClick={() => check(entryKey(entry), index)}
                     >
-                      {set.done ? (
-                        <Check size={18} />
-                      ) : (
-                        <span aria-hidden="true" className="unchecked-set" />
-                      )}
+                      <Check size={21} aria-hidden="true" />
+                      <span aria-hidden="true" className="unchecked-set" />
                     </button>
                   </div>
                 ))}
                 <div className="set-actions">
                   <button
                     className="add-set"
+                    aria-describedby={labels}
                     disabled={entry.sets.length >= 100}
                     onClick={() =>
-                      changeSets(entryKey(entry), (sets) =>
+                      void changeSets(entry, (sets) =>
                         sets.length >= 100
                           ? sets
                           : [
@@ -878,11 +1153,14 @@ export default function Workout({
                     <button
                       className="add-set remove-set"
                       aria-label={`Remove ${exercise.name} set ${entry.sets.length}`}
-                      onClick={() =>
-                        changeSets(entryKey(entry), (sets) =>
-                          sets.length > 1 && !sets.at(-1).done
-                            ? sets.slice(0, -1)
-                            : sets,
+                      onClick={(event) =>
+                        void changeSets(
+                          entry,
+                          (sets) =>
+                            sets.length > 1 && !sets.at(-1).done
+                              ? sets.slice(0, -1)
+                              : sets,
+                          event.currentTarget,
                         )
                       }
                     >
@@ -1027,6 +1305,15 @@ export default function Workout({
                 ? `${total - complete} unfinished sets will not count toward your progress.`
                 : "Every planned set, done."}
             </p>
+            {hold && (
+              <p>
+                {hold.retry
+                  ? "Retry or cancel the unsaved hold before finishing."
+                  : hold.saving
+                    ? "Saving your timed set…"
+                    : "Finishing will stop the current hold without logging it."}
+              </p>
+            )}
             <div className="modal-actions">
               <Button
                 variant="secondary"
@@ -1037,12 +1324,23 @@ export default function Workout({
               </Button>
               <Button
                 variant="lime"
-                disabled={saving}
+                disabled={saving || Boolean(hold?.saving || hold?.retry)}
                 loading={saving}
                 onClick={async () => {
+                  const at = Date.now();
                   setSaving(true);
                   try {
-                    await onFinish(elapsed);
+                    if (
+                      hold?.endsAt &&
+                      hold.endsAt <= at &&
+                      holdTargetPresent
+                    ) {
+                      // The automatic completion may still be queued. Finish
+                      // only once the expired set is safely in the session.
+                      if (!(await logHold(hold, hold.length, hold.endsAt)))
+                        return;
+                    }
+                    await onFinish(elapsedAt(at));
                   } finally {
                     setSaving(false);
                   }
@@ -1134,10 +1432,9 @@ function RestControls({ session, remaining, onUpdate }) {
       >
         {formatTime(remaining)}
       </div>
-      <p>
-        {remaining
-          ? "Breathe. Reset. Go again."
-          : "Take a moment between sets."}
+      <p className="rest-preference">
+        {session.restPaused ? "Paused · " : ""}Default rest:{" "}
+        {session.restSeconds || 90} seconds
       </p>
       <div className="timer-options" role="group" aria-label="Rest duration">
         {[60, 90, 120].map((seconds) => (
@@ -1150,9 +1447,6 @@ function RestControls({ session, remaining, onUpdate }) {
           </button>
         ))}
       </div>
-      <p className="rest-preference">
-        Default rest: {session.restSeconds || 90} seconds
-      </p>
       <div className="timer-adjustments">
         <Button
           variant="secondary"
@@ -1164,6 +1458,17 @@ function RestControls({ session, remaining, onUpdate }) {
           }}
         >
           −15 s
+        </Button>
+        <Button
+          className="rest-toggle"
+          aria-label={session.restEnd ? "Pause rest timer" : "Start rest timer"}
+          onClick={() => {
+            const clickedAt = Date.now();
+            void onUpdate((current) => toggleRest(current, clickedAt));
+          }}
+        >
+          {session.restEnd ? <Pause size={16} /> : <Play size={16} />}
+          {session.restEnd ? "Pause" : "Start"}
         </Button>
         <Button
           variant="secondary"
@@ -1178,16 +1483,6 @@ function RestControls({ session, remaining, onUpdate }) {
         </Button>
       </div>
       <div className="timer-actions">
-        <Button
-          aria-label={session.restEnd ? "Pause rest timer" : "Start rest timer"}
-          variant="secondary"
-          onClick={() => {
-            const clickedAt = Date.now();
-            void onUpdate((current) => toggleRest(current, clickedAt));
-          }}
-        >
-          {session.restEnd ? <Pause size={16} /> : <Play size={16} />}
-        </Button>
         <Button
           variant="secondary"
           onClick={() =>

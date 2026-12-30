@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import worker, { handleApiRequest, type Env } from "../index.ts";
+import * as runtime from "../runtime.ts";
 
 // Regression tests for the gateway hardening batch: anonymous body limits,
 // cross-site navigation, upstream content types and 5xx bodies, cookie
@@ -415,6 +416,7 @@ test("HARDEN-07: a client that disconnects aborts the upstream request", async (
 
 // Wrangler config is JSONC: drop whole-line comments and trailing commas.
 type WranglerConfig = {
+  main?: string;
   name?: string;
   workers_dev?: boolean;
   preview_urls?: boolean;
@@ -432,6 +434,12 @@ function readWranglerConfig(): WranglerConfig {
     .replace(/,(\s*[}\]])/g, "$1");
   return JSON.parse(json) as WranglerConfig;
 }
+
+test("the configured Worker exposes only its fetch handler to workerd", () => {
+  assert.equal(readWranglerConfig().main, "worker/runtime.ts");
+  assert.deepEqual(Object.keys(runtime), ["default"]);
+  assert.equal(runtime.default, worker);
+});
 
 test("HARDEN-08: the top-level Wrangler config disables workers.dev and preview URLs, and env blocks are unchanged", () => {
   const config = readWranglerConfig();

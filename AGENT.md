@@ -58,6 +58,39 @@ TEST_DATABASE_URL=postgres://… npm run test:accounts
 
 ## Log
 
+### 2026-12-30 — Website redesign and interactive tour
+
+- Start with the [web checks](docs/qa/web-redesign-2026-12-30/README.md).
+  This branch includes the local native candidate and its review record.
+  No deployment or release is implied.
+- Keep the tour independent of workspace, account and catalogue modules.
+  Its sample counts are checked against the planner in `unit/tour.test.js`.
+  Preserve direct app routes. Keep tour actions in memory.
+- Recheck the current source and rest time before starting a cut. Keep the
+  original routine. Send only set counts to the print renderer. The save
+  action must use the fully drawn finish and angle the person chose.
+- Check motion settings, touch cancellation, keyboard focus and the last
+  row when changing the bar, dialogs or editor. Keep text alternatives for
+  all charts and the exercise steps available during playback failure.
+- In the exercise order editor, reserve row space before the DOM moves a
+  focused item. A fast drop can begin and end in one React update. Check
+  both the order and the scroll position after each drop in WebKit. During
+  backup tests, verify the restored covers before initiating a reload.
+- Compute hold and finish actions at the time of the tap. Keep a single
+  deadline timer and cancel it when the session closes. Check the wake-up
+  cases in `tests/hold-owner-lifecycle.spec.js`.
+- Use the fixed tour sample for public previews. Refresh in a new directory
+  with `node scripts/render-link-previews.mjs ./link-art` after installing
+  Chromium through Playwright. Verify the set counts before copying the
+  output into `public/`. Keep account data out of metadata and artwork.
+- Build the release with Vite. Only reviewed video files may enter the
+  runtime index and `dist/`. Keep the Worker entry limited to the default
+  handler. Check the association file, gateway and both HTML entries.
+- Keep the browser's Zod configuration ahead of the first object schema.
+  Verify the Worker script policy in the production projects. The dense
+  artwork indices stay inside a single browser module. Never write them to
+  persistent data. Use the full catalogue for source and media audits.
+
 ### 2026-12-30 — Prepare a local response to the build 3 similarity decision
 
 - Start from the December release line. Keep the existing app identity. The

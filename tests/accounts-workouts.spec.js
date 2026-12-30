@@ -660,9 +660,7 @@ test("profile goal save persists and cancel discards an unapplied edit", async (
 
   await clickMainNavigation(page, "Account");
   await page.getByRole("button", { name: "Back to training" }).click();
-  await expect(
-    page.getByRole("heading", { name: "A little stronger, every day." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await clickMainNavigation(page, "Account");
   await page
     .getByRole("navigation", { name: "Account sections" })
@@ -678,6 +676,6 @@ test("profile goal save persists and cancel discards an unapplied edit", async (
     .click();
   await page.getByRole("button", { name: "Open history" }).click();
   await expect(
-    page.getByRole("heading", { name: "Every session counts." }),
+    page.getByRole("heading", { name: "Workout history" }),
   ).toBeVisible();
 });

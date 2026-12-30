@@ -1,0 +1,707 @@
+/* The same catalogue lives in a full page and a narrower routine editor. */
+.movement-library {
+  container: library / inline-size;
+  min-width: 0;
+}
+.movement-library .page-heading p:empty {
+  display: none;
+}
+.library-draft-hint {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.movement-library .library-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(176px, 22%) minmax(165px, 20%);
+  gap: 14px;
+  margin: 0 0 16px;
+}
+.movement-library .library-toolbar select,
+.movement-library .search-field,
+.exercise-picker-dialog .search-field {
+  min-width: 0;
+  min-height: 50px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+.movement-library .library-toolbar select {
+  width: 100%;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+:is(.movement-library, .exercise-picker-dialog) .search-field input {
+  color: var(--ink);
+  font-size: 16px;
+  min-width: 0;
+  padding-block: 10px;
+}
+:is(.movement-library, .exercise-picker-dialog)
+  .search-field
+  input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.movement-library .filter-tabs {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1.2fr repeat(3, 1fr) 1.1fr;
+  gap: 10px;
+  margin: 0;
+}
+.movement-library .filter-tabs button {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.movement-library .filter-tabs button.active {
+  background: var(--lime);
+  border-color: var(--accent);
+}
+.movement-library .library-results-heading {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 18px;
+  margin: 26px 0 16px;
+  border-top: 1px solid var(--line);
+}
+.library-results-heading > :is(h2, h3) {
+  font: 700 clamp(30px, 3.4cqi, 44px) / 1.06 var(--display);
+  letter-spacing: -0.02em;
+}
+.library-results-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.library-results-info .text-button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+
+/* Keep each complete reviewed atlas crop. The wrapper sets the column
+   width and the frame retains its own source aspect ratio. */
+.movement-library .library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.movement-library .library-card {
+  --preview-width: clamp(84px, 10cqi, 120px);
+  gap: clamp(12px, 1.6cqi, 22px);
+  min-height: 98px;
+  padding: 6px 20px 6px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  transform: none;
+  scroll-margin-block: 88px;
+}
+.movement-library .library-card.is-selected {
+  background: var(--lime-soft);
+  border-color: var(--accent);
+}
+.movement-library .library-card > svg {
+  color: var(--ink);
+}
+.library-card.is-selected > svg {
+  color: var(--accent);
+}
+.library-card :is(.exercise-media-preview, .muscle-illustration),
+.exercise-picker-dialog .exercise-picker > button > .exercise-media-preview {
+  flex: 0 0 var(--preview-width);
+  width: var(--preview-width);
+  height: auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface);
+}
+:is(.movement-library, .exercise-picker-dialog)
+  .exercise-media-preview
+  .exercise-media-frame {
+  border: 0;
+  border-radius: 0;
+}
+:is(.movement-library, .exercise-picker-dialog)
+  .exercise-media-preview
+  .exercise-media-unavailable {
+  overflow-wrap: anywhere;
+  padding: 2px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+.library-card-copy > :is(h3, h4) {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(17px, 1.65cqi, 22px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+.library-card-meta,
+.library-card .library-card-meta p,
+.library-card-copy small {
+  color: var(--muted);
+  font-size: clamp(14px, 1.3cqi, 16px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.library-card-meta {
+  margin-top: 5px;
+}
+.library-card-meta p {
+  display: inline;
+  margin: 0;
+}
+.library-card-meta span::after {
+  content: " · ";
+}
+.library-card-copy small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+.movement-library :is(.catalog-more, .catalog-sources) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.movement-library .small {
+  font-size: 14px;
+}
+
+@container library (max-width: 820px) {
+  .movement-library .library-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .movement-library .search-field {
+    grid-column: 1 / -1;
+  }
+  .movement-library .filter-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .movement-library .filter-tabs button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+}
+@container library (max-width: 740px) {
+  .movement-library .library-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .movement-library .library-card {
+    --preview-width: clamp(72px, 20cqi, 96px);
+    min-height: 88px;
+    padding: 6px 12px 6px 8px;
+    gap: 10px;
+  }
+  .movement-library .library-results-heading {
+    padding-top: 14px;
+    margin: 18px 0 12px;
+  }
+  .library-results-info {
+    font-size: 14px;
+  }
+}
+@container library (max-width: 390px) {
+  .movement-library .filter-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+  .movement-library .filter-tabs button {
+    flex-shrink: 0;
+    padding-inline: 14px;
+  }
+  .movement-library .filter-tabs button:focus-visible {
+    outline-offset: -4px;
+  }
+}
+@container library (max-width: 320px) {
+  .movement-library .library-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .movement-library .library-card {
+    --preview-width: 62px;
+    gap: 8px;
+  }
+}
+
+/* Only the single-pick workout dialog. The routine editor owns its own rows. */
+.exercise-picker-dialog .picker-count {
+  margin: 16px 0 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.exercise-picker-dialog .exercise-picker {
+  --preview-width: 60px;
+  border-radius: 16px;
+  margin-top: 0;
+}
+.exercise-picker-dialog .exercise-picker:empty {
+  display: none;
+}
+.exercise-picker-dialog .exercise-picker > button {
+  min-height: 72px;
+  padding: 6px 14px 6px 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.exercise-picker-dialog .exercise-picker > button:last-child {
+  border-bottom: 0;
+}
+.exercise-picker-dialog .exercise-picker > button:focus-visible {
+  outline-offset: -4px;
+}
+.exercise-picker-dialog .exercise-picker small {
+  font-size: 14px;
+  font-weight: 450;
+}
+
+/* Setup and instructions lead. The picture and its credit stay together. */
+.modal.wide:has(> .movement-guide) {
+  width: 900px;
+}
+.movement-guide {
+  container: guide / inline-size;
+}
+.guide-setup {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.guide-summary {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.guide-steps {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.guide-steps svg {
+  color: var(--lime);
+}
+.guide-steps:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.guide-overview[hidden] {
+  display: none;
+}
+.movement-guide[data-studying] .guide-setup {
+  border: 0;
+  margin: 0;
+  padding-bottom: 16px;
+}
+.movement-guide[data-studying] .guide-steps {
+  background: transparent;
+  border-color: var(--field-border);
+  color: var(--ink);
+}
+.movement-guide[data-studying] .guide-steps svg {
+  color: currentColor;
+}
+.movement-guide[data-studying] .guide-demos {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.movement-guide[data-studying] .exercise-step-frame {
+  max-height: clamp(168px, 48dvh, 490px);
+}
+.movement-guide[data-studying] .exercise-step-frame img {
+  max-height: 100%;
+}
+.movement-guide[data-studying] .exercise-step-cue p {
+  font-size: clamp(16px, 2.8cqi, 22px);
+  line-height: 1.4;
+  font-weight: 550;
+  min-height: 2.8em;
+}
+@container guide (max-width: 340px) {
+  .guide-summary {
+    gap: 8px;
+  }
+  .guide-steps {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}
+@media (forced-colors: active) {
+  .guide-steps svg {
+    color: ButtonText;
+  }
+}
+@media (hover: hover) {
+  .movement-guide .guide-steps:hover {
+    color: var(--ink);
+    background: var(--lime-soft);
+    border-color: var(--ink);
+  }
+  .guide-steps:hover svg {
+    color: currentColor;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exercise-step-track > [data-current] {
+    animation: active-step 180ms ease-out;
+  }
+  @keyframes active-step {
+    from {
+      transform: scaleX(0.65);
+    }
+  }
+}
+.exercise-still-missing {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 12px;
+  color: var(--ink);
+  text-align: center;
+}
+.guide-equipment {
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.guide-equipment span {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+}
+.guide-equipment strong {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--lime-soft);
+  font-size: 14px;
+}
+.guide-overview,
+.guide-demos {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.guide-overview .exercise-media {
+  margin: 0;
+}
+.guide-overview .exercise-media-frame {
+  border-radius: 16px;
+}
+.guide-technique h3 {
+  margin-bottom: 12px;
+  font: 700 32px / 1.05 var(--display);
+}
+.guide-technique .instruction {
+  color: var(--ink);
+  line-height: 1.65;
+}
+.guide-technique > :not(:first-child) + * {
+  margin-top: 14px;
+}
+.movement-guide .small,
+.movement-guide .tip p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.movement-guide .exercise-attribution {
+  margin-top: 8px;
+}
+.movement-guide .exercise-attribution a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-demos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.guide-demonstration {
+  min-width: 0;
+}
+.guide-demonstration figure {
+  margin: 0;
+}
+.guide-demonstration .exercise-animation img {
+  max-height: 360px;
+  object-fit: contain;
+}
+.guide-demonstration .exercise-animation figcaption {
+  flex-wrap: wrap;
+}
+.guide-demonstration .exercise-animation-toggle {
+  justify-content: center;
+  min-width: 112px;
+  padding-inline: 16px;
+  min-height: 44px;
+  border-color: var(--field-border);
+  font-size: 14px;
+}
+.movement-guide:not([data-studying])
+  .guide-demonstration[data-unavailable]
+  :is(video, img, .exercise-animation-toggle) {
+  display: none;
+}
+.guide-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+.guide-footer .tip {
+  flex: 1;
+  margin: 0;
+  background: var(--bg);
+  color: var(--muted);
+}
+@container guide (min-width: 620px) {
+  .guide-overview.has-illustration {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 28px;
+  }
+}
+@container guide (max-width: 490px) {
+  .guide-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (hover: hover) {
+  .movement-library .filter-tabs button:not(.active):hover,
+  .exercise-picker-dialog .exercise-picker > button:hover {
+    background: var(--lime-soft);
+  }
+  .movement-library .library-card:hover {
+    border-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movement-library .library-card > svg {
+    transition: transform 180ms var(--ease-standard);
+  }
+  .movement-library
+    .library-card:not([aria-pressed]):is(:hover, :focus-visible)
+    > svg {
+    transform: translate(2px, -2px);
+  }
+}
+@media (forced-colors: active) {
+  .movement-library .filter-tabs button.active,
+  .movement-library .library-card.is-selected {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}
+
+/* The same player appears in the full guide and the narrower routine preview. */
+.exercise-animation {
+  container: exercise-player / inline-size;
+}
+.exercise-animation figcaption {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.exercise-animation figcaption .exercise-attribution {
+  flex: 1 1 26ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.exercise-animation-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.exercise-animation-controls .exercise-animation-toggle {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.exercise-animation-controls .exercise-step-action {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.exercise-animation-controls [aria-disabled="true"] {
+  color: var(--muted);
+  border-color: var(--line);
+  background: var(--bg);
+  cursor: default;
+}
+.exercise-animation[data-studying] .exercise-animation-controls {
+  width: 100%;
+}
+.exercise-animation[data-studying] .exercise-animation-toggle:first-child {
+  margin-inline-end: auto;
+}
+.exercise-animation .exercise-step-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  min-height: 132px;
+  max-height: 360px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.exercise-animation .exercise-step-frame img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+.exercise-step-frame img[hidden] {
+  display: none;
+}
+.exercise-step-frame img[data-loading] {
+  opacity: 0;
+}
+.exercise-step-frame > span {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.exercise-step-cue:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.exercise-step-cue {
+  width: 100%;
+  min-width: 0;
+}
+.exercise-step-position {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 700 25px / 1.15 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-step-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.exercise-step-track > span {
+  flex: 1;
+  height: 5px;
+  background: var(--line);
+  border-radius: 3px;
+}
+.exercise-step-track > [data-done] {
+  background: var(--accent);
+}
+.exercise-step-track > [data-current] {
+  height: 9px;
+  border: 2px solid var(--ink);
+  background: var(--lime);
+}
+.exercise-step-cue p {
+  margin-top: 6px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+@container exercise-player (max-width: 510px) {
+  .exercise-animation-controls {
+    width: 100%;
+  }
+  .exercise-animation:not([data-studying]) .exercise-animation-toggle {
+    flex: 1 1 auto;
+  }
+  .exercise-step-cue p {
+    min-height: 3em;
+  }
+}
+@container exercise-player (max-width: 339px) {
+  .exercise-animation-controls .exercise-animation-toggle {
+    padding-inline: 9px;
+  }
+  .exercise-step-nav span {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .exercise-animation-controls
+    .exercise-animation-toggle:not([aria-disabled]):hover {
+    border-color: var(--ink);
+    background: var(--lime-soft);
+  }
+}
+@media (forced-colors: active) {
+  .exercise-animation-controls [aria-disabled="true"] {
+    color: GrayText;
+  }
+  .exercise-step-track > span {
+    border: 1px solid GrayText;
+  }
+  .exercise-step-track > [data-current] {
+    border: 3px solid Highlight;
+  }
+}

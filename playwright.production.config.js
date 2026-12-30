@@ -7,6 +7,9 @@ const chromiumLaunchOptions = executablePath
   : {};
 const productionTests = [
   "production.spec.js",
+  "studio.spec.js",
+  "tour.spec.js",
+  "guide-study.spec.js",
   "catalog.spec.js",
   "navigation-release.spec.js",
   "routine-programming.spec.js",

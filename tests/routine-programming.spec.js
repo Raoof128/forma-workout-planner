@@ -223,3 +223,58 @@ test("first migrated alias collision starts immediately without a false stale-ro
 }) => {
   await verifyAliasCollisionMigration(page);
 });
+
+test("loading the first exercise keeps the next picker target under the pointer", async ({
+  page,
+}) => {
+  // The desktop modal has room to grow as the prescription editor loads.
+  await page.setViewportSize({ width: 1536, height: 1024 });
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    /RoutinePrescriptions(?:\.jsx|-[^/]+\.js)(?:\?.*)?$/,
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+  );
+  const dialog = page.getByRole("dialog");
+  const search = dialog.getByLabel("Search exercises for routine");
+  const picker = dialog.locator(".exercise-picker button");
+  const second = picker.filter({ hasText: "One-arm dumbbell row" }).first();
+  let before;
+  try {
+    await page.goto("/#routines");
+    await page
+      .getByRole("button", { name: "Create routine", exact: true })
+      .click();
+    await dialog.getByLabel("Routine name").fill("Steady selection");
+    await search.fill("Barbell bench press");
+    await picker.filter({ hasText: "Barbell bench press" }).first().click();
+    await expect(dialog.getByText("Loading exercise order")).toBeVisible();
+    await search.fill("One-arm dumbbell row");
+    await expect(second).toBeVisible();
+    await second.scrollIntoViewIfNeeded();
+    before = await second.boundingBox();
+    await page.mouse.move(
+      before.x + before.width / 2,
+      before.y + before.height / 2,
+    );
+    await page.mouse.down();
+  } finally {
+    release();
+  }
+  try {
+    await expect(dialog.locator(".prescription:not(.labels)")).toHaveCount(1);
+  } finally {
+    await page.mouse.up();
+  }
+  const after = await second.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    dialog.getByLabel("Options for One-arm dumbbell row"),
+  ).toHaveCount(1);
+});

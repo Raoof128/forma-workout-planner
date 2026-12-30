@@ -30,6 +30,42 @@ Better Auth session cookie, then scopes database access to that user. The
 browser never connects directly to PostgreSQL and never chooses the workspace
 owner.
 
+## Workout and sample boundaries
+
+Vite builds two HTML entries. The regular app at `/` keeps its existing
+hash routes and account handling. The optional tour at `/tour/` has its
+own entry in `src/tour/` and a small, checked sample in memory. The sample
+never needs the exercise catalogue, workspace store or session provider.
+An app link opens the tour separately so visiting it preserves a draft.
+
+`src/sessionCut.js` computes the proposed workout locally. Starting it
+checks the source routine and rest setting again, then creates an active
+workout through the existing mutation handler. A Session Print is derived
+from ordered set counts. The canvas draws a preview before saving the PNG
+and never receives a profile, movement name, load, note or Watch reading.
+The version 2 workspace schema is unchanged.
+
+The browser configures Zod's interpreter before constructing workspace
+schemas. Both the gateway and local preview disallow dynamic scripts.
+The Node API uses the same schema with its default execution settings.
+
+`scripts/vite-lean-catalog.mjs` keeps exercise IDs stable in the browser.
+It replaces the internal illustration and preview keys with indices into
+two arrays in the same module. These references never enter a workspace
+or an API request. The source catalogue retains the original keys,
+attribution and SHA-256 records for packaging and native resource checks.
+An unresolved image or preview stops the build. The unit suite compares
+every exercise's rendered text, artwork URLs and geometry with the source.
+
+`scripts/vite-reviewed-demos.mjs` filters both the runtime demonstration
+index and the files copied to the build output. Serve the built assets.
+The source public directory also contains material excluded from release.
+
+The Worker entry at `worker/runtime.ts` exposes the default handler only.
+The implementation and constants used in tests remain in `worker/index.ts`.
+The split lets the local Workers runtime load the handler without trying
+to register ordinary exported constants as additional entry points.
+
 ## Responsibilities
 
 | Area                                                            | Responsibility                                                                                                                       |
@@ -44,7 +80,7 @@ owner.
 | `server/coachRoutes.ts` and `server/coachTokens.ts`             | Coach tokens: scoped bearer access for a coaching tool, stored as digests only.                                                      |
 | `server/throttle.ts`                                            | Sign-in and step-up attempt throttling.                                                                                              |
 | `server/migrations/`                                            | Six forward-only migrations: Better Auth, workspace, security throttle, routine programming and coach tokens.                        |
-| `worker/index.ts` and `wrangler.jsonc`                          | Fixed-origin Worker API gateway and static asset routing.                                                                            |
+| `worker/runtime.ts`, `worker/index.ts` and `wrangler.jsonc`     | Fixed-origin Worker API gateway and static asset routing.                                                                            |
 | `ops/`                                                          | Private-host Compose services, database role setup, migrations, and backup/restore scripts.                                          |
 | `ios/`                                                          | Native iPhone, Apple Watch and widget app, which calls the same `/api` as the browser; see the [native app guide](../ios/README.md). |
 | `server/tests/`, `worker/tests/`, and `tests/accounts*.spec.js` | Real PostgreSQL integration, gateway behavior, and account UI browser checks.                                                        |

@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import leanExerciseCatalog from "./scripts/vite-lean-catalog.mjs";
+import reviewedDemos from "./scripts/vite-reviewed-demos.mjs";
 
 // Same-origin API gateway used by local development and production-built
 // browser integration tests. These unprefixed variables never enter the bundle.
@@ -42,7 +43,12 @@ const apiProxy = target
   : undefined;
 
 export default defineConfig({
-  plugins: [leanExerciseCatalog(), react()],
+  plugins: [leanExerciseCatalog(), reviewedDemos(), react()],
+  // The public tour has no account provider, guest store or workout writes.
+  // Its only way into a workspace is a deliberate link back to the main app.
+  build: {
+    rolldownOptions: { input: ["index.html", "tour/index.html"] },
+  },
   server: {
     proxy: apiProxy,
     // Browser traces contain HTML; watching generated artifacts reloads live tests.

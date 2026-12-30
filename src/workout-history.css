@@ -291,7 +291,6 @@
   margin-top: 12px;
   padding: 18px;
   background: #f7f8f3;
-  border-left: 3px solid #a8bd78;
 }
 .history-journal .journal-notes .journal-kicker {
   color: var(--muted);

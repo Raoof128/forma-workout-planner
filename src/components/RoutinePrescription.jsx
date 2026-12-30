@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { ArrowUp, ArrowDown, Ellipsis, GripVertical } from "lucide-react";
 import {
   Reorder,
   useDragControls,
@@ -15,6 +15,7 @@ export default function RoutinePrescription({
   item,
   exercise,
   index,
+  orderLabel,
   count,
   repInput,
   onRepInput,
@@ -78,8 +79,10 @@ export default function RoutinePrescription({
   // No-load exercises keep the column (so rows line up) but show no input,
   // unless an older routine already set a load for them.
   const load = loadType(exercise);
+  // Keep an imported weight editable while changing 1 to 0.5 or clearing it.
+  const [initialWeight] = useState(item.weight);
   const loadField = (f) =>
-    load === "none" && !(Number(item.weight) > 0)
+    load === "none" && !(Number(item.weight) > 0 || Number(initialWeight) > 0)
       ? { key: "weight", empty: true }
       : { ...f, label: load === "added" ? "Added (kg)" : "Load (kg)" };
   const fields = [
@@ -146,7 +149,15 @@ export default function RoutinePrescription({
       }}
     >
       <div className="prescription-name">
-        <span>{exercise.name}</span>
+        <span className="prescription-heading">
+          <span
+            className="exercise-number"
+            data-linked={item.groupId ? "" : undefined}
+          >
+            {orderLabel}
+          </span>
+          <span>{exercise.name}</span>
+        </span>
         <div className="reorder-actions">
           <button
             type="button"
@@ -168,7 +179,7 @@ export default function RoutinePrescription({
               controls.start(event, { distanceThreshold: 6 });
             }}
           >
-            <GripVertical size={14} />
+            <GripVertical size={17} />
           </button>
           <button
             ref={upButton}
@@ -181,7 +192,7 @@ export default function RoutinePrescription({
               move(index, -1);
             }}
           >
-            <ArrowUp size={14} />
+            <ArrowUp size={17} />
           </button>
           <button
             ref={downButton}
@@ -194,7 +205,7 @@ export default function RoutinePrescription({
               move(index, 1);
             }}
           >
-            <ArrowDown size={14} />
+            <ArrowDown size={17} />
           </button>
         </div>
         {exercise.id === "plank" && <small>1 rep = 10-second hold</small>}
@@ -227,7 +238,15 @@ export default function RoutinePrescription({
           </span>
         ) : (
           <label className="prescription-field" key={field.key}>
-            <span>{field.label}</span>
+            <span>
+              {field.key === "durationSeconds"
+                ? "Time (s)"
+                : field.key === "distanceMeters"
+                  ? "Distance (m)"
+                  : field.range && item.perSide
+                    ? `Reps / ${sideLabel(exercise)}`
+                    : field.label}
+            </span>
             <input
               ref={field.key === "durationSeconds" ? secondsInput : undefined}
               aria-label={`${exercise.name}: ${field.label}`}
@@ -265,7 +284,9 @@ export default function RoutinePrescription({
         ),
       )}
       <details className="prescription-options">
-        <summary aria-label={`Options for ${exercise.name}`}>⋯</summary>
+        <summary aria-label={`Options for ${exercise.name}`}>
+          <Ellipsis size={20} aria-hidden="true" />
+        </summary>
         <div>
           <label className="field">
             Note / variant cue

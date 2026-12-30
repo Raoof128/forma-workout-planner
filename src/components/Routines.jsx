@@ -11,8 +11,10 @@ import {
   BookOpen,
   ArrowLeft,
   Eye,
+  SlidersHorizontal,
 } from "lucide-react";
-import { Button, Modal, PageHeading } from "./UI";
+import { Button, Empty, Modal, PageHeading } from "./UI";
+import { cardImage } from "../studio.js";
 import { createId, exerciseById, selectableExercises } from "../data";
 import {
   defaultPrescription,
@@ -29,6 +31,7 @@ import RoutineCardOrder from "./RoutineCardOrder.jsx";
 import RoutinePreview, {
   PreviewSlide,
   prescriptionText,
+  programmingText,
 } from "./RoutinePreview.jsx";
 const RoutinePrescriptions = lazy(() => import("./RoutinePrescriptions.jsx"));
 import {
@@ -39,6 +42,7 @@ import {
   groupLabels,
   normalizeGroups,
   isArchived,
+  shouldRest,
 } from "../routineProgramming.js";
 export function Routines({
   routines,
@@ -54,106 +58,157 @@ export function Routines({
   const visibleRoutines = routines.filter(
     (routine) => isArchived(routine) === showArchived,
   );
+  const activeCount = showArchived
+    ? routines.length - visibleRoutines.length
+    : visibleRoutines.length;
   return (
     <>
-      <PageHeading
-        eyebrow="Your plan, your pace"
-        title="Make every session yours."
-        subtitle="Your routines, built around the way you train."
-      >
-        <Button onClick={onCreate}>
+      <PageHeading title="My routines">
+        <Button variant="lime" onClick={onCreate}>
           <Plus size={18} />
           Create routine
         </Button>
       </PageHeading>
       <div
-        className="modal-actions"
+        className="routine-visibility"
         role="group"
         aria-label="Routine visibility"
       >
-        <Button
-          variant={showArchived ? "secondary" : "lime"}
+        <button
+          type="button"
           aria-pressed={!showArchived}
           onClick={() => setShowArchived(false)}
         >
-          Active
-        </Button>
-        <Button
-          variant={showArchived ? "lime" : "secondary"}
+          Active <span>{activeCount}</span>
+        </button>
+        <button
+          type="button"
           aria-pressed={showArchived}
           onClick={() => setShowArchived(true)}
         >
-          Archived
-        </Button>
-      </div>
-      <div className="section-title">
-        <h2>
-          {showArchived ? "Archived routines" : "My routines"}{" "}
-          <span className="count-label">{visibleRoutines.length}</span>
-        </h2>
-        <span className="muted small">Ready when you are</span>
-      </div>
-      <RoutineCardOrder
-        routines={visibleRoutines}
-        archived={showArchived}
-        onOpen={onOpen}
-        onDuplicate={onDuplicate}
-        onArchive={onArchive}
-        onReorder={onReorder}
-        onPreview={onPreview}
-      >
-        <button className="create-card" onClick={onCreate}>
-          <span className="empty-icon">
-            <Plus size={24} />
-          </span>
-          <h3>A routine of your own</h3>
-          <p>Build your next favorite workout.</p>
+          Archived <span>{routines.length - activeCount}</span>
         </button>
-      </RoutineCardOrder>
-      <div className="section-title">
-        <h2>Workout templates</h2>
-        <span className="small muted">
-          {workoutTemplates.length} starting points
-        </span>
       </div>
-      <p className="muted">
-        Preview a template to see each exercise, or add it to your routines and
-        adjust its sets, measurements and load to suit you.
-      </p>
-      <div className="routine-grid full-grid">
-        {workoutTemplates.map((template) => (
-          <div key={template.id} className="workout-template-wrap">
-            <button
-              className="panel workout-template"
-              onClick={() => onUseTemplate(template)}
-            >
-              <h3>{template.name}</h3>
-              <p>{template.description}</p>
-              <span className="small muted">
-                {template.exercises.length} exercise
-                {template.exercises.length === 1 ? "" : "s"} ·{" "}
-                {template.minutes} min · Add to routines
+      <span className="sr-only" aria-live="polite">
+        {visibleRoutines.length} {showArchived ? "archived" : "active"}{" "}
+        {visibleRoutines.length === 1 ? "routine" : "routines"}
+      </span>
+      {showArchived && !visibleRoutines.length ? (
+        <Empty
+          title="No archived routines"
+          description="Archive a routine from its actions menu to set it aside. You can restore it here."
+        />
+      ) : (
+        <RoutineCardOrder
+          routines={visibleRoutines}
+          archived={showArchived}
+          onOpen={onOpen}
+          onDuplicate={onDuplicate}
+          onArchive={onArchive}
+          onReorder={onReorder}
+          onPreview={onPreview}
+        >
+          {!visibleRoutines.length && (
+            <button className="create-card" type="button" onClick={onCreate}>
+              <span className="empty-icon">
+                <Plus size={24} />
+              </span>
+              <strong>Build a routine</strong>
+              <span>
+                Choose your exercises and set targets, or add a template below.
               </span>
             </button>
-            <Button
-              variant="secondary"
-              className="workout-template-preview"
-              aria-label={`Preview ${template.name}`}
-              onClick={() => onPreview(template, { template: true })}
+          )}
+        </RoutineCardOrder>
+      )}
+      <TemplateGallery onUseTemplate={onUseTemplate} onPreview={onPreview} />
+    </>
+  );
+}
+
+const durationOptions = [
+  { label: "All", matches: () => true },
+  { label: "Up to 20 min", matches: (minutes) => minutes <= 20 },
+  { label: "21–40 min", matches: (minutes) => minutes > 20 && minutes <= 40 },
+  { label: "Over 40 min", matches: (minutes) => minutes > 40 },
+];
+
+function TemplateGallery({ onUseTemplate, onPreview }) {
+  const [duration, setDuration] = useState(durationOptions[0]);
+  const templates = workoutTemplates.filter((template) =>
+    duration.matches(template.minutes),
+  );
+  return (
+    <section className="template-gallery" aria-labelledby="workout-templates">
+      <div className="section-title">
+        <h2 id="workout-templates">Workout templates</h2>
+        <div
+          className="template-duration"
+          role="group"
+          aria-label="Filter templates by duration"
+        >
+          {durationOptions.map((option) => (
+            <button
+              type="button"
+              key={option.label}
+              aria-pressed={duration === option}
+              onClick={() => setDuration(option)}
             >
-              <Eye size={16} />
-              Preview
-            </Button>
-          </div>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {templates.length} {templates.length === 1 ? "template" : "templates"}
+      </span>
+      <div className="template-grid">
+        {templates.map((template) => (
+          <article key={template.id} className="panel workout-template-wrap">
+            <h3>{template.name}</h3>
+            <span className="template-stats">
+              {template.exercises.length} exercise
+              {template.exercises.length === 1 ? "" : "s"} · {template.minutes}{" "}
+              min
+            </span>
+            <p>{template.description}</p>
+            <div className="template-actions">
+              <Button
+                variant="secondary"
+                className="workout-template-preview"
+                aria-label={`Preview ${template.name}`}
+                onClick={(event) => {
+                  // Safari doesn't focus pointer-activated buttons before the dialog opens.
+                  event.currentTarget.focus({ preventScroll: true });
+                  onPreview(template, { template: true });
+                }}
+              >
+                <Eye size={16} />
+                Preview
+              </Button>
+              <button
+                type="button"
+                className="workout-template"
+                aria-label={`Add to routines — ${template.name}`}
+                onClick={(event) => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  onUseTemplate(template);
+                }}
+              >
+                <Plus size={17} /> Add to routines
+              </button>
+            </div>
+          </article>
         ))}
       </div>
-    </>
+    </section>
   );
 }
 export function RoutineDetail({
   routine,
   onClose,
   onStart,
+  onCut,
   onEdit,
   onDelete,
   onArchive,
@@ -164,6 +219,7 @@ export function RoutineDetail({
   const [preview, setPreview] = useState(initialPreview);
   // An exercise name opens only that exercise's card, not the whole workout.
   const [single, setSingle] = useState(null);
+  const overview = useRef(null);
   const opener = useRef(null);
   const back = useRef(null);
   const wasPreviewing = useRef(initialPreview != null);
@@ -171,21 +227,29 @@ export function RoutineDetail({
   useEffect(() => {
     if (previewing && !wasPreviewing.current)
       back.current?.focus({ preventScroll: true });
-    else if (!previewing && wasPreviewing.current)
-      (opener.current?.isConnected
-        ? opener.current
-        : document.querySelector(".routine-preview-opener")
-      )?.focus({ preventScroll: true });
+    else if (!previewing && wasPreviewing.current && overview.current) {
+      // The overview remounts after a preview. A repeated exercise needs its
+      // own entry key, not a lookup by the exercise's display name.
+      const origin = opener.current;
+      const button = origin?.key
+        ? [...overview.current.querySelectorAll("[data-routine-entry]")].find(
+            (node) => node.dataset.routineEntry === origin.key,
+          )
+        : overview.current.querySelector(".routine-preview-opener");
+      if (origin) overview.current.closest("dialog").scrollTop = origin.top;
+      button?.focus({ preventScroll: !!origin });
+    }
     if (previewing) back.current?.closest("dialog")?.scrollTo?.(0, 0);
     wasPreviewing.current = previewing;
   }, [previewing]);
-  function openPreview(index, event) {
-    opener.current = event.currentTarget;
-    setPreview(index);
-  }
-  function openExercise(index, event) {
-    opener.current = event.currentTarget;
-    setSingle(index);
+  function openPreview(event, index = null) {
+    const button = event.currentTarget;
+    opener.current = {
+      key: button.dataset.routineEntry,
+      top: button.closest("dialog").scrollTop,
+    };
+    if (index == null) setPreview(0);
+    else setSingle(index);
   }
   function closePreview() {
     setPreview(null);
@@ -217,6 +281,7 @@ export function RoutineDetail({
             item={item}
             label={labels[single]}
             defaultRest={defaultRest}
+            restAfter={shouldRest(routine.exercises, single)}
             retryHint="Go back and reopen this exercise to retry."
           />
           <div className="modal-actions">
@@ -254,38 +319,64 @@ export function RoutineDetail({
         </RoutinePreview>
       </Modal>
     );
+  const artwork = cardImage(routine.image);
   return (
     <Modal title="Routine overview" onClose={onClose} wide>
-      <div
-        className={`detail-cover routine-photo photo-${routine.image ?? 0}`}
-      />
-      <div className="modal-content">
-        <h2 className="detail-name">{routine.name}</h2>
-        <p className="muted">{routine.description}</p>
-        <div className="detail-meta">
-          <span>
-            <Dumbbell size={17} />
-            {routine.exercises.length} exercise
-            {routine.exercises.length === 1 ? "" : "s"}
-          </span>
-          <span>
-            <Clock size={17} />
-            {routine.minutes} min
-          </span>
-          <span>{routine.level}</span>
+      <div className="modal-content routine-overview" ref={overview}>
+        <div className="routine-blueprint">
+          <div>
+            <h2 className="detail-name">{routine.name}</h2>
+            <div className="detail-meta">
+              <span>
+                <Clock size={16} />
+                {routine.minutes} min
+              </span>
+              <span>{routine.level}</span>
+            </div>
+            <RoutineSetMap items={routine.exercises} />
+          </div>
+          <img
+            src={artwork.src}
+            srcSet={artwork.srcSet}
+            sizes="(max-width: 600px) 40vw, 240px"
+            width="864"
+            height="576"
+            alt=""
+          />
         </div>
+        <div className="modal-actions routine-launch">
+          {startButton}
+          {onCut && !isArchived(routine) && (
+            <Button variant="secondary" onClick={() => onCut(routine)}>
+              <SlidersHorizontal size={17} /> Session Cut
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            className="routine-preview-opener"
+            onClick={(event) => openPreview(event)}
+          >
+            <Eye size={16} /> Preview workout
+          </Button>
+        </div>
+        {routine.description && <p className="muted">{routine.description}</p>}
         <div className="exercise-list">
           {routine.exercises.map((item, i) => {
             const e = exerciseById.get(item.exerciseId);
             return (
-              <div className="exercise-row" key={entryKey(item)}>
+              <div
+                className="exercise-row"
+                key={entryKey(item)}
+                data-linked={item.groupId ? "" : undefined}
+              >
                 <span className="exercise-number">{labels[i]}</span>
                 <div>
                   <button
                     type="button"
                     className="exercise-row-link"
                     aria-label={`View ${e.name}`}
-                    onClick={(event) => openExercise(i, event)}
+                    data-routine-entry={entryKey(item)}
+                    onClick={(event) => openPreview(event, i)}
                   >
                     <strong>{e.name}</strong>
                   </button>
@@ -299,8 +390,11 @@ export function RoutineDetail({
                 <span className="sets-label">
                   {prescriptionText(item, e)}
                   <small className="program-target">
-                    {item.rpe != null && `RPE ${item.rpe} · `}
-                    {item.restSeconds ?? defaultRest} s rest
+                    {programmingText(
+                      item,
+                      defaultRest,
+                      shouldRest(routine.exercises, i),
+                    )}
                   </small>
                 </span>
               </div>
@@ -319,20 +413,40 @@ export function RoutineDetail({
             <Pencil size={16} />
             Edit routine
           </Button>
-          <Button
-            variant="secondary"
-            className="routine-preview-opener"
-            onClick={(event) => openPreview(0, event)}
-          >
-            <Eye size={16} />
-            Preview workout
-          </Button>
-          {startButton}
         </div>
       </div>
     </Modal>
   );
 }
+
+// One mark per saved set. A gap separates movements, including repeat entries
+// and members of a superset. A per-side target still represents one set.
+function RoutineSetMap({ items }) {
+  // A single SVG path keeps a 100-exercise routine from adding 1,200 nodes.
+  const marks = [];
+  let offset = 0;
+  for (const item of items) {
+    for (let set = 0; set < Math.min(12, item.sets); set++) {
+      marks.push(`M${offset + 1} 0v18`);
+      offset += 3;
+    }
+    offset += 2;
+  }
+  return (
+    <div className="routine-set-map">
+      <svg
+        viewBox={`0 0 ${Math.max(1, offset - 3)} 18`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d={marks.join("")} stroke="currentColor" strokeWidth="2" />
+      </svg>
+      {items.length} {items.length === 1 ? "exercise" : "exercises"} ·{" "}
+      {marks.length} {marks.length === 1 ? "set" : "sets"}
+    </div>
+  );
+}
+
 export function TemplatePreview({ template, onClose, onAdd, defaultRest }) {
   const [index, setIndex] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -388,6 +502,9 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
   );
   const [error, setError] = useState("");
   const [discard, setDiscard] = useState(false);
+  const discardWasOpen = useRef(false);
+  const keepEditing = useRef(null);
+  const nameInput = useRef(null);
   const [saving, setSaving] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [prescriptionsReady, setPrescriptionsReady] = useState(false);
@@ -433,7 +550,9 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => {
-    if (discard) document.querySelector(".draft-confirm button")?.focus();
+    if (discard) keepEditing.current?.focus();
+    else if (discardWasOpen.current) nameInput.current?.focus();
+    discardWasOpen.current = discard;
   }, [discard]);
   function close() {
     if (saving || ordering) return;
@@ -642,7 +761,11 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
             Your routine has unsaved changes. Keep editing to preserve them.
           </p>
           <div className="modal-actions">
-            <Button variant="secondary" onClick={() => setDiscard(false)}>
+            <Button
+              ref={keepEditing}
+              variant="secondary"
+              onClick={() => setDiscard(false)}
+            >
               Keep editing
             </Button>
             <Button variant="danger-solid" onClick={onClose}>
@@ -687,62 +810,71 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
               </div>
             </section>
           )}
-          <form onSubmit={save} className="modal-content" hidden={libraryOpen}>
+          <form
+            onSubmit={save}
+            className="modal-content routine-editor"
+            hidden={libraryOpen}
+          >
             {/* Keep the submitted snapshot stable until its save settles. */}
             <fieldset className="editor-fields" disabled={saving}>
-              <label className="field">
-                Routine name
-                <input
-                  data-autofocus
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="e.g. Monday upper body"
-                  maxLength={60}
-                />
-              </label>
-              <label className="field duration-field">
-                Estimated duration (minutes)
-                <input
-                  type="number"
-                  required
-                  min="1"
-                  max="1000"
-                  value={minutes}
-                  onChange={(event) =>
-                    setMinutes(
-                      event.target.value === ""
-                        ? ""
-                        : Number(event.target.value),
-                    )
-                  }
-                />
-              </label>
+              <div className="routine-basics">
+                <label className="field">
+                  Routine name
+                  <input
+                    ref={nameInput}
+                    data-autofocus
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="e.g. Monday upper body"
+                    maxLength={60}
+                  />
+                </label>
+                <label className="field duration-field">
+                  Estimated duration (minutes)
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    max="1000"
+                    value={minutes}
+                    onChange={(event) =>
+                      setMinutes(
+                        event.target.value === ""
+                          ? ""
+                          : Number(event.target.value),
+                      )
+                    }
+                  />
+                </label>
+              </div>
               <div className="editor-heading">
                 <h3>Choose your exercises</h3>
                 <span className="muted small" aria-live="polite">
                   {items.length} selected
                 </span>
               </div>
-              <Button
-                ref={libraryOpener}
-                variant="secondary"
-                className="routine-library-opener"
-                onClick={openLibrary}
-                disabled={saving || ordering}
-              >
-                <BookOpen size={17} /> Browse exercise library
-              </Button>
-              <div className="search-field">
-                <Search size={18} />
-                <input
-                  aria-label="Search exercises for routine"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setPickerLimit(40);
-                  }}
-                  placeholder="Search exercises…"
-                />
+              <div className="routine-selection">
+                <Button
+                  ref={libraryOpener}
+                  variant="secondary"
+                  className="routine-library-opener"
+                  onClick={openLibrary}
+                  disabled={saving || ordering}
+                >
+                  <BookOpen size={17} /> Browse exercise library
+                </Button>
+                <div className="search-field">
+                  <Search size={18} />
+                  <input
+                    aria-label="Search exercises for routine"
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setPickerLimit(40);
+                    }}
+                    placeholder="Search exercises…"
+                  />
+                </div>
               </div>
               <div className="exercise-picker">
                 {!matchingExercises.length && (
@@ -786,14 +918,11 @@ export function RoutineEditor({ routine, onClose, onSave, defaultRest = 90 }) {
               )}
               {items.length > 0 && (
                 <div className="prescriptions">
-                  <div className="prescription labels">
-                    <span>EXERCISE / ORDER</span>
-                    <span>Sets</span>
-                    <span>Reps</span>
-                    <span>Load (kg)</span>
-                    <span>RPE</span>
-                    <span>Rest (s)</span>
-                    <span>⋯</span>
+                  <div className="editor-heading">
+                    <h3>Exercise targets</h3>
+                    <span className="muted small">
+                      Default rest {defaultRest} s
+                    </span>
                   </div>
                   <Suspense
                     fallback={<p aria-live="polite">Loading exercise order…</p>}

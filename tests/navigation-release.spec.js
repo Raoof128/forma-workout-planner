@@ -19,6 +19,6 @@ test("a hash change between first render and listener setup selects the current 
   await expect(page).toHaveURL(/#history$/);
   await expect(page.locator("main")).toHaveAttribute("data-page", "history");
   await expect(
-    page.getByRole("heading", { name: "Every session counts." }),
+    page.getByRole("heading", { name: "Workout history" }),
   ).toBeVisible();
 });

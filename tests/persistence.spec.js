@@ -17,10 +17,10 @@ test("rejected Web Locks keep the app usable without unhandled errors", async ({
   });
   await page.goto(origin);
   await expect(page.getByRole("alert")).toContainText("saving is unavailable");
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   await page.getByLabel("Session notes").fill("Retained without locks");
   await page.getByRole("button", { name: "Overview", exact: true }).click();
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   await expect(page.getByLabel("Session notes")).toHaveValue(
     "Retained without locks",
   );
@@ -191,7 +191,7 @@ test("repeated concurrent profile and session writes preserve both fields", asyn
 }) => {
   test.setTimeout(60000);
   await page.goto(origin);
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   const other = await context.newPage();
   await other.goto(`${origin}/#settings`);
   for (let i = 0; i < 12; i++) {

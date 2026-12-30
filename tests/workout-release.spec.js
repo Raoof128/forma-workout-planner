@@ -344,7 +344,7 @@ test("bodyweight logging counts completed sets with zero external-load volume an
       .locator(".session-stats > div")
       .filter({ hasText: "VOLUME LIFTED" })
       .locator("strong"),
-  ).toHaveText("0 kg");
+  ).toHaveText("0 kg × reps");
   expect((await stored(page)).active.exercises[0].sets[0]).toEqual({
     weight: 0,
     reps: 12,

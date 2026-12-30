@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Mail } from "lucide-react";
 import { Button } from "./UI";
 import Loading from "./Loading.jsx";
 import {
@@ -86,8 +87,11 @@ export function Support({ onNavigate }) {
       <p>{paragraph}</p>
       {email && (
         <p>
-          <a href={`mailto:${email}?subject=FORMA%20support`}>
-            Email FORMA support
+          <a
+            className="support-email"
+            href={`mailto:${email}?subject=FORMA%20support`}
+          >
+            <Mail size={19} aria-hidden="true" /> Email FORMA support
           </a>
         </p>
       )}
@@ -99,7 +103,7 @@ export function Support({ onNavigate }) {
           The email address of your account, if your question is about one.
         </li>
       </ul>
-      <p>
+      <p className="support-privacy-note">
         Never send your password, a two-step verification code, a recovery code,
         a coach token or a link from a FORMA email. We will never ask for them.
       </p>
@@ -136,7 +140,7 @@ export function AccountDeleted({ onNavigate }) {
       title="Your account has been deleted"
       summary="Your FORMA account and its cloud training were deleted. This browser is no longer signed in."
     >
-      <h2>What was removed</h2>
+      <h2 className="deletion-scope">What was removed</h2>
       <ul>
         {deletedItems.map((item) => (
           <li key={item}>{item}</li>
@@ -146,7 +150,7 @@ export function AccountDeleted({ onNavigate }) {
         Copies inside encrypted backups are deleted when those backups expire,
         within 35 days.
       </p>
-      <h2>What was not deleted</h2>
+      <h2 className="deletion-retained">What was not deleted</h2>
       <ul>
         {keptItems.map((item) => (
           <li key={item}>{item}</li>
@@ -464,14 +468,14 @@ export function AccountDeletion({ account, onNavigate }) {
       title="Delete your FORMA account?"
       summary={`Signed in as ${account.user?.email || "this account"}. This is permanent and cannot be undone.`}
     >
-      <h2>What will be deleted</h2>
+      <h2 className="deletion-scope">What will be deleted</h2>
       <ul>
         {deletedItems.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
       <p>Copies inside encrypted backups are deleted within 35 days.</p>
-      <h2>What will not be deleted</h2>
+      <h2 className="deletion-retained">What will not be deleted</h2>
       <ul>
         {keptItems.map((item) => (
           <li key={item}>{item}</li>

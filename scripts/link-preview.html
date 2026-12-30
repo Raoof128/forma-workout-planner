@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <title>FORMA preview artwork</title>
+  <link rel="stylesheet" href="../src/studio-fonts.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      width: 1200px;
+      height: 630px;
+      color: #f6f6ef;
+      background: #0b100d;
+      font:
+        700 26px/1 "DM Sans",
+        sans-serif;
+      --accent: #dff779;
+    }
+    main {
+      position: absolute;
+      inset: 0;
+      padding: 65px 69px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 33px;
+      letter-spacing: 0.32em;
+      font-weight: 800;
+    }
+    svg {
+      display: block;
+      width: 60px;
+      border-radius: 15px;
+      fill: #172015;
+      background: var(--accent);
+    }
+    h1 {
+      margin: 66px 0 78px;
+      font:
+        700 101px/0.96 "Barlow Condensed",
+        sans-serif;
+      letter-spacing: -0.04em;
+    }
+    b {
+      color: var(--accent);
+      font-weight: inherit;
+    }
+    footer {
+      display: flex;
+      gap: 26px;
+      align-items: center;
+    }
+    figure {
+      position: absolute;
+      margin: 0;
+    }
+    img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    #weight {
+      width: 745px;
+      height: 548px;
+      right: -83px;
+      top: 41px;
+      mask-image: radial-gradient(ellipse 55% 51%, black 57%, transparent 100%);
+    }
+    #plates {
+      top: 28px;
+      right: 6px;
+      width: 663px;
+      height: 574px;
+    }
+    /* Continue the same concentric guides as the sample and exported print. */
+    #plates::before {
+      content: "";
+      position: absolute;
+      inset: -24%;
+      background: repeating-radial-gradient(
+        circle closest-side,
+        #dff77919 0 1px,
+        transparent 2px 64px
+      );
+      mask-image: radial-gradient(
+        ellipse closest-side,
+        black 15%,
+        transparent 96%
+      );
+    }
+    canvas {
+      position: relative;
+      display: block;
+      width: 100%;
+    }
+    output {
+      display: flex;
+      gap: 9px;
+    }
+    output span {
+      display: flex;
+      gap: 2px;
+    }
+    i {
+      display: block;
+      width: 13px;
+      height: 22px;
+      border: 2px solid #889480;
+      border-radius: 4px;
+    }
+    i.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    body:not(.print) .sample,
+    .print .time {
+      display: none;
+    }
+    .print h1 {
+      font-size: 109px;
+      margin-bottom: 62px;
+    }
+    #weight::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, #0b100d 0%, transparent 22%);
+    }
+    body.icon main {
+      padding: 0;
+    }
+    body.icon main *:not(header, svg, path) {
+      display: none;
+    }
+    body.icon figure {
+      display: none;
+    }
+    body.icon svg {
+      width: 180px;
+      height: 180px;
+      border-radius: 0;
+      fill: #202522;
+      background: #dff780;
+    }
+  </style>
+  <figure id="weight" class="time"><img alt="" src="/tour.webp" /></figure>
+  <figure id="plates" class="sample"><canvas></canvas></figure>
+  <main>
+    <header>
+      <svg viewBox="-9 -10 84 84" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M18 12H29L19 52H8Z M32 12H58L55 23H29Z M27 29H47L44 40H24Z"
+        /></svg
+      ><span>FORMA</span>
+    </header>
+    <h1 class="time">Make <b>20</b><br />minutes count.</h1>
+    <h1 class="sample">Your sets,<br /><b>in sculpture.</b></h1>
+    <footer>
+      <div class="time">Session Cut</div>
+      <div class="sample">Session Print</div>
+      <output></output>
+    </footer>
+  </main>
+</html>

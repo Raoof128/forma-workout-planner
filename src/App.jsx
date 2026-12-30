@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, Play } from "lucide-react";
-import { createId, displayDate, exerciseById, sessionSets } from "./data";
+import { Play } from "lucide-react";
+import { createId, exerciseById, sessionSets } from "./data";
 import {
   freshData,
   legacyFingerprint,
@@ -10,11 +10,13 @@ import {
 } from "./storage";
 import { useWorkoutStore } from "./hooks/useWorkoutStore";
 import { useNavigation } from "./hooks/useNavigation";
-import Navigation, { navigationItems } from "./components/Navigation";
+import Navigation from "./components/Navigation";
 import { Button, Empty, Modal } from "./components/UI";
 import Recovery from "./components/Recovery";
 import Notification from "./components/Notification";
 import Overview from "./components/Overview";
+import SessionCut from "./components/SessionCut.jsx";
+import { makeSessionCut } from "./sessionCut.js";
 import {
   Routines,
   RoutineDetail,
@@ -27,7 +29,7 @@ import { WorkoutHistory, Progress } from "./components/Insights";
 import { Settings, Schedule } from "./components/Preferences";
 import Account from "./components/Account.jsx";
 import Loading from "./components/Loading.jsx";
-import Legal, { isLegalPage, legalTitle } from "./components/Legal.jsx";
+import Legal, { isLegalPage } from "./components/Legal.jsx";
 import {
   AccountDeleted,
   AccountDeletion,
@@ -43,12 +45,12 @@ export default function App() {
   const account = useAccount();
   // Toasts live above the per-account remount so a message raised while
   // signing in or out ("You’ve signed out.") survives the workspace switch.
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
-  const notify = useCallback((message) => {
-    setToast(message);
+  const notify = useCallback((message, kind = "info") => {
+    setToast({ message, kind });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 6000);
+    toastTimer.current = setTimeout(() => setToast(null), 6000);
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   return (
@@ -59,7 +61,7 @@ export default function App() {
         }
         notify={notify}
       />
-      {toast && <Notification message={toast} onDismiss={() => setToast("")} />}
+      {toast && <Notification {...toast} onDismiss={() => setToast(null)} />}
     </>
   );
 }
@@ -70,6 +72,10 @@ function AccountWorkspace({ notify }) {
     useWorkoutStore(account);
   const [page, navigate] = useNavigation();
   const [modal, setModal] = useState(null);
+  // Keep the stopwatch across Back/Resume only within this account's
+  // workspace. An ended session must never pass a hold to a new one.
+  const [workoutHold, setWorkoutHold] = useState(null);
+  if (workoutHold && !data?.active) setWorkoutHold(null);
   const [legacySnapshot] = useState(() => readStore());
   const [fingerprint] = useState(() =>
     legacySnapshot.raw === null ? null : legacyFingerprint(legacySnapshot.raw),
@@ -144,59 +150,98 @@ function AccountWorkspace({ notify }) {
           result.saved
             ? message
             : "Updated for this visit. Export your data to keep a copy.",
+          result.saved ? "success" : "info",
         );
       return result;
     } catch (error) {
-      notify(error.message || "The change could not be saved.");
+      notify(error.message || "The change could not be saved.", "error");
       return null;
     }
   }
-  async function begin(routine, replaceId = null) {
-    const targetError = routine.exercises
-      .map((entry) =>
-        perSideTargetError(entry, exerciseById.get(entry.exerciseId)),
-      )
-      .find(Boolean);
-    if (targetError) {
-      notify(targetError);
-      return;
-    }
-    const session = {
-      id: createId(),
-      name: routine.name,
-      routineId: routine.id,
-      startedAt: Date.now(),
-      notes: "",
+  function openCut(routine) {
+    if (!routine || data.active || isArchived(routine)) return;
+    setModal({
+      type: "cut",
+      routine,
       restSeconds: data.profile.restSeconds ?? 90,
-      restEnd: null,
-      restPaused: null,
-      exercises: routine.exercises.map((item) => sessionEntry(item)),
-    };
+      previous: modal?.type === "detail" ? modal : null,
+    });
+  }
+  async function begin(routine, replace = null, cut = null) {
+    const restSeconds = cut?.restSeconds ?? data.profile.restSeconds ?? 90;
     const result = await change((current) => {
-      if (
-        !equal(
-          current.routines.find((item) => item.id === routine.id),
-          routine,
-        )
-      )
+      const source = current.routines.find((item) => item.id === routine.id);
+      if (!source || isArchived(source) || !equal(source, routine))
         throw new Error(
           "This routine changed in another tab. Reopen it before starting a workout.",
         );
-      if (current.active && current.active.id !== replaceId)
+      if (current.active && !replace)
         throw new Error(
           "A workout is already active. Resume it from the overview.",
         );
-      return { ...current, active: session };
+      if (replace && !equal(current.active, replace))
+        throw new Error(
+          "Your active workout changed. Review it before discarding any sets.",
+        );
+      if ((current.profile.restSeconds ?? 90) !== restSeconds)
+        throw new Error(
+          "Your rest setting changed. Reopen the routine to review it.",
+        );
+
+      // Recreate the exact reviewed plan under the repository's write guard.
+      // No preview is allowed to modify the saved routine or an active log.
+      let plan = source;
+      if (cut) {
+        const checked = makeSessionCut({
+          routine: source,
+          restSeconds,
+          minutes: cut.minutes,
+          pinned: cut.pinned,
+          excludedEquipment: cut.excludedEquipment,
+        });
+        if (
+          checked.issue ||
+          !checked.result ||
+          !equal(checked.result, cut.result)
+        )
+          throw new Error(
+            "The workout preview changed. Review Session Cut again.",
+          );
+        plan = checked.result;
+      }
+      for (const entry of plan.exercises) {
+        const issue = perSideTargetError(
+          entry,
+          exerciseById.get(entry.exerciseId),
+        );
+        if (issue) throw new Error(issue);
+      }
+      return {
+        ...current,
+        active: {
+          id: createId(),
+          name: source.name,
+          routineId: source.id,
+          startedAt: Date.now(),
+          notes: "",
+          restSeconds,
+          restEnd: null,
+          restPaused: null,
+          exercises: plan.exercises.map((item) => sessionEntry(item)),
+        },
+      };
     });
     if (result) {
+      setWorkoutHold(null);
       setModal(null);
       navigate("workout");
     }
+    return result;
   }
   function start(routine) {
     if (data.active) {
       if (routine && routine.id !== data.active.routineId) {
-        setModal({ type: "switch", routine, activeId: data.active.id });
+        setModal({ type: "switch", routine, previous: data.active });
         return;
       }
       setModal(null);
@@ -348,7 +393,7 @@ function AccountWorkspace({ notify }) {
           ...current.history,
         ],
       };
-    }, "Workout saved. That’s progress worth showing up for.");
+    }, "Workout saved.");
     if (result) navigate("history");
   }
   async function saveHistory(next, original) {
@@ -455,6 +500,11 @@ function AccountWorkspace({ notify }) {
   const activeRoutines = (data?.routines ?? []).filter(
     (routine) => !isArchived(routine),
   );
+  // An empty journal may coexist with an in-progress session. Its action
+  // must always resume that session, including when its source was archived.
+  const firstPlan = data?.active
+    ? data.routines.find((item) => item.id === data.active.routineId)
+    : activeRoutines[0];
   return (
     <div className="app-shell" data-saving={saving}>
       <a
@@ -462,7 +512,9 @@ function AccountWorkspace({ notify }) {
         className="skip-link"
         onClick={(event) => {
           event.preventDefault();
-          const heading = document.querySelector("main h1");
+          const heading =
+            document.querySelector("main h1") ||
+            document.getElementById("main-content");
           if (heading) {
             // Recovery can replace the heading without changing the route.
             heading.tabIndex = -1;
@@ -480,44 +532,15 @@ function AccountWorkspace({ notify }) {
         notify={notify}
         unsynced={workspace.unsynced}
       />
-      <main id="main-content" data-page={visiblePage}>
-        <header className="topbar">
-          {saving && (
-            <Loading
-              inline
-              announce={false}
-              className="save-indicator"
-              label="Saving changes…"
-            />
-          )}
-          <div>
-            <span>Workspace</span>
-            <ChevronRight size={13} />
-            <strong>
-              {visiblePage === "workout"
-                ? "Active workout"
-                : visiblePage === "settings"
-                  ? "Settings"
-                  : visiblePage === "account"
-                    ? "Account"
-                    : isLegalPage(visiblePage)
-                      ? legalTitle(visiblePage)
-                      : (publicTitles[visiblePage] ??
-                        navigationItems.find(
-                          (item) => item[0] === visiblePage,
-                        )?.[1])}
-            </strong>
-          </div>
-          <span className="top-date">
-            <CalendarDays size={16} />
-            {displayDate(new Date(), {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </span>
-        </header>
+      <main id="main-content" data-page={visiblePage} tabIndex={-1}>
+        {saving && (
+          <Loading
+            inline
+            announce={false}
+            className="save-indicator"
+            label="Saving changes…"
+          />
+        )}
         <div className="main-content">
           {isPublicPage(visiblePage) && (
             <PublicPage
@@ -548,7 +571,11 @@ function AccountWorkspace({ notify }) {
                   data={{ ...data, routines: activeRoutines }}
                   saved={issue !== "unavailable"}
                   memberMode={account.status === "authenticated"}
+                  changesPending={workspace.unsynced}
+                  workspaceStatus={workspace.status}
                   onStart={start}
+                  onCut={openCut}
+                  busy={saving}
                   onRoutine={(routine) => setModal({ type: "detail", routine })}
                   onNavigate={navigate}
                   onSchedule={() =>
@@ -580,6 +607,8 @@ function AccountWorkspace({ notify }) {
                   <Workout
                     key={data.active.id}
                     session={data.active}
+                    workoutHold={workoutHold}
+                    setWorkoutHold={setWorkoutHold}
                     muted={data.profile.muted}
                     fillSets={data.profile.fillSets ?? true}
                     onFillSets={(fillSets) =>
@@ -607,18 +636,17 @@ function AccountWorkspace({ notify }) {
                     title="No workout is running."
                     description="Start a routine when you’re ready."
                   >
-                    <Button
-                      variant="lime"
-                      onClick={() => start(activeRoutines[0])}
-                    >
-                      Start workout
+                    <Button variant="lime" onClick={() => start(firstPlan)}>
+                      {firstPlan ? "Start workout" : "Create routine"}
                     </Button>
                   </Empty>
                 ))}
               {visiblePage === "history" && (
                 <WorkoutHistory
                   history={data.history}
-                  onStart={() => start(activeRoutines[0])}
+                  active={data.active}
+                  routine={firstPlan}
+                  onStart={() => start(data.active ? undefined : firstPlan)}
                   onSave={saveHistory}
                   onDelete={async (session) => {
                     const result = await change((current) => {
@@ -647,7 +675,9 @@ function AccountWorkspace({ notify }) {
               {visiblePage === "progress" && (
                 <Progress
                   history={data.history}
-                  onStart={() => start(activeRoutines[0])}
+                  active={data.active}
+                  routine={firstPlan}
+                  onStart={() => start(data.active ? undefined : firstPlan)}
                 />
               )}
               {visiblePage === "settings" && (
@@ -678,12 +708,27 @@ function AccountWorkspace({ notify }) {
           )}
         </div>
       </main>
+      {modal?.type === "cut" && (
+        <SessionCut
+          routine={modal.routine}
+          restSeconds={modal.restSeconds}
+          busy={saving}
+          onClose={() => setModal(modal.previous)}
+          onStart={(choice) =>
+            begin(modal.routine, null, {
+              ...choice,
+              restSeconds: modal.restSeconds,
+            })
+          }
+        />
+      )}
       {modal?.type === "detail" && (
         <RoutineDetail
           routine={modal.routine}
           defaultRest={data.profile.restSeconds}
           onClose={() => setModal(null)}
           onStart={start}
+          onCut={data.active ? undefined : openCut}
           onArchive={archiveRoutine}
           onEdit={(routine) => setModal({ type: "editor", routine })}
           onDelete={(routine) => setModal({ type: "delete", routine })}
@@ -729,8 +774,9 @@ function AccountWorkspace({ notify }) {
         >
           <div className="modal-content">
             <p>
-              Resume <strong>{data.active?.name}</strong>, or discard its
-              unfinished sets and start <strong>{modal.routine.name}</strong>.
+              Resume <strong>{modal.previous.name}</strong>, or discard the
+              entire workout, including logged sets, and start{" "}
+              <strong>{modal.routine.name}</strong>.
             </p>
             <div className="modal-actions">
               <Button
@@ -745,7 +791,8 @@ function AccountWorkspace({ notify }) {
               </Button>
               <Button
                 variant="danger-solid"
-                onClick={() => begin(modal.routine, modal.activeId)}
+                onClick={() => begin(modal.routine, modal.previous)}
+                disabled={saving}
               >
                 Discard and start new
               </Button>
@@ -821,12 +868,6 @@ function AccountWorkspace({ notify }) {
     </div>
   );
 }
-
-const publicTitles = {
-  support: "Support",
-  "delete-account": "Delete account",
-  "account-deleted": "Account deleted",
-};
 
 /** A page anyone may open: legal, support and account deletion. */
 function PublicPage({ page, account, navigate }) {

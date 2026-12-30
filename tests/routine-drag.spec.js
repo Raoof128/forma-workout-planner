@@ -106,14 +106,6 @@ test("immediate drag releases retain a usable editor and every saved field", asy
   // dragTo can retry an intercepted press without releasing the mouse.
   // Hover resolves spring hit-testing before each single trusted press.
   for (let attempt = 0; attempt < 3; attempt++) {
-    await editor.dialog.evaluate((scroller) => {
-      const list = scroller.querySelector(".prescription-order");
-      const header = scroller.querySelector(".modal-header");
-      scroller.scrollTop +=
-        list.getBoundingClientRect().top -
-        header.getBoundingClientRect().bottom -
-        16;
-    });
     // Motion reports drag start and end on later frames. Aim only once the
     // previous drop has landed and every row is at rest: under load a late
     // commit or a stalled spring moves another handle or the target.
@@ -135,7 +127,16 @@ test("immediate drag releases retain a usable editor and every saved field", asy
         { timeout: 15_000 },
       )
       .toBe(attempt % 2);
+    await editor.dialog.evaluate((scroller) => {
+      const list = scroller.querySelector(".prescription-order");
+      const header = scroller.querySelector(".modal-header");
+      scroller.scrollTop +=
+        list.getBoundingClientRect().top -
+        header.getBoundingClientRect().bottom -
+        16;
+    });
     await handle.hover();
+    const before = await editor.dialog.evaluate((node) => node.scrollTop);
     await page.mouse.down();
     const destination = await target.boundingBox();
     const releaseY = destination.y + destination.height / 2;
@@ -145,6 +146,13 @@ test("immediate drag releases retain a usable editor and every saved field", asy
     );
     await page.mouse.move(destination.x + destination.width / 2, releaseY);
     await page.mouse.up();
+    await expect(editor.rows.nth((attempt + 1) % 2)).toHaveAttribute(
+      "data-entry-key",
+      editor.original[0].entryId,
+    );
+    await expect(editor.dialog.locator(".is-dragging")).toHaveCount(0);
+    const after = await editor.dialog.evaluate((node) => node.scrollTop);
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
   }
   expect(await page.evaluate(() => window.__routineDragPresses)).toEqual(
     Array(3).fill(`Drag ${editor.names[0]}`),
@@ -206,6 +214,7 @@ test("a fast move across multiple rows catches up while held and saves the displ
     Math.min(bounds.y + bounds.height, page.viewportSize().height),
   );
   await page.mouse.up();
+  await expect(editor.dialog.locator(".is-dragging")).toHaveCount(0);
   await expect(editor.rows.last()).toContainText(editor.names[0]);
   expect(await saveAndReadDrag(page, editor.dialog)).toEqual([
     { ...editor.original[1], groupId: null },
@@ -406,6 +415,49 @@ async function releaseAndSave(page, editor, sourceIndex) {
   return dropPosition;
 }
 
+for (const leave of [false, true]) {
+  test(
+    leave
+      ? "moving off the last preview after auto-scroll still cancels the drop"
+      : "auto-scroll past an already previewed last slot keeps a stationary drop",
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 1100 });
+      const editor = await openDragEditor(page);
+      const list = editor.dialog.locator(".prescription-order");
+      const handle = await editor.rows
+        .first()
+        .getByRole("button", { name: /^Drag / })
+        .boundingBox();
+      const dialog = await editor.dialog.boundingBox();
+      const x = handle.x + handle.width / 2;
+      const y = handle.y + handle.height / 2;
+      const bottom = dialog.y + dialog.height;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 8, { steps: 2 });
+      // Reach the last slot before entering the auto-scroll band. No new
+      // row swap will occur while the dialog scrolls to reveal its footer.
+      await page.mouse.move(x, bottom - 60, { steps: 14 });
+      await expect.poll(() => dragPosition(editor)).toBe(2);
+      const edge = bottom - 12;
+      await expect
+        .poll(() =>
+          list.evaluate((node) => node.getBoundingClientRect().bottom),
+        )
+        .toBeGreaterThan(edge);
+      await page.mouse.move(x, edge);
+      await expect
+        .poll(() =>
+          list.evaluate((node) => node.getBoundingClientRect().bottom),
+        )
+        .toBeLessThan(edge - 12);
+      await expect.poll(() => dragPosition(editor)).toBe(2);
+      if (leave) await page.mouse.move(x + 16, edge);
+      expect(await releaseAndSave(page, editor, 0)).toBe(leave ? 0 : 2);
+    },
+  );
+}
+
 for (const direction of [1, -1]) {
   const edgeName = direction > 0 ? "bottom" : "top";
   test(`holding at the ${edgeName} scrolling edge advances the drop through newly revealed rows`, async ({
@@ -505,6 +557,10 @@ test("a dragged row lifts on its own surface and confirms where it lands", async
 }) => {
   const editor = await openDragEditor(page);
   const { row } = await holdRowOverNext(page, editor);
+  await expect(row.getByRole("button", { name: /^Drag / })).toHaveCSS(
+    "touch-action",
+    "none",
+  );
   await expect(row).toHaveClass(/is-lifted/);
   await expect.poll(async () => (await liftStyle(row)).opacity).toBe(1);
   const lifted = await liftStyle(row);
@@ -550,3 +606,56 @@ test("a cancelled drag settles without the landing confirmation", async ({
   await expect(row).not.toHaveClass(/is-lifted/);
   await expect(editor.dialog.locator(".is-landed")).toHaveCount(0);
 });
+
+for (const [edge, inward] of [
+  ["top", 1],
+  ["bottom", -1],
+]) {
+  test(
+    "dragging away from the " +
+      edge +
+      " edge keeps the list still until the pointer turns back",
+    async ({ page }) => {
+      const editor = await openDragEditor(page, 18);
+      const grip = editor.rows.nth(8).getByRole("button", { name: /^Drag / });
+      await grip.evaluate((handle, direction) => {
+        const dialog = handle.closest("dialog");
+        const boundary =
+          direction > 0
+            ? dialog.querySelector(".modal-header").getBoundingClientRect()
+                .bottom
+            : dialog.getBoundingClientRect().bottom;
+        const box = handle.getBoundingClientRect();
+        dialog.scrollTop +=
+          box.top + box.height / 2 - (boundary + direction * 26);
+      }, inward);
+      const box = await grip.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const before = await editor.dialog.evaluate((node) => node.scrollTop);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + inward * 10, { steps: 2 });
+      await expect(editor.dialog.locator(".is-dragging")).toHaveCount(1);
+      // Hold inside the edge band, allowing auto-scroll several actual frames.
+      const after = await editor.dialog.evaluate(async (node) => {
+        for (let frame = 0; frame < 5; frame++)
+          await new Promise(requestAnimationFrame);
+        return node.scrollTop;
+      });
+      expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+      await page.mouse.move(x, y - inward * 10, { steps: 3 });
+      await expect
+        .poll(async () => {
+          const next = await editor.dialog.evaluate((node) => node.scrollTop);
+          return (before - next) * inward;
+        })
+        .toBeGreaterThan(24);
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      expect(await saveAndReadDrag(page, editor.dialog)).toEqual(
+        editor.original,
+      );
+    },
+  );
+}

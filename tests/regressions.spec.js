@@ -151,13 +151,13 @@ test("denied storage stays usable and accurately reports temporary data", async 
   });
   await page.goto(origin);
   await expect(page.getByRole("alert")).toContainText("saving is unavailable");
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   await page.getByLabel("Session notes").fill("Temporary notes");
   await nav(page, "Overview");
   await expect(page.locator(".dashboard-footnote")).toContainText(
     "Changes are temporary",
   );
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   await expect(page.getByLabel("Session notes")).toHaveValue("Temporary notes");
   await nav(page, "Settings");
   const downloadPromise = page.waitForEvent("download");
@@ -180,7 +180,7 @@ test("rest duration, running deadline and paused state survive routes and reload
   ).toHaveAttribute("aria-pressed", "true");
   const end = (await stored(page)).active.restEnd;
   await nav(page, "Overview");
-  await page.locator(".hero button").click();
+  await page.locator(".hero .start-session").click();
   expect((await stored(page)).active.restEnd).toBe(end);
   await page.reload();
   await expect(page.locator(".timer-value")).not.toHaveText("00:00");
@@ -328,7 +328,7 @@ test("maximum length title keeps its start button inside the hero", async ({
   for (const width of [1536, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const hero = await page.locator(".hero").boundingBox(),
-      button = await page.locator(".hero button").boundingBox();
+      button = await page.locator(".hero .start-session").boundingBox();
     expect(button.y + button.height).toBeLessThanOrEqual(hero.y + hero.height);
     expect(button.x + button.width).toBeLessThanOrEqual(hero.x + hero.width);
     expect(
@@ -443,12 +443,12 @@ test("hash navigation supports bookmarks and browser Back", async ({
   page,
 }) => {
   await page.goto(`${origin}/#library`);
-  await expect(page.locator("h1")).toHaveText("Good form. Better sessions.");
+  await expect(page.locator("h1")).toHaveText("Exercise library");
   await nav(page, "Progress");
   await page.goBack();
-  await expect(page.locator("h1")).toHaveText("Good form. Better sessions.");
+  await expect(page.locator("h1")).toHaveText("Exercise library");
   await page.reload();
-  await expect(page.locator("h1")).toHaveText("Good form. Better sessions.");
+  await expect(page.locator("h1")).toHaveText("Exercise library");
   expect(dateKey(new Date("2026-10-11T14:00:00Z"))).toBe("2026-10-12");
 });
 

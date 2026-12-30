@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, X } from "lucide-react";
-export default function Notification({ message, onDismiss }) {
+import { Check, CircleAlert, Info, X } from "lucide-react";
+export default function Notification({ message, kind, onDismiss }) {
   const [target, setTarget] = useState(document.body);
   useEffect(() => {
     const sync = () =>
@@ -16,10 +16,15 @@ export default function Notification({ message, onDismiss }) {
     });
     return () => observer.disconnect();
   }, []);
+  // A previous save should never cover controls in a newly opened dialog.
+  // Errors and information, including unsaved-work warnings, stay visible.
+  if (kind === "success" && target !== document.body) return null;
+  const Icon =
+    kind === "success" ? Check : kind === "error" ? CircleAlert : Info;
   return createPortal(
-    <div className="toast" role="status">
-      <span>
-        <Check size={17} />
+    <div className="toast" data-kind={kind} role="status">
+      <span aria-hidden="true">
+        <Icon size={17} />
       </span>
       {message}
       <button aria-label="Dismiss notification" onClick={onDismiss}>

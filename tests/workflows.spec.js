@@ -1,14 +1,13 @@
 import { artifactPath } from "./helpers.js";
 import { test, expect } from "@playwright/test";
+import { selectableExercises } from "../src/data.js";
 test("personal training workflow persists routines, sessions and calculated progress", async ({
   page,
 }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("http://localhost:5173");
-  await expect(
-    page.getByRole("heading", { name: "A little stronger, every day." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page
     .getByRole("button", { name: "Exercise library", exact: true })
     .click();
@@ -27,9 +26,20 @@ test("personal training workflow persists routines, sessions and calculated prog
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await page.getByLabel("Filter by equipment").selectOption("Barbell");
-  await expect(page.locator(".library-card").first()).toBeVisible();
-  for (const card of await page.locator(".library-card").all())
-    await expect(card.locator("p")).toHaveText("Barbell");
+  // The barbell filter includes movements that also require a bench or rack.
+  // Check the entire first page and its complete labels in catalogue order.
+  const barbellRows = selectableExercises
+    .filter((exercise) => exercise.equipmentTags.includes("Barbell"))
+    .slice(0, 24);
+  const cards = page.locator(".library-card");
+  await expect(cards).toHaveCount(24);
+  await expect(cards.first().locator("p")).toHaveText("Barbell + Bench");
+  await expect(cards.locator("h3")).toHaveText(
+    barbellRows.map((exercise) => exercise.name),
+  );
+  await expect(cards.locator("p")).toHaveText(
+    barbellRows.map((exercise) => exercise.equipment),
+  );
   await page.getByRole("button", { name: "My routines", exact: true }).click();
   await page
     .getByRole("button", { name: "Create routine", exact: true })
@@ -145,7 +155,7 @@ test("personal training workflow persists routines, sessions and calculated prog
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain("forma-backup");
   await page.getByRole("button", { name: "Overview", exact: true }).click();
-  await page.getByRole("button", { name: "Schedule your week" }).click();
+  await page.getByRole("button", { name: "Edit schedule" }).click();
   await page.getByRole("button", { name: "Sunday", exact: true }).click();
   await page.getByRole("button", { name: "Save schedule" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -163,9 +173,7 @@ test("mobile navigation, modal and active workout fit a phone", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://localhost:5173");
-  await expect(
-    page.getByRole("heading", { name: "A little stronger, every day." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -174,7 +182,7 @@ test("mobile navigation, modal and active workout fit a phone", async ({
   await page.getByRole("button", { name: "Toggle navigation" }).click();
   await page.getByRole("button", { name: "My routines", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Make every session yours." }),
+    page.getByRole("heading", { name: "My routines" }),
   ).toBeVisible();
   await page.locator(".routine-card").first().click();
   await page
@@ -202,7 +210,5 @@ test("mobile navigation, modal and active workout fit a phone", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Discard workout", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "A little stronger, every day." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 });

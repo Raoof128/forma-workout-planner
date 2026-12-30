@@ -1,0 +1,506 @@
+/* Saved routines and template browsing */
+.routine-visibility {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 350px;
+  margin-block: 20px 24px;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.routine-visibility button,
+.template-duration button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 650;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.routine-visibility button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 8px;
+}
+.routine-visibility button[aria-pressed="true"],
+.template-duration button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.routine-visibility span {
+  font-size: 14px;
+}
+.routine-card-menu summary {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.routine-card-menu summary:focus-visible {
+  outline: 3px solid var(--ink);
+  box-shadow: 0 0 0 6px var(--lime);
+}
+.routine-card-menu > div {
+  top: 48px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.routine-card-wrap:has(.routine-card-menu[open]) {
+  z-index: 2;
+}
+@media (max-width: 540px) {
+  .full-grid .routine-card .circle-arrow {
+    display: none;
+  }
+  .full-grid .routine-card-body {
+    padding: 14px 58px 14px 12px;
+  }
+  .full-grid .routine-card-body .meta {
+    font-size: 12px;
+  }
+  .full-grid .routine-card-menu {
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+  }
+}
+.routine-grid .create-card {
+  grid-column: 1 / -1;
+  min-height: 190px;
+  border-color: var(--field-border);
+  border-radius: 18px;
+}
+.create-card strong {
+  font: 700 30px/1.1 var(--display);
+}
+.create-card span:last-child {
+  color: var(--muted);
+}
+
+.template-gallery {
+  container: templates / inline-size;
+  margin-top: clamp(28px, 3vw, 44px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.template-gallery .section-title {
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+.template-duration,
+.template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.template-duration button {
+  border-color: var(--field-border);
+  font-size: 14px;
+}
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.template-grid .workout-template-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(16px, 1.5vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.workout-template-wrap h3 {
+  font: 700 32px/1.08 var(--display);
+}
+.template-stats {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.workout-template-wrap p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.template-actions {
+  margin-top: auto;
+  padding-top: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.template-actions .workout-template-preview,
+.template-actions .workout-template {
+  position: static;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: auto;
+  min-height: 44px;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.template-actions .workout-template {
+  padding-inline: 4px;
+  background: transparent;
+  border: 0;
+}
+@container templates (width < 948px) {
+  .template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container templates (width < 620px) {
+  .template-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@container templates (width < 450px) {
+  .template-duration {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .template-duration button {
+    padding-inline: 8px;
+  }
+}
+
+/* The decorative image never sits under a label. The count remains readable
+   even when the set map becomes dense on a long routine. */
+.routine-overview {
+  container: blueprint / inline-size;
+}
+.routine-blueprint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40%;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  color: white;
+  background: var(--ink);
+  border-radius: 18px;
+}
+.routine-blueprint img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.routine-blueprint .detail-name {
+  font: 700 clamp(32px, 7cqi, 46px)/1.04 var(--display);
+  color: inherit;
+  text-transform: none;
+}
+.routine-blueprint .detail-meta {
+  gap: 8px 16px;
+  margin: 12px 0 18px;
+  font-size: 14px;
+  color: var(--surface);
+  overflow-wrap: anywhere;
+}
+.routine-set-map {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.routine-set-map svg {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin-bottom: 8px;
+  color: var(--lime);
+}
+.routine-overview .routine-launch {
+  margin-block: 16px 20px;
+}
+.routine-launch .button {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+.routine-overview .exercise-list {
+  margin-top: 16px;
+}
+.routine-overview .exercise-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 39%);
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.routine-overview .exercise-row-link {
+  min-height: 44px;
+}
+.routine-overview .exercise-row strong {
+  font-size: 16px;
+}
+.routine-overview .exercise-row > div > span,
+.routine-overview .program-target {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.routine-overview .sets-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-row[data-linked] .exercise-number,
+.prescription-heading .exercise-number[data-linked] {
+  color: var(--accent);
+  background: var(--lime-soft);
+}
+@container blueprint (width < 480px) {
+  .routine-blueprint {
+    grid-template-columns: minmax(0, 1fr) 32%;
+    gap: 12px;
+    padding: 16px;
+  }
+  .routine-blueprint > div {
+    display: contents;
+  }
+  .routine-blueprint img {
+    grid-area: 1 / 2;
+  }
+  .routine-blueprint .detail-meta,
+  .routine-set-map {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .routine-launch .button:first-child {
+    flex-basis: 100%;
+  }
+  .routine-overview .exercise-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .routine-overview .sets-label {
+    grid-column: 2;
+    text-align: start;
+  }
+}
+
+/* Preview is navigated by the person. Changing steps keeps focus on the
+   navigation controls and only the short position string is announced. */
+.routine-preview-heading h3,
+.routine-preview-name,
+.routine-editor .editor-heading h3 {
+  font: 700 28px/1.1 var(--display);
+  overflow-wrap: anywhere;
+}
+.routine-preview-heading .small {
+  flex-wrap: wrap;
+}
+.routine-preview .small,
+.routine-editor .small,
+.routine-preview-picker button {
+  font-size: 14px;
+}
+.routine-preview-picker button[aria-current="step"] {
+  background: var(--lime-soft);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.routine-preview-picker button:focus-visible,
+.routine-editor .exercise-picker button:focus-visible {
+  outline-offset: -3px;
+}
+.routine-preview .routine-preview-target {
+  font-variant-numeric: tabular-nums;
+}
+.routine-preview-slide .tags {
+  margin-bottom: 16px;
+}
+.routine-preview-slide h5 {
+  font-size: 18px;
+}
+
+/* Keep search results under the pointer when the first set editor loads.
+   Centre the available space, so only the bottom of a short dialog moves. */
+.modal.wide:has(> .routine-editor:not([hidden])) {
+  --editor-space: min(896px, 100dvh - 32px);
+  max-height: var(--editor-space);
+  margin-block-start: calc((100dvh - var(--editor-space)) / 2);
+  scrollbar-gutter: stable;
+}
+
+/* Rows must stay flush. Reordering measures the sum of row heights, including
+   internal padding. The existing lift surface remains on the pseudo-element. */
+.routine-editor {
+  container: routine-editor / inline-size;
+}
+.routine-basics,
+.routine-selection {
+  display: grid;
+  gap: 12px;
+}
+.routine-basics {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 35%);
+  align-items: end;
+}
+.routine-selection {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.routine-basics .field,
+.routine-selection .routine-library-opener {
+  margin: 0;
+}
+.routine-editor .editor-heading,
+.routine-library .editor-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.routine-editor .exercise-picker {
+  max-height: clamp(150px, 30dvh, 248px);
+  border-radius: 12px;
+}
+.routine-editor .exercise-picker > button {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.routine-editor .exercise-picker > button.picked {
+  background: var(--lime-soft);
+}
+.routine-editor .exercise-picker small,
+.routine-editor .checkbox-field,
+.routine-editor .field {
+  font-size: 14px;
+}
+.routine-editor .exercise-picker small {
+  font-weight: 400;
+}
+.routine-editor .prescription:not(.labels) {
+  grid-template-columns:
+    minmax(140px, 1.65fr) minmax(48px, 0.55fr)
+    minmax(76px, 0.9fr) minmax(84px, 0.95fr) minmax(48px, 0.55fr)
+    minmax(64px, 0.7fr) 44px;
+  gap: 8px;
+  padding-block: 16px;
+  font-size: 15px;
+}
+.prescription-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.routine-editor .prescription-field > span {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  min-height: 2.3em;
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 1.15;
+  color: var(--muted);
+  text-align: center;
+}
+.routine-editor input:not([type="checkbox"]) {
+  min-height: 44px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.routine-editor .prescription-empty {
+  display: block;
+  align-self: end;
+  line-height: 44px;
+}
+.routine-editor .reorder-actions .icon-button,
+.routine-editor .prescription-options summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.routine-editor .prescription-options {
+  align-self: end;
+}
+.routine-editor .prescription-name,
+.routine-editor .prescription-options:not([open]) {
+  grid-column: auto;
+}
+.routine-editor .prescription-options summary {
+  margin-left: auto;
+  background: var(--bg);
+}
+.prescription-options summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.routine-editor .prescription-options > div {
+  margin-top: 8px;
+  background: var(--bg);
+  box-shadow: none;
+}
+.routine-editor .checkbox-field {
+  min-height: 44px;
+  margin-block: 4px;
+}
+.routine-editor .timed-switch small {
+  font-size: 14px;
+}
+@container routine-editor (width < 580px) {
+  .routine-editor .prescription:not(.labels) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .routine-editor .prescription-name {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .routine-editor .prescription-heading {
+    flex: 1 0 110px;
+  }
+  .routine-editor .reorder-actions {
+    margin: 0 0 0 auto;
+  }
+  .routine-editor .prescription-empty {
+    display: none;
+  }
+}
+@container routine-editor (width < 495px) {
+  .routine-basics,
+  .routine-selection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container routine-editor (width < 304px) {
+  .routine-editor .prescription:not(.labels) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (hover: hover) {
+  :is(.routine-visibility, .template-duration)
+    button[aria-pressed="false"]:hover,
+  .template-actions .workout-template:hover,
+  .routine-editor .prescription-options summary:hover {
+    background: var(--lime-soft);
+    color: var(--ink);
+  }
+}
+@media (forced-colors: active) {
+  :is(.routine-visibility, .template-duration) button[aria-pressed="true"],
+  .routine-preview-picker button[aria-current="step"] {
+    border: 3px solid Highlight;
+  }
+  .routine-set-map svg {
+    color: CanvasText;
+  }
+}

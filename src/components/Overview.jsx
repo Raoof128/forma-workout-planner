@@ -1,328 +1,412 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  Plus,
-  Play,
-  Dumbbell,
-  Clock,
-  ChartNoAxesColumnIncreasing,
   ArrowRight,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Play,
+  Plus,
+  SlidersHorizontal,
 } from "lucide-react";
-import { Button, RoutineCard, PageHeading, Empty } from "./UI";
-import { weekDates, sameDay, dateKey, displayDate } from "../data";
+import { Button, RoutineCard } from "./UI";
+import { weekDates, dateKey, displayDate, sessionSets } from "../data";
+import { sessionBanner, studioImage } from "../studio";
+
+const counter = (n) => String(n).padStart(2, "0");
+
+const compactBanner = "(max-width: 700px)";
+
+function SessionArtwork({ image }) {
+  const compact = studioImage(image);
+  const wide = sessionBanner(image);
+  // WebKit can fetch the detached img before React attaches it to picture.
+  // Match that first request to the viewport. Native sources handle rotation.
+  const [fallback] = useState(() =>
+    window.matchMedia(compactBanner).matches ? compact : wide,
+  );
+  return (
+    <picture>
+      <source media={compactBanner} srcSet={compact} />
+      <source srcSet={wide} />
+      <img src={fallback} alt="" fetchPriority="high" />
+    </picture>
+  );
+}
+
+function TodayHeader({ onSchedule }) {
+  const now = new Date();
+  return (
+    <header className="today-header">
+      <h1>Today</h1>
+      <time dateTime={dateKey(now)}>
+        <CalendarDays size={22} aria-hidden="true" />
+        <span className="wide-date">
+          {displayDate(now, { weekday: "long", day: "numeric", month: "long" })}
+        </span>
+        <span className="compact-date">
+          {displayDate(now, {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          })}
+        </span>
+      </time>
+      <button className="schedule-link" onClick={onSchedule}>
+        Edit schedule
+      </button>
+    </header>
+  );
+}
+
+function RoutineChoice({ routines, index, select }) {
+  const size = routines.length;
+  const step = (by) => select(routines[(index + by + size) % size].id);
+  return (
+    <div className="routine-switch" role="group" aria-label="Next session">
+      <button onClick={() => step(-1)} aria-label="Previous routine">
+        <ChevronLeft aria-hidden="true" />
+      </button>
+      <label className="session-index">
+        <span aria-hidden="true">
+          {counter(index + 1)} / {counter(size)}
+        </span>
+        <select
+          aria-label="Choose next session"
+          value={routines[index].id}
+          onChange={(event) => select(event.target.value)}
+        >
+          {routines.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button onClick={() => step(1)} aria-label="Next routine">
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function SessionHero({ data, onStart, onCut, busy }) {
+  const { active, history, routines } = data;
+  const [preferred, setPreferred] = useState("");
+  // History may be imported out of order. A change in archived routines
+  // must not leave the carousel pointing at a removed prescription.
+  const latest = history.reduce(
+    (recent, session) =>
+      !recent || Date.parse(session.date) > Date.parse(recent.date)
+        ? session
+        : recent,
+    null,
+  );
+  const last = routines.findIndex((item) => item.id === latest?.routineId);
+  const chosen = routines.findIndex((item) => item.id === preferred);
+  const index =
+    chosen >= 0 ? chosen : (last + 1) % Math.max(1, routines.length);
+  const routine = active
+    ? routines.find((item) => item.id === active.routineId)
+    : routines[index];
+  const image = routine?.image ?? 0;
+  const name = active?.name ?? routine?.name ?? "Create a routine";
+  const entries = active?.exercises ?? routine?.exercises ?? [];
+  const sets = entries.reduce(
+    (sum, row) => sum + (active ? row.sets.length : row.sets),
+    0,
+  );
+  const action = active
+    ? "Resume workout"
+    : routine
+      ? "Start workout"
+      : "Create routine";
+
+  return (
+    <section
+      className="hero"
+      aria-label={active ? "Active workout" : "Next workout"}
+    >
+      <div className="studio-photo" data-cover={image} aria-hidden="true">
+        <SessionArtwork key={image} image={image} />
+      </div>
+      <div className="session-copy">
+        <div aria-live="polite" aria-atomic="true">
+          <h2 className={name.length > 30 ? "long-session" : undefined}>
+            {name}
+          </h2>
+          {entries.length ? (
+            <p className="session-description">
+              <span>
+                {entries.length}{" "}
+                {entries.length === 1 ? "exercise" : "exercises"}
+              </span>
+              <span>
+                {active ? sessionSets(active) + " of " : ""}
+                {sets} {sets === 1 ? "set" : "sets"}
+                {active ? " done" : ""}
+              </span>
+              {!active && routine?.minutes > 0 && (
+                <span>{routine.minutes} min</span>
+              )}
+            </p>
+          ) : (
+            <p className="session-description">
+              Choose exercises and set your targets.
+            </p>
+          )}
+        </div>
+        <div className="session-actions">
+          <Button
+            className="start-session"
+            variant="lime"
+            onClick={() => onStart(routine)}
+            disabled={busy}
+          >
+            {!routine && !active ? (
+              <Plus size={22} />
+            ) : (
+              <Play size={22} fill="currentColor" />
+            )}
+            {action}
+          </Button>
+          {!active && routine && (
+            <button
+              className="open-session-cut"
+              onClick={(event) => {
+                // Safari does not focus a tapped button. Restore the same
+                // place on Today when a keyboard user closes the preview.
+                event.currentTarget.focus({ preventScroll: true });
+                onCut(routine);
+              }}
+              disabled={busy}
+              aria-haspopup="dialog"
+            >
+              <SlidersHorizontal size={22} aria-hidden="true" />
+              Session Cut
+            </button>
+          )}
+        </div>
+      </div>
+      {!active && routines.length > 1 && (
+        <RoutineChoice
+          routines={routines}
+          index={index}
+          select={setPreferred}
+        />
+      )}
+    </section>
+  );
+}
+
+function WeekGoal({ count, goal }) {
+  const ratio = goal > 0 ? Math.min(1, count / goal) : 0;
+  return (
+    <div className="weekly-target">
+      <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" strokeWidth="7">
+        <circle cx="32" cy="32" r="27" stroke="var(--line)" />
+        {ratio > 0 && (
+          <circle
+            className="weekly-target-fill"
+            cx="32"
+            cy="32"
+            r="27"
+            stroke="var(--accent)"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={100 * (1 - ratio)}
+            transform="rotate(-90 32 32)"
+          />
+        )}
+      </svg>
+      <div>
+        <strong>
+          {count} / {goal}
+        </strong>
+        <span>weekly goal</span>
+      </div>
+    </div>
+  );
+}
+
+function TrainingWeek({ data }) {
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const dates = weekDates(offset);
+  const today = dateKey();
+  const logged = useMemo(() => {
+    const totals = new Map();
+    for (const session of data.history) {
+      const day = dateKey(session.date);
+      totals.set(day, (totals.get(day) ?? 0) + 1);
+    }
+    return totals;
+  }, [data.history]);
+  const counts = dates.map((day) => logged.get(dateKey(day)) ?? 0);
+  const maximum = Math.max(1, ...counts);
+  const total = counts.reduce((sum, n) => sum + n, 0);
+  const chosen =
+    dates.find((day) => dateKey(day) === (selected ?? today)) ??
+    dates.find((day) => dateKey(day) === today) ??
+    dates[0];
+  const label =
+    displayDate(dates[0], { day: "numeric", month: "short" }) +
+    " – " +
+    displayDate(dates[6], { day: "numeric", month: "short", year: "numeric" });
+
+  function moveWeek(by) {
+    const next = offset + by;
+    setOffset(next);
+    setSelected(next === 0 ? null : dateKey(weekDates(next)[0]));
+  }
+  return (
+    <section className="studio-week" aria-label="Training calendar">
+      <div className="week-rail">
+        <div className="calendar-heading">
+          <span
+            className={offset ? "date-range" : undefined}
+            aria-live="polite"
+          >
+            {offset === 0 ? "This week" : label}
+          </span>
+          <div className="calendar-arrows">
+            <button aria-label="Previous week" onClick={() => moveWeek(-1)}>
+              <ChevronLeft size={19} />
+            </button>
+            <button aria-label="Next week" onClick={() => moveWeek(1)}>
+              <ChevronRight size={19} />
+            </button>
+          </div>
+        </div>
+        <div className="week-chart">
+          {dates.map((day, index) => {
+            const key = dateKey(day);
+            const planned = data.schedule.includes(index);
+            const done = counts[index];
+            const current = key === dateKey(chosen);
+            return (
+              <button
+                key={key}
+                className="day"
+                aria-pressed={current}
+                aria-current={key === today ? "date" : undefined}
+                onClick={() => setSelected(key)}
+                title={planned ? "Training planned" : "Recovery day"}
+              >
+                <span>{displayDate(day, { weekday: "short" })}</span>{" "}
+                <strong>{day.getUTCDate()}</strong>
+                <span className="sr-only">
+                  {", " +
+                    displayDate(day, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    }) +
+                    ", " +
+                    done +
+                    (done === 1 ? " workout" : " workouts") +
+                    " logged, " +
+                    (planned ? "training planned" : "recovery day")}
+                </span>
+                <i
+                  aria-hidden="true"
+                  className={done ? "logged" : planned ? "planned" : "recovery"}
+                >
+                  <span
+                    className="bar"
+                    style={{ height: (done / maximum) * 100 + "%" }}
+                  />
+                  {done > 0 && <b>{done}</b>}
+                </i>
+              </button>
+            );
+          })}
+        </div>
+        <WeekGoal count={total} goal={data.profile.goal} />
+      </div>
+      {(dateKey(chosen) !== today || selected) && (
+        <div className="calendar-detail">
+          <span role="status">
+            {displayDate(chosen, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+            {" · "}
+            {logged.get(dateKey(chosen)) ?? 0}{" "}
+            {(logged.get(dateKey(chosen)) ?? 0) === 1 ? "workout" : "workouts"}{" "}
+            logged
+            {" · "}
+            {data.schedule.includes((chosen.getUTCDay() + 6) % 7)
+              ? "Training planned"
+              : "Recovery day"}
+          </span>
+          {offset !== 0 && (
+            <button className="text-button" onClick={() => moveWeek(-offset)}>
+              This week
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Overview({
   data,
   saved,
   memberMode = false,
+  changesPending = false,
+  workspaceStatus,
   onStart,
+  onCut,
+  busy,
   onRoutine,
   onNavigate,
   onSchedule,
 }) {
-  const [offset, setOffset] = useState(0);
-  const dates = weekDates(offset);
-  const today = dateKey();
-  const [selected, setSelected] = useState(today);
-  const [preferred, setPreferred] = useState("");
-  const currentWeek = weekDates();
-  const counts = currentWeek.map(
-    (day) =>
-      data.history.filter((session) => sameDay(day, session.date)).length,
-  );
-  const count = counts.reduce((sum, value) => sum + value, 0);
-  const maxCount = Math.max(1, ...counts);
-  const latestSession = data.history.reduce(
-    (latest, session) =>
-      !latest || Date.parse(session.date) > Date.parse(latest.date)
-        ? session
-        : latest,
-    null,
-  );
-  const lastIndex = data.routines.findIndex(
-    (routine) => routine.id === latestSession?.routineId,
-  );
-  const next =
-    data.routines.find((routine) => routine.id === preferred) ||
-    data.routines[(lastIndex + 1) % data.routines.length];
-  const routine = data.active
-    ? {
-        ...data.routines.find((item) => item.id === data.active.routineId),
-        id: data.active.routineId,
-        name: data.active.name,
-        exercises: data.active.exercises,
-        description: "Pick up where you left off.",
-      }
-    : next;
-  const selectedDate =
-    dates.find((day) => dateKey(day) === selected) ||
-    new Date(`${selected}T12:00:00Z`);
-  function moveWeek(delta) {
-    const nextOffset = offset + delta;
-    setOffset(nextOffset);
-    setSelected(dateKey(weekDates(nextOffset)[0]));
-  }
   return (
-    <>
-      <PageHeading
-        eyebrow="Plan. Perform. Progress."
-        title="A little stronger, every day."
-        subtitle="Your next rep starts here. Let’s make it count."
-      >
-        <Button onClick={() => onStart(routine)}>
-          <Plus size={19} />
-          {data.active
-            ? "Resume workout"
-            : routine
-              ? "Start workout"
-              : "Create routine"}
-        </Button>
-      </PageHeading>
-      <div className="calendar-heading">
-        <span>
-          {displayDate(dates[0], { day: "numeric", month: "short" })} –{" "}
-          {displayDate(dates[6], {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
-        </span>
-        {offset !== 0 && (
-          <button
-            className="text-button"
-            onClick={() => {
-              setOffset(0);
-              setSelected(today);
-            }}
-          >
-            This week
-          </button>
-        )}
-        <span className="calendar-legend" aria-hidden="true">
-          <span>○ Planned</span>
-          <span>✓ Logged</span>
-        </span>
-      </div>
-      <div className="week-strip">
-        <button
-          className="week-arrow"
-          aria-label="Previous week"
-          onClick={() => moveWeek(-1)}
-        >
-          <ChevronLeft size={16} />
-        </button>
-        {dates.map((day, index) => {
-          const completed = data.history.filter((session) =>
-            sameDay(session.date, day),
-          ).length;
-          const planned = data.schedule.includes(index);
-          return (
-            <button
-              key={dateKey(day)}
-              className={`day ${selected === dateKey(day) ? "selected" : ""}`}
-              onClick={() => setSelected(dateKey(day))}
-              aria-pressed={selected === dateKey(day)}
-            >
-              {/* The visible day and date start the accessible name (WCAG
-                  2.5.3); the full date and status follow for screen readers. */}
-              <span>{displayDate(day, { weekday: "short" })}</span>{" "}
-              <strong>{day.getUTCDate()}</strong>
-              <span className="sr-only">
-                {`, ${displayDate(day, { weekday: "long", day: "numeric", month: "long" })}, ${completed} ${completed === 1 ? "workout" : "workouts"} logged, ${planned ? "training planned" : "recovery day"}`}
-              </span>
-              <i
-                aria-hidden="true"
-                className={completed ? "completed" : planned ? "planned" : ""}
-              >
-                {completed ? "✓" : planned ? "○" : "·"}
-              </i>
-            </button>
-          );
-        })}
-        <button
-          className="week-arrow"
-          aria-label="Next week"
-          onClick={() => moveWeek(1)}
-        >
-          <ChevronRight size={16} />
-        </button>
-      </div>
-      {selected !== today && (
-        <div className="day-detail">
-          <span>
-            {displayDate(selectedDate, {
-              weekday: "short",
-              day: "numeric",
-              month: "long",
-            })}
-          </span>
-          <span>
-            {
-              data.history.filter((session) =>
-                sameDay(session.date, selectedDate),
-              ).length
-            }{" "}
-            workouts logged
-          </span>
-          <button onClick={onSchedule}>Edit schedule</button>
-        </div>
-      )}
-      <div className="dashboard-top">
-        <section className="hero">
-          <div className="hero-content">
-            <span className="eyebrow">
-              {data.active ? "YOUR ACTIVE SESSION" : "YOUR NEXT SESSION"}
-            </span>
-            <h2>{routine?.name || "Your next chapter"}</h2>
-            <p>
-              {routine?.description || "Create a routine and make it yours."}
-            </p>
-            <div className="hero-meta">
-              <span>
-                <Dumbbell size={19} />
-                {routine?.exercises.length || 0} exercise
-                {routine?.exercises.length === 1 ? "" : "s"}
-              </span>
-              {routine?.minutes && (
-                <span>
-                  <Clock size={18} />
-                  {routine.minutes} min
-                </span>
-              )}
-              <span>
-                <ChartNoAxesColumnIncreasing size={18} />
-                {routine?.level || "Your pace"}
-              </span>
-            </div>
-            <Button variant="lime" onClick={() => onStart(routine)}>
-              <Play size={18} />
-              {data.active
-                ? "Resume workout"
-                : routine
-                  ? "Start workout"
-                  : "Create routine"}
-            </Button>
-            <div className="hero-footer">
-              {data.active
-                ? saved
-                  ? "Your session is saved as you go."
-                  : "This session is temporary. Export a copy in Settings."
-                : "Your personal training plan · One session at a time"}
-            </div>
-          </div>
-        </section>
-        <section className="week-summary panel">
+    <div className="studio-today">
+      <TodayHeader onSchedule={onSchedule} />
+      <SessionHero data={data} onStart={onStart} onCut={onCut} busy={busy} />
+      <TrainingWeek data={data} />
+      {data.routines.length > 0 && (
+        <section className="routines-section">
           <div className="section-title">
-            <h2>This week</h2>
-            <CalendarDays size={19} />
+            <h2>My routines</h2>
+            <button
+              className="text-button"
+              onClick={() => onNavigate("routines")}
+            >
+              View all <ArrowRight size={20} />
+            </button>
           </div>
-          <div className="week-total">
-            {count}
-            <span> / {data.profile.goal}</span>
-          </div>
-          <p className="muted">workouts completed</p>
-          <div
-            className="week-chart"
-            role="list"
-            aria-label="Completed workouts by day"
-          >
-            {currentWeek.map((day, index) => (
-              <div
-                key={dateKey(day)}
-                role="listitem"
-                aria-label={`${displayDate(day, { weekday: "long" })}: ${counts[index]} ${counts[index] === 1 ? "workout" : "workouts"}`}
-              >
-                <div className="bar-track">
-                  <div
-                    className="bar filled"
-                    style={{ height: `${(counts[index] / maxCount) * 100}%` }}
-                    title={`${counts[index]} ${counts[index] === 1 ? "workout" : "workouts"}`}
-                  />
-                </div>
-                <span>{displayDate(day, { weekday: "short" })}</span>
-                <strong>{counts[index]}</strong>
-              </div>
+          <div className="routine-grid">
+            {data.routines.slice(0, 3).map((item) => (
+              <RoutineCard key={item.id} routine={item} onClick={onRoutine} />
             ))}
-          </div>
-          <div className="week-message">
-            <strong>
-              {count
-                ? "Showing up is getting stronger."
-                : "A fresh start. A stronger you."}
-            </strong>
-            <p>
-              {count
-                ? `${count} ${count === 1 ? "session" : "sessions"} in the books. Keep building your momentum.`
-                : "Consistency builds confidence. Schedule your workouts and make this week yours."}
-            </p>
           </div>
         </section>
-      </div>
-      {!data.active && data.routines.length > 1 && (
-        <label className="routine-choice">
-          Next session
-          <select
-            aria-label="Choose next session"
-            value={routine?.id || ""}
-            onChange={(event) => setPreferred(event.target.value)}
-          >
-            {data.routines.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
       )}
-      <section className="routines-section">
-        <div className="section-title">
-          <h2>Your routines</h2>
-          <button
-            className="text-button"
-            onClick={() => onNavigate("routines")}
-          >
-            View all <ArrowRight size={16} />
-          </button>
-        </div>
-        {!data.routines.length && (
-          <div className="routines-empty">
-            <Empty
-              title="Make space for your first routine."
-              description="Choose your movements, set your pace, and build a session that fits you."
-            >
-              <Button variant="lime" onClick={() => onStart()}>
-                Create routine
-              </Button>
-            </Empty>
-          </div>
-        )}
-        <div className="routine-grid">
-          {data.routines.slice(0, 3).map((item) => (
-            <RoutineCard key={item.id} routine={item} onClick={onRoutine} />
-          ))}
-        </div>
-      </section>
-      <div className="habit-banner">
-        <CalendarDays size={27} />
-        <div>
-          <strong>Build a habit that lasts.</strong>
-          <p>
-            Plan your workouts for the week and set yourself up for success.
-          </p>
-        </div>
-        <button onClick={onSchedule}>
-          Schedule your week <ArrowRight size={18} />
-        </button>
-      </div>
-      <div className="dashboard-footnote">
-        <span className="small-status" />
-        {saved
-          ? memberMode
-            ? "Your space. Your pace. Saved to your account."
-            : "Your space. Your pace. Saved on this device."
-          : "Changes are temporary. Export your data in Settings."}
-      </div>
-    </>
+      <p className="dashboard-footnote">
+        <span
+          className="small-status"
+          data-pending={changesPending || !saved}
+        />
+        {memberMode
+          ? accountSaveLabel(workspaceStatus, changesPending, busy)
+          : saved
+            ? "Guest workouts are saved in this browser."
+            : "Changes are temporary. Export your data in Settings."}
+      </p>
+    </div>
   );
+}
+
+function accountSaveLabel(status, pending, busy) {
+  if (busy) return "Saving to your account…";
+  if (pending) return "Changes pending. Open Account to review them.";
+  if (status === "ready") return "Saved to your account.";
+  if (status === "refreshing") return "Checking for changes…";
+  return "Couldn’t confirm account sync. Open Account to retry.";
 }

@@ -43,7 +43,10 @@ export default function Legal({ page, onNavigate }) {
   if (!legal) return null;
   const sections = legal.blocks.filter((block) => block.h);
   return (
-    <article className="legal-page" aria-labelledby="legal-title">
+    <article
+      className="legal-page policy-document"
+      aria-labelledby="legal-title"
+    >
       <header className="legal-header">
         <span className="eyebrow">FORMA · LEGAL</span>
         <h1 id="legal-title">{legal.title}</h1>
@@ -53,6 +56,7 @@ export default function Legal({ page, onNavigate }) {
         <p className="legal-summary">{legal.summary}</p>
       </header>
       <nav className="legal-toc" aria-label={`${legal.title} contents`}>
+        <p className="policy-contents-title">Contents</p>
         <ol>
           {sections.map((section) => (
             <li key={section.id}>

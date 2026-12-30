@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "forma-workout-planner",
-  "main": "worker/index.ts",
+  "main": "worker/runtime.ts",
   "compatibility_date": "2026-10-12",
   // Top-level default: no workers.dev or preview URL for any deployment, so
   // only the custom domains in env.staging and env.production are reachable.

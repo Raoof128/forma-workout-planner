@@ -152,14 +152,18 @@ test("matched exercises show a credited, self-hosted demonstration clip", async 
     .click();
   const dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: "View Barbell bench press" })
+    .getByRole("button", { name: "View Dumbbell shoulder press" })
     .click();
-  const video = dialog.getByLabel("Demonstration video: Barbell bench press");
+  const video = dialog.getByLabel(
+    "Demonstration video: Dumbbell shoulder press",
+  );
   await expect(video).toBeVisible();
   await expect(video).toHaveAttribute("preload", "none");
   await expect(video).not.toHaveAttribute("autoplay");
-  await expect(dialog.locator(".exercise-demo")).toContainText("CC BY 3.0");
-  await expect(dialog.locator(".exercise-demo")).toContainText("FitnessScape");
+  await expect(dialog.locator(".exercise-demo")).toContainText("Public domain");
+  await expect(dialog.locator(".exercise-demo")).toContainText(
+    "Centers for Disease Control and Prevention",
+  );
   const playable = await video.evaluate(
     (node) =>
       new Promise((resolve) => {
@@ -175,7 +179,7 @@ test("matched exercises show a credited, self-hosted demonstration clip", async 
 
   // An exercise without a reviewed clip shows no video.
   await dialog
-    .getByRole("button", { name: "View One-arm dumbbell row" })
+    .getByRole("button", { name: "View Barbell bench press" })
     .click();
   await expect(dialog.locator(".exercise-demo")).toHaveCount(0);
   expect(external).toEqual([]);
@@ -185,21 +189,23 @@ test("the exercise library guide shows the demonstration clip", async ({
   page,
 }) => {
   await page.goto("/#library");
-  await page.getByLabel("Search exercise library").fill("barbell back squat");
+  await page.getByLabel("Search exercise library").fill("dumbbell biceps curl");
   await page
     .locator(".library-card")
     .filter({
       has: page.getByRole("heading", {
-        name: "Barbell back squat",
+        name: "Dumbbell biceps curl",
         exact: true,
       }),
     })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByLabel("Demonstration video: Barbell back squat"),
+    dialog.getByLabel("Demonstration video: Dumbbell biceps curl"),
   ).toBeVisible();
-  await expect(dialog.locator(".exercise-demo")).toContainText("FitnessScape");
+  await expect(dialog.locator(".exercise-demo")).toContainText(
+    "Centers for Disease Control and Prevention",
+  );
 });
 
 test("matched exercises show a looping animated demonstration that can pause", async ({

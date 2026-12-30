@@ -2,19 +2,39 @@ import { useEffect, useId, useRef } from "react";
 import { ChevronLeft, ChevronRight, Clock, Dumbbell } from "lucide-react";
 import { Button } from "./UI";
 import { exerciseById, guideExercise } from "../data.js";
-import { measurementText } from "../exerciseMetrics.js";
-import { entryKey, groupLabels, repsText } from "../routineProgramming.js";
+import { measurementText, tracksLoadReps } from "../exerciseMetrics.js";
+import { loadType } from "../exerciseLoad.js";
+import {
+  entryKey,
+  groupLabels,
+  repsText,
+  shouldRest,
+} from "../routineProgramming.js";
 import ExerciseMedia from "./ExerciseMedia";
 import ExerciseDemo from "./ExerciseDemo";
 import ExerciseAnimation from "./ExerciseAnimation";
 import GuideInstructions from "./GuideInstructions";
 
 export function prescriptionText(item, exercise) {
-  return `${item.sets} × ${
-    exercise.metric && exercise.metric !== "load_reps"
-      ? measurementText(exercise, item)
-      : repsText(item, exercise)
-  }`;
+  if (!tracksLoadReps(exercise))
+    return `${item.sets} × ${measurementText(exercise, item)}`;
+  const parts = [`${item.sets} × ${repsText(item, exercise)}`];
+  if (item.weight > 0)
+    parts.push(
+      `${item.weight} kg${loadType(exercise) === "added" ? " added" : ""}`,
+    );
+  if (exercise.id === "plank") parts.push("10 sec per rep");
+  return parts.join(" · ");
+}
+
+export function programmingText(item, defaultRest, restAfter) {
+  const target = item.rpe != null ? `RPE ${item.rpe} · ` : "";
+  return (
+    target +
+    (restAfter
+      ? `${item.restSeconds ?? defaultRest} s rest`
+      : "Continue superset")
+  );
 }
 
 // One exercise's card: illustration, prescription, demonstration and guide.
@@ -22,6 +42,7 @@ export function PreviewSlide({
   item,
   label,
   defaultRest = 90,
+  restAfter = true,
   retryHint,
   ...props
 }) {
@@ -29,25 +50,29 @@ export function PreviewSlide({
   const guide = guideExercise(item.exerciseId);
   return (
     <div className="routine-preview-slide" {...props}>
-      <ExerciseMedia id={guide.id} name={guide.name} />
-      <ExerciseDemo id={guide.id} name={guide.name} />
-      <ExerciseAnimation id={guide.id} name={exercise.name} />
       <h4 className="routine-preview-name">
         <span className="exercise-number">{label}</span>
         {exercise.name}
       </h4>
       <p className="routine-preview-target">
-        <strong>{prescriptionText(item, exercise)}</strong>
-        {item.rpe != null && ` · RPE ${item.rpe}`} ·{" "}
-        {item.restSeconds ?? defaultRest} s rest
+        <strong>{prescriptionText(item, exercise)}</strong> ·{" "}
+        {programmingText(item, defaultRest, restAfter)}
       </p>
       {item.note && <p className="program-note">{item.note}</p>}
       <div className="tags">
         <span>{guide.muscle}</span>
         <span>{guide.equipment}</span>
       </div>
+      <ExerciseMedia id={guide.id} name={guide.name} />
+      <ExerciseDemo id={guide.id} name={guide.name} />
+      <ExerciseAnimation id={guide.id} name={exercise.name} />
       <h5>How to perform</h5>
-      <GuideInstructions key={guide.id} guide={guide} retryHint={retryHint}>
+      <GuideInstructions
+        key={guide.id}
+        guide={guide}
+        exerciseId={item.exerciseId}
+        retryHint={retryHint}
+      >
         {guide.measurementNotes && (
           <p className="small muted">{guide.measurementNotes}</p>
         )}
@@ -154,6 +179,7 @@ export default function RoutinePreview({
           key={entryKey(item)}
           item={item}
           label={labels[current]}
+          restAfter={shouldRest(items, current)}
           defaultRest={defaultRest}
           role="group"
           aria-roledescription="slide"

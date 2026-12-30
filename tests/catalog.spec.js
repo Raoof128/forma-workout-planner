@@ -41,7 +41,12 @@ test("cardio templates log time and distance, persist history and allow measurem
   page,
 }) => {
   await page.goto("/#routines");
-  await page.getByRole("button", { name: /^Treadmill walk/ }).click();
+  await page
+    .getByRole("button", {
+      name: "Add to routines — Treadmill walk",
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("dialog")).toContainText("1200 sec");
   await page
     .getByRole("button", { name: "Start workout", exact: true })
@@ -65,7 +70,7 @@ test("cardio templates log time and distance, persist history and allow measurem
     .click();
   await page.getByRole("button", { name: "Save workout", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Every session counts." }),
+    page.getByRole("heading", { name: "Workout history" }),
   ).toBeVisible();
   await page.locator(".history-row").first().click();
   await expect(page.getByRole("dialog")).toContainText("900 sec · 800 m");

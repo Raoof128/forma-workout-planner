@@ -1,6 +1,7 @@
 import { useEffect, useRef, useId } from "react";
 import { X, Dumbbell, Clock, ChevronRight } from "lucide-react";
 import { LoadingGlyph } from "./Loading";
+import { cardImage } from "../studio";
 export function Button({
   children,
   variant = "",
@@ -118,6 +119,7 @@ export function Modal({ title, children, onClose, wide = false }) {
   );
 }
 export function RoutineCard({ routine, onClick }) {
+  const artwork = cardImage(routine.image);
   return (
     <button
       className="routine-card"
@@ -127,7 +129,19 @@ export function RoutineCard({ routine, onClick }) {
         onClick(routine);
       }}
     >
-      <div className={`routine-photo photo-${routine.image ?? 0}`} />
+      <div className="routine-photo">
+        <img
+          src={artwork.src}
+          srcSet={artwork.srcSet}
+          sizes="auto, (max-width: 700px) 100vw, 430px"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          width="864"
+          height="576"
+        />
+      </div>
       <div className="routine-card-body">
         <div>
           <h3>{routine.name}</h3>

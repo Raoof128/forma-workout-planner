@@ -30,8 +30,9 @@
   margin-top: 20px;
 }
 .public-page-error {
-  border: 1px solid var(--line);
-  border-left: 4px solid #a82b2b;
+  border: 1px solid #c98975;
+  color: #873d31;
+  background: #fff3e5;
   border-radius: var(--radius);
   padding: 12px 14px;
 }

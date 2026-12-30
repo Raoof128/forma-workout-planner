@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import BrandMark from "./BrandMark";
+import TrainingGlyph from "./TrainingGlyph";
 import {
-  House,
-  Dumbbell,
-  BookOpen,
-  History,
-  ChartNoAxesColumnIncreasing,
   Settings,
   UserRound,
   ChevronRight,
@@ -14,15 +10,18 @@ import {
   Menu,
   X,
   Play,
+  Orbit,
+  ArrowUpRight,
 } from "lucide-react";
 import { confirmUnsyncedSignOut } from "../account/signOutGuard.js";
 export const navigationItems = [
-  ["overview", "Overview", House],
-  ["routines", "My routines", Dumbbell],
-  ["library", "Exercise library", BookOpen],
-  ["history", "Workout history", History],
-  ["progress", "Progress", ChartNoAxesColumnIncreasing],
+  ["overview", "Overview"],
+  ["routines", "My routines"],
+  ["library", "Exercise library"],
+  ["history", "Workout history"],
+  ["progress", "Progress"],
 ];
+const quickNames = ["Home", "Routines", "Library", "History", "Progress"];
 export default function Navigation({
   page,
   navigate,
@@ -97,6 +96,7 @@ export default function Navigation({
     };
   }, [mobile, open]);
   function go(next) {
+    if (mobile && open && page === next) toggle.current?.focus();
     setOpen(false);
     navigate(next);
   }
@@ -159,16 +159,15 @@ export default function Navigation({
           <BrandMark />
         </a>
         <nav aria-label="Main navigation">
-          {navigationItems.map(([key, label, Icon]) => (
+          {navigationItems.map(([key, label]) => (
             <button
               key={key}
               className={`nav-item ${page === key ? "active" : ""}`}
               onClick={() => go(key)}
               aria-current={page === key ? "page" : undefined}
             >
-              <Icon size={20} strokeWidth={1.7} />
+              <TrainingGlyph route={key} size={23} />
               <span>{label}</span>
-              {page === key && <span className="nav-active-dot" />}
             </button>
           ))}
         </nav>
@@ -182,6 +181,20 @@ export default function Navigation({
           </button>
         )}
         <div className="sidebar-bottom">
+          <a
+            className="nav-item tour-link"
+            href="/tour/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Explore FORMA (opens in a new tab)"
+          >
+            <Orbit size={20} aria-hidden="true" />
+            Explore FORMA
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+          {account?.user && unsynced && (
+            <p className="navigation-save-state">Changes pending</p>
+          )}
           <button
             className={`nav-item ${page === "account" ? "active" : ""}`}
             onClick={() => go("account")}
@@ -250,6 +263,42 @@ export default function Navigation({
           </nav>
         </div>
       </aside>
+      {mobile && navigationItems.some(([route]) => route === page) && (
+        <nav
+          className="quick-training"
+          inert={open}
+          hidden={open}
+          aria-label="Quick navigation"
+          style={{
+            "--current": navigationItems.findIndex(([key]) => key === page),
+          }}
+        >
+          {navigationItems.map(([key], index) => (
+            <a
+              key={key}
+              href={`#${key}`}
+              // These are primary controls. Keep them in Safari's regular
+              // Tab sequence even when Tab skips ordinary page links.
+              tabIndex={0}
+              aria-current={page === key ? "page" : undefined}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                go(key);
+              }}
+            >
+              <TrainingGlyph route={key} size={22} />
+              <span>{quickNames[index]}</span>
+            </a>
+          ))}
+        </nav>
+      )}
     </>
   );
 }

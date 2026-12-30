@@ -147,8 +147,10 @@ test("routine picker explains no matches and empty overview offers creation", as
   const data = structuredClone(initialData);
   data.routines = [];
   await seed(page, data);
-  await expect(page.locator(".hero button")).toHaveText("Create routine");
-  await page.locator(".hero button").click();
+  await expect(page.locator(".hero .start-session")).toHaveText(
+    "Create routine",
+  );
+  await page.locator(".hero .start-session").click();
   await page.getByLabel("Search exercises for routine").fill("zzzz");
   await expect(page.getByText("No matching exercises")).toBeVisible();
 });
@@ -169,7 +171,7 @@ test("local fonts load without a third-party font service and motion preference 
   ).toContain("Barlow Condensed");
   expect(
     await page
-      .locator(".page-heading")
+      .locator(".studio-photo picture")
       .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");
   expect(

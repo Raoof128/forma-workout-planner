@@ -63,7 +63,7 @@ test(
     await expect(page.locator("main h1")).toBeFocused();
     await expect(page).toHaveURL(/#overview$/);
 
-    await page.getByRole("link", { name: "FORMA" }).click();
+    await page.getByRole("link", { name: "FORMA", exact: true }).click();
     await expect(page.locator("main")).toHaveAttribute("data-page", "overview");
     await expect(page).toHaveURL(/#overview$/);
 
@@ -166,10 +166,8 @@ test(
     const data = snapshot();
     const before = [...data.schedule];
     await seed(page, data);
-    await page.getByRole("button", { name: "Schedule your week" }).click();
-    await expect(page.getByRole("dialog")).toContainText(
-      "Make room for yourself.",
-    );
+    await page.getByRole("button", { name: "Edit schedule" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Edit schedule");
     await page.getByRole("button", { name: "Close dialog" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect((await stored(page)).schedule).toEqual(before);
@@ -276,8 +274,8 @@ test(
       const buttonName = {
         overview: "Start workout",
         workout: "Start workout",
-        history: "Start your first workout",
-        progress: "Let’s get started",
+        history: "Start workout",
+        progress: "Start workout",
       }[route];
       const button =
         route === "overview"

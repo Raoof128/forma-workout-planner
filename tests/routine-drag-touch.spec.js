@@ -32,9 +32,9 @@ async function holdTouchRow(page, context, editor) {
   });
   const first = await row.boundingBox();
   const second = await editor.rows.nth(1).boundingBox();
-  const handle = await row
-    .getByRole("button", { name: /^Drag / })
-    .boundingBox();
+  const grip = row.getByRole("button", { name: /^Drag / });
+  await expect(grip).toHaveCSS("touch-action", "none");
+  const handle = await grip.boundingBox();
   const start = {
     x: handle.x + handle.width / 2,
     y: handle.y + handle.height / 2,
@@ -43,6 +43,9 @@ async function holdTouchRow(page, context, editor) {
     x: start.x,
     y: start.y + second.y - first.y,
   });
+  // Native panning moves the entire editor by the same amount. Confirm that
+  // the gesture is still lifting this particular row before ending it.
+  await expect(row).toHaveClass(/is-lifted/);
   await expect
     .poll(async () => (await row.boundingBox()).y)
     .toBeGreaterThan(first.y + 25);

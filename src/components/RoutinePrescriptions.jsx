@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MotionConfig, Reorder } from "motion/react";
 import RoutinePrescription from "./RoutinePrescription.jsx";
 import { exerciseById } from "../data.js";
-import { entryKey, repRangeText } from "../routineProgramming.js";
+import { entryKey, groupLabels, repRangeText } from "../routineProgramming.js";
 
 export default function RoutinePrescriptions({
   items,
@@ -28,16 +28,33 @@ export default function RoutinePrescriptions({
   const byKey = new Map(items.map((item) => [entryKey(item), item]));
   const order = preview ?? items.map(entryKey);
   const ordered = order.map((key) => byKey.get(key)).filter(Boolean);
+  const labels = groupLabels(ordered);
 
   useEffect(() => {
     onReady(true);
   }, [onReady]);
+
+  // When WebKit moves a focused row it can measure the list without that
+  // row and clamp the dialog's scroll offset. A fast press and release can
+  // share a single React commit, so a style derived from active can miss
+  // the move. Reserve space before the DOM changes and release it after
+  // the final order is in place, without interfering with edge scrolling.
+  function reserveRowSpace() {
+    const list = group.current;
+    list.style.minHeight = list.getBoundingClientRect().height + "px";
+  }
+  useLayoutEffect(() => {
+    const list = group.current;
+    if (!drag.current && list?.style.minHeight)
+      list.style.removeProperty("min-height");
+  });
 
   // Keyboard moves announce through the same region as pointer drags.
   function moveRow(index, direction) {
     const target = index + direction;
     if (target < 0 || target >= items.length) return;
     const name = exerciseById.get(items[index].exerciseId).name;
+    reserveRowSpace();
     move(index, direction);
     setAnnouncement(
       `Moved ${name} to position ${target + 1} of ${items.length}.`,
@@ -140,10 +157,13 @@ export default function RoutinePrescriptions({
         pointer.y >= top &&
         pointer.y <= bottom
       ) {
+        // A tall row can start with its grip already in a scroll zone.
+        // Scrolling against the first inward movement would pull the
+        // target away from the pointer. A hold keeps its last direction.
         const edge =
-          pointer.y < top + 48
+          gesture.direction < 0 && pointer.y < top + 48
             ? pointer.y - top - 48
-            : pointer.y > bottom - 48
+            : gesture.direction > 0 && pointer.y > bottom - 48
               ? pointer.y - bottom + 48
               : 0;
         const amount =
@@ -154,12 +174,26 @@ export default function RoutinePrescriptions({
         const row = group.current.children[index];
         const rowBounds = row?.getBoundingClientRect();
         const before = scroller.scrollTop;
+        const listBefore = amount
+          ? group.current.getBoundingClientRect()
+          : null;
         scroller.scrollTop = Math.max(
           0,
           Math.min(scrollLimit, scroller.scrollTop + amount),
         );
-        const direction =
-          Math.sign(scroller.scrollTop - before) || gesture.direction;
+        const scrolled = scroller.scrollTop - before;
+        // Motion can scroll between our frames, even when there are no
+        // neighbors left to swap. Remember a valid end slot while the
+        // pointer is still over the list. onDrag clears it on movement.
+        if (
+          listBefore &&
+          pointer.y >= listBefore.top &&
+          pointer.y <= listBefore.bottom &&
+          ((amount > 0 && index === gesture.order.length - 1) ||
+            (amount < 0 && index === 0))
+        )
+          gesture.scrollPreviewPointer = { ...pointer };
+        const direction = Math.sign(scrolled) || gesture.direction;
         // Motion can advance only one neighbor per rendered order update.
         // Catch up across all crossed layout centers in one preview commit.
         if (direction && rowBounds && row.dataset.entryKey === gesture.key) {
@@ -195,8 +229,7 @@ export default function RoutinePrescriptions({
           }
           if (destination !== index) {
             gesture.order = next;
-            if (scroller.scrollTop !== before)
-              gesture.scrollPreviewPointer = { ...pointer };
+            if (scrolled) gesture.scrollPreviewPointer = { ...pointer };
             setPreview(next);
           }
         }
@@ -221,6 +254,7 @@ export default function RoutinePrescriptions({
   function begin(key, controls, event, info, press) {
     if (drag.current && event.timeStamp < drag.current.startedAt) return;
     const scroller = group.current.closest("dialog");
+    reserveRowSpace();
     drag.current = {
       key,
       startedAt: event.timeStamp,
@@ -336,6 +370,7 @@ export default function RoutinePrescriptions({
             item={item}
             exercise={exerciseById.get(item.exerciseId)}
             index={index}
+            orderLabel={labels[index]}
             count={items.length}
             repInput={repInputs[entryKey(item)] ?? repRangeText(item)}
             onRepInput={onRepInput}

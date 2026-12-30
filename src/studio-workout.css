@@ -1,0 +1,597 @@
+/* A live session stays one continuous, mounted log, including while the map is open. */
+.text-button.workout-back {
+  color: var(--ink);
+  font-size: 14px;
+}
+.panel.workout-summary {
+  container: scoreboard / inline-size;
+  margin-bottom: 20px;
+  padding: 0 clamp(12px, 2vw, 28px);
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.workout-summary .session-stats {
+  padding: 22px 0;
+  margin: 0;
+  gap: 0;
+}
+.workout-summary .session-stats > div {
+  padding-inline: clamp(12px, 4cqi, 50px) 6px;
+  border-color: #465248;
+}
+.workout-summary .session-stats > div:first-child {
+  padding-left: 0;
+}
+.workout-summary .session-stats span {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #d9e0d7;
+  line-height: 1.3;
+}
+.session-stats span,
+.log-exercise .set-labels > span:not(.set-effort) {
+  text-transform: lowercase;
+}
+.session-stats span::first-letter,
+.log-exercise .set-labels > span:not(.set-effort)::first-letter {
+  text-transform: uppercase;
+}
+.workout-summary .session-stats strong {
+  font-size: clamp(38px, 6cqi, 54px);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+.workout-summary .session-stats small {
+  font: inherit;
+  font-size: 0.63em;
+  color: #d9e0d7;
+}
+.workout-summary .session-stats .load-unit {
+  display: inline-block;
+  margin-left: 0.25em;
+  font:
+    650 clamp(12px, 1.55cqi, 18px) / 1.25 var(--body-font, "DM Sans"),
+    sans-serif;
+  white-space: nowrap;
+}
+.workout-map {
+  border-top: 1px solid #465248;
+}
+.workout-map button {
+  font-size: 16px;
+  font-weight: 600;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+}
+.workout-map button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.workout-map-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  white-space: nowrap;
+}
+.workout-map .workout-map-toggle {
+  min-height: 62px;
+}
+.workout-map-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.workout-map-track,
+.workout-map-group {
+  display: flex;
+  min-width: 0;
+  height: 16px;
+}
+.workout-map-track {
+  margin-left: 2cqi;
+  flex: 1;
+  gap: clamp(6px, 1.6cqi, 22px);
+}
+.workout-map-group {
+  flex-basis: 0;
+  gap: clamp(1px, 0.5cqi, 5px);
+}
+.workout-map-group > span,
+.workout-map-meter {
+  flex: 1;
+  background: #253229;
+  box-shadow: inset 0 0 0 1px #97a49a;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.workout-map-group > span::before,
+.workout-map-meter > span {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.workout-map-group > .is-logged::before {
+  transform: scaleX(1);
+}
+.workout-map-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding-block: 12px;
+  border-top: 1px solid #465248;
+}
+.workout-map-name {
+  flex: 1 1 270px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.workout-map-name > span:first-child,
+.workout-map-name > span:last-child {
+  font-family: var(--display);
+  font-size: 21px;
+  color: #d9e0d7;
+}
+.workout-map-name small {
+  display: block;
+  font-size: 14px;
+  color: var(--lime);
+}
+.workout-map-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.workout-map-sets button {
+  min-width: 44px;
+  padding-inline: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid #97a49a;
+}
+.workout-map-sets .is-logged {
+  color: var(--ink);
+  border-color: var(--lime);
+  background: var(--lime);
+}
+@container scoreboard (max-width: 480px) {
+  .workout-summary .session-stats {
+    padding-block: 16px;
+  }
+  .workout-summary .session-stats > div {
+    padding-inline: 8px 2px;
+  }
+  .workout-summary .session-stats span {
+    font-size: 13px;
+    min-height: 2.6em;
+    max-width: 9ch;
+  }
+  .workout-summary .session-stats strong {
+    font-size: clamp(25px, 9.4cqi, 36px);
+  }
+  .workout-map .workout-map-toggle {
+    padding: 12px 0 16px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .workout-map-track {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .workout-map-track,
+  .workout-map-group {
+    height: 12px;
+  }
+}
+
+/* In narrow split views the log can be much narrower than the viewport. */
+.workout-exercises {
+  container: log / inline-size;
+  --log-clearance: 6px;
+}
+@media (min-width: 951px) {
+  .workout-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(282px, 26vw, 380px);
+    gap: 20px;
+  }
+}
+@media (max-height: 520px) {
+  .workout-aside {
+    position: static;
+  }
+}
+.panel.log-exercise {
+  padding: 20px 22px 10px;
+}
+.log-exercise,
+.log-exercise :is(.set-row, .hold-timer, button, input) {
+  scroll-margin-top: var(--log-clearance);
+}
+.log-exercise header {
+  align-items: flex-start;
+  margin-bottom: 18px;
+  gap: 10px;
+}
+.log-exercise h3,
+.workout-ordinal {
+  font: 700 clamp(30px, 5cqi, 38px) / 1.08 var(--display);
+  overflow-wrap: anywhere;
+}
+.workout-ordinal {
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+  color: var(--accent);
+}
+.log-exercise .superset-label {
+  font: inherit;
+  color: var(--accent);
+}
+.log-exercise header p {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.log-exercise header .program-target {
+  color: var(--ink);
+}
+.log-exercise header .count-label {
+  align-self: center;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.log-exercise :is(h3, .set-row, .hold-timer):focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.log-exercise .set-row {
+  --number: 36px;
+  --effort: minmax(56px, 0.7fr);
+  grid-template-columns:
+    var(--number) minmax(0, 1fr) minmax(0, 1.2fr) var(--effort)
+    44px;
+  padding-inline: 0;
+  gap: clamp(8px, 2cqi, 18px);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+}
+.log-exercise .set-row-sides {
+  grid-template-columns:
+    var(--number) minmax(0, 1.2fr) repeat(2, minmax(44px, 1fr))
+    var(--effort) 44px;
+}
+.log-exercise .set-row-single {
+  grid-template-columns: var(--number) minmax(0, 2fr) var(--effort) 44px;
+}
+.log-exercise .set-labels {
+  font-size: 14px;
+  line-height: 1.2;
+  align-items: end;
+  padding-block: 0 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.log-exercise .set-row:not(.set-labels) {
+  border-top: 1px solid var(--line);
+}
+.log-exercise .set-done {
+  background: transparent;
+}
+.log-exercise .set-row input {
+  font-weight: 550;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 10px;
+}
+.log-exercise .set-row input:focus {
+  background: var(--surface);
+}
+.log-exercise .set-row input[aria-invalid="true"] {
+  border-color: #ac3022;
+  background: #fff2ed;
+  box-shadow: inset 0 0 0 1px #ac3022;
+}
+.log-exercise .set-done input {
+  background: transparent;
+  border-color: transparent;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.log-exercise .check-set {
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: transparent;
+}
+.check-set > * {
+  grid-area: 1 / 1;
+}
+.check-set .unchecked-set {
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  border: 1.5px solid var(--field-border);
+}
+.log-exercise .set-done .check-set {
+  background: var(--lime);
+}
+.check-set[aria-pressed="false"] svg,
+.check-set[aria-pressed="true"] .unchecked-set {
+  opacity: 0;
+  transform: scale(0.65);
+}
+.log-exercise .set-actions {
+  flex-flow: row wrap;
+  gap: 4px 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.log-exercise .add-set {
+  padding: 0 8px;
+  margin: 0;
+  width: auto;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.log-exercise .remove-set {
+  color: var(--muted);
+}
+.workout-exercises .add-exercise {
+  margin: 0;
+  background: var(--surface);
+  border-color: var(--field-border);
+  border-radius: 12px;
+  font-size: 16px;
+  color: var(--ink);
+  min-height: 52px;
+}
+
+/* Keep the completion toggle independent of measurement widths. */
+@container log (max-width: 520px) {
+  .panel.log-exercise {
+    padding: 16px 14px 8px;
+  }
+  .log-exercise header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    gap: 4px;
+  }
+  .workout-ordinal {
+    display: none;
+  }
+  .log-exercise header > div:nth-child(2) {
+    grid-row: span 2;
+    min-width: 0;
+  }
+  .log-exercise header .actions-menu {
+    grid-area: 1 / 3;
+  }
+  .log-exercise header .count-label {
+    grid-column: 2 / 4;
+    justify-self: center;
+  }
+  .log-exercise .set-row {
+    --number: 26px;
+    --effort: minmax(44px, 0.72fr);
+    gap: 6px;
+  }
+  .log-exercise .set-labels {
+    font-size: 13px;
+  }
+}
+@container log (max-width: 360px) {
+  .panel.log-exercise {
+    padding-inline: 10px;
+  }
+  .log-exercise .set-row {
+    --number: 22px;
+    --effort: 44px;
+    gap: 3px;
+  }
+  .log-exercise .set-row input {
+    padding-inline: 1px;
+  }
+  .log-exercise .set-labels {
+    font-size: 12px;
+  }
+  .log-exercise .set-actions {
+    gap: 4px;
+  }
+  .log-exercise .add-set {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+
+/* The rest deadline is independent of an exercise's timed hold. */
+.rest-panel {
+  padding: 18px;
+}
+.rest-panel .section-title {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.rest-panel .section-title svg {
+  order: -1;
+  width: 23px;
+  height: 23px;
+}
+.rest-panel .section-title h3,
+.notes-panel h3 {
+  font: 700 28px / 1.14 var(--display);
+}
+.rest-panel .timer-value {
+  font-size: clamp(64px, 6vw, 84px);
+  line-height: 1;
+  margin-top: 14px;
+}
+.rest-panel .rest-preference {
+  font-size: 14px;
+}
+.rest-panel .timer-options {
+  margin: 16px 0 10px;
+}
+.rest-panel .timer-options button {
+  border-radius: 12px;
+  font-size: 16px;
+  border-color: var(--field-border);
+}
+.rest-panel .timer-options button[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+.rest-panel .timer-adjustments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 1.4fr) minmax(0, 1fr);
+  margin-bottom: 10px;
+}
+.rest-panel .timer-adjustments .button {
+  padding-inline: 2px;
+  min-width: 0;
+  gap: 4px;
+  font-size: 16px;
+}
+.rest-panel .timer-actions {
+  margin: 0;
+}
+.workout-aside .fill-toggle {
+  font-size: 14px;
+  min-height: 44px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.workout-aside .notes-panel textarea {
+  font-size: 16px;
+  min-height: 110px;
+}
+.workout-aside .discard {
+  min-height: 44px;
+  font-size: 14px;
+}
+.log-exercise .hold-timer {
+  padding: 12px;
+  background: var(--bg);
+}
+.log-exercise .hold-timer.is-active {
+  background: var(--lime-soft);
+}
+.hold-timer-main .icon-button,
+.hold-timer-main .button {
+  min-height: 44px;
+}
+.hold-timer-main .icon-button {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.log-exercise .hold-timer-note,
+.log-exercise .movement-note {
+  font-size: 14px;
+  line-height: 1.4;
+}
+@container log (max-width: 420px) {
+  .hold-timer-main .button {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .hold-timer-main .hold-timer-actions {
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-width: 950px) {
+  .workout-exercises {
+    /* The shell's scroll padding already accounts for the top navigation. */
+    --log-clearance: 76px;
+  }
+  .mobile-rest-bar {
+    border-radius: 16px;
+    border-color: var(--line);
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .mobile-rest-bar .text-button {
+    font-size: 16px;
+    min-height: 44px;
+    gap: 6px;
+  }
+  .mobile-rest-bar strong {
+    margin-left: 2px;
+  }
+  .mobile-rest-bar .button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}
+@media (hover: hover) {
+  .workout-map button:hover {
+    color: var(--lime);
+  }
+  .workout-map-sets button:hover,
+  .log-exercise .check-set[aria-pressed="false"]:hover,
+  .log-exercise .add-set:hover,
+  .workout-exercises .add-exercise:hover,
+  .rest-panel .timer-options button:hover {
+    color: var(--ink);
+    background: var(--lime-soft);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workout-map-toggle svg,
+  .workout-map-group > span::before,
+  .workout-map-meter > span,
+  .hold-timer-track span {
+    transition: transform 220ms var(--ease-standard);
+  }
+  .check-set > * {
+    transition:
+      transform 180ms var(--ease-standard),
+      opacity 160ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .workout-map-group > span,
+  .workout-map-meter,
+  .workout-map button,
+  .log-exercise .check-set,
+  .log-exercise .set-done input {
+    border: 1px solid ButtonText;
+  }
+  .workout-map-group > .is-logged::before,
+  .workout-map-meter > span,
+  .hold-timer-track span {
+    background: Highlight;
+  }
+  .log-exercise .set-row input[aria-invalid="true"],
+  .rest-panel .timer-options button[aria-pressed="true"] {
+    border: 2px dashed Highlight;
+  }
+}
